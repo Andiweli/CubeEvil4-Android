@@ -1,0 +1,36 @@
+# Port patch, a user's report through the project owner (28.11.2026, "dark before Krauser's knife fight, a muted tone in
+# several places"): the Potato mode's "Shadows and light effects" off (patch 0219) also took away the rooms' light
+# patterns. A type 4 light of kind 1..4 (LIT04_MOVE_FREE::Kind) is no shadow light but a light whose picture trans.cpp
+# casts onto the models that take it (GetCastShadowMngPtr, needs STA_USE_SHADOW_LIGHT); 0219 cleared that flag, so in
+# the rooms with such lights (r216 r21d r221 r300 r301 r315 r316 r317 r31d r405 r406) the walls and floors lit by them
+# went dark (r317, the knife fight: the picture's mean brightness 42 -> 12). With this patch ShadowTrans still returns
+# early when the setting is off (no shadow managers, no shadow textures, no foot shadows) but first sets the flag when
+# such a light is on, as the game's own loop does. With the setting on: as the game.
+--- a/src/game/shadow.cpp
++++ b/src/game/shadow.cpp
+@@ -287,6 +287,25 @@
+        shadow textures, no receivers drawn again and, with STA_USE_SHADOW_LIGHT off, no projected light pictures
+        on figures (trans.cpp cast shadows); also in cut scenes (runtime/potato.cpp) */
+     if (re4_potato_no_shadows()) {
++        /* port (patch 0266): the light patterns stay. A type 4 light of kind 1..4 is no shadow: trans.cpp casts its
++           picture (the room's texture Tex_no) onto the models that take it (be_flag 0x02000000, GetCastShadowMngPtr),
++           and that picture is the light itself (r317, the knife fight, nearly black without it; the island rooms
++           r300 r301 r315 r316 r31d, r216 r21d r221, r405 r406). Only the flag for it, as the loop below sets it:
++           no shadow managers, no shadow textures. */
++        for (l = LightMgr.getActiveWork(); l != 0; l = LightMgr.getNext(l)) {
++            LIT04_MOVE_FREE* p;
++            if ((l->be_flag & 3) != 3 || l->Id != 4) {
++                continue;
++            }
++            if (StaFlagChk(pG, STA_BLACKOUT) && (l->Kind & 0x80)) {
++                continue;
++            }
++            p = (LIT04_MOVE_FREE*) l->work;
++            if (p->Kind >= 1 && p->Kind <= 4) {
++                StaFlagOn(pG, STA_USE_SHADOW_LIGHT);
++                break;
++            }
++        }
+         return;
+     }
+ 

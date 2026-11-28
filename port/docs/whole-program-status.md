@@ -1063,6 +1063,33 @@ Screens oder beim Speichern.“
   (11 Wechsel, 1 Ablehnung: die Probe-Anfrage nach der 9. Waffe). Bilder `builds/workthread-1.1.8/quick-weapon-save`.
 - **Nicht auf einem Gerät geprüft.**
 
+### 6. Potato „Schatten & Licht“ aus dunkelte Räume ab (Nutzerbericht „Berserker“, 28.11.2026, Patch 0266)
+
+Bericht (über den Projektinhaber): im Berserker-Modus sei es vor dem Messerkampf mit Krauser dunkel, ein gedämpfter Ton
+an mehreren Stellen; in Professional nicht. Fehlerbericht `user-report-20261128-170942` (1.1.7, Xiaomi, Adreno 730,
+GLES): in allen Sitzungen Potato „Schatten & Licht“ aus (`shadowsLight=false`), Farbe während des Messerkampfs aus,
+später Spiel-Helligkeit 64 → 77.
+
+- **Schwierigkeit ist es nicht:** Der Spielcode hängt kein Licht, keinen Nebel und keine Farbe an `game_mode`;
+  Berserker ist Professional plus Gegner, Schaden und Blut. Am PC r317 (Messerkampf ausgelöst, QTEs automatisch,
+  25 Aufnahmen) Normal, Professional und Berserker Bild für Bild gleich.
+- **Ursache:** Lichter vom Typ 4 mit Art 1..4 (`LIT04_MOVE_FREE::Kind`) sind keine Schattenlichter, sondern
+  „Lichtmuster“: `trans.cpp` wirft ihr Bild (Raumtextur `Tex_no`) auf die Modelle, die es annehmen
+  (`GetCastShadowMngPtr`, braucht `STA_USE_SHADOW_LIGHT`), und dieses Bild ist das Licht. Patch 0219 löschte das Flag
+  und kehrte zurück: In den Räumen mit solchen Lichtern (r216 r21d r221 r300 r301 r315 r316 r317 r31d r405 r406)
+  wurden Wände und Böden dunkel (r317: mittlere Helligkeit eines Bildes 42 → 12, andere 39 → 19, 37 → 16). Die
+  Nutzerin/der Nutzer spielte Berserker gerade auf der Insel (r300–r31d).
+- **Behebung (Patch 0266, `shadow.cpp` nach 0219):** Mit der Einstellung aus kehrt `ShadowTrans` weiter früh zurück
+  (keine Schattenverwalter, keine Schattentexturen, keine Fußschatten), setzt aber vorher das Flag, wenn ein solches
+  Licht an ist, wie die Schleife des Spiels. Mit der Einstellung an: wie das Spiel. Der Hilfetext („the rooms keep
+  their lighting“) stimmt damit wieder; kein Text geändert. `runtime/potato.cpp` Kommentar angepasst.
+- **Geprüft am PC** (i686, Skripte `118-bzk.sh`, `118-mk0266.sh`): r317 mit „aus“ 22 von 25 Bildern gleich wie „an“,
+  3 etwas heller (nur die fehlenden Schatten); mit „an“ alle 25 Bilder gleich wie vor dem Patch; r31d, r101 am
+  Startplatz aus = an. Bilder `builds/workthread-1.1.8/berserker-light`. Freigabe des Projektinhabers 29.11.2026
+  („Die Licht Korrektur bitte einbauen“).
+- **Nicht geprüft:** auf einem Gerät; Vulkan (Kernänderung, für beide Renderer gleich); r31d dort, wo seine
+  Musterlichter im Bild sind.
+
 ## 1.1.7 (ab 27.11.2026, auf 1.1.6 = 01395be0)
 
 Version 1.1.7 (versionCode 131), weiter auf Branch `workthread-116` (Worktree `RE4-wt116`, WSL `~/re4-wt116`), Releasetext
