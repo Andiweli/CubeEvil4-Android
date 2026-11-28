@@ -131,7 +131,11 @@ Speicherkarten-Meldungen wechseln erst beim nächsten App-Start.
 
 ## Prüfen
 
-- PC: `tools/langpack_tool.cpp` (`import GAMEROOT DEST QUELLE`, `selftest-room RAUM.das`, `build-delta …`).
+- PC: `tools/langpack_tool.cpp` (`import GAMEROOT DEST QUELLE`, `selftest-room RAUM.das`, `build-delta …`,
+  `build-patch …`, `build-pc …`). Windows-Fassung `CubeEvil4-LanguagePackTool.exe`: `tools/langpack/build.ps1`
+  (Visual Studio + CMake, eine .exe ohne DLLs, UTF-8-Codepage über das Manifest; POSIX-Ersatz in
+  `ports/win_posix.h`); `build-patch` nimmt auch Disc-Abbilder (`--eu`) und packt sie dafür kurz aus. Am PC
+  (28.11.2026) machen Windows- und WSL-Fassung bytegleiche ZIPs (JP, KR, PT-BR, RU).
 - Japanischer Modus am PC: `RE4_GAME_LANGUAGE=0` mit einem Paket für den japanischen Platz; Umschalten zu Paket 2
   mit `RE4_TEST_LANGUAGE_RESTART="N:8960"` (0 | 0x200 | 0x100 | 2 << 12), aus mit `"N:514"`.
 - Kern am PC: `RE4_LANGUAGE_PACK`, `RE4_LANGUAGE_PACK_ON=1`, `RE4_GAME_LANGUAGE=5`; Umschalten mit

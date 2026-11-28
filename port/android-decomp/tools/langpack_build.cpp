@@ -26,7 +26,11 @@
 #include <set>
 #include <string>
 #include <sys/stat.h>
+#ifdef _WIN32
+#include "ports/win_posix.h"
+#else
 #include <unistd.h>
+#endif
 #include <vector>
 
 namespace langbuild {
@@ -34,6 +38,29 @@ namespace langbuild {
 using re4lang::Bytes;
 
 uint32_t be32(const uint8_t* p) { return uint32_t(p[0]) << 24 | uint32_t(p[1]) << 16 | uint32_t(p[2]) << 8 | p[3]; }
+
+// where an RVZ is unpacked for a while and a full pack is imported (the system's temporary folder)
+std::string tempFolder() {
+  std::error_code ec;
+  std::string t = std::filesystem::temp_directory_path(ec).generic_u8string();
+  while (t.size() > 1 && t.back() == '/') t.pop_back();
+  return ec || t.empty() ? std::string(".") : t;
+}
+
+// langpack_cyrillic.bin: next to the program (the Windows tool's folder), else in tools/ (the repository)
+std::string lettersFile() {
+  std::error_code ec;
+#ifdef _WIN32
+  wchar_t self[MAX_PATH] = {};
+  GetModuleFileNameW(nullptr, self, MAX_PATH);
+  std::filesystem::path exe(self);
+#else
+  std::filesystem::path exe = std::filesystem::read_symlink("/proc/self/exe", ec);
+#endif
+  std::filesystem::path beside = exe.parent_path() / "langpack_cyrillic.bin";
+  if (!ec && std::filesystem::exists(beside, ec)) return beside.generic_u8string();
+  return "tools/langpack_cyrillic.bin";
+}
 
 std::string lower(std::string s) {
   for (auto& c : s) c = char(tolower((unsigned char) c));
@@ -45,7 +72,7 @@ class Disc {
  public:
   ~Disc() {
     if (f_) fclose(f_);
-    if (!temp_.empty()) unlink(temp_.c_str());
+    if (!temp_.empty()) std::remove(temp_.c_str());
   }
 
   bool open(const std::string& path, const std::string& tempDir, std::string& why) {
@@ -113,6 +140,48 @@ class Disc {
   }
 
   const std::string& id() const { return id_; }
+  // the disc as an extracted folder (sys/boot.bin and files/), what the import reads
+  bool extractTo(const std::string& root, std::string& why) const {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    fs::create_directories(fs::u8path(root + "/sys"), ec);
+    Bytes boot(0x440);
+    if (folder_.empty()) {
+      if (!readAt(0, boot.data(), boot.size())) {
+        why = "cannot read the disc's header";
+        return false;
+      }
+    } else {
+      FILE* b = fopen((folder_ + "/sys/boot.bin").c_str(), "rb");
+      size_t got = b ? fread(boot.data(), 1, boot.size(), b) : 0;
+      if (b) fclose(b);
+      boot.resize(got);
+    }
+    FILE* f = fopen((root + "/sys/boot.bin").c_str(), "wb");
+    bool written = f && fwrite(boot.data(), 1, boot.size(), f) == boot.size();
+    if (f) fclose(f);
+    if (!written) {
+      why = "cannot write " + root;
+      return false;
+    }
+    for (const auto& e : files_) {
+      Bytes data;
+      std::string out = root + "/files/" + e.first;
+      fs::create_directories(fs::u8path(out).parent_path(), ec);
+      if (!read(e.first, data)) {
+        why = "cannot read " + e.first;
+        return false;
+      }
+      FILE* o = fopen(out.c_str(), "wb");
+      bool ok = o && (data.empty() || fwrite(data.data(), 1, data.size(), o) == data.size());
+      if (o) fclose(o);
+      if (!ok) {
+        why = "cannot write " + out;
+        return false;
+      }
+    }
+    return true;
+  }
   int number() const { return number_; }
   // every file below files/, its own spelling
   std::vector<std::string> list() const {
@@ -174,26 +243,16 @@ class Disc {
     fclose(b);
     id_.assign((const char*) head, 6);
     number_ = head[6] + 1;
-    std::function<void(const std::string&)> walk = [&](const std::string& rel) {
-      std::string dir = path + "/files" + (rel.empty() ? "" : "/" + rel);
-      std::unique_ptr<FILE, int (*)(FILE*)> list(popen(("ls -1A '" + dir + "'").c_str(), "r"), pclose);
-      if (!list) return;
-      char line[1024];
-      std::vector<std::string> names;
-      while (fgets(line, sizeof(line), list.get())) {
-        std::string n(line);
-        while (!n.empty() && (n.back() == '\n' || n.back() == '\r')) n.pop_back();
-        if (!n.empty()) names.push_back(n);
-      }
-      for (const auto& n : names) {
-        std::string r = rel.empty() ? n : rel + "/" + n;
-        struct stat st;
-        if (stat((path + "/files/" + r).c_str(), &st) != 0) continue;
-        if (S_ISDIR(st.st_mode)) walk(r);
-        else files_[r] = {0, uint32_t(st.st_size), r};
-      }
-    };
-    walk("");
+    // every file below files/ (links followed: an extracted disc may link its folders)
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    fs::path root = fs::u8path(path + "/files");
+    for (fs::recursive_directory_iterator it(root, fs::directory_options::follow_directory_symlink, ec), end;
+         !ec && it != end; it.increment(ec)) {
+      if (!it->is_regular_file(ec)) continue;
+      std::string r = fs::relative(it->path(), root, ec).generic_u8string();
+      files_[r] = {0, uint32_t(it->file_size(ec)), r};
+    }
     return true;
   }
 
@@ -411,7 +470,7 @@ std::vector<int> align(const std::vector<Bytes>& a, const std::vector<Bytes>& b)
 }
 
 struct Options {
-  std::string name, out, tempDir = "/tmp";
+  std::string name, out, tempDir = tempFolder();
   std::vector<std::string> translated, eu, base;
   bool menusOnly = false;
 };
@@ -647,8 +706,9 @@ int buildPatch(const std::string& name, const std::string& out, const std::strin
   }
   ok = ok && z.finish();
   fclose(zf);
-  std::string cleanup = "rm -rf '" + temp + "'";
-  if (system(cleanup.c_str()) != 0) fprintf(stderr, "could not remove %s\n", temp.c_str());
+  std::error_code gone;
+  std::filesystem::remove_all(std::filesystem::u8path(temp), gone);
+  if (gone) fprintf(stderr, "could not remove %s\n", temp.c_str());
   if (!ok) {
     fprintf(stderr, "writing %s failed\n", out.c_str());
     return 1;
@@ -930,7 +990,7 @@ int buildPc(const std::string& name, const std::string& out, const std::vector<s
 
 // langpack_tool build-pc --name NAME --out PACK.zip --eu DISC1 [DISC2] --pc FOLDER --letters FILE
 int BuildPc(int argc, char** argv) {
-  std::string name, out, pcRoot, letters = "tools/langpack_cyrillic.bin", temp = "/tmp";
+  std::string name, out, pcRoot, letters = langbuild::lettersFile(), temp = langbuild::tempFolder();
   std::vector<std::string> eu;
   bool euList = false;
   for (int i = 0; i < argc; i++) {
@@ -952,7 +1012,7 @@ int BuildPc(int argc, char** argv) {
     fprintf(stderr,
             "usage: langpack_tool build-pc --name NAME --out PACK.zip --eu DISC1 [DISC2] --pc FOLDER [--letters FILE]\n"
             "  FOLDER: the PC translation (resident-evil-4-hd-ru: PATCH/BIO4/..., ADD/Bin32/re4_tweaks/sideload/...)\n"
-            "  FILE: the letters for the font (default tools/langpack_cyrillic.bin)\n");
+            "  FILE: the letters for the font (default: langpack_cyrillic.bin next to this program, else tools/)\n");
     return 2;
   }
   return langbuild::buildPc(name, out, eu, pcRoot, letters, temp);
@@ -960,27 +1020,55 @@ int BuildPc(int argc, char** argv) {
 
 // langpack_tool build-patch --name NAME --out PACK.zip --eu-root FOLDER --pack FULLPACK (tools/langpack_tool.cpp)
 int BuildPatch(int argc, char** argv) {
-  std::string name, out, euRoot, pack, temp = "/tmp";
-  for (int i = 0; i + 1 < argc; i += 2) {
+  std::string name, out, euRoot, pack, temp = langbuild::tempFolder();
+  std::vector<std::string> eu;
+  bool euList = false;
+  for (int i = 0; i < argc; i++) {
     std::string a = argv[i];
-    if (a == "--name") name = argv[i + 1];
-    else if (a == "--out") out = argv[i + 1];
-    else if (a == "--eu-root") euRoot = argv[i + 1];
-    else if (a == "--pack") pack = argv[i + 1];
-    else if (a == "--temp") temp = argv[i + 1];
+    bool more = i + 1 < argc;
+    if (a == "--name" && more) name = argv[++i], euList = false;
+    else if (a == "--out" && more) out = argv[++i], euList = false;
+    else if (a == "--eu-root" && more) euRoot = argv[++i], euList = false;
+    else if (a == "--pack" && more) pack = argv[++i], euList = false;
+    else if (a == "--temp" && more) temp = argv[++i], euList = false;
+    else if (a == "--eu") euList = true;
+    else if (euList && a.compare(0, 2, "--") != 0) eu.push_back(a);
     else {
       fprintf(stderr, "unknown argument %s\n", a.c_str());
       return 2;
     }
   }
-  if (name.empty() || out.empty() || euRoot.empty() || pack.empty()) {
+  if (name.empty() || out.empty() || (euRoot.empty() && eu.empty()) || pack.empty()) {
     fprintf(stderr,
-            "usage: langpack_tool build-patch --name NAME --out PACK.zip --eu-root FOLDER --pack FULLPACK [--temp DIR]\n"
-            "  FOLDER: the European discs extracted (disc0/disc1 or disc1/disc2, each with sys/ and files/)\n"
+            "usage: langpack_tool build-patch --name NAME --out PACK.zip (--eu DISC1 DISC2 | --eu-root FOLDER)\n"
+            "                                 --pack FULLPACK [--temp DIR]\n"
+            "  DISC: ISO/GCM/RVZ of the European discs (extracted into DIR for a while, about 3 GB)\n"
+            "  FOLDER: the European discs already extracted (disc0/disc1 or disc1/disc2, each with sys/ and files/)\n"
             "  FULLPACK: a pack of whole replacement files (folder or ZIP), as the app imports it\n");
     return 2;
   }
-  return langbuild::buildPatch(name, out, euRoot, pack, temp);
+  std::string extracted;
+  if (euRoot.empty()) {
+    extracted = temp + "/langpack-eu-" + std::to_string(getpid());
+    for (const auto& path : eu) {
+      langbuild::Disc d;
+      std::string why;
+      fprintf(stderr, "extracting %s ...\n", path.c_str());
+      if (!d.open(path, temp, why) || !d.extractTo(extracted + "/disc" + std::to_string(d.number() - 1), why)) {
+        fprintf(stderr, "%s\n", why.c_str());
+        std::error_code ec;
+        std::filesystem::remove_all(std::filesystem::u8path(extracted), ec);
+        return 1;
+      }
+    }
+    euRoot = extracted;
+  }
+  int rc = langbuild::buildPatch(name, out, euRoot, pack, temp);
+  if (!extracted.empty()) {
+    std::error_code ec;
+    std::filesystem::remove_all(std::filesystem::u8path(extracted), ec);
+  }
+  return rc;
 }
 
 // langpack_tool build-delta ... (tools/langpack_tool.cpp)

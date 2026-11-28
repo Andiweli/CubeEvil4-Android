@@ -8,12 +8,16 @@
 #include <cstdio>
 #include <cstring>
 #include <ctime>
-#include <dirent.h>
 #include <set>
 #include <unordered_map>
 #include <stdexcept>
 #include <sys/stat.h>
+#ifdef _WIN32
+#include "ports/win_posix.h"  // the Windows build of the PC tool
+#else
+#include <dirent.h>
 #include <unistd.h>
+#endif
 
 namespace re4lang {
 

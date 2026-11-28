@@ -8,7 +8,7 @@
 //   langpack_tool build-delta --name NAME --out PACK.zip --translated DISC1 [DISC2] --eu DISC1 [DISC2]
 //                 [--base DISC1 [DISC2]] [--menus-only]   a language-only pack from one's own discs
 //                                                     (tools/langpack_build.cpp)
-//   langpack_tool build-patch --name NAME --out PACK.zip --eu-root FOLDER --pack FULLPACK
+//   langpack_tool build-patch --name NAME --out PACK.zip (--eu DISC1 DISC2 | --eu-root FOLDER) --pack FULLPACK
 //                                                     a whole-file pack (folder or ZIP) as exact byte patches
 //   langpack_tool build-pc --name NAME --out PACK.zip --eu DISC1 [DISC2] --pc FOLDER [--letters FILE]
 //                                                     a PC-version translation (Russian) for the French slot
@@ -26,7 +26,11 @@ int BuildPc(int argc, char** argv);     // tools/langpack_build.cpp
 #include <cstring>
 #include <fcntl.h>
 #include <sys/stat.h>
+#ifdef _WIN32
+#include "ports/win_posix.h"
+#else
 #include <unistd.h>
+#endif
 
 static const char* reasonName(int r) {
   static const char* const names[] = {"ok", "no discs", "not the European discs", "program file", "not a text file",
@@ -37,6 +41,10 @@ static const char* reasonName(int r) {
 }
 
 int main(int argc, char** argv) {
+#ifdef _WIN32
+  _set_fmode(_O_BINARY);           // files are bytes
+  SetConsoleOutputCP(CP_UTF8);     // names like Русский in the output
+#endif
   if (argc >= 2 && strcmp(argv[1], "build-delta") == 0) return BuildDelta(argc - 2, argv + 2);
   if (argc >= 2 && strcmp(argv[1], "build-patch") == 0) return BuildPatch(argc - 2, argv + 2);
   if (argc >= 2 && strcmp(argv[1], "build-pc") == 0) return BuildPc(argc - 2, argv + 2);

@@ -9,7 +9,11 @@
 
 #include <fcntl.h>
 #include <sys/stat.h>
+#ifdef _WIN32
+#include "ports/win_posix.h"  // the Windows build of the PC tool (langpack_tool)
+#else
 #include <unistd.h>
+#endif
 
 #include <algorithm>
 #include <cstring>
