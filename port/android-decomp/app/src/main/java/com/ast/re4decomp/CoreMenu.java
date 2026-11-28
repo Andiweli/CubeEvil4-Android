@@ -133,6 +133,8 @@ final class CoreMenu extends Dialog {
     void gentleQteChanged(boolean on);
     /** "Rapid fire" (1.1.6, Assists; CoreActivity.RAPID_FIRE holds it): the guns fire twice as fast. */
     void rapidFireChanged(boolean on);
+    /** "Knife parry" (1.1.8, Assists; CoreActivity.KNIFE_PARRY holds it): a knife slash just before a Ganado's swing. */
+    default void knifeParryChanged(boolean on) { }
     /** "Quick weapon switch" (1.1.7) and its "Grenades in the cycle". */
     default void quickWeaponChanged(boolean on) { }
     default void quickWeaponGrenadesChanged(boolean on) { }
@@ -1473,10 +1475,10 @@ final class CoreMenu extends Dialog {
         CoreActivity.clampBodyTurn(input.getFloat(CoreActivity.BODY_TURN_SPEED, 1f)),
         value -> host.bodyTurnSpeedChanged(value));
     MenuLayout.Buttons lastRow = buttonsRow(assists);
-    // "Gentler QTEs" (wish of the project owner, 14.11.2026: Professional's quick-time events "not to be done by touch,
-    // just about with a controller"): on by default, at the comfort controls' end
-    toggle(lastRow, R.string.ingame_gentle_qte,
-        input.getBoolean(CoreActivity.GENTLE_QTE, CoreActivity.GENTLE_QTE_DEFAULT), on -> host.gentleQteChanged(on));
+    // "Knife parry" (1.1.8, the project owner's "Ja einbauen" of 28.11.2026: a knife slash just before a Ganado's melee
+    // swing parries it, the Ganado staggers), off; in the place of "Gentler QTEs" (the project owner, 28.11.2026)
+    toggle(lastRow, R.string.ingame_knife_parry, input.getBoolean(CoreActivity.KNIFE_PARRY, false),
+        on -> host.knifeParryChanged(on));
     // "Rapid fire" beside it (1.1.6, wish of the project owner: every playable character's guns twice as fast), off
     toggle(lastRow, R.string.ingame_rapid_fire, input.getBoolean(CoreActivity.RAPID_FIRE, false),
         on -> host.rapidFireChanged(on));
@@ -1487,9 +1489,16 @@ final class CoreMenu extends Dialog {
         on -> host.quickWeaponChanged(on));
     toggle(quickRow, R.string.ingame_quick_weapon_grenades,
         input.getBoolean(CoreActivity.QUICK_WEAPON_GRENADES, false), on -> host.quickWeaponGrenadesChanged(on));
+    // "Gentler QTEs" (wish of the project owner, 14.11.2026: Professional's quick-time events "not to be done by touch,
+    // just about with a controller"): on by default; since 1.1.8 (the project owner, 28.11.2026) the whole width at the
+    // comfort controls' end, under the quick weapon switch
+    MenuLayout.Buttons qteRow = buttonsRow(assists);
+    toggle(qteRow, R.string.ingame_gentle_qte,
+        input.getBoolean(CoreActivity.GENTLE_QTE, CoreActivity.GENTLE_QTE_DEFAULT), on -> host.gentleQteChanged(on));
     help(R.string.ingame_alternate_help); help(R.string.ingame_latch_help); help(R.string.ingame_auto_aim_help);
-    help(R.string.ingame_always_run_help); help(R.string.ingame_gentle_qte_help); help(R.string.ingame_rapid_fire_help);
+    help(R.string.ingame_always_run_help); help(R.string.ingame_knife_parry_help); help(R.string.ingame_rapid_fire_help);
     help(R.string.ingame_quick_weapon_help);
+    help(R.string.ingame_gentle_qte_help);
     help(R.string.ingame_aim_help);
     help(R.string.ingame_body_turn_help);
     help(R.string.ingame_knife_swipe_help);

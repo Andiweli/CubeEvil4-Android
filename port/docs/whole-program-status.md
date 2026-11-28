@@ -3,6 +3,30 @@
 Diese Datei ist das Gedächtnis zwischen den Sitzungen. Jede Sitzung liest sie
 zuerst und aktualisiert sie am Ende (siehe `CLAUDE.md`).
 
+## „Messer-Parade“ / „Knife parry“ (1.1.8, Branch `parry`, Patch 0264, `runtime/parry.cpp`)
+
+„Ja einbauen“ des Projektinhabers 28.11.2026 nach der Studie `reports\parry-mod-2026-11-28\feasibility.md`. Worktree
+`E:\Development\Android\RE4-parry` (von 9ccb28e7), WSL `~/re4-parry`; wird in `workthread-116` (1.1.8) gemischt.
+
+- **Was:** ein Messerhieb (oder das Ziehen des Messers), höchstens 10 / 8 / 6 Bilder (Amateur und Leicht / Normal /
+  Professional und Berserker, `game_mode`) bevor der Nahkampfschlag eines Ganados Leon trifft, Leon zum Ganado gewandt
+  (60 Grad): kein Schaden, Klirren SE 8/0xD, Funken 0x44 an der Waffe, Rumble 7; der Ganado bekommt im nächsten Bild die
+  Kopfschuss-Reaktion (Dm_Head) mit der Tritt-Anzeige des Spiels. Nach der Parade legt Leon das Messer sofort weg, wenn
+  L losgelassen ist (sonst ist das Taumeln vorbei, bevor er treten kann). Ein Hieb, während ein Ganado in 4 m schlägt,
+  der nicht pariert: 1 s keine Parade (Spam-Sperre); gewöhnliche Messerangriffe sperren nicht.
+- **Wo:** Patch 0264 in `em10AtkCk` (der eine Treffertest aller Ganado-Schläge, Module em10..em20) vor `EmAtkHitCk`.
+  Nicht: Kettensäge, Ganado-Typen 2 und 6, Griffe, Fackel, geworfene Waffen, andere Gegner, Bosse.
+- **Schalter:** STEUERUNG → KOMFORTSTEUERUNG → Erleichterungen, links neben „Schnellfeuer“ (der Platz von „Sanftere QTEs“, die seit 1.1.8 unten über die ganze Breite gehen, Projektinhaber 28.11.2026), aus ab
+  Werk (INPUT_PREFS `knifeParry`, Bit 31 der Ziel-Bits, `re4_parry_set`; PC: `RE4_TEST_AIM` Bit 31, jetzt mit
+  `strtoul` gelesen). Texte in 11 Sprachen.
+- **PC-Schalter:** `RE4_TEST_PARRY`, `RE4_PARRY_WINDOW`, `RE4_PARRY_LOG`, `RE4_TEST_PARRY_TURN` (Leon dreht sich zum
+  nächsten Ganado), `RE4_TEST_PARRY_AUTO=D[,L]` (Testspieler: A bzw. L D Bilder nach Schlagbeginn eines Ganados in
+  3,5 m).
+- **Geprüft am PC** (i686 -O2): r11d Dorffrau (Faust) mit Bildern; r101 Dorf (Leon zwischen die Ganados gesetzt): Axt
+  (Ausholen 19–21 Bilder) pariert, Mistgabel (42) pariert, aus dem Stand mit Ziehen (L) pariert; r208 Burg-Zeloten
+  (0x1A, Waffe 0xB, 25–27 Bilder) pariert; Schildstoß der Zeloten erreicht, aber nur gesperrt (Testspieler-Fehlversuche
+  bei mehreren Zeloten). Keine Abstürze. **Nicht geprüft:** auf einem Gerät, Sichel/Sense, Krallen-Ganado, Inselsoldaten.
+
 ## Version 1.1.0 (in Arbeit, Branch `workthread`, Basis b37a9cf4 = Release 1.0.0, Tag 1.0.0; versionCode 124)
 
 Der Feature-Freeze ist mit 1.0.0 vorbei: neue Wünsche kommen in 1.1.0. Alles bis zum Release 1.1.0 geht in den

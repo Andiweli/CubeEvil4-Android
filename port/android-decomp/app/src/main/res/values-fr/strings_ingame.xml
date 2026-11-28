@@ -159,6 +159,8 @@
     <string name="ingame_gentle_qte_help">QTE plus doux\u00A0: en Professional, les séquences de boutons laissent autant de temps et demandent autant d’appuis qu’en Normal\u00A0; les dégâts et les ennemis restent ceux de Professional. Un doigt sur l’image appuie aussitôt sur les boutons d’une invite, dans toutes les difficultés.</string>
     <string name="ingame_rapid_fire">Tir rapide</string>
     <string name="ingame_rapid_fire_help">Tir rapide : chaque arme à feu tire deux fois plus vite, pour chaque personnage jouable (pistolets, fusils à pompe, fusils, mitraillettes, lanceurs). Le rechargement, les munitions et les dégâts ne changent pas ; le couteau et les grenades restent identiques.</string>
+    <string name="ingame_knife_parry">Parade au couteau</string>
+    <string name="ingame_knife_parry_help">Parade au couteau : donnez un coup de couteau juste avant que l\'attaque au corps à corps d\'un Ganado vous touche : aucun dégât, l\'ennemi chancelle et vous pouvez le frapper du pied. Fonctionne contre les coups d\'armes, de boucliers et de griffes, pas contre les saisies, les armes lancées ni la tronçonneuse. Le timing est plus serré dans les difficultés élevées.</string>
     <string name="ingame_far_camera_help">Garde la caméra d’épaule un peu plus loin derrière Leon\u00A0; en visant et dans les endroits étroits, elle se rapproche comme avant.</string>
     <string name="ingame_aiming_section">Visée</string>
     <string name="ingame_aim_move_stick">Stick de déplacement</string>
