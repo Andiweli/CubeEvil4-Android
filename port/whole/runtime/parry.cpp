@@ -10,6 +10,8 @@
 //
 //  - The window: the knife routine (r_no_0 0, r_no_1 0xB) in the slash (r_no_2 2) or the draw (r_no_2 0), its motion frame
 //    (Seq_frame, one a game frame) at most the window: the press came at most that long before the swing reached him.
+//    (1.1.8: a slash at double speed, "Rapid fire" for the knife, counts its motion frame halved: the same window in
+//    game frames, knifeFrames.)
 //    10 frames on Amateur and Easy, 8 on Normal, 6 on Professional (and Berserker): game_mode 1/3, 5, 6.
 //  - Leon faces the Ganado (within 60 degrees of his front, as the kick prompt asks), alive, not hurt.
 //  - Not parried: the chainsaw (Wep_type 4, attack 0xC; its overhead kill goes another way, em10CsawHitCk), the Ganado
@@ -49,6 +51,7 @@
 #include <string.h>
 
 extern "C" void re4_log(const char* fmt, ...);
+extern "C" int re4_rapid_knife_scale(void);  // runtime/rapid_fire.cpp (1.1.8)
 extern "C" void re4_add_frame_hook(void (*hook)(unsigned));  // runtime/pad.cpp
 extern "C" void re4_pad_add(unsigned short buttons);         // runtime/pad.cpp (the PC test player)
 extern GLOBAL_WK* pG;
@@ -177,6 +180,14 @@ bool inKnife(const cPlayer* pl)
     return pl && pl->r_no_0 == 0 && pl->r_no_1 == 0xB;
 }
 
+// (1.1.8) The game frames the knife is into its slash (r_no_2 2) or draw at its motion frame f: the same, but for a
+// slash at double speed ("Rapid fire" for the knife, runtime/rapid_fire.cpp) half of it, so the window and the lockout
+// stay as long in time.
+f32 knifeFrames(const cPlayer* pl, f32 f)
+{
+    return pl->r_no_2 == 2 ? f / (f32) re4_rapid_knife_scale() : f;
+}
+
 bool emStillThere(cEm* em)
 {
     for (u32 i = 0; i < EmMgr.getArrayNum(); i++) {
@@ -234,12 +245,12 @@ void hook(unsigned)
     if (inKnife(pl) && pl->r_no_2 == 2) {
         const f32 f = pl->Motion.Seq_frame;
         if (f < gLastSlashFrame) {  // a new slash: an attempt when a Ganado near him is swinging
-            gSlashStart = gFrame - (unsigned) f;
+            gSlashStart = gFrame - (unsigned) knifeFrames(pl, f);
             gSlashOpen = swingNear();
             gSlashParried = false;
         }
         gLastSlashFrame = f;
-        if (gSlashOpen && f > (f32) window()) {
+        if (gSlashOpen && knifeFrames(pl, f) > (f32) window()) {
             gSlashOpen = false;
             if (!gSlashParried) {
                 gLockUntil = gFrame + kLockout;
@@ -352,11 +363,12 @@ int re4_parry_em10(cEm* em, ATK_INFO* info, Vec* a, Vec* b, int no, int wepType,
     const f32 f = pl->Motion.Seq_frame;
     const bool slash = pl->r_no_2 == 2, draw = pl->r_no_2 == 0;
     const int win = window();
-    const unsigned started = gFrame - (unsigned) (f > 0.0f ? f : 0.0f);
+    const f32 g = knifeFrames(pl, f > 0.0f ? f : 0.0f);  // (1.1.8) in game frames
+    const unsigned started = gFrame - (unsigned) g;
     const char* why = 0;
     if (!slash && !draw) {
         why = "knife held, no slash";
-    } else if (f > (f32) win) {
+    } else if (g > (f32) win) {
         why = "too early";
     } else if (face > kFacing) {
         why = "not facing";

@@ -171,7 +171,10 @@
     <string name="ingame_gentle_qte">Gentler QTEs (Professional)</string>
     <string name="ingame_gentle_qte_help">Gentler QTEs: in Professional the quick-time events give as much time and need as many presses as in Normal; damage and enemies stay Professional\'s. A finger on the picture presses a prompt\'s buttons at once, in every difficulty.</string>
     <string name="ingame_rapid_fire">Rapid fire</string>
-    <string name="ingame_rapid_fire_help">Rapid fire: every gun fires twice as fast, for every playable character (handguns, shotguns, rifles, machine guns, launchers). Reloading, ammo and damage stay as they are; the knife and grenades are unchanged.</string>
+    <string name="ingame_rapid_fire_help">Rapid fire: Firearms only: every gun fires twice as fast, for every playable character (handguns, shotguns, rifles, machine guns, launchers). Knife only: the knife slashes twice as fast. Both: the guns and the knife. Reloading, ammo and damage stay as they are; grenades are unchanged.</string>
+    <string name="ingame_rapid_firearms">Firearms only</string>
+    <string name="ingame_rapid_knife">Knife only</string>
+    <string name="ingame_rapid_both">Both</string>
     <string name="ingame_knife_parry">Knife parry</string>
     <string name="ingame_knife_parry_help">Knife parry: start a knife slash just before a Ganado\'s melee attack hits you: no damage, the enemy staggers and you can kick it. Works against swings with weapons, shields and claws, not against grabs, thrown weapons or the chainsaw. The timing is tighter on harder difficulties.</string>
     <string name="ingame_far_camera_help">Keeps the shoulder camera a little further behind Leon; when aiming and in tight spots it comes close as before.</string>

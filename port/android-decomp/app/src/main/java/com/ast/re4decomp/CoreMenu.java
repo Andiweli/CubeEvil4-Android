@@ -131,8 +131,9 @@ final class CoreMenu extends Dialog {
     void quickReloadChanged(boolean on);
     /** "Gentler QTEs" (0.99.15): Professional's quick-time events as Normal's (CoreBridge.setGentleQte). */
     void gentleQteChanged(boolean on);
-    /** "Rapid fire" (1.1.6, Assists; CoreActivity.RAPID_FIRE holds it): the guns fire twice as fast. */
-    void rapidFireChanged(boolean on);
+    /** "Rapid fire" (1.1.6, Assists; CoreActivity.RAPID_MODE holds it since 1.1.8): 0 off, 1 the guns, 2 the knife, 3
+     *  both twice as fast. */
+    void rapidFireChanged(int mode);
     /** "Knife parry" (1.1.8, Assists; CoreActivity.KNIFE_PARRY holds it): a knife slash just before a Ganado's swing. */
     default void knifeParryChanged(boolean on) { }
     /** "Quick weapon switch" (1.1.7) and its "Grenades in the cycle". */
@@ -1521,8 +1522,11 @@ final class CoreMenu extends Dialog {
     toggle(lastRow, R.string.ingame_knife_parry, input.getBoolean(CoreActivity.KNIFE_PARRY, false),
         on -> host.knifeParryChanged(on));
     // "Rapid fire" beside it (1.1.6, wish of the project owner: every playable character's guns twice as fast), off
-    toggle(lastRow, R.string.ingame_rapid_fire, input.getBoolean(CoreActivity.RAPID_FIRE, false),
-        on -> host.rapidFireChanged(on));
+    // (1.1.8, the project owner, 28.11.2026) a selector: Off › Firearms only › Knife only › Both (the knife's slash
+    // twice as fast, patch 0265); "On" of before is "Firearms only"
+    selector(lastRow, R.string.ingame_rapid_fire, texts(new int[] {R.string.ingame_off, R.string.ingame_rapid_firearms,
+        R.string.ingame_rapid_knife, R.string.ingame_rapid_both}), CoreActivity.rapidMode(input), 0,
+        next -> host.rapidFireChanged(next));
     // "Quick weapon switch" (1.1.7, wish of the project owner, 28.11.2026): the case's weapons without the case (D-pad
     // left / right, the mapped keys, 1..9, the wheel, a finger on the life gauge), off; "Grenades in the cycle" beside it
     MenuLayout.Buttons quickRow = buttonsRow(assists);

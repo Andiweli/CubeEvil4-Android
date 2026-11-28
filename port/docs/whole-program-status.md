@@ -1041,6 +1041,27 @@ der Projektinhaber auf GitHub.
   `PutInCase` ab (mit und ohne Änderung, nur das Testwerkzeug). Bilder `builds/workthread-1.1.8/move-aim-laser`.
 - **Nicht auf einem Gerät geprüft.**
 
+### 4. „Schnellfeuer“ auch fürs Messer (Wunsch des Projektinhabers, 28.11.2026)
+
+- **Menü** (Steuerung → Erleichterungen): aus dem Schalter wird ein Wähler Aus › Nur Feuerwaffen › Nur Messer › Beide
+  (`INPUT_PREFS rapidMode`, Bit 0 Waffen, Bit 1 Messer; ein gespeichertes „An“ von vorher = Nur Feuerwaffen,
+  `CoreActivity.rapidMode`); Hilfe in 11 Sprachen. `CoreBridge.setRapidFire(int)`; Ziel-Bit 30 die Waffen wie bisher,
+  Bit 19 das Messer (bisher das letzte Bit der Zielgeschwindigkeit, nie gesetzt: höchstens 300 %).
+- **Kern** (Patch 0265, `runtime/rapid_fire.cpp re4_rapid_knife_begin/_end`): der Feuerzustand des Messers (der Hieb,
+  beide Messerroutinen: `game/pl_knife.cpp` Routine 0xB mit L, `wep/pl_knife.cpp` das Messer als ausgerüstete Waffe)
+  läuft mit doppelter Bewegungsgeschwindigkeit. Trefferprüfungen auf Bewegungsbild 6, 8, 10 statt 6–10 (der Bogen
+  dazwischen wird wie im Spiel abgefahren), der Schwung-Ton (Bild 3 überschritten) einmal je Hieb, Wasserspritzer bei
+  Bild 6 einmal. Die Messer-Parade zählt den Hieb in Spielbildern (`parry.cpp knifeFrames`: Bewegungsbild / 2), ihr
+  Fenster bleibt 10/8/6 Bilder, die Sperre nach einem Fehlschlag 1 s. PC: `RE4_TEST_AIM` Bit 19,
+  `RE4_TRACE_RAPID_KNIFE=1` (eine Zeile je Hiebbild).
+- **Geprüft am PC** (i686, Skript `118-knife.sh`, gleiche Eingaben mit und ohne): Leon 23 → 12 Bilder je Hieb (A
+  gehalten: 87 → 186 Hiebe in derselben Zeit), Krauser 26 → 13; jeder Hieb Trefferprüfungen 6/8/10, Ton einmal;
+  Treffer auf Ganados (r11d, r101) und Fass in r209 zerbrochen (früher als ohne); Mercenaries (Leon, Krauser);
+  Parade mit schnellem Messer (r101, Testspieler D = 14/16/18: pariert). Ada, HUNK und Wesker haben im Spiel kein
+  Messer auf L (`joyLKamae` nur Leon und Krauser), also nichts zu ändern. 0 Abstürze. Bilder
+  `builds/workthread-1.1.8/rapid-knife`. Wischen fürs Messer: dieselbe Routine des Spiels (der Kern-Test „knifeswipe“ ok).
+- **Nicht auf einem Gerät geprüft.**
+
 ## 1.1.7 (ab 27.11.2026, auf 1.1.6 = 01395be0)
 
 Version 1.1.7 (versionCode 131), weiter auf Branch `workthread-116` (Worktree `RE4-wt116`, WSL `~/re4-wt116`), Releasetext

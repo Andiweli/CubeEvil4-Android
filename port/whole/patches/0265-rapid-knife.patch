@@ -1,0 +1,50 @@
+# Port patch, "Rapid fire" for the knife (1.1.8, the project owner: the selector Off / Firearms only / Knife only / Both;
+# runtime/rapid_fire.cpp). The knife's slash is its routine's fire state (r_no_2 2: step 0 starts the slash motion, step
+# 1 plays it with the blade's hit checks on motion frames 6..10, the swing sound at frame 3, back to the stance two
+# frames before its end). With "Knife only" or "Both" the fire state runs with the player's motion at double speed
+# (re4_rapid_knife_begin / _end around it, the speed back after it): the slash takes half the time, its hit checks come
+# on frames 6, 8 and 10 (the blade's arc between them swept as the game sweeps it), the sounds once each. Both knife
+# routines: the main program's (game/pl_knife.cpp, routine 0xB, the knife on L) and the knife modules' (wep/pl_knife.cpp,
+# wep16 / wep26, the knife as the equipped weapon). Off or "Firearms only": as the game.
+--- a/src/game/pl_knife.cpp
++++ b/src/game/pl_knife.cpp
+@@ -13,6 +13,8 @@
+ #include "esp.h"
+ #include "math_sub.h"
+ #include "motion.h"
++extern "C" void re4_rapid_knife_begin(cPlayer* pl); /* port (patch 0265): runtime/rapid_fire.cpp */
++extern "C" void re4_rapid_knife_end(cPlayer* pl);   /* port (patch 0265) */
+ 
+ void knife_r3_ready00(cPlayer* pl);
+ void knife_r3_ready10(cPlayer* pl);
+@@ -263,7 +265,9 @@ void knife_r2_fire(cPlayer* pl)
+         knife_r3_fire10,
+     };
+ 
++    re4_rapid_knife_begin(pl); /* port (patch 0265): "Rapid fire" for the knife, the slash at double speed */
+     func_tbl[pl->r_no_3](pl);
++    re4_rapid_knife_end(pl);
+     PlWepLockCtrl(pl);
+ }
+ 
+--- a/src/wep/pl_knife.cpp
++++ b/src/wep/pl_knife.cpp
+@@ -23,6 +23,8 @@
+ #include "snd.h"
+ #include "esp.h"
+ #include "math_sub.h"
++extern "C" void re4_rapid_knife_begin(cPlayer* pl); /* port (patch 0265): runtime/rapid_fire.cpp */
++extern "C" void re4_rapid_knife_end(cPlayer* pl);   /* port (patch 0265) */
+ 
+ static void knife_r2_ready(cPlayer* pl);
+ static void knife_r2_set(cPlayer* pl);
+@@ -281,7 +283,9 @@ static void knife_r2_fire(cPlayer* pl)
+         knife_r3_fire10,
+     };
+ 
++    re4_rapid_knife_begin(pl); /* port (patch 0265): "Rapid fire" for the knife, the slash at double speed */
+     func_tbl[pl->r_no_3](pl);
++    re4_rapid_knife_end(pl);
+     PlWepLockCtrl(pl);
+ }
+ 
