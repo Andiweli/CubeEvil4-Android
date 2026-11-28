@@ -1039,6 +1039,30 @@ der Projektinhaber auf GitHub.
   `builds/workthread-1.1.8/rapid-knife`. Wischen fürs Messer: dieselbe Routine des Spiels (der Kern-Test „knifeswipe“ ok).
 - **Nicht auf einem Gerät geprüft.**
 
+### 5. Schnell-Waffenwechsel nur im Spiel (Nutzerbericht über den Projektinhaber, 28.11.2026)
+
+Bericht: Beim Speichern an der Schreibmaschine wechselten Steuerkreuz links/rechts die Waffe, statt die Auswahl zu
+bewegen. Regel des Projektinhabers: „DPAD links rechts soll nur im Spiel zum Waffenwechsel sein, nicht in anderen
+Screens oder beim Speichern.“
+
+- **Ursache:** Die Speicherkarten-Bildschirme (`card.cpp CardSave`) laufen als eigene Aufgabe über der Hauptschleife:
+  `Rno0` bleibt 3, kein Untermenü-Flag. Der Filter des Steuerkreuzes (`runtime/quick_weapon.cpp dpadFilter`) und die
+  Prüfung `allowed` sahen das als Spiel: links/rechts gingen dem Spiel verloren, und der Wechsel fand statt.
+- **Behebung** (nur `runtime/`, kein Patch): `allowed` prüft zusätzlich die Zustände, in denen das Spiel nicht spielt:
+  Speicherkarte (`SYS_TYPEWRITER`, `SYS_CARD_ACCESS`, `STA_CARD_ACCESS`), Menüs und Ergebnistafeln
+  (`re4_picture_still`: Optionen, Untermenüs, Tafeln, Testmenü), `STA_TITLE`, Fotomodus, angehaltene Tasten oder
+  Spielfigur (`SPF_KEY`, `SPF_PL`, `SPF_NOTSUBSCR`: Szenen-Halt, Meldungen, Pause), `STA_SUSPEND`, Tod
+  (`STA_DIEDEMO`), Gegenstand aufgenommen, Händler, Leiter und eine QTE-Anzeige (`re4_qte_prompt`, neu in
+  `qte_touch.cpp`). Der Filter nutzt jetzt genau diese Prüfung und lässt links/rechts sonst dem Spiel (auch beim Zielen,
+  die Feinjustierung). Alle Wege zum Wechsel (Steuerkreuz, App-Tasten 1–9, Weiter/Zurück, Mausrad, Lebensanzeige)
+  laufen über `allowed`. PC: `RE4_TRACE_QUICK_DPAD=1` (eine Zeile je Druck: ans Spiel oder Wechsel, mit Grund).
+- **Geprüft am PC** (i686, Skript `118-qwsave.sh`, r100, Speicherkarte, Speicherbildschirm mit `RE4_TEST_SAVE`):
+  vorher 4 Waffenwechsel im Speicherbildschirm, jetzt 0, alle 4 Drücke „to the game (a memory card screen)“; die
+  Speicherliste reagiert (runter bewegt die Auswahl; Ja/Nein-Fragen lesen links/rechts, `mes.cpp`). Im Spiel
+  (`117-qw.sh`): Anfragen, Steuerkreuz rechts/links, Tippen und Wischen auf der Lebensanzeige wechseln wie in 1.1.7
+  (11 Wechsel, 1 Ablehnung: die Probe-Anfrage nach der 9. Waffe). Bilder `builds/workthread-1.1.8/quick-weapon-save`.
+- **Nicht auf einem Gerät geprüft.**
+
 ## 1.1.7 (ab 27.11.2026, auf 1.1.6 = 01395be0)
 
 Version 1.1.7 (versionCode 131), weiter auf Branch `workthread-116` (Worktree `RE4-wt116`, WSL `~/re4-wt116`), Releasetext

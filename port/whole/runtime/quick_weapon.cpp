@@ -17,7 +17,9 @@
 // the disc (weaponLoad: ReadWepData waits with TaskSleep, so a task of its own, priority 2 as the debug tool's weapon
 // change), the bullet type, weaponInit, the player's routine back to its start. Only where the game would open the
 // case (SubScreenCall: the player and Ashley alive, the sub screen enabled and no request, cPlayer::subScrCheck), in
-// play (no event, no sub screen), not as Ashley, not while he aims or holds the knife, and one at a time. The new
+// play (no event, no sub screen; since 1.2.0 also no memory card screen, menu, result table, scene stop, message,
+// ladder, shop, item taken, quick-time prompt or photo mode: allowed), not as Ashley, not while he aims or holds the
+// knife, and one at a time; the D-pad's left and right stay the game's wherever it may not switch. The new
 // weapon's English name and its place in the order for the app's label (re4_core_quick_weapon's reply).
 #include "types.h"
 #include "global.h"
@@ -43,6 +45,9 @@ extern "C" long re4_trace_free_at(void);                               // runtim
 extern "C" int re4_hud_corner_rows(int* top, int* bottom);             // runtime/picture.cpp (1.1.7)
 extern "C" int re4_hud_gauge_box(int* left_e4, int* bottom_e1);       // runtime/picture.cpp (1.1.7)
 extern "C" void re4_quick_weapon_touch(int phase, float u, float v);   // below
+extern "C" int re4_picture_still(void);                                 // runtime/picture.cpp (menu screens)
+extern "C" int re4_qte_prompt(void);                                    // runtime/qte_touch.cpp (1.2.0)
+extern "C" int re4_photo_mode_on(void);                                 // runtime/photo_mode.cpp
 
 namespace {
 
@@ -102,13 +107,39 @@ long long nowMs()
     return (long long) t.tv_sec * 1000 + t.tv_nsec / 1000000;
 }
 
-// In play, the player free to act as the case would open (SubScreenCall's checks); `why` the refusal
+// In play, the player free to act as the case would open (SubScreenCall's checks); `why` the refusal. The same for
+// every way to switch (a request of the app, the D-pad, the wheel, the gauge) and for the D-pad's filter, which leaves
+// left and right to the game whenever this says no (1.2.0, a user's report through the project owner: in the
+// typewriter's save screen the D-pad switched weapons instead of moving the choice; the owner: "DPAD links rechts soll
+// nur im Spiel zum Waffenwechsel sein, nicht in anderen Screens oder beim Speichern"). The memory card screens run as
+// a task of their own over the game's main loop (card.cpp CardSave: Rno0 stays 3, no sub screen flag), hence the
+// checks below the first: the game's own "no play" states.
 bool allowed(const char** why)
 {
     GLOBAL_WK* g = pG;
     cPlayer* pl = pPL;
     if (!g || !pl || g->Rno0 != 3) {
         *why = "not in play";
+        return false;
+    }
+    if (SysFlagChk(g, SYS_TYPEWRITER) || SysFlagChk(g, SYS_CARD_ACCESS) || StaFlagChk(g, STA_CARD_ACCESS)) {
+        *why = "a memory card screen (the typewriter)";
+        return false;
+    }
+    if (re4_picture_still() || StaFlagChk(g, STA_TITLE) || re4_photo_mode_on()) {
+        *why = "a menu, a result table or the photo mode";
+        return false;
+    }
+    // the game holds the keys or the player (scene stops, messages, the pause: SPF_KEY, SPF_PL), allows no sub
+    // screen (SPF_NOTSUBSCR), or plays a scene of its own (STA_SUSPEND)
+    if (SpfFlagChk(g, SPF_KEY) || SpfFlagChk(g, SPF_PL) || SpfFlagChk(g, SPF_NOTSUBSCR) ||
+        StaFlagChk(g, STA_SUSPEND)) {
+        *why = "the game holds the keys or the player";
+        return false;
+    }
+    if (StaFlagChk(g, STA_DIEDEMO) || StaFlagChk(g, STA_ITEM_GET) || StaFlagChk(g, STA_INTO_SHOP) ||
+        StaFlagChk(g, STA_PL_LADDER) || re4_qte_prompt()) {
+        *why = "dying, an item taken, the shop, a ladder or a quick-time prompt";
         return false;
     }
     if (g->pl_type == 1) {
@@ -297,19 +328,28 @@ void hook(unsigned frame)
 
 void ensureHook();
 
-// PADRead's buttons (the game thread): the D-pad's left and right while the switch is on and the player plays without
-// aiming: taken from the game, a press a request
+// PADRead's buttons (the game thread): the D-pad's left and right while the switch is on and the player plays (allowed:
+// free, not aiming): taken from the game, a press a request. Anywhere else (menus, the memory card screens, events,
+// aiming: its fine aim) they stay the game's.
 unsigned short dpadFilter(unsigned short buttons)
 {
     static unsigned short last;
     const unsigned short lr = buttons & 3;  // PAD_BUTTON_LEFT 1, RIGHT 2
     const unsigned short pressed = lr & ~last;
     last = lr;
-    GLOBAL_WK* g = pG;
-    cPlayer* pl = pPL;
-    if (!gOn || !g || !pl || g->Rno0 != 3 || StaFlagChk(g, STA_SUB_SCRN) || StaFlagChk(g, STA_EVENT) ||
-        g->pl_type == 1 || pl->r_no_1 == 6 || pl->r_no_1 == 0xB || StaFlagChk(g, STA_SCOPE_CAMERA) ||
-        StaFlagChk(g, STA_BINOCULAR)) {
+    const char* why = "";
+    const bool take = gOn && allowed(&why);
+    // RE4_TRACE_QUICK_DPAD=1 (PC): a line for each press of left or right, whether the game got it or the switch took it
+    static int trace = -1;
+    if (trace < 0) {
+        const char* v = getenv("RE4_TRACE_QUICK_DPAD");
+        trace = v && *v == '1';
+    }
+    if (trace && pressed && pG) {
+        re4_log("quick weapon: D-pad %s at frame %u: %s (%s)", pressed & 1 ? "left" : "right", (unsigned) pG->Frame_cnt,
+                take ? "taken: switch" : "to the game", take ? "in play" : gOn ? why : "the switch is off");
+    }
+    if (!take) {
         return buttons;
     }
     if (pressed & 1) {
