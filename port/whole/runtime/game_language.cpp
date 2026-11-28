@@ -25,7 +25,8 @@
 
 extern "C" int re4_disc_retail_eu(void);       // runtime/dvd.cpp
 extern "C" int re4_disc_retail_jp(void);       // runtime/dvd.cpp
-extern "C" int re4_core_language_wanted(void);  // runtime/core_api.cpp: 2..6, or -1
+extern "C" int re4_core_language_wanted(void);  // runtime/core_api.cpp: 2..6, 0 (a Japanese-slot pack), or -1
+extern "C" int re4_language_pack_japanese(void);  // runtime/dvd.cpp: a language pack for the Japanese slot is on
 extern "C" void re4_log(const char* fmt, ...);
 extern "C" void re4_add_frame_hook(void (*hook)(unsigned));  // runtime/pad.cpp
 extern "C" int re4_game_language_value(void);
@@ -114,6 +115,11 @@ extern "C" int re4_game_language_value(void)
         return -1;
     }
     int wanted = re4_core_language_wanted();
+    // 0 (the Japanese mode: *_j fonts, the tables' Japanese slot, SS/jpn) only with a language pack for that slot on
+    // (Japanese, Korean; port/docs/sprachpakete.md): the European discs have no SS/jpn of their own
+    if (wanted == 0 && re4_language_pack_japanese()) {
+        return 0;
+    }
     return wanted >= 2 && wanted <= 6 ? wanted : 2;
 }
 
@@ -123,11 +129,12 @@ extern "C" int re4_game_language_value(void)
 // country 0 (Ganado heads burst only where the parasites show, Leon keeps his head, the village corpses are
 // gone); the project owner wants it as on the US disc, always, without a setting (06.11.2026, a user who builds
 // a Chinese translation on the Japanese discs). The Korean translation's own code does the same in its
-// main.dol and in em10..em17 (every country read there loads 1). Debug, US and EU discs: their own country.
+// main.dol and in em10..em17 (every country read there loads 1). Debug, US and EU discs: their own country; the EU
+// discs in the Japanese mode of a language pack (country 0) keep the European release's gore too.
 extern "C" int re4_gore_country(void)
 {
     int country = pSys->eff_country;
-    return country == 0 && re4_disc_retail_jp() ? 1 : country;
+    return country == 0 && (re4_disc_retail_jp() || re4_disc_retail_eu()) ? 1 : country;
 }
 
 // After the system file was read into pSys (card.cpp): the app's language, not the saved one. With

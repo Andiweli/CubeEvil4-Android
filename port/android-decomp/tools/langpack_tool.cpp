@@ -5,10 +5,16 @@
 //                                                     (PC) or disc1/disc2 (app)
 //   langpack_tool selftest-room ROOM.das              the room rule on a real room: one byte of its collision (SAT),
 //                                                     texts (MDT), items (ITM), enemy areas (EAT) changed
+//   langpack_tool build-delta --name NAME --out PACK.zip --translated DISC1 [DISC2] --eu DISC1 [DISC2]
+//                 [--base DISC1 [DISC2]] [--menus-only]   a language-only pack from one's own discs
+//                                                     (tools/langpack_build.cpp)
 //
-// Build (WSL): g++ -O2 -std=c++17 -I app/src/main/cpp tools/langpack_tool.cpp app/src/main/cpp/language_pack.cpp
-//              app/src/main/cpp/language_pack_zip.cpp app/src/main/cpp/ports/yz2.cpp -o langpack_tool
+// Build (WSL): g++ -O2 -std=c++17 -I app/src/main/cpp tools/langpack_tool.cpp tools/langpack_build.cpp
+//              app/src/main/cpp/language_pack.cpp app/src/main/cpp/language_pack_zip.cpp app/src/main/cpp/ports/yz2.cpp
+//              app/src/main/cpp/disc_rvz.cpp app/src/main/cpp/third_party/zstd/zstddeclib.c -o langpack_tool
 #include "language_pack.h"
+
+int BuildDelta(int argc, char** argv);  // tools/langpack_build.cpp
 
 #include <cstdio>
 #include <cstring>
@@ -25,6 +31,7 @@ static const char* reasonName(int r) {
 }
 
 int main(int argc, char** argv) {
+  if (argc >= 2 && strcmp(argv[1], "build-delta") == 0) return BuildDelta(argc - 2, argv + 2);
   if (argc == 3 && strcmp(argv[1], "selftest-room") == 0) {
     FILE* f = fopen(argv[2], "rb");
     if (!f) return 1;

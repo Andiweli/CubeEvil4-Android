@@ -3,6 +3,7 @@
 #include "yz2.h"
 #include <algorithm>
 #include <array>
+#include <cstdio>
 #include <fstream>
 #include <limits>
 #include <stdexcept>
@@ -243,6 +244,74 @@ Yz2Result DecodeYz2(const std::vector<std::uint8_t> &s, std::size_t maxOutput) {
   result.consumed = reader.at - stream;
   return result;
 }
+namespace {
+// The decoder's code is a window of the stream: 8 bits at first (range 0x80), 32 bits from its first refill on;
+// the interval is 2*range wide; a symbol takes [unit*base, unit*(base+weight)) with unit = range >> 14. The encoder
+// keeps the same range and the window's value with a carry into the bytes already written.
+struct Yz2Encoder {
+  std::vector<std::uint8_t> out;
+  std::uint64_t low = 0;
+  unsigned window = 8;
+  std::uint32_t range = 0x80;
+  void carry() {
+    for (std::size_t i = out.size(); i-- > 0;)
+      if (++out[i] != 0)
+        return;
+    fail("Yz2: carry out of the stream");
+  }
+  void shift() {
+    if (window < 32) {  // the decoder's first refill only widens its window
+      window += 8;
+      low <<= 8;
+      return;
+    }
+    if (low >> 32) {
+      carry();
+      low &= 0xffffffffu;
+    }
+    out.push_back(std::uint8_t(low >> 24));
+    low = (low & 0xffffffu) << 8;
+  }
+  void encode(const Model &m, unsigned symbol) {
+    if (range <= 0x800000) {
+      unsigned count = range > 0x8000 ? 1 : range > 0x80 ? 2 : 3;
+      for (unsigned i = 0; i < count; i++) {
+        range <<= 8;
+        shift();
+      }
+    }
+    const std::uint32_t unit = range >> 14;
+    low += std::uint64_t(unit) * m.base[symbol];
+    if (window == 32 && (low >> 32)) {
+      carry();
+      low &= 0xffffffffu;
+    }
+    range = (unit * std::uint32_t(m.weight[symbol])) >> 1;
+  }
+};
+} // namespace
+
+std::vector<std::uint8_t> EncodeYz2(const std::vector<std::uint8_t> &raw) {
+  if (raw.empty() || raw.size() > 64u * 1024 * 1024)
+    fail("Yz2: Unsupported input size");
+  Model main(0x500);
+  Yz2Encoder e;
+  for (std::uint8_t b : raw) {
+    unsigned symbol = 0x400 + b;
+    e.encode(main, symbol);
+    main.update(symbol);
+  }
+  for (int i = 0; i < 4; i++)  // the window's 4 bytes: the decoder reads them past the packed size
+    e.shift();
+  if (e.low >> 32)
+    e.carry();
+  char head[32] = {};
+  std::snprintf(head, sizeof(head), "%x\t%x\n", unsigned(e.out.size() - 4), unsigned(raw.size()));
+  std::vector<std::uint8_t> file(head, head + 32);
+  file.insert(file.end(), e.out.begin(), e.out.end());
+  return file;
+}
+
 Yz2Result LoadYz2(const std::string &path, std::size_t maxOutput) {
   std::ifstream f(path, std::ios::binary | std::ios::ate);
   if (!f)

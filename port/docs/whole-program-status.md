@@ -952,6 +952,29 @@ Gegenständen / Gegnerbereichen (Selbsttest an r100, r20b), beschädigter Raum, 
 lose), `Rel/`-Modul, `etc/SizeTbl.dat`, Filmsequenz mit geändertem Bild, US-Discs. Nicht geprüft: Gerät,
 geöffnete Dokumentseite, Speicherkarten-Texte nach dem Umschalten (erst beim nächsten App-Start).
 
+### Sprachpakete pro Sprache: Japanisch, Koreanisch (ab 28.11.2026, nach 1.1.8; Projektinhaber: „Ja, bauen“)
+
+Ein kleines ZIP pro Sprache (nur die Sprachteile), die App setzt sie beim Import in die eigenen EU-Dateien des
+Spielers ein; mehrere Pakete, eines in Gebrauch. Plan: `reports/custom-languages-2026-11-26/packs-jp-kr-ru-plan.md`
+(außerhalb des Repos); Regeln und Format in `sprachpakete.md`. Kein Patch, keine Änderung an `src/`:
+- Kern: Spielsprache 0 (japanischer Modus) mit EU-Discs, wenn ein Paket für den japanischen Platz an ist
+  (`re4_language_pack_japanese`); `SS/jpn/X` aus dem Paket (`dvd.cpp lookup`: `ss/Esp/X`, sonst `ss/Esy/X`); Gore-Regel
+  wie bei den JP-Discs (`re4_gore_country`). `RE4_LANGUAGE_PACK` = Ordner der Pakete, `RE4_LANGUAGE_PACK_ID` = gewähltes
+  Paket; der Neustart trägt die Paketnummer ab Bit 12 (`re4_core_restart_game`, `re4_language_pack_want`).
+- Import (`language_pack.cpp`): Sprachteil-Pakete (`format=delta 1`): Japanischer Platz je Tabelle in Räume (yz2 neu
+  gepackt, `ports/yz2.cpp EncodeYz2`, nur Literale, Rundweg bytegleich), Filmsequenzen und Archive gespleißt
+  (`SpliceFile`), Schriftteile (FNT) in Archiven erlaubt, Menüdateien `ss/Jpn` als `ss/Esp`.
+- Werkzeug: `langpack_tool build-delta` (`tools/langpack_build.cpp`: ISO/GCM/RVZ oder Ordner; eigener Deflate-Packer,
+  ZIP-Schreiber; Zeilen ohne Gegenstück leer: nur ihre Steuercodes).
+
+PC-Prüfung 28.11.2026 (i686, EU-Discs, eigene ISOs des Projektinhabers, Pakete nur in WSL): KR-Paket 12,2 MB (251
+Tabellen, 14 Schriften, 1 Schriftteil, 75 Menüdateien, 18 leere Zeilen) in 46 s aus den ISOs, JP-Paket 12,0 MB (75
+Menüdateien) in 1 s; Import 413 bzw. 150 Disc-Dateien, Sprache 0, Ergebnis bytegleich mit dem Python-Vorlauf.
+Im Spiel Koreanisch: Speicherkarten-Frage, Vorspann, Filmsequenz r104, Händler r10f (neu gepackter Raum) und r31c
+(Disc 2), Raum r320 (vorher abgelehnt, jetzt gespleißt), Dateiliste; Umschalten beim Neustart KR → JP (japanisches
+Titelbild) und KR → Englisch. r204s00/r206s00: Zeilenaufbau JP/EU gleich (8/8, 23/23), Platzierung nach Zeile.
+Nicht geprüft: Gerät, eine geöffnete Dokumentseite, ein Kapitelende, Android-Import.
+
 ## 1.1.8 (ab 28.11.2026, auf 1.1.7 = 9ccb28e7)
 
 Version 1.1.8 (versionCode 132), weiter auf Branch `workthread-116` (Worktree `RE4-wt116`, WSL `~/re4-wt116`), Releasetext
