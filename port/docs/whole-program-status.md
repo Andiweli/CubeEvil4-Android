@@ -982,6 +982,15 @@ build-patch`). PT-BR: 315 Disc-Dateien als 265 Patches, **2,6 MB** statt 602 MB 
 Räume mit gleichem Inhalt (entpackt verglichen, von uns neu gepackt), 0 verschieden; im Spiel Händler r10f und
 Filmsequenz r104 auf Portugiesisch. Volle Pakete werden weiter importiert.
 
+Russisch (Projektinhaber 28.11.2026: „Ja, mit engl. Wörtern“): `langpack_tool build-pc` aus dem BurSoft-Paket (UHD,
+Download mit Ja des Projektinhabers, nur in WSL) und den EU-Discs: **0,2 MB** (287 Tabellen, 4 068 Zeilen, davon 196
+englisch, 152 Menüdateien auf englischen Wortbildern, Schrift-Patch mit 65 kyrillischen Zellen aus DejaVu Serif
+Bold); Import 263 Disc-Dateien, Sprache 4 (französischer Platz). Import-Erweiterungen: Platz nach Sprache,
+einsprachige Tabellen (`p<Teil>`), `base`-Einträge. Im Spiel am PC: Filmsequenz r104 russisch, Händler russisch mit
+englischen Wortbildern, Koffer mit russischen Gegenstandsnamen, Dateiliste, Kapitelende („Сохранить? Да Нет“),
+Speicherkarte englisch. KR- und PT-BR-Import danach unverändert (319/266 Dateien gleich).
+Nicht geprüft: Gerät, Kaufliste des Händlers, Karte/Optionen, Disc 2.
+
 ## 1.1.8 (ab 28.11.2026, auf 1.1.7 = 9ccb28e7)
 
 Version 1.1.8 (versionCode 132), weiter auf Branch `workthread-116` (Worktree `RE4-wt116`, WSL `~/re4-wt116`), Releasetext

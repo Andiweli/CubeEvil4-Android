@@ -62,6 +62,22 @@ Spielers ein (`SpliceFile`). Ein ZIP mit `pack.properties` (`format=delta 1`, `n
 
 `<d>`: 1 oder 2, 0 für beide Discs. Eine Zeile der Länge 0 behält die der Disc.
 
+| `base/<d>/<Pfad>` | die Datei entsteht aus einer anderen Datei der Disc des Spielers (Inhalt: ihr Pfad, z. B. `ss/Eng/ss_cmmn.dat` für `ss/Fra/ss_cmmn.dat`: die englischen Menübilder); ihre Tabellen bekommen danach die Texte; geprüft gegen diese andere Datei |
+
+Texte gehen in den Platz der Sprache aus `pack.properties` (`language=`: 0 der japanische, 4 der französische …);
+`text`-Einträge für Menüdateien ersetzen deren einsprachige Tabelle (`<Ort>` `p<Teil>`).
+
+**Russisch (Projektinhaber 28.11.2026: „Ja, mit engl. Wörtern“):** `langpack_tool build-pc --name Русский --out
+PAKET.zip --eu DISC1 DISC2 --pc ORDNER [--letters tools/langpack_cyrillic.bin]` liest die Tabellen einer
+PC-Übersetzung (UHD, little-endian; BurSoft „Resident Evil 4 HD RU“: `PATCH/BIO4/…`, Filmuntertitel
+`ADD/Bin32/re4_tweaks/sideload/…`). Russisch steht dort im französischen Platz und in den Codes des GameCube
+(Kyrillisch А–Я 0xE0–0xFF, а–я 0x100–0x11F, ё 0xDF, alles in den 192 Zellen von `font/common_p.fnt`), also ohne
+Umkodieren. Regeln: Zeile für Zeile; mehr Zeilen auf dem PC hängen am Ende (Menüs) → die ersten; sonst über gleiche
+englische Zeilen; was keine russische Zeile hat, wird englisch (nicht französisch: die Akzentzellen tragen
+Kyrillisch). Menüdateien `ss/Fra` aus `ss/Eng` (englische Wortbilder). Schrift: ein Patch, der die 65 Zellen aus
+`tools/langpack_cyrillic.bin` setzt (gezeichnet von `langpack_cyrillic.py` aus DejaVu Serif Bold, Lizenz in
+`langpack_cyrillic.txt`; nichts aus dem Paket der Übersetzer). Spielsprache Französisch, Name „Русский“.
+
 **Ganze-Datei-Pakete klein (Wunsch des Projektinhabers, 28.11.2026, PT-BR):** `langpack_tool build-patch --name NAME
 --out PAKET.zip --eu-root ORDNER --pack VOLLPAKET` importiert das volle Paket einmal mit dem Import der App und
 schreibt für jede behaltene Datei einen Patch gegen die EU-Datei. Ergebnis nach dem Import: dieselben Disc-Dateien,

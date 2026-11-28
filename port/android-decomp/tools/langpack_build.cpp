@@ -19,6 +19,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
+#include <filesystem>
 #include <functional>
 #include <map>
 #include <memory>
@@ -657,7 +658,305 @@ int buildPatch(const std::string& name, const std::string& out, const std::strin
   return 0;
 }
 
+// ---- build-pc: a translation of the PC version (UHD tables, little-endian) for a Western slot -------------------
+// The Russian fan translation (BurSoft "Resident Evil 4 HD RU"): its tables hold the GameCube's own codes (Latin as
+// on the GameCube, Cyrillic in cells the font gets from langpack_cyrillic.bin), Russian in the French slot.
+
+// A PC table: its slots (6 to 8), or its one block. Messages as the GameCube's (big-endian) bytes.
+bool pcTable(const Bytes& b, std::vector<std::vector<Bytes>>& slots) {
+  auto le = [&b](size_t o) -> uint32_t {
+    return o + 4 <= b.size() ? uint32_t(b[o]) | uint32_t(b[o + 1]) << 8 | uint32_t(b[o + 2]) << 16 | uint32_t(b[o + 3]) << 24
+                             : 0xFFFFFFFFu;
+  };
+  slots.clear();
+  uint32_t n = le(0), first = le(4);
+  std::vector<uint32_t> offs;
+  if (n >= 6 && n <= 8 && (first == 0x1C || first == 0x20 || first == 0x24)) {
+    for (uint32_t i = 0; i < (first - 4) / 4; i++) offs.push_back(le(4 + 4 * i));
+  } else {
+    offs.push_back(0);
+  }
+  std::vector<uint32_t> ends(offs);
+  ends.push_back(uint32_t(b.size()));
+  std::sort(ends.begin(), ends.end());
+  for (uint32_t o : offs) {
+    std::vector<Bytes> msgs;
+    uint32_t end = *std::upper_bound(ends.begin(), ends.end(), o == b.size() ? o - 1 : o);
+    uint32_t cnt = le(o + 4);
+    if (o + 8 > end || cnt > 5000 || o + 8 + size_t(cnt) * 4 > b.size()) {
+      slots.push_back(msgs);
+      continue;
+    }
+    for (uint32_t j = 0; j < cnt; j++) {
+      uint32_t s = o + le(o + 8 + 4 * j), e = j + 1 < cnt ? o + le(o + 12 + 4 * j) : end;
+      if (s > e || e > b.size()) return false;
+      Bytes m;
+      for (uint32_t k = s; k + 1 < e; k += 2) {
+        m.push_back(b[k + 1]);
+        m.push_back(b[k]);
+      }
+      msgs.push_back(m);  // as it is: what follows its end code is never read
+    }
+    slots.push_back(msgs);
+  }
+  return true;
+}
+
+Bytes trimmed(Bytes m) {
+  while (m.size() >= 2 && m[m.size() - 1] == 0 && m[m.size() - 2] == 0) m.resize(m.size() - 2);
+  return m;
+}
+
+// The player's font (font/common_p.fnt) with the letters of langpack_cyrillic.bin in their cells.
+bool cyrillicFont(const Bytes& font, const Bytes& letters, Bytes& out) {
+  auto be16 = [](const Bytes& b, size_t o) { return uint32_t(b[o]) << 8 | b[o + 1]; };
+  if (letters.size() < 6 || memcmp(letters.data(), "C4CY", 4) != 0 || font.size() < 0x100) return false;
+  out = font;
+  uint32_t tpl = be32(font.data()), wid = be32(font.data() + 4);
+  uint32_t tab = be32(font.data() + tpl + 8), img = be32(font.data() + tpl + tab);
+  uint32_t h = be16(font, tpl + img), w = be16(font, tpl + img + 2), fmt = be32(font.data() + tpl + img + 4);
+  uint32_t data = tpl + be32(font.data() + tpl + img + 8);
+  if (fmt != 8 || w % 32 || h % 32 || data + w * h / 2 > font.size()) return false;
+  uint32_t count = be16(letters, 4);
+  size_t at = 6;
+  for (uint32_t n = 0; n < count; n++, at += 3 + 512) {
+    if (at + 515 > letters.size()) return false;
+    uint32_t cell = letters[at], left = letters[at + 1], right = letters[at + 2];
+    uint32_t cx = cell % (w / 32) * 32, cy = cell / (w / 32) * 32;
+    if (cy + 32 > h || wid + 2 * cell + 1 >= font.size()) return false;
+    for (uint32_t y = 0; y < 32; y++) {
+      for (uint32_t x = 0; x < 32; x++) {
+        uint8_t v = letters[at + 3 + (y * 32 + x) / 2];
+        uint8_t idx = x % 2 ? v & 15 : v >> 4;
+        uint32_t px = cx + x, py = cy + y;
+        // C4 tiles of 8x8 pixels, row by row; two pixels a byte, the left one high
+        size_t tile = (py / 8) * (w / 8) + px / 8, byte = data + tile * 32 + (py % 8) * 4 + (px % 8) / 2;
+        out[byte] = uint8_t(px % 2 ? (out[byte] & 0xF0) | idx : (out[byte] & 0x0F) | idx << 4);
+      }
+    }
+    out[wid + 2 * cell] = uint8_t(left);
+    out[wid + 2 * cell + 1] = uint8_t(right);
+  }
+  return true;
+}
+
+int buildPc(const std::string& name, const std::string& out, const std::vector<std::string>& euPaths,
+            const std::string& pcRoot, const std::string& letters, const std::string& tempDir) {
+  namespace fs = std::filesystem;
+  const int kSlot = 2, kEnglish = 1;  // French (the Russian's), English
+  std::string why;
+  std::vector<std::unique_ptr<Disc>> eu;
+  for (const auto& p : euPaths) {
+    auto d = std::make_unique<Disc>();
+    if (!d->open(p, tempDir, why)) {
+      fprintf(stderr, "%s\n", why.c_str());
+      return 1;
+    }
+    if (d->id() != "G4BP08") {
+      fprintf(stderr, "the European discs (G4BP08) are needed; %s is given\n", d->id().c_str());
+      return 1;
+    }
+    eu.push_back(std::move(d));
+  }
+  // the PC tables by the GameCube file and place they belong to
+  std::map<std::pair<std::string, std::string>, std::vector<std::vector<Bytes>>> pc;
+  int unreadable = 0;
+  for (const auto& e : fs::recursive_directory_iterator(pcRoot)) {
+    if (!e.is_regular_file()) continue;
+    std::string rel = fs::relative(e.path(), pcRoot).generic_string(), file = e.path().filename().string();
+    std::string low = lower(rel), lf = lower(file);
+    if (lf.size() < 4 || lf.compare(lf.size() - 4, 4, ".mdt") != 0) continue;
+    std::vector<std::string> p;
+    for (size_t at = 0; at <= rel.size();) {
+      size_t s = rel.find('/', at);
+      p.push_back(rel.substr(at, s == std::string::npos ? std::string::npos : s - at));
+      at = s == std::string::npos ? rel.size() + 1 : s + 1;
+    }
+    std::string target, where;
+    auto partOf = [&file]() {
+      size_t u = file.find_last_of('_'), dot = file.find_last_of('.');
+      return u == std::string::npos || dot < u ? -1 : atoi(file.substr(u + 1, dot - u - 1).c_str());
+    };
+    if (p.size() >= 6 && lower(p[0]) == "patch" && (lower(p[2]).compare(0, 2, "st") == 0 || lower(p[2]) == "etc")) {
+      std::string arc = p[3].substr(0, p[3].rfind('.')) + ".das";
+      target = (lower(p[2]) == "etc" ? std::string("etc") : p[2]) + "/" + arc;
+      where = "d0p" + std::to_string(partOf());
+    } else if (p.size() >= 6 && lower(p[0]) == "patch" && lower(p[2]) == "ss" && lower(p[3]) == "fra") {
+      target = "ss/Fra/" + p[4];
+      where = "p" + std::to_string(partOf());
+    } else if (low.find("bin32/re4_tweaks/sideload/event/") != std::string::npos) {
+      target = "Evd/" + file.substr(0, file.find('.')) + ".evd";
+      where = "evd";
+    } else if (low.find("bin32/re4_tweaks/sideload/op/") != std::string::npos) {
+      std::string base = file.substr(0, file.find('.'));
+      target = "op/" + base.substr(0, base.find('_')) + ".das";
+      where = "d0p" + std::to_string(partOf());
+    } else {
+      continue;
+    }
+    Bytes b;
+    FILE* f = fopen(e.path().string().c_str(), "rb");
+    if (!f) continue;
+    uint8_t buf[65536];
+    for (size_t n; (n = fread(buf, 1, sizeof(buf), f)) > 0;) b.insert(b.end(), buf, buf + n);
+    fclose(f);
+    std::vector<std::vector<Bytes>> slots;
+    if (!pcTable(b, slots) || slots.empty()) {
+      unreadable++;
+      continue;
+    }
+    pc[{lower(target), where}] = std::move(slots);
+  }
+  Bytes glyphs;
+  {
+    FILE* f = fopen(letters.c_str(), "rb");
+    if (!f) {
+      fprintf(stderr, "cannot read %s\n", letters.c_str());
+      return 1;
+    }
+    uint8_t buf[65536];
+    for (size_t n; (n = fread(buf, 1, sizeof(buf), f)) > 0;) glyphs.insert(glyphs.end(), buf, buf + n);
+    fclose(f);
+  }
+  std::map<std::string, std::map<int, Bytes>> entries;
+  int tables = 0, lines = 0, english = 0, menus = 0, skipped = 0;
+  for (auto& d : eu) {
+    int n = d->number();
+    for (const std::string& rel : d->list()) {
+      std::string low = lower(rel);
+      bool menu = low.compare(0, 7, "ss/fra/") == 0;
+      bool text = (low.compare(0, 2, "st") == 0 && low.find(".das") != std::string::npos) ||
+                  low.compare(0, 4, "evd/") == 0 ||
+                  (low.compare(0, 4, "etc/") == 0 && low.find(".das") != std::string::npos) ||
+                  (low.compare(0, 3, "op/") == 0 && low.find(".das") != std::string::npos);
+      if (low == "font/common_p.fnt") {
+        Bytes f, made;
+        if (!d->read(rel, f) || !cyrillicFont(f, glyphs, made)) {
+          fprintf(stderr, "the font cannot take the letters\n");
+          return 1;
+        }
+        entries["patch/" + rel + "@file"][n] = re4lang::MakePatch(f, made);
+        continue;
+      }
+      if (!menu && !text) continue;
+      // menus: the English one of the same name is the base (its pictures); its tables get the Russian lines
+      std::string source = rel;
+      if (menu) {
+        std::string eng = "ss/Eng/" + rel.substr(7);
+        if (!d->has(eng)) continue;
+        entries["base/" + rel][n] = Bytes(eng.begin(), eng.end());
+        menus++;
+        source = eng;
+      }
+      Bytes file;
+      if (!d->read(source, file)) continue;
+      std::map<std::string, std::vector<re4lang::SlotTable>> gc;
+      if (!re4lang::MessageTables(source, file, gc)) continue;
+      for (auto& t : gc) {
+        auto it = pc.find({lower(rel), t.first});
+        bool six = t.second.size() == 6;
+        std::vector<Bytes> made;
+        const std::vector<Bytes>& own = six ? t.second[kSlot].msgs : t.second[0].msgs;
+        const std::vector<Bytes>* en = six ? &t.second[kEnglish].msgs : nullptr;
+        if (it != pc.end()) {
+          const auto& slots = it->second;
+          const std::vector<Bytes>& ru = slots.size() > 2 ? slots[2] : slots[0];
+          const std::vector<Bytes>* pcEn = slots.size() > 2 ? &slots[1] : nullptr;
+          if (ru.size() == own.size()) {
+            made = ru;
+          } else if (ru.size() > own.size() && (!six || !pcEn)) {
+            made.assign(ru.begin(), ru.begin() + long(own.size()));  // the PC version's extra lines come last
+          } else if (six && pcEn && pcEn->size() == ru.size() && en->size() == own.size()) {
+            std::vector<Bytes> a, b;
+            for (const auto& m : *pcEn) a.push_back(trimmed(m));
+            for (const auto& m : *en) b.push_back(trimmed(m));
+            std::vector<int> at = align(a, b);  // for each European line the PC line it equals
+            made = *en;
+            for (size_t k = 0; k < made.size(); k++) {
+              if (at[k] >= 0) made[k] = ru[size_t(at[k])];
+              else english++;
+            }
+          } else {
+            skipped++;
+          }
+          if (!made.empty()) lines += int(made.size());
+        } else if (six && en->size() == own.size() && *en != own) {
+          made = *en;  // no Russian table: the English lines, not French (its accented letters became Cyrillic)
+          english += int(made.size());
+        }
+        if (made.empty()) continue;
+        for (size_t k = 0; k < made.size(); k++) {  // a line without bytes: the English one (or the table's own)
+          if (made[k].empty()) made[k] = en && k < en->size() && !(*en)[k].empty() ? (*en)[k] : own[k];
+        }
+        re4lang::SlotTable slot = six ? t.second[kSlot] : t.second[0];
+        slot.msgs = made;
+        entries["text/" + rel + "@" + t.first][n] = re4lang::SlotBlock(slot);
+        tables++;
+      }
+    }
+  }
+  FILE* zf = fopen(out.c_str(), "wb");
+  if (!zf) {
+    fprintf(stderr, "cannot write %s\n", out.c_str());
+    return 1;
+  }
+  ZipWriter z(zf);
+  std::string props = "# CubeEvil4 language pack, language parts only (port/docs/sprachpakete.md)\nformat=delta 1\n";
+  props += "name=" + name + "\nlanguage=4\nbase=G4BP08\n";  // the French slot (game language 4)
+  bool ok = z.add("pack.properties", Bytes(props.begin(), props.end()));
+  for (const auto& en : entries) {
+    size_t slash = en.first.find('/');
+    std::string kind = en.first.substr(0, slash), rest = en.first.substr(slash + 1);
+    const auto& discs = en.second;
+    bool both = discs.size() == 2 && discs.begin()->second == discs.rbegin()->second;
+    for (const auto& dd : discs) {
+      ok = ok && z.add(kind + "/" + std::to_string(both ? 0 : dd.first) + "/" + rest, dd.second);
+      if (both) break;
+    }
+  }
+  ok = ok && z.finish();
+  fclose(zf);
+  if (!ok) {
+    fprintf(stderr, "writing %s failed\n", out.c_str());
+    return 1;
+  }
+  printf("%s: %.1f MB; %d tables (%d lines, %d English), %d menu files on English pictures, %d tables not taken, %d PC "
+         "tables unreadable\n",
+         out.c_str(), z.size() / 1048576.0, tables, lines, english, menus, skipped, unreadable);
+  return 0;
+}
+
 }  // namespace langbuild
+
+// langpack_tool build-pc --name NAME --out PACK.zip --eu DISC1 [DISC2] --pc FOLDER --letters FILE
+int BuildPc(int argc, char** argv) {
+  std::string name, out, pcRoot, letters = "tools/langpack_cyrillic.bin", temp = "/tmp";
+  std::vector<std::string> eu;
+  bool euList = false;
+  for (int i = 0; i < argc; i++) {
+    std::string a = argv[i];
+    bool more = i + 1 < argc;
+    if (a == "--name" && more) name = argv[++i], euList = false;
+    else if (a == "--out" && more) out = argv[++i], euList = false;
+    else if (a == "--pc" && more) pcRoot = argv[++i], euList = false;
+    else if (a == "--letters" && more) letters = argv[++i], euList = false;
+    else if (a == "--temp" && more) temp = argv[++i], euList = false;
+    else if (a == "--eu") euList = true;
+    else if (euList && a.compare(0, 2, "--") != 0) eu.push_back(a);
+    else {
+      fprintf(stderr, "unknown argument %s\n", a.c_str());
+      return 2;
+    }
+  }
+  if (name.empty() || out.empty() || pcRoot.empty() || eu.empty()) {
+    fprintf(stderr,
+            "usage: langpack_tool build-pc --name NAME --out PACK.zip --eu DISC1 [DISC2] --pc FOLDER [--letters FILE]\n"
+            "  FOLDER: the PC translation (resident-evil-4-hd-ru: PATCH/BIO4/..., ADD/Bin32/re4_tweaks/sideload/...)\n"
+            "  FILE: the letters for the font (default tools/langpack_cyrillic.bin)\n");
+    return 2;
+  }
+  return langbuild::buildPc(name, out, eu, pcRoot, letters, temp);
+}
 
 // langpack_tool build-patch --name NAME --out PACK.zip --eu-root FOLDER --pack FULLPACK (tools/langpack_tool.cpp)
 int BuildPatch(int argc, char** argv) {
