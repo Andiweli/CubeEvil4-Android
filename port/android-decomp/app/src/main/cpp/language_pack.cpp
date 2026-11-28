@@ -10,6 +10,7 @@
 #include <ctime>
 #include <dirent.h>
 #include <set>
+#include <unordered_map>
 #include <stdexcept>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -642,6 +643,228 @@ bool JapaneseSlots(const std::string& rel, const Bytes& file, std::map<std::stri
   return true;
 }
 
+// ---- exact byte patches (language-only packs of whole-file translations, e.g. a Western slot) -----------------
+
+namespace {
+
+void putVar(Bytes& b, uint64_t v) {
+  while (v >= 0x80) {
+    b.push_back(uint8_t(v | 0x80));
+    v >>= 7;
+  }
+  b.push_back(uint8_t(v));
+}
+
+bool getVar(const Bytes& b, size_t& at, uint64_t& v) {
+  v = 0;
+  for (int shift = 0; shift < 64; shift += 7) {
+    if (at >= b.size()) return false;
+    uint8_t c = b[at++];
+    v |= uint64_t(c & 0x7F) << shift;
+    if (!(c & 0x80)) return true;
+  }
+  return false;
+}
+
+// The archive `disc` with the bodies of some blocks replaced (already packed as the disc's are): every body from 0x400
+// on, one after the other, 0x20 aligned; records and markers updated.
+void dasWithBodies(const Bytes& disc, const std::vector<DasEntry>& es, const std::map<int, Bytes>& bodies, Bytes& out) {
+  out.assign(disc.begin(), disc.begin() + 0x400);
+  int k = 0;
+  for (size_t o = 0x20; o + 0x20 <= 0x400; o += 0x20) {
+    uint32_t t = be32(disc, o);
+    if (t == 0xFFFFFFFFu) break;
+    if (t == 0xFFFFFFFEu) {
+      put32(out, o + 12, uint32_t(out.size()));
+      continue;
+    }
+    const DasEntry& x = es[k];
+    auto nb = bodies.find(k);
+    pad(out, 0x20);
+    put32(out, o + 12, uint32_t(out.size()));
+    if (nb != bodies.end()) {
+      put32(out, o + 4, uint32_t(nb->second.size()));
+      out.insert(out.end(), nb->second.begin(), nb->second.end());
+    } else {
+      out.insert(out.end(), disc.begin() + x.off, disc.begin() + x.off + x.size);
+    }
+    k++;
+  }
+  pad(out, 0x20);
+}
+
+// A block's body as the game reads it (unpacked when it is yz2).
+bool blockBody(const Bytes& file, const DasEntry& x, Bytes& body, bool& packed, std::string& why) {
+  packed = isYz2(file, x.off, x.size);
+  if (packed) return unyz2(file, x.off, file.size() - x.off, body, why);
+  body.assign(file.begin() + x.off, file.begin() + x.off + x.size);
+  return true;
+}
+
+}  // namespace
+
+Bytes MakePatch(const Bytes& base, const Bytes& target) {
+  Bytes out = {'C', '4', 'P', '1'};
+  Bytes head(16);
+  put32(head, 0, uint32_t(base.size()));
+  put32(head, 4, Crc32(base.data(), base.size()));
+  put32(head, 8, uint32_t(target.size()));
+  put32(head, 12, Crc32(target.data(), target.size()));
+  out.insert(out.end(), head.begin(), head.end());
+  const size_t k = 16;
+  std::unordered_map<uint64_t, uint32_t> index;  // a k-byte block's hash -> its first place in base (every 4th place)
+  auto hashAt = [](const Bytes& b, size_t i) {
+    uint64_t h = 1469598103934665603ull;
+    for (size_t j = 0; j < 16; j++) h = (h ^ b[i + j]) * 1099511628211ull;
+    return h;
+  };
+  for (size_t i = 0; i + k <= base.size(); i += 4) index.emplace(hashAt(base, i), uint32_t(i));
+  Bytes literal;
+  auto flush = [&]() {
+    if (literal.empty()) return;
+    out.push_back(2);
+    putVar(out, literal.size());
+    out.insert(out.end(), literal.begin(), literal.end());
+    literal.clear();
+  };
+  size_t j = 0, last = 0;  // last: where the previous copy ended in base (changes in place continue there)
+  while (j < target.size()) {
+    size_t from = 0, len = 0;
+    // the same place as before (a change in place), then the index
+    if (last + k <= base.size() && j + k <= target.size() && memcmp(base.data() + last, target.data() + j, k) == 0) {
+      from = last;
+    } else if (j + k <= target.size()) {
+      auto it = index.find(hashAt(target, j));
+      if (it != index.end() && memcmp(base.data() + it->second, target.data() + j, k) == 0) from = it->second;
+      else from = SIZE_MAX;
+    } else {
+      from = SIZE_MAX;
+    }
+    if (from != SIZE_MAX) {
+      while (from + len < base.size() && j + len < target.size() && base[from + len] == target[j + len]) len++;
+    }
+    if (len >= k) {
+      flush();
+      out.push_back(1);
+      putVar(out, from);
+      putVar(out, len);
+      j += len;
+      last = from + len;
+    } else {
+      literal.push_back(target[j++]);
+      last++;
+    }
+  }
+  flush();
+  out.push_back(0);
+  return out;
+}
+
+bool ApplyPatch(const Bytes& base, const Bytes& patch, Bytes& out, std::string& why) {
+  if (patch.size() < 21 || memcmp(patch.data(), "C4P1", 4) != 0) {
+    why = "not a patch of a language pack";
+    return false;
+  }
+  if (be32(patch, 4) != base.size() || be32(patch, 8) != Crc32(base.data(), base.size())) {
+    why = "made for another version of the file";
+    return false;
+  }
+  size_t size = be32(patch, 12), at = 20;
+  out.clear();
+  out.reserve(size);
+  for (;;) {
+    if (at >= patch.size()) {
+      why = "patch damaged";
+      return false;
+    }
+    uint8_t op = patch[at++];
+    if (op == 0) break;
+    uint64_t a = 0, n = 0;
+    if (op == 1) {
+      if (!getVar(patch, at, a) || !getVar(patch, at, n) || a > base.size() || n > base.size() - a) {
+        why = "patch damaged";
+        return false;
+      }
+      out.insert(out.end(), base.begin() + a, base.begin() + a + n);
+    } else if (op == 2) {
+      if (!getVar(patch, at, n) || n > patch.size() - at) {
+        why = "patch damaged";
+        return false;
+      }
+      out.insert(out.end(), patch.begin() + at, patch.begin() + at + n);
+      at += n;
+    } else {
+      why = "patch damaged";
+      return false;
+    }
+    if (out.size() > size) {
+      why = "patch damaged";
+      return false;
+    }
+  }
+  if (out.size() != size || be32(patch, 16) != Crc32(out.data(), out.size())) {
+    why = "the patched file is not the pack's";
+    return false;
+  }
+  return true;
+}
+
+bool FilePatches(const Bytes& disc, const Bytes& pack, std::map<std::string, Bytes>& patches) {
+  patches.clear();
+  std::vector<DasEntry> ed, ep;
+  if (parseDas(disc, ed) && parseDas(pack, ep) && ed.size() == ep.size()) {
+    bool same = true;
+    for (size_t i = 0; i < ed.size(); i++) same = same && ed[i].type == ep[i].type;
+    for (size_t i = 0; same && i < ed.size(); i++) {
+      Bytes a, b;
+      bool pa, pb;
+      std::string why;
+      if (!blockBody(disc, ed[i], a, pa, why) || !blockBody(pack, ep[i], b, pb, why) || pa != pb) {
+        same = false;
+        break;
+      }
+      if (a != b) patches["d" + std::to_string(i)] = MakePatch(a, b);
+    }
+    // the same header otherwise (the records' sizes and places follow from the bodies)
+    if (same) return true;
+    patches.clear();
+  }
+  patches["file"] = MakePatch(disc, pack);
+  return true;
+}
+
+bool PatchedFile(const Bytes& disc, const std::map<std::string, Bytes>& patches, Bytes& out, std::string& why) {
+  auto whole = patches.find("file");
+  if (whole != patches.end()) return patches.size() == 1 && ApplyPatch(disc, whole->second, out, why);
+  std::vector<DasEntry> es;
+  if (!parseDas(disc, es)) {
+    why = "not an archive of the game";
+    return false;
+  }
+  std::map<int, Bytes> bodies;
+  for (const auto& p : patches) {
+    int bi = -1;
+    if (sscanf(p.first.c_str(), "d%d", &bi) != 1 || bi < 0 || bi >= int(es.size())) {
+      why = "no block " + p.first;
+      return false;
+    }
+    Bytes body, made;
+    bool packed;
+    if (!blockBody(disc, es[bi], body, packed, why) || !ApplyPatch(body, p.second, made, why)) return false;
+    if (packed) {
+      try {
+        made = re4::EncodeYz2(made);
+      } catch (const std::exception& e) {
+        why = e.what();
+        return false;
+      }
+    }
+    bodies[bi] = std::move(made);
+  }
+  dasWithBodies(disc, es, bodies, out);
+  return true;
+}
+
 Bytes SlotBlock(const SlotTable& t) {
   Block k;
   k.x0 = t.x0;
@@ -933,7 +1156,7 @@ bool deltaEntry(const std::string& path, std::string& kind, int& disc, std::stri
   size_t a = path.find('/');
   if (a == std::string::npos) return false;
   kind = path.substr(0, a);
-  if (kind != "text" && kind != "part" && kind != "font" && kind != "menu") return false;
+  if (kind != "text" && kind != "part" && kind != "patch" && kind != "font" && kind != "menu") return false;
   if (path.size() < a + 3 || path[a + 2] != '/' || path[a + 1] < '0' || path[a + 1] > '2') return false;
   disc = path[a + 1] - '0';
   rest = path.substr(a + 3);
@@ -987,7 +1210,7 @@ bool Importer::add(const std::string& path, const std::vector<uint8_t>& data, Re
       return false;
     }
     Splice& s = splices_[std::to_string(disc) + "\t" + rel.substr(0, at)];
-    (kind == "text" ? s.texts : s.parts)[rel.substr(at + 1)] = data;
+    (kind == "text" ? s.texts : kind == "patch" ? s.patches : s.parts)[rel.substr(at + 1)] = data;
     return true;
   }
   if (!place(path, disc, rel, program, r)) {
@@ -1053,7 +1276,11 @@ bool Importer::applySplices(Result& r) {
         r.detail = "cannot read the imported disc's " + own;
         return false;
       }
-      if (!SpliceFile(own, mine, s.second.texts, s.second.parts, made, why)) {
+      bool ok = s.second.patches.empty()
+                    ? SpliceFile(own, mine, s.second.texts, s.second.parts, made, why)
+                    : s.second.texts.empty() && s.second.parts.empty() && PatchedFile(mine, s.second.patches, made, why);
+      if (!ok) {
+        if (why.empty()) why = "a file with both tables and patches";
         r.reason = kMoreThanText;
         r.file = rel;
         r.detail = own + ": " + why;

@@ -84,6 +84,7 @@ class Importer {
   };
   struct Splice {
     std::map<std::string, std::vector<uint8_t>> texts, parts;  // where ("d0p18", "evd") -> block / part
+    std::map<std::string, std::vector<uint8_t>> patches;       // where ("file", "d0") -> byte patch
   };
   bool place(const std::string& path, int& disc, std::string& rel, bool& programName, Result& r);
   bool keep(const Target& t, const std::vector<uint8_t>& data, Result& r);
@@ -130,6 +131,14 @@ struct SlotTable {
 };
 bool JapaneseSlots(const std::string& rel, const Bytes& file, std::map<std::string, SlotTable>& tables,
                    std::map<std::string, Bytes>& fonts);
+// Exact byte patches for language-only packs of whole-file translations (any slot; PT-BR): a copy/insert patch of a
+// file against the player's own ("C4P1", sizes and CRC-32 of both). FilePatches: the patches that make `pack` from
+// `disc` by place ("file" the whole file; "d<b>" the body of archive block b, unpacked when it is yz2, so a room
+// comes out with the same content though packed again). PatchedFile puts them into the player's file.
+Bytes MakePatch(const Bytes& base, const Bytes& target);
+bool ApplyPatch(const Bytes& base, const Bytes& patch, Bytes& out, std::string& why);
+bool FilePatches(const Bytes& disc, const Bytes& pack, std::map<std::string, Bytes>& patches);
+bool PatchedFile(const Bytes& disc, const std::map<std::string, Bytes>& patches, Bytes& out, std::string& why);
 // One block {x0, count, offsets, messages} (what a text entry of a language-only pack holds).
 Bytes SlotBlock(const SlotTable& t);
 // A message with its control codes (line breaks, waits, the end) and without its letters: an empty line.

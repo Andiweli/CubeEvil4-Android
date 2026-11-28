@@ -544,7 +544,145 @@ int build(const Options& o) {
   return 0;
 }
 
+// ---- build-patch: a whole-file pack (PT-BR ...) as exact byte patches ------------------------------------------
+// The full pack is imported once with the app's own import (into a temporary folder), so exactly the files a full
+// import keeps are patched, each against the European disc's file (rooms: the unpacked bodies).
+int buildPatch(const std::string& name, const std::string& out, const std::string& euRoot, const std::string& pack,
+               const std::string& tempDir) {
+  std::string temp = tempDir + "/langpack-full-" + std::to_string(getpid());
+  re4lang::Result r;
+  auto progress = [](uint64_t, uint64_t) {};
+  struct stat st;
+  bool ok;
+  if (stat(pack.c_str(), &st) == 0 && S_ISDIR(st.st_mode)) {
+    ok = re4lang::ImportFolder(euRoot, temp, pack, name, r, progress);
+  } else {
+    FILE* z = fopen(pack.c_str(), "rb");
+    if (!z) {
+      fprintf(stderr, "cannot open %s\n", pack.c_str());
+      return 1;
+    }
+    fseeko(z, 0, SEEK_END);
+    uint64_t size = uint64_t(ftello(z));
+    re4lang::ZipRead read = [z](uint64_t at, void* buf, size_t n) {
+      return fseeko(z, off_t(at), SEEK_SET) == 0 && fread(buf, 1, n, z) == n;
+    };
+    std::string base = pack.substr(pack.find_last_of('/') + 1);
+    ok = re4lang::ImportZip(euRoot, temp, read, size, name, base, r, progress);
+    fclose(z);
+  }
+  if (!ok) {
+    fprintf(stderr, "the full pack is refused by the import: %s\n", re4lang::Describe(r).c_str());
+    return 1;
+  }
+  // its overlay: "F\tdisc\tpath\tsize\tfile"
+  FILE* list = fopen((temp + "/overlay.tsv").c_str(), "r");
+  if (!list) {
+    fprintf(stderr, "no overlay.tsv\n");
+    return 1;
+  }
+  int first = 0;
+  {
+    struct stat d0;
+    first = stat((euRoot + "/disc0").c_str(), &d0) == 0 ? 0 : 1;
+  }
+  auto readAll = [](const std::string& p, Bytes& b) {
+    FILE* f = fopen(p.c_str(), "rb");
+    if (!f) return false;
+    b.clear();
+    uint8_t buf[65536];
+    for (size_t n; (n = fread(buf, 1, sizeof(buf), f)) > 0;) b.insert(b.end(), buf, buf + n);
+    fclose(f);
+    return true;
+  };
+  std::map<std::string, std::map<int, Bytes>> entries;  // "patch/<rel>@<where>" -> disc -> patch
+  char line[2048];
+  int files = 0;
+  while (fgets(line, sizeof(line), list)) {
+    std::string l(line);
+    while (!l.empty() && (l.back() == '\n' || l.back() == '\r')) l.pop_back();
+    if (l.compare(0, 2, "F\t") != 0) continue;
+    std::vector<std::string> f;
+    for (size_t at = 0; at <= l.size();) {
+      size_t tab = l.find('\t', at);
+      f.push_back(l.substr(at, tab == std::string::npos ? std::string::npos : tab - at));
+      at = tab == std::string::npos ? l.size() + 1 : tab + 1;
+    }
+    if (f.size() < 5) continue;
+    int disc = atoi(f[1].c_str());
+    Bytes mine, theirs;
+    std::string euFile = euRoot + "/disc" + std::to_string(disc - 1 + first) + "/files/" + f[2];
+    if (!readAll(euFile, mine) || !readAll(temp + "/" + f[4], theirs)) {
+      fprintf(stderr, "cannot read %s\n", f[2].c_str());
+      fclose(list);
+      return 1;
+    }
+    std::map<std::string, Bytes> patches;
+    re4lang::FilePatches(mine, theirs, patches);
+    for (const auto& p : patches) entries["patch/" + f[2] + "@" + p.first][disc] = p.second;
+    files++;
+  }
+  fclose(list);
+  FILE* zf = fopen(out.c_str(), "wb");
+  if (!zf) {
+    fprintf(stderr, "cannot write %s\n", out.c_str());
+    return 1;
+  }
+  ZipWriter z(zf);
+  std::string props = "# CubeEvil4 language pack, language parts only (port/docs/sprachpakete.md)\nformat=delta 1\n";
+  props += "name=" + name + "\nlanguage=" + std::to_string(r.language) + "\nbase=G4BP08\n";
+  ok = z.add("pack.properties", Bytes(props.begin(), props.end()));
+  int count = 0;
+  for (const auto& en : entries) {
+    size_t slash = en.first.find('/');
+    std::string kind = en.first.substr(0, slash), rest = en.first.substr(slash + 1);
+    const auto& discs = en.second;
+    bool both = discs.size() == 2 && discs.begin()->second == discs.rbegin()->second;
+    for (const auto& d : discs) {
+      ok = ok && z.add(kind + "/" + std::to_string(both ? 0 : d.first) + "/" + rest, d.second);
+      count++;
+      if (both) break;
+    }
+  }
+  ok = ok && z.finish();
+  fclose(zf);
+  std::string cleanup = "rm -rf '" + temp + "'";
+  if (system(cleanup.c_str()) != 0) fprintf(stderr, "could not remove %s\n", temp.c_str());
+  if (!ok) {
+    fprintf(stderr, "writing %s failed\n", out.c_str());
+    return 1;
+  }
+  printf("%s: %.1f MB; %d disc files of the full pack (%.1f MB) as %d patches, language %d\n", out.c_str(),
+         z.size() / 1048576.0, files, r.bytes / 1048576.0, count, r.language);
+  return 0;
+}
+
 }  // namespace langbuild
+
+// langpack_tool build-patch --name NAME --out PACK.zip --eu-root FOLDER --pack FULLPACK (tools/langpack_tool.cpp)
+int BuildPatch(int argc, char** argv) {
+  std::string name, out, euRoot, pack, temp = "/tmp";
+  for (int i = 0; i + 1 < argc; i += 2) {
+    std::string a = argv[i];
+    if (a == "--name") name = argv[i + 1];
+    else if (a == "--out") out = argv[i + 1];
+    else if (a == "--eu-root") euRoot = argv[i + 1];
+    else if (a == "--pack") pack = argv[i + 1];
+    else if (a == "--temp") temp = argv[i + 1];
+    else {
+      fprintf(stderr, "unknown argument %s\n", a.c_str());
+      return 2;
+    }
+  }
+  if (name.empty() || out.empty() || euRoot.empty() || pack.empty()) {
+    fprintf(stderr,
+            "usage: langpack_tool build-patch --name NAME --out PACK.zip --eu-root FOLDER --pack FULLPACK [--temp DIR]\n"
+            "  FOLDER: the European discs extracted (disc0/disc1 or disc1/disc2, each with sys/ and files/)\n"
+            "  FULLPACK: a pack of whole replacement files (folder or ZIP), as the app imports it\n");
+    return 2;
+  }
+  return langbuild::buildPatch(name, out, euRoot, pack, temp);
+}
 
 // langpack_tool build-delta ... (tools/langpack_tool.cpp)
 int BuildDelta(int argc, char** argv) {

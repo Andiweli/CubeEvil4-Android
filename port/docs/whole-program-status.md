@@ -975,6 +975,13 @@ Im Spiel Koreanisch: Speicherkarten-Frage, Vorspann, Filmsequenz r104, Händler 
 Titelbild) und KR → Englisch. r204s00/r206s00: Zeilenaufbau JP/EU gleich (8/8, 23/23), Platzierung nach Zeile.
 Nicht geprüft: Gerät, eine geöffnete Dokumentseite, ein Kapitelende, Android-Import.
 
+PT-BR klein (Projektinhaber 28.11.2026: „verkleinern ohne etwas zu verlieren“): Byte-Patches im Sprachteil-Paket
+(`patch/…`, `MakePatch`/`ApplyPatch`/`FilePatches`/`PatchedFile` in `language_pack.cpp`; Werkzeug `langpack_tool
+build-patch`). PT-BR: 315 Disc-Dateien als 265 Patches, **2,6 MB** statt 602 MB (ZIP vorher 779 MB), Bau 3 min, Import
+20 s. Beweis am PC: Import des Patch-Pakets gegen Import des vollen Pakets: 315/315 Disc-Dateien, 213 bytegleich, 102
+Räume mit gleichem Inhalt (entpackt verglichen, von uns neu gepackt), 0 verschieden; im Spiel Händler r10f und
+Filmsequenz r104 auf Portugiesisch. Volle Pakete werden weiter importiert.
+
 ## 1.1.8 (ab 28.11.2026, auf 1.1.7 = 9ccb28e7)
 
 Version 1.1.8 (versionCode 132), weiter auf Branch `workthread-116` (Worktree `RE4-wt116`, WSL `~/re4-wt116`), Releasetext

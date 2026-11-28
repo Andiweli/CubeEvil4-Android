@@ -58,7 +58,14 @@ Spielers ein (`SpliceFile`). Ein ZIP mit `pack.properties` (`format=delta 1`, `n
 | `font/<d>/<Pfad>` | eine Schriftdatei `font/*.fnt` |
 | `menu/<d>/<Name>` | eine Menüdatei aus `ss/Jpn` (die EU-Discs haben keine; sie kommt an die Stelle von `ss/Esp/<Name>`) |
 
-`<d>`: 1 oder 2, 0 für beide Discs. Eine Zeile der Länge 0 behält die der Disc. Räume werden nach dem Einsetzen
+| `patch/<d>/<Pfad>@<Ort>` | ein genauer Byte-Patch („C4P1“: Größe und CRC-32 vorher und nachher, Kopieren/Einfügen) gegen die Datei des Spielers; `<Ort>` `file` die ganze Datei, `d<Block>` der Inhalt eines Archivblocks (Räume entpackt, danach neu gepackt) |
+
+`<d>`: 1 oder 2, 0 für beide Discs. Eine Zeile der Länge 0 behält die der Disc.
+
+**Ganze-Datei-Pakete klein (Wunsch des Projektinhabers, 28.11.2026, PT-BR):** `langpack_tool build-patch --name NAME
+--out PAKET.zip --eu-root ORDNER --pack VOLLPAKET` importiert das volle Paket einmal mit dem Import der App und
+schreibt für jede behaltene Datei einen Patch gegen die EU-Datei. Ergebnis nach dem Import: dieselben Disc-Dateien,
+jede bytegleich, Räume mit gleichem Inhalt (neu gepackt). PT-BR: 602 MB → 2,6 MB. Volle Pakete gehen weiter. Räume werden nach dem Einsetzen
 wieder mit yz2 gepackt (`ports/yz2.cpp EncodeYz2`: nur Literale, etwa 3/4 der Rohgröße, vom Decoder des Spiels
 bytegleich gelesen). Jede eingesetzte Datei durchläuft danach die Prüfung oben (Räume nur Texttabellen …).
 
