@@ -991,10 +991,15 @@ englischen Wortbildern, Koffer mit russischen Gegenstandsnamen, Dateiliste, Kapi
 Speicherkarte englisch. KR- und PT-BR-Import danach unverändert (319/266 Dateien gleich).
 Nicht geprüft: Gerät, Kaufliste des Händlers, Karte/Optionen, Disc 2.
 
-## 1.1.8 (ab 28.11.2026, auf 1.1.7 = 9ccb28e7)
+## 1.2.0 (ab 28.11.2026, auf 1.1.7 = 9ccb28e7; bis 29.11.2026 „1.1.8“)
 
-Version 1.1.8 (versionCode 132), weiter auf Branch `workthread-116` (Worktree `RE4-wt116`, WSL `~/re4-wt116`), Releasetext
-`port/android-decomp/docs/releases/v1.1.8.md`. 1.1.7 ist veröffentlicht (origin/master = Tag 1.1.7 = 9ccb28e7); Release und Tag macht
+Entscheidung des Projektinhabers (28.11.2026): „Und mach daraus gleich 1.2.0 wenn alles fertig ist.“ Die lokale 1.1.8
+(nie veröffentlicht) wird 1.2.0 mit den Sprachpaketen (Branch `languages` 71e2e034 hineingemischt, Merge bcefb431):
+versionName 1.2.0, versionCode 133 (132 trugen Testbauten der 1.1.8), Releasetext `docs/releases/v1.2.0.md` (vorher
+v1.1.8.md) mit vier Zeilen zu den Sprachpaketen unter New (Wortlaut vom Koordinator).
+
+Version 1.2.0 (versionCode 133; bis 29.11.2026 1.1.8 mit 132), weiter auf Branch `workthread-116` (Worktree `RE4-wt116`,
+WSL `~/re4-wt116`), Releasetext `port/android-decomp/docs/releases/v1.2.0.md`. 1.1.7 ist veröffentlicht (origin/master = Tag 1.1.7 = 9ccb28e7); Release und Tag macht
 der Projektinhaber auf GitHub.
 
 ### 1. Tiefenschärfe „Statisch“ (Wunsch des Projektinhabers, 28.11.2026)
