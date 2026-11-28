@@ -197,6 +197,6 @@
     <string name="ouya_controls_summary">Commandes de confort, aides et tactile</string>
     <string name="ouya_cheats_summary">Joueur, armes, déblocages et marchand</string>
     <string name="ouya_management_summary">Carte mémoire, données de jeu et disques</string>
-    <string name="ouya_quick_weapon_help">Changement d’arme rapide : changer d’arme sans ouvrir la mallette, dans l’ordre de la mallette (d’en haut à gauche à en bas à droite) ; le couteau garde son propre bouton. Manette : croix directionnelle à gauche et à droite (pas en visant). Clavier : 1 à 9 choisissent une arme, la molette les fait défiler (hors de la lunette). Grenades dans le cycle : les grenades aussi.</string>
+    <string name="ouya_quick_weapon_help">Changement d’arme rapide : changer d’arme sans ouvrir la mallette, dans l’ordre de la mallette (d’en haut à gauche à en bas à droite) ; le couteau garde son propre bouton. Manette : croix directionnelle à gauche et à droite (pas en visant). Clavier : 1 à 9 choisissent une arme, la molette les fait défiler (hors de la lunette). Grenades dans le cycle : les grenades aussi.</string>
     <string name="ouya_gentle_qte_help">QTE plus doux\u00A0: en Professional, les séquences de boutons laissent autant de temps et demandent autant d’appuis qu’en Normal\u00A0; les dégâts et les ennemis restent ceux de Professional.</string>
 </resources>

@@ -55,7 +55,7 @@
     "ouya_controls_summary": "Commandes de confort, aides et tactile",
     "ouya_cheats_summary": "Joueur, armes, déblocages et marchand",
     "ouya_management_summary": "Carte mémoire, données de jeu et disques",
-    "ouya_quick_weapon_help": "Changement d’arme rapide : changer d’arme sans ouvrir la mallette, dans l’ordre de la mallette (d’en haut à gauche à en bas à droite) ; le couteau garde son propre bouton. Manette : croix directionnelle à gauche et à droite (pas en visant). Clavier : 1 à 9 choisissent une arme, la molette les fait défiler (hors de la lunette). Grenades dans le cycle : les grenades aussi."
+    "ouya_quick_weapon_help": "Changement d’arme rapide : changer d’arme sans ouvrir la mallette, dans l’ordre de la mallette (d’en haut à gauche à en bas à droite) ; le couteau garde son propre bouton. Manette : croix directionnelle à gauche et à droite (pas en visant). Clavier : 1 à 9 choisissent une arme, la molette les fait défiler (hors de la lunette). Grenades dans le cycle : les grenades aussi."
   },
   "values-es": {
     "ouya_card_help": "Exportar datos del juego: las partidas como .gci (para Dolphin o GameCube), o todo en un .zip (partidas y guardado instantáneo; CubeEvil4 en un móvil también lo lee). Los archivos van a la carpeta CubeEvil4-Potato de la unidad con los datos del juego; la importación muestra los archivos .gci y .zip de allí y de la carpeta Download. Borrar todos los datos vacía la tarjeta de memoria.",

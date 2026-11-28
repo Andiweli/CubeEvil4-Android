@@ -861,3 +861,35 @@ Release von 1.1.0. Der lokale `master` von RE4-Fixed (f0cd8d0e) ist zusammengef�
   Mipmaps für Raumtexturen ohne eigene, die OUYA-Grafik nicht (mit ihnen 28 von 30 Bildern anders). Die Referenz-Grafik
   am PC braucht seit 1.1.0 `gx_upscale.cpp`. Menütexte: `check_translations.py` ohne Befund. Auf der OUYA und mit
   echter Tastatur und Maus noch nicht getestet.
+
+### 1.2.0-OUYA: aus der Haupt-App 1.1.7 übernommen (29.11.2026)
+
+Auswahl des Projektinhabers (29.11.2026) aus den veröffentlichten Versionen 1.1.1 bis 1.1.7 (origin/master 9ccb28e7,
+zusammengeführt a54a5931); die lokale 1.2.0-Arbeit der Haupt-App ist nicht dabei.
+
+- **Mit dem Kern:** Händler-Absturz mit dem Spray-Stapel (Patch 0261), Krauser als Ersatzfigur (Zielen + X),
+  „Gegenstände stapeln“ für Granaten, Kräuter, Mischungen, Sprays, Fisch und Eier (Patches 0257, 0260), der
+  Koffer-Cheat gibt XL.
+- **Kein Berserker auf der OUYA** (mehr Gegner): `RE4_BERSERKER=0` lässt seine Zeile im Schwierigkeitsmenü weg
+  (`runtime/berserker.cpp`, nur dieser Schalter; die Haupt-App setzt ihn nicht).
+- **Neue Schalter** (Bits der Ziel-Einstellung wie in der Haupt-App): Schnellfeuer (Bit 30, Patch 0263),
+  Blutiger-Modus (Bit 23, Patch 0258), alle Waffen / alle Tunings beim Händler (Bits 6/7, Patch 0259).
+- **Waffen-Schnellwechsel** (`runtime/quick_weapon.cpp`): Schalter und Granaten über `re4ipc_quick_weapon`
+  (0x40000000 | an | 2), Steuerkreuz links/rechts und das Mausrad außerhalb des Zielfernrohrs macht der Kern, die
+  Tasten 1–9 die App; die Anzeige `OuyaQuickWeaponLabel` (die `QuickWeaponLabel` der Haupt-App für Android 4.1) links
+  neben der Lebensanzeige, alle 100 ms abgefragt.
+- **Minikarte mit Schätzen und Items** (`ouya_app.cpp` `MinimapDraw`, die Zeichnung der Haupt-App mit GLES 2 nach
+  dem Bild, `minimap_view.h` unverändert): Leons Ort und Richtung aus dem Zustandsabbild, das dafür jetzt nur Leon
+  enthält (`RE4_BRIDGE_MODELS=player`, `runtime/core_bridge.cpp`; vorher keine Modelle), Raum-Umriss und Fundstücke
+  über `re4ipc_room_outline` / `re4ipc_room_pickups`.
+- **Menü in Unterseiten** wie die Haupt-App: Hauptseite mit Instant-Spielstand, fünf Seiten-Knöpfen (Anzeige,
+  Performance, Steuerung, Cheats, Management), Spielsprache und Quelle; A, Zurück und Esc gehen eine Seite zurück,
+  L3, START, SELECT, der OUYA-Knopf und F1 zum Spiel. Die Beschreibungen der Seiten und die Hilfe zum Schnellwechsel
+  (ohne Touch und Tastenbelegung) sind eigene Texte in 11 Sprachen (`menu_strings_management.json`; `menu_strings.py`
+  schreibt ein „&“ dort jetzt als `&amp;`).
+
+- **Geprüft (29.11.2026, PC):** Kern für Android 4.1 ohne Fehler (47 Stubs wie erwartet); App mit Gradle gebaut, Lint
+  ohne Fehler und ohne `NewApi`; die 211 Android-Funktionen der App-Bibliothek gibt es alle in API 16;
+  `re4_host --runtime-test` 0 Fehler; `check.sh` alle Szenen bestanden; `compare_frames.sh` r100 und r101 direkt, genau
+  und wie auf dem Tegra 3 je 0 abweichende Bilder; Menütexte ohne Befund. Nicht geprüft: auf der OUYA (Minikarte,
+  Waffenanzeige, Unterseiten mit dem Controller, Berserker-Zeile fehlt), mit echter Tastatur (1–9, Mausrad).
