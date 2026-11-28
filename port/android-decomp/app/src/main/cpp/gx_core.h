@@ -312,10 +312,13 @@ struct GxCore {
   std::unordered_map<std::uint32_t, Copy> copies;  // by destination address
   std::unordered_map<std::uint64_t, Texture> paletted; // copies read through a palette
   bool dofStrong = false;
+  // the menu's depth of field "Static" (1.1.8): the focus a fixed distance from the camera (StaticFocus), not measured
+  bool dofStatic = false, dofStaticBefore = false;
   bool autofocusFailed = false;
   // the last perspective projection (XF 0x1024/0x1025, type 0 at 0x1026):
   // the scene's, for the distances behind the depths
   float perspA = 0.0f, perspB = 0.0f;
+  float perspY = 0.0f;  // its vertical scale (XF 0x1022: 1 / tan(half the field of view)), for StaticFocus
   bool havePerspective = false;
   // --- what GL already has (per-draw work is skipped while it holds) --------
   bool keyDirty = true;              // a register that shapes the shader changed
@@ -982,6 +985,10 @@ struct GxCore {
   void SetFlareHalos(bool on);
   void SetBloom(int level);
   void SetDofStrong(bool on);
+  void SetDofStatic(bool on);
+  // the focus of "Static" (game units, mm), 0 with "Dynamic"; `restart`: set when the mode changed since the last
+  // autofocus (the measurements start anew)
+  float StaticFocus(bool &restart);
   void SetShownRows(int top, int bottom);
   void SetWiden(float factor);
   bool CanSkip(const Re4GxChunk &a, const Re4GxChunk &b) const;

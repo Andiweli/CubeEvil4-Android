@@ -66,6 +66,10 @@
     <string name="ingame_bloom">التوهج</string>
     <string name="ingame_bloom_help">التوهج: أسطع الأجزاء (المصابيح والنار وضوء الشمس) تتوهج بنعومة؛ وتبقى الواجهة والقوائم واضحة. متوقف ما دام أحد إعدادات وضع Potato مفعّلًا.</string>
     <string name="ingame_dof">عمق الميدان</string>
+    <string name="ingame_dof_focus">التركيز</string>
+    <string name="ingame_dof_dynamic">ديناميكي</string>
+    <string name="ingame_dof_static">ثابت</string>
+    <string name="ingame_dof_help">عمق الميدان: ديناميكي ينعّم الخلفية خلف ما يظهر في وسط الصورة (تركيز تلقائي). ثابت ينعّم البعيد دائمًا؛ ويبقى ليون والأعداء القريبون منه والمكان حوله واضحين. تبقى المشاهد التي لها عمق الميدان الخاص باللعبة كما هي.</string>
     <string name="ingame_info_hud">&#x200F;HUD المعلومات</string>
     <string name="ingame_hud_fps">&#x200F;FPS اللعبة/الشاشة</string>
     <string name="ingame_hud_hz">هرتز الشاشة</string>

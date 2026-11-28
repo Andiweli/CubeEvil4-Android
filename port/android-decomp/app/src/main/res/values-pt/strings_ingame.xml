@@ -63,6 +63,10 @@
     <string name="ingame_bloom">Bloom</string>
     <string name="ingame_bloom_help">Bloom: as partes mais claras (lâmpadas, fogo, luz do sol) brilham suavemente; o HUD e os menus continuam nítidos. Desligado enquanto um ajuste do Modo Potato estiver ativo.</string>
     <string name="ingame_dof">Profundidade de campo</string>
+    <string name="ingame_dof_focus">Foco</string>
+    <string name="ingame_dof_dynamic">Dinâmico</string>
+    <string name="ingame_dof_static">Estático</string>
+    <string name="ingame_dof_help">Profundidade de campo: Dinâmico suaviza o fundo atrás do que o centro da imagem mostra (um foco automático). Estático suaviza sempre o que está longe; Leon, os inimigos próximos e o lugar ao redor ficam nítidos. As cenas com a profundidade de campo própria do jogo continuam como estão.</string>
     <string name="ingame_info_hud">HUD de informações</string>
     <string name="ingame_hud_fps">FPS jogo/tela</string>
     <string name="ingame_hud_hz">Hz da tela</string>

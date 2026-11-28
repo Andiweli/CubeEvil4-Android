@@ -62,6 +62,10 @@
     <string name="ingame_bloom">Bloom</string>
     <string name="ingame_bloom_help">Bloom: самые яркие места (лампы, огонь, солнечный свет) мягко светятся; интерфейс и меню остаются чёткими. Выключен, пока включена настройка режима Potato.</string>
     <string name="ingame_dof">Глубина резкости</string>
+    <string name="ingame_dof_focus">Фокус</string>
+    <string name="ingame_dof_dynamic">Динамический</string>
+    <string name="ingame_dof_static">Статический</string>
+    <string name="ingame_dof_help">Глубина резкости: «Динамический» размывает фон позади того, что в центре кадра (автофокус). «Статический» всегда размывает даль; Леон, враги рядом с ним и место вокруг остаются чёткими. Сцены с собственной глубиной резкости игры не меняются.</string>
     <string name="ingame_info_hud">Информационный HUD</string>
     <string name="ingame_hud_fps">FPS игры/экрана</string>
     <string name="ingame_hud_hz">Гц экрана</string>

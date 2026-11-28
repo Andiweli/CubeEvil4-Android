@@ -71,6 +71,10 @@
     <string name="ingame_bloom">Bloom</string>
     <string name="ingame_bloom_help">Bloom: the brightest parts (lamps, fire, sunlight) glow softly; the HUD and menus stay sharp. Off while a Potato mode setting is on.</string>
     <string name="ingame_dof">Depth of field</string>
+    <string name="ingame_dof_focus">Focus</string>
+    <string name="ingame_dof_dynamic">Dynamic</string>
+    <string name="ingame_dof_static">Static</string>
+    <string name="ingame_dof_help">Depth of field: Dynamic softens the background behind what the centre of the picture shows (an autofocus). Static always softens the far distance; Leon, the enemies near him and the room around him stay sharp. Scenes with the game’s own depth of field stay as they are.</string>
     <string name="ingame_info_hud">Information HUD</string>
     <string name="ingame_hud_fps">FPS game / display</string>
     <string name="ingame_hud_hz">Display Hz</string>

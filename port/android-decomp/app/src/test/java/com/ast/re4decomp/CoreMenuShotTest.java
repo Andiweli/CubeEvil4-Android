@@ -207,6 +207,14 @@ public class CoreMenuShotTest {
         show.invoke(menu, 1, false);
         picture(body, 900, new File(folder, language + "-display-hud.png"));
         g.edit().remove(CoreActivity.FPS_PLACE).remove(InfoHud.TIME).apply();
+        // the depth of field's focus (1.1.8): Static with Strong, and the depth of field off (the focus unlit)
+        g.edit().putInt(CoreMenu.DOF_LEVEL, 2).putBoolean(CoreMenu.DOF_STATIC, true).apply();
+        show.invoke(menu, 1, false);
+        picture(body, 900, new File(folder, language + "-display-dof-static.png"));
+        g.edit().putInt(CoreMenu.DOF_LEVEL, 0).apply();
+        show.invoke(menu, 1, false);
+        picture(body, 900, new File(folder, language + "-display-dof-off.png"));
+        g.edit().remove(CoreMenu.DOF_LEVEL).remove(CoreMenu.DOF_STATIC).apply();
         // the warning before another player character (08.11.2026), about as wide as Android's alert in landscape
         // on a handheld (65 % of the Retroid Pocket Flip 2's 768 dp)
         show.invoke(menu, 5, false);

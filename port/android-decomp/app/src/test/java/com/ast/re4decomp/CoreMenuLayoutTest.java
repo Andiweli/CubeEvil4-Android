@@ -44,6 +44,10 @@ public class CoreMenuLayoutTest {
       return "";
     }
     @Implementation public static long[] texturePackUse() { return new long[] {87, 133, 12_000_000}; }
+    static int dof = -1;            // the last depth of field level the menu sent (setDof)
+    @Implementation public static void setDof(int level) { dof = level; }
+    static Boolean dofStatic = null;  // the last focus the menu sent (setDofStatic, 1.1.8)
+    @Implementation public static void setDofStatic(boolean on) { dofStatic = on; }
   }
 
   /** An endless animation in this SDK 28 sandbox's main thread kept Robolectric's idle() busy for good (full runs hung
@@ -1200,6 +1204,47 @@ public class CoreMenuLayoutTest {
       flares.performClick();
       assertEquals(2, CoreBridge.flareMode(g)); assertTrue(flares.getText().toString().endsWith(both));
       assertTrue(hasText(root, activity.getString(R.string.ingame_flares_help)));
+    }
+  }
+
+  /** The depth of field's focus (1.1.8, wish of the project owner, 28.11.2026): a button beside "Depth of field",
+   *  Dynamic by default, a press Static and back (sent to the renderer), lit only while the depth of field is on; its
+   *  help line under the effects. */
+  @Test public void dofFocusBesideTheDepthOfField() throws Exception {
+    try (var controller = Robolectric.buildActivity(Activity.class).create()) {
+      Activity activity = controller.get();
+      android.content.SharedPreferences g = activity.getSharedPreferences(CoreActivity.GRAPHICS_PREFS, 0);
+      g.edit().clear().apply();
+      assertFalse(CoreMenu.dofStatic(g));
+      CoreMenu menu = new CoreMenu(activity, null, false, 1920, 1080);
+      Method show = CoreMenu.class.getDeclaredMethod("showPage", int.class, boolean.class); show.setAccessible(true);
+      show.invoke(menu, 1, false);  // DISPLAY
+      View root = (View) field(menu, "root");
+      ArrowSelector dof = selectorNamed(root, activity.getString(R.string.ingame_dof));
+      Button focus = findButton(root, activity.getString(R.string.ingame_dof_focus));
+      assertNotNull(dof);
+      assertNotNull(focus);
+      assertSame("beside the depth of field", dof.getParent(), focus.getParent());
+      assertTrue(focus.getText().toString().endsWith(activity.getString(R.string.ingame_dof_dynamic)));
+      assertTrue("lit: the depth of field is on (Light) by default", focus.isSelected());
+      assertTrue(hasText(root, activity.getString(R.string.ingame_dof_help)));
+      focus.performClick();
+      assertTrue(CoreMenu.dofStatic(g));
+      assertEquals(Boolean.TRUE, Bridge.dofStatic);
+      assertTrue(focus.getText().toString().endsWith(activity.getString(R.string.ingame_dof_static)));
+      // the depth of field off: the focus stays as chosen, unlit
+      dof.setIndex(1);
+      assertTrue(dof.step(-1));
+      assertEquals(0, CoreMenu.dofLevel(g));
+      assertEquals(0, Bridge.dof);
+      assertFalse(focus.isSelected());
+      assertTrue(focus.getText().toString().endsWith(activity.getString(R.string.ingame_dof_static)));
+      focus.performClick();
+      assertFalse(CoreMenu.dofStatic(g));
+      assertEquals(Boolean.FALSE, Bridge.dofStatic);
+      assertFalse(focus.isSelected());
+      assertTrue(dof.step(1));
+      assertTrue(focus.isSelected());
     }
   }
 

@@ -640,6 +640,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       SharedPreferences g = getSharedPreferences(GRAPHICS_PREFS, MODE_PRIVATE);
       perfFirstRun(g);
       CoreBridge.setDof(CoreMenu.dofLevel(g));
+      CoreBridge.setDofStatic(CoreMenu.dofStatic(g));
       // one or the other (CoreMenu): saved with both on before 26.10.2026, 60 FPS stays
       // Frame skip one setting since 0.99.8 (CoreMenu.frameSkipMode: the two switches of before taken over, both on:
       // Aggressive); with 60 FPS off (saved with both on before 26.10.2026: 60 FPS stays)
@@ -3237,6 +3238,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     if (g.getBoolean("smooth60", false)) skip = 0;
     applyGraphics();
     CoreBridge.setDof(CoreMenu.dofLevel(g));
+    CoreBridge.setDofStatic(CoreMenu.dofStatic(g));
     CoreBridge.setSmooth(g.getBoolean("smooth60", false));
     CoreMenu.sendFrameSkip(skip);
     CoreBridge.setEvenPacing(CoreMenu.evenPacing(g));

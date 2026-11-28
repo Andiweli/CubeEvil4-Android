@@ -111,6 +111,8 @@ public final class CoreBridge {
    *  gameplay autofocus of the first Android port: 0 off, 1 light (as until 0.98.3), 2 strong (the autofocus
    *  blurs more and wider; wish of the project owner, 05.11.2026). */
   public static native void setDof(int level);
+  /** The depth of field's focus (1.1.8): false "Dynamic" (the autofocus), true "Static" (a fixed distance). */
+  public static native void setDofStatic(boolean on);
   /**
    * The menu's "Force Performance": true keeps the game and the graphics thread on the fast cores
    * with Android's performance hint, false (the default) leaves them to Android.

@@ -255,6 +255,9 @@ int main(int argc, char **argv) {
       renderer->SetFlares(flares && *flares == '1');
       const char *dofStrong = std::getenv("RE4_GX_DOF_STRONG");
       renderer->SetDofStrong(dofStrong && *dofStrong == '1');
+      // RE4_GX_DOF_STATIC=1: its focus "Static" (1.1.8, SetDofStatic)
+      const char *dofStatic = std::getenv("RE4_GX_DOF_STATIC");
+      renderer->SetDofStatic(dofStatic && *dofStatic == '1');
       // RE4_GX_SHADOWS=1: the real-time shadows of the figures, 2 also of the objects (SetShadows; debug builds of the
       // app only), where the dump has the core's mark (a core run with RE4_POTATO=32, the objects' tags with 96)
       const char *shadows = std::getenv("RE4_GX_SHADOWS");

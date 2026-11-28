@@ -62,6 +62,10 @@
     <string name="ingame_bloom">Bloom</string>
     <string name="ingame_bloom_help">Bloom: le parti più luminose (lampade, fuoco, luce del sole) si diffondono morbidamente; l’HUD e i menu restano nitidi. Disattivato finché è attiva un’impostazione della Modalità Potato.</string>
     <string name="ingame_dof">Profondità di campo</string>
+    <string name="ingame_dof_focus">Messa a fuoco</string>
+    <string name="ingame_dof_dynamic">Dinamica</string>
+    <string name="ingame_dof_static">Statica</string>
+    <string name="ingame_dof_help">Profondità di campo: Dinamica sfoca lo sfondo dietro ciò che mostra il centro dell’immagine (un autofocus). Statica sfoca sempre la distanza; Leon, i nemici vicini e l’ambiente intorno a lui restano nitidi. Le scene con la profondità di campo propria del gioco restano come sono.</string>
     <string name="ingame_info_hud">HUD informazioni</string>
     <string name="ingame_hud_fps">FPS gioco/schermo</string>
     <string name="ingame_hud_hz">Hz dello schermo</string>

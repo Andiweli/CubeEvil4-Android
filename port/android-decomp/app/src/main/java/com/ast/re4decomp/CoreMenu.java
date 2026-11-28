@@ -832,6 +832,12 @@ final class CoreMenu extends Dialog {
     if (g.contains(DOF_LEVEL)) return Math.max(0, Math.min(2, g.getInt(DOF_LEVEL, 1)));
     return g.getBoolean("dof", true) ? 1 : 0;
   }
+  /** The depth of field's focus (1.1.8, wish of the project owner, 28.11.2026): false "Dynamic" (the autofocus, the
+   *  default and all before), true "Static" (everything beyond a fixed distance soft). */
+  static final String DOF_STATIC = "dofStatic";
+  static boolean dofStatic(SharedPreferences g) {
+    return g.getBoolean(DOF_STATIC, false);
+  }
   /** "Sharper menu text" (1.0.0): the game's own menu words drawn sharper at high resolutions; on by default. */
   static final String SHARPER_TEXT = "sharperText";
   static boolean sharperText(SharedPreferences g) {
@@ -1194,21 +1200,35 @@ final class CoreMenu extends Dialog {
     // each press moves the depth of field on: off, light (as before), strong (wish of the project owner, 05.11.2026)
     final int[] dofLabels = {R.string.ingame_off, R.string.ingame_dof_light, R.string.ingame_dof_strong};
     MenuLayout.Buttons effectRow = buttonsRow(effects);
+    // (1.1.8, wish of the project owner, 28.11.2026) beside it its focus, as the colour's strength beside the colour:
+    // Dynamic (the autofocus) or Static (the far distance always soft); lit only while the depth of field is on
+    final Button[] focus = new Button[1];
     selector(effectRow, R.string.ingame_dof, texts(dofLabels), dofLevel(graphics), 0, next -> {
       graphics.edit().putInt(DOF_LEVEL, next).putBoolean("dof", next != 0).apply();
+      valueLabel(focus[0], R.string.ingame_dof_focus, dofStatic(graphics) ? R.string.ingame_dof_static
+          : R.string.ingame_dof_dynamic, next != 0);
       CoreBridge.setDof(next);
     });
+    focus[0] = cellAction(effectRow, "", v -> {
+      boolean next = !dofStatic(graphics);
+      graphics.edit().putBoolean(DOF_STATIC, next).apply();
+      valueLabel((Button) v, R.string.ingame_dof_focus, next ? R.string.ingame_dof_static : R.string.ingame_dof_dynamic,
+          dofLevel(graphics) != 0);
+      CoreBridge.setDofStatic(next);
+    });
+    valueLabel(focus[0], R.string.ingame_dof_focus, dofStatic(graphics) ? R.string.ingame_dof_static
+        : R.string.ingame_dof_dynamic, dofLevel(graphics) != 0);
+    MenuLayout.Buttons effectRow2 = buttonsRow(effects);
     // a faint glow at torches, candles and fires (wish of the project owner, 04.11.2026; off by default); since 0.99.6
     // each press moves it on (wish of the project owner, 09.11.2026): off, lens flares (the coloured rings only), halos +
     // lens flares (the glow and star at the lights too, as the switch's "on" before)
     final int[] flareLabels = {R.string.ingame_off, R.string.ingame_flares_lens, R.string.ingame_flares_both};
-    selector(effectRow, R.string.ingame_flares, texts(flareLabels), CoreBridge.flareMode(graphics), 0, next -> {
+    selector(effectRow2, R.string.ingame_flares, texts(flareLabels), CoreBridge.flareMode(graphics), 0, next -> {
       graphics.edit().putInt(CoreBridge.FLARE_MODE, next).putBoolean("flares", next != 0).apply();
       CoreBridge.setFlares(next);
     });
     // bloom (0.99.13, the project owner: "Ja, einbauen"): the scene's bright parts glow softly; off, light, strong
     final int[] bloomLabels = {R.string.ingame_off, R.string.ingame_dof_light, R.string.ingame_dof_strong};
-    MenuLayout.Buttons effectRow2 = buttonsRow(effects);
     selector(effectRow2, R.string.ingame_bloom, texts(bloomLabels), bloomLevel(graphics), 0, next -> {
       graphics.edit().putInt(BLOOM_LEVEL, next).apply();
       CoreBridge.setBloom(CoreBridge.bloomSent(graphics));
@@ -1223,12 +1243,13 @@ final class CoreMenu extends Dialog {
         : RealtimeShadows.CAPABLE;
     if (shadowsRow) {
       final boolean capable = shadowsCheck == RealtimeShadows.CAPABLE;
-      selector(effectRow2, R.string.ingame_rt_shadows, texts(new int[] {shadowsName(0), shadowsName(1), shadowsName(2)}),
+      selector(buttonsRow(effects), R.string.ingame_rt_shadows, texts(new int[] {shadowsName(0), shadowsName(1), shadowsName(2)}),
           RealtimeShadows.choice(graphics, capable), capable ? RealtimeShadows.DEFAULT_LEVEL : 0, next -> {
             graphics.edit().putInt(RealtimeShadows.KEY, next).apply();
             host.shadowsChanged();
           });
     }
+    indentedHelp(s(R.string.ingame_dof_help));
     indentedHelp(s(R.string.ingame_flares_help));
     indentedHelp(s(R.string.ingame_bloom_help));
     if (shadowsRow) indentedHelp(s(R.string.ingame_rt_shadows_help));

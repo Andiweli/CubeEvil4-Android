@@ -63,6 +63,10 @@
     <string name="ingame_bloom">Bloom</string>
     <string name="ingame_bloom_help">Bloom: bagian paling terang (lampu, api, sinar matahari) bersinar lembut; HUD dan menu tetap tajam. Mati selama ada pengaturan Mode kentang yang aktif.</string>
     <string name="ingame_dof">Kedalaman bidang (depth of field)</string>
+    <string name="ingame_dof_focus">Fokus</string>
+    <string name="ingame_dof_dynamic">Dinamis</string>
+    <string name="ingame_dof_static">Statis</string>
+    <string name="ingame_dof_help">Kedalaman bidang: Dinamis membuat latar di belakang apa yang ada di tengah gambar menjadi lembut (fokus otomatis). Statis selalu membuat kejauhan lembut; Leon, musuh di dekatnya, dan ruangan di sekitarnya tetap tajam. Adegan dengan kedalaman bidang bawaan game tetap seperti semula.</string>
     <string name="ingame_info_hud">HUD informasi</string>
     <string name="ingame_hud_fps">FPS game/layar</string>
     <string name="ingame_hud_hz">Hz layar</string>

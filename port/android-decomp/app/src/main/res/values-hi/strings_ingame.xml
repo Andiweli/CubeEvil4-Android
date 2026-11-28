@@ -62,6 +62,10 @@
     <string name="ingame_bloom">ब्लूम</string>
     <string name="ingame_bloom_help">ब्लूम: सबसे चमकीले हिस्से (लैंप, आग, धूप) हल्के से चमकते हैं; HUD और मेन्यू साफ़ रहते हैं। जब तक पोटैटो मोड की कोई सेटिंग चालू है, यह बंद रहता है।</string>
     <string name="ingame_dof">डेप्थ ऑफ़ फ़ील्ड</string>
+    <string name="ingame_dof_focus">फ़ोकस</string>
+    <string name="ingame_dof_dynamic">डायनामिक</string>
+    <string name="ingame_dof_static">स्टैटिक</string>
+    <string name="ingame_dof_help">डेप्थ ऑफ़ फ़ील्ड: डायनामिक तस्वीर के बीच में दिख रही चीज़ के पीछे का बैकग्राउंड धुंधला करता है (ऑटोफ़ोकस)। स्टैटिक हमेशा दूर की चीज़ें धुंधली करता है; लियोन, उसके पास के दुश्मन और आसपास की जगह साफ़ रहते हैं। जिन दृश्यों में गेम का अपना डेप्थ ऑफ़ फ़ील्ड है, वे वैसे ही रहते हैं।</string>
     <string name="ingame_info_hud">जानकारी HUD</string>
     <string name="ingame_hud_fps">FPS गेम/डिस्प्ले</string>
     <string name="ingame_hud_hz">डिस्प्ले Hz</string>

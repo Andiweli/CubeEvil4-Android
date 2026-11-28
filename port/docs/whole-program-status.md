@@ -958,6 +958,25 @@ Version 1.1.8 (versionCode 132), weiter auf Branch `workthread-116` (Worktree `R
 `port/android-decomp/docs/releases/v1.1.8.md`. 1.1.7 ist veröffentlicht (origin/master = Tag 1.1.7 = 9ccb28e7); Release und Tag macht
 der Projektinhaber auf GitHub.
 
+### 1. Tiefenschärfe „Statisch“ (Wunsch des Projektinhabers, 28.11.2026)
+
+- **Menü** (Anzeige → Effekte): neben „Tiefenschärfe“ (Aus / Leicht / Stark, unverändert) der Knopf „Fokus“
+  (Dynamisch / Statisch, Einstellung `dofStatic`, Standard Dynamisch); leuchtet nur, solange die Tiefenschärfe an ist.
+  Linsenreflexe und Bloom rücken eine Zeile tiefer, Echtzeitschatten in eine eigene Zeile; Hilfezeile
+  `ingame_dof_help` in 11 Sprachen.
+- **Renderer** (`gx_core.cpp GxCore::StaticFocus`, GL und Vulkan): mit „Statisch“ misst der Fokus-Pass nicht
+  (`kDofFocusFs`, Uniform `fixedFocus`), der Fokus ist fest 10 000 Einheiten (10 m) vor der Kamera: weich ab 12,5 m,
+  voll ab 20 m (die Rechnung des Autofokus: Beginn Fokus + ¼, voll beim Doppelten), Stärke wie Leicht/Stark (60/80 %).
+  Gezoomt (Zielen, Zielfernrohr, Fernglas: vertikale Projektionsskala XF 0x1022 größer als die der Schulterkamera,
+  2,1445 = 50°) rückt der Fokus um denselben Faktor weiter weg; mit dem Zielfernrohr bleibt das Bild ganz scharf.
+  Moduswechsel startet die Messung neu. Der Kern hört davon nichts (`CoreBridge.setDofStatic`, nur
+  `optDofStatic` in `core_mode.cpp`); die Tiefenschärfe des Spiels (Ereignisse, Lichtschnitte) bleibt in beiden Modi.
+- **Geprüft am PC** (i686-Kern, GX-Bilder mit `gx_chunk_render`, neuer Schalter `RE4_GX_DOF_STATIC=1`; Skript
+  `118-dof.sh`): Dorf (r101, Weg und Blick ins Dorf, Zielen), Burghalle (r201, auch Zielen), Burggang (r20a),
+  Mercenaries-Dorf mit Ganado 6 m vor Leon (bei 8 m Fokus wurde er weich, darum 10 m), Gewehr mit Zielfernrohr
+  (unverändert scharf); Vulkan gleich (Burghalle). Bilder `builds/workthread-1.1.8/dof`.
+- **Nicht auf einem Gerät geprüft.**
+
 ## 1.1.7 (ab 27.11.2026, auf 1.1.6 = 01395be0)
 
 Version 1.1.7 (versionCode 131), weiter auf Branch `workthread-116` (Worktree `RE4-wt116`, WSL `~/re4-wt116`), Releasetext

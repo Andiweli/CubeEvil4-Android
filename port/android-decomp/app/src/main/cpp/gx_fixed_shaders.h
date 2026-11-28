@@ -427,10 +427,12 @@ constexpr char kDofHead[] = "#version 300 es\nprecision highp float;\nprecision 
 // way each picture: one picture measured wrong (a twig or the gun at the centre for a moment,
 // a GPU's depth of an edge; the Retroid with MSAA, 19.10.2026: thin branches went soft for
 // one picture) changes nothing, a new distance is taken over in about a quarter of a second.
-// Texels 1 and 2: the last two measurements. restart: no picture before (all three anew).
+// Texels 1 and 2: the last two measurements. restart: no picture before (all three anew). fixedFocus (the menu's
+// "Static", 1.1.8, GxCore::StaticFocus): above 0 no measurement, all three texels that distance at full strength.
 // (its body: kDofHead + kDofDistance + this)
 constexpr char kDofFocusFs[] =
-    "uniform float player;\nuniform highp sampler2D history;\nuniform float restart;\nout vec4 o;\n"
+    "uniform float player;\nuniform highp sampler2D history;\nuniform float restart;\nuniform float fixedFocus;\n"
+    "out vec4 o;\n"
     "float measure() {\n"
     "  float z[35];\n"
     "  for (int i = 0; i < 35; ++i) z[i] = 0.0;\n"
@@ -465,6 +467,7 @@ constexpr char kDofFocusFs[] =
     "}\n"
     "void main() {\n"
     "  int i = int(gl_FragCoord.x);\n"
+    "  if (fixedFocus > 0.0) { o = vec4(focus(fixedFocus).rg, 1.0, 1.0); return; }\n"
     "  if (i == 2 && restart < 0.5) { o = texelFetch(history, ivec2(1, 0), 0); return; }\n"
     "  float m = measure();\n"
     "  if (i != 0 || restart > 0.5) { o = focus(m); return; }\n"

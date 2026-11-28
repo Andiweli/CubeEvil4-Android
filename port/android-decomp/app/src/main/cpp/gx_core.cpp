@@ -497,6 +497,7 @@ void GxCore::XfWrite(std::uint32_t address, const std::uint32_t *words, std::uin
   if (projection && xfReg[0x26] == 0) {
     perspA = AsFloat(xfReg[0x24]);
     perspB = AsFloat(xfReg[0x25]);
+    perspY = AsFloat(xfReg[0x22]);
     havePerspective = true;
   }
 }
@@ -1971,6 +1972,27 @@ void GxCore::BloomHalos(float out[8][4]) const {
   }
 }
 void GxCore::SetDofStrong(bool on) { this->dofStrong = on; }
+void GxCore::SetDofStatic(bool on) { this->dofStatic = on; }
+// "Static" depth of field (wish of the project owner, 28.11.2026): no autofocus, everything well beyond a fixed
+// distance from the camera gets soft. kStaticFocus is that focus at the game's own shoulder camera (the blur starts a
+// quarter further, 12.5 m, and is full from twice the distance, 20 m: Leon, the enemies near him and the near room stay
+// sharp, the far background softens; at 8 m a Ganado 6 m in front of Leon began to soften in The Mercenaries' village,
+// whose camera looks down from further away). Zoomed in (aiming, the rifle's scope, the binoculars: the projection's vertical
+// scale larger than the shoulder camera's, kPlainY) the focus lies further away by the same factor, so a far target
+// in the scope stays sharp; a wider view (the menu's field of view) keeps it.
+float GxCore::StaticFocus(bool &restart) {
+  constexpr float kStaticFocus = 10000.0f;
+  // the shoulder camera's 50 degrees (1 / tan 25 degrees; aiming the handgun 45 degrees: 2.4142)
+  constexpr float kPlainY = 2.1445f;
+  if (dofStatic != dofStaticBefore) {
+    dofStaticBefore = dofStatic;
+    restart = true;
+  }
+  if (!dofStatic)
+    return 0.0f;
+  const float zoom = perspY > kPlainY ? perspY / kPlainY : 1.0f;
+  return std::min(65000.0f, kStaticFocus * zoom);
+}
 void GxCore::SetTvFilter(bool on) { this->tvFilter = on; }
 void GxCore::SetBandwidthSave(bool on) { this->bwSave = on; }
 void GxCore::SetWiden(float factor) {
@@ -3296,7 +3318,7 @@ bool GxCore::Interpolate(const Re4GxChunk &prev, const Re4GxChunk &next, float t
     bound[i] = m.bound[i];
     boundKey[i] = m.boundKey[i];
   }
-  const float perspA = m.perspA, perspB = m.perspB;
+  const float perspA = m.perspA, perspB = m.perspB, perspY = m.perspY;
   const bool havePerspective = m.havePerspective, holdXfb = m.holdXfb, viBlack = m.viBlack;
   const int focusCur = m.focusCur;
   const unsigned focusChunk = m.focusChunk;
@@ -3372,6 +3394,7 @@ bool GxCore::Interpolate(const Re4GxChunk &prev, const Re4GxChunk &next, float t
     m.tlut.swap(tlut);
   m.perspA = perspA;
   m.perspB = perspB;
+  m.perspY = perspY;
   m.havePerspective = havePerspective;
   m.holdXfb = holdXfb;
   m.viBlack = viBlack;

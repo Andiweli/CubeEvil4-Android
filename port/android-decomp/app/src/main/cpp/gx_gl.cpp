@@ -391,7 +391,7 @@ struct GlRenderer final : GxCore {
   // the focus (3 x 1 texels: the focus in use, the last two measurements), two in turn: each
   // autofocus reads the one before and writes the other (focusCur: the one in use)
   GLuint focusTex[2] = {}, focusFbo[2] = {};
-  GLint focusRestart = -1;
+  GLint focusRestart = -1, focusFixed = -1;
   // GPU step e: the blur at half the resolution into halfTex, mixed into the EFB at the full one
   // (colorFbo: the EFB's colour without its depth, which the mix reads)
   GLuint halfProgram = 0, mixProgram = 0, halfTex = 0, halfFbo = 0, colorFbo = 0;
@@ -3040,9 +3040,10 @@ struct GlRenderer final : GxCore {
     // the autofocus ran in the chunk before, else (the first, after a pause) it starts anew
     // (the in-between pass is not counted: it follows the measurements as Run(next) will, and
     // Interpolate puts focusCur back afterwards)
-    const bool restart = focusChunk + 1 != stats.chunks + (interpPass ? 1u : 0u);
+    bool restart = focusChunk + 1 != stats.chunks + (interpPass ? 1u : 0u);
     if (!interpPass)
       focusChunk = stats.chunks;
+    const float fixedFocus = StaticFocus(restart);  // "Static": a fixed distance instead of the measurement
     const int next = focusCur ^ 1;
     BindFbo(focusFbo[next]);
     ForgetColor();  // its texels are drawn over
@@ -3057,6 +3058,7 @@ struct GlRenderer final : GxCore {
     glUniform4f(focusZ, perspA, perspB, zRange, zFar);
     glUniform1f(focusPlayer, static_cast<float>(player));
     glUniform1f(focusRestart, restart ? 1.0f : 0.0f);
+    glUniform1f(focusFixed, fixedFocus);
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
     focusCur = next;
     // the first port's tap distance: 1.5 pixels of a 480-line picture; "Strong" (the menu, 0.98.4) 2.5, and up to
@@ -3184,6 +3186,7 @@ struct GlRenderer final : GxCore {
     glUniform1i(glGetUniformLocation(focusProgram, "depths"), 0);
     glUniform1i(glGetUniformLocation(focusProgram, "history"), 1);
     focusRestart = glGetUniformLocation(focusProgram, "restart");
+    focusFixed = glGetUniformLocation(focusProgram, "fixedFocus");
     focusRegion = glGetUniformLocation(focusProgram, "region");
     focusSize = glGetUniformLocation(focusProgram, "size");
     focusZ = glGetUniformLocation(focusProgram, "zmap");

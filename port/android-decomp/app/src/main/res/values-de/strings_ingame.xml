@@ -62,6 +62,10 @@
     <string name="ingame_bloom">Bloom</string>
     <string name="ingame_bloom_help">Bloom: Die hellsten Stellen (Lampen, Feuer, Sonnenlicht) leuchten weich; Anzeigen und Menüs bleiben scharf. Aus, solange eine Einstellung des Potato-Modus an ist.</string>
     <string name="ingame_dof">Tiefenschärfe</string>
+    <string name="ingame_dof_focus">Fokus</string>
+    <string name="ingame_dof_dynamic">Dynamisch</string>
+    <string name="ingame_dof_static">Statisch</string>
+    <string name="ingame_dof_help">Tiefenschärfe: Dynamisch macht den Hintergrund hinter dem weich, was die Bildmitte zeigt (ein Autofokus). Statisch macht immer die Ferne weich; Leon, die Gegner nahe bei ihm und der Raum um ihn bleiben scharf. Szenen mit der eigenen Tiefenschärfe des Spiels bleiben, wie sie sind.</string>
     <string name="ingame_info_hud">Information HUD</string>
     <string name="ingame_hud_fps">FPS Spiel/Display</string>
     <string name="ingame_hud_hz">Display-Hz</string>

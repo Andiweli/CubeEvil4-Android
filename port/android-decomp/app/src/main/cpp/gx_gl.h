@@ -377,6 +377,9 @@ public:
   void SetShadows(int level);
   // the menu's depth of field "Strong" (0.98.4): the gameplay autofocus blurs more and wider than "Light"
   void SetDofStrong(bool on);
+  // the menu's depth of field "Static" (1.1.8): no autofocus, the focus a fixed distance from the camera (further when
+  // the view zooms in)
+  void SetDofStatic(bool on);
   // HD textures (port/docs/textur-lader-plan.md): the player's texture pack (null: none), the first of each
   // replacement's levels to load (0 "Sharpness: Full", 1 "Half"), the replacements' budget on the GPU. Another pack
   // or level drops every texture: TakeTexturesDropped then says once that the game core must send them again.

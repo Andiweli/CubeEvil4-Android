@@ -3087,15 +3087,17 @@ struct VkRenderer final : GxCore {
     Transition(cb, efbDepth, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     Transition(cb, efbColor, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     // the focus (as GL: it follows the measurements from the chunk before, else it starts anew)
-    const bool restart = focusChunk + 1 != stats.chunks + (interpPass ? 1u : 0u);
+    bool restart = focusChunk + 1 != stats.chunks + (interpPass ? 1u : 0u);
     if (!interpPass)
       focusChunk = stats.chunks;
+    const float fixedFocus = StaticFocus(restart);  // "Static": a fixed distance instead of the measurement
     const int next = focusCur ^ 1;
     std::vector<std::uint8_t> pc;
     DofConstants(pc, focusFx, region, size, zmap);
     const float playerDepth = static_cast<float>(player), again = restart ? 1.0f : 0.0f;
     Put(pc, focusFx, "player", playerDepth);
     Put(pc, focusFx, "restart", again);
+    Put(pc, focusFx, "fixedFocus", fixedFocus);
     DofPass(focusFx, focusImg[next], 0, 0, 3, 1,
             {{"depths", efbDepth.view, nearestClamp}, {"history", focusImg[focusCur].view, nearestClamp}}, pc);
     focusCur = next;
