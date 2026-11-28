@@ -54,7 +54,7 @@ struct Result {
   int identical = 0;   // files of the pack equal to the player's discs (dropped)
   int ignored = 0;     // files outside the game's folders (read-me files, pictures of the translators ...)
   uint64_t bytes = 0;  // size of the kept files
-  int language = 0;    // the game language whose texts the pack replaces (2 English .. 6 Italian)
+  int language = 0;    // the game language whose texts the pack replaces (2 English .. 6 Italian; 0 the Japanese slot, a language-only pack)
 };
 
 // One import. Use: begin, then for every file of the pack want() and, when it says kRead, add(); then finish().
@@ -82,8 +82,22 @@ class Importer {
     int disc;          // 1 or 2
     std::string rel;   // the path on that disc, its own spelling
   };
+  struct Splice {
+    std::map<std::string, std::vector<uint8_t>> texts, parts;  // where ("d0p18", "evd") -> block / part
+    std::map<std::string, std::vector<uint8_t>> patches;       // where ("file", "d0") -> byte patch
+    std::string base;  // made from this other file of the disc (its own spelling looked up), else its own
+  };
   bool place(const std::string& path, int& disc, std::string& rel, bool& programName, Result& r);
   bool keep(const Target& t, const std::vector<uint8_t>& data, Result& r);
+  bool addFile(int disc, const std::string& rel, const std::string& path, const std::vector<uint8_t>& data, Result& r);
+  bool addMenu(int disc, const std::string& name, const std::string& path, const std::vector<uint8_t>& data, Result& r);
+  bool applySplices(Result& r);
+  // a language-only pack (pack.properties "format=delta 1"): its name, the language it replaces, its tables
+  bool delta_ = false;
+  std::string deltaName_;
+  int deltaLanguage_ = -1;
+  std::map<std::string, Splice> splices_;  // "disc\tpath" -> its tables and parts
+  std::map<std::string, std::string> bases_;  // "disc\tlower path" -> the disc's file it was made from (checks)
 
   std::string gameRoot_, dest_, work_;
   std::vector<Disc*> discs_;  // [0] disc 1, [1] disc 2 (null when not imported)
@@ -106,6 +120,34 @@ bool CheckEvent(const Bytes& disc, const Bytes& pack, std::string& why, int64_t*
 bool CheckArchive(const Bytes& disc, const Bytes& pack, bool layouts, std::string& why, int64_t* slots);
 // A TPL picture file with as many pictures as the disc's.
 bool CheckTpl(const Bytes& disc, const Bytes& pack, std::string& why);
+// A language-only pack's tables and parts put into the player's file `disc` (path `rel` on the disc): texts and parts
+// by place ("d<block>p<part>" in an archive, "evd" an event's table); a text is the Japanese slot's block, a message
+// of length 0 keeps the file's own. Packed rooms are unpacked and packed again (yz2).
+bool SpliceFile(const std::string& rel, const Bytes& disc, int slot, const std::map<std::string, Bytes>& texts,
+                const std::map<std::string, Bytes>& parts, Bytes& out, std::string& why);
+// The pack builder's side (tools/langpack_tool.cpp build-delta): the Japanese slot of every six-language message table
+// of a game file by place (as SpliceFile names them; packed rooms unpacked), and the file's font parts (FNT) by place.
+struct SlotTable {
+  uint32_t x0 = 0;
+  std::vector<Bytes> msgs;
+};
+bool JapaneseSlots(const std::string& rel, const Bytes& file, std::map<std::string, SlotTable>& tables,
+                   std::map<std::string, Bytes>& fonts);
+// Exact byte patches for language-only packs of whole-file translations (any slot; PT-BR): a copy/insert patch of a
+// file against the player's own ("C4P1", sizes and CRC-32 of both). FilePatches: the patches that make `pack` from
+// `disc` by place ("file" the whole file; "d<b>" the body of archive block b, unpacked when it is yz2, so a room
+// comes out with the same content though packed again). PatchedFile puts them into the player's file.
+Bytes MakePatch(const Bytes& base, const Bytes& target);
+bool ApplyPatch(const Bytes& base, const Bytes& patch, Bytes& out, std::string& why);
+bool FilePatches(const Bytes& disc, const Bytes& pack, std::map<std::string, Bytes>& patches);
+bool PatchedFile(const Bytes& disc, const std::map<std::string, Bytes>& patches, Bytes& out, std::string& why);
+// Every message table of a game file by place ("evd", "d<b>p<p>" in an archive, "p<p>" in a menu file): its six
+// slots, or a one-language table's one block.
+bool MessageTables(const std::string& rel, const Bytes& file, std::map<std::string, std::vector<SlotTable>>& tables);
+// One block {x0, count, offsets, messages} (what a text entry of a language-only pack holds).
+Bytes SlotBlock(const SlotTable& t);
+// A message with its control codes (line breaks, waits, the end) and without its letters: an empty line.
+Bytes EmptyMessage(const Bytes& msg);
 // The PC tool's check of the room rule on a real room (the import cannot pack yz2): unpacks `room`, changes one byte
 // of its first part tagged `tag` (SAT the collision, MDT the texts) and says what the room check says of it.
 std::string SelfTestRoom(const Bytes& room, const char* tag);

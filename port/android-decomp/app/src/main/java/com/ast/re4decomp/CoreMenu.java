@@ -145,13 +145,13 @@ final class CoreMenu extends Dialog {
     boolean gameLanguages();
     /** The debug build's discs are imported: SELECT held opens the game's debug menu (the button mapping says so). */
     boolean debugMenu();
-    /** The game's language of a "Game language" choice (2..6; 0 the device's; the language pack's choice
-     *  LanguagePacks.CHOICE its language with 0x100). */
+    /** The game's language of a "Game language" choice (2..6; 0 the device's; a language pack's choice
+     *  LanguagePacks.CHOICE_BASE + id: its language with 0x100 and the pack's id from bit 12 on). */
     int gameLanguageOf(int choice);
-    /** The player's language pack (LanguagePacks, port/docs/sprachpakete.md), null when none is imported. */
-    default LanguagePacks.Info languagePack() { return null; }
-    /** The game plays with the language pack now. */
-    default boolean languagePackInUse() { return false; }
+    /** The player's language packs (LanguagePacks, port/docs/sprachpakete.md), by id; empty when none is imported. */
+    default java.util.List<LanguagePacks.Info> languagePacks() { return java.util.Collections.emptyList(); }
+    /** The id of the language pack the game plays with now, 0 none. */
+    default int languagePackInUse() { return 0; }
     /** "Import language pack" (Cheats & Mods): the folder picker (folder) or the file picker (a ZIP), then the import on
      *  a thread of its own; `listener` hears its progress and its end on the main thread. */
     default void importLanguagePack(boolean folder, LanguagePacks.Listener listener) { }
@@ -469,11 +469,13 @@ final class CoreMenu extends Dialog {
     return caption;
   }
   /** Align a stack of buttons with the choices' option column; label 0 leaves the caption empty. */
-  private LinearLayout labelledOptions(int label) {
-    LinearLayout outer = new MenuLayout.Columns(getContext(), 170, 640, label == 0);
+  private LinearLayout labelledOptions(int label) { return labelledOptions(label == 0 ? null : s(label)); }
+  /** As labelledOptions(int), with a label made at run time (a language pack's name); null leaves it empty. */
+  private LinearLayout labelledOptions(String label) {
+    LinearLayout outer = new MenuLayout.Columns(getContext(), 170, 640, label == null);
     outer.setGravity(Gravity.TOP);
-    if (label != 0) {
-      outer.addView(rowLabel(s(label)));
+    if (label != null) {
+      outer.addView(rowLabel(label));
     } else outer.addView(new View(getContext()));
     LinearLayout options = column();
     outer.addView(options);
@@ -1083,12 +1085,15 @@ final class CoreMenu extends Dialog {
    *  project owner, 27.10.2026). */
   private void gameLanguage() {
     heading(R.string.ingame_game_language);
-    // the player's language pack (port/docs/sprachpakete.md) as a choice of its own, under the name it got at its import
-    final LanguagePacks.Info pack = host.languagePack();
-    final String[] labels = pack == null
-        ? new String[] {s(R.string.ingame_language_device), "English", "Deutsch", "Français", "Español", "Italiano"}
-        : new String[] {s(R.string.ingame_language_device), "English", "Deutsch", "Français", "Español", "Italiano", pack.name};
-    final int[] values = pack == null ? new int[] {0, 2, 3, 4, 5, 6} : new int[] {0, 2, 3, 4, 5, 6, LanguagePacks.CHOICE};
+    // the player's language packs (port/docs/sprachpakete.md) each a choice of its own, under its own name, after the
+    // five languages of the European discs (wish of the project owner, 28.11.2026)
+    final java.util.List<LanguagePacks.Info> packs = languagePacks();
+    final String[] labels = new String[6 + packs.size()];
+    final int[] values = new int[6 + packs.size()];
+    String[] own = {s(R.string.ingame_language_device), "English", "Deutsch", "Français", "Español", "Italiano"};
+    int[] ownValues = {0, 2, 3, 4, 5, 6};
+    for (int i = 0; i < 6; i++) { labels[i] = own[i]; values[i] = ownValues[i]; }
+    for (int i = 0; i < packs.size(); i++) { labels[6 + i] = packs.get(i).name; values[6 + i] = packs.get(i).choice(); }
     final int[] current = {getContext().getSharedPreferences(CoreActivity.GAME_PREFS, Context.MODE_PRIVATE)
         .getInt(CoreActivity.GAME_LANGUAGE, 0)};
     final Button[][] buttons = new Button[1][];
@@ -1113,7 +1118,22 @@ final class CoreMenu extends Dialog {
     });
     if (buttons[0].length == 1 && buttons[0][0] instanceof ArrowSelector) ((ArrowSelector) buttons[0][0]).setConfirm(true);
     help(R.string.ingame_language_help);
-    if (pack != null) helpText(getContext().getString(R.string.ingame_lang_choice_help, pack.name, languageName(pack.language)));
+    for (LanguagePacks.Info pack : packs) {
+      helpText(pack.language == LanguagePacks.JAPANESE
+          ? getContext().getString(R.string.ingame_lang_choice_help_japanese, pack.name)
+          : getContext().getString(R.string.ingame_lang_choice_help, pack.name, languageName(pack.language)));
+    }
+  }
+
+  /** The host's language packs (none when it has no list). */
+  private java.util.List<LanguagePacks.Info> languagePacks() {
+    java.util.List<LanguagePacks.Info> packs = host == null ? null : host.languagePacks();
+    return packs == null ? java.util.Collections.emptyList() : packs;
+  }
+
+  /** What a pack replaces, for its line: a language of the European discs, or the game's Japanese mode. */
+  private String replacedName(int language) {
+    return language == LanguagePacks.JAPANESE ? s(R.string.ingame_lang_japanese_mode) : languageName(language);
   }
 
   /** A help line of text made at run time (help takes a resource). */
@@ -2467,61 +2487,75 @@ final class CoreMenu extends Dialog {
    *  (or the import's progress, or why it was refused), then Import (Cancel while it runs) and Delete. It is chosen
    *  under "Game language". Only with the European discs. */
   private void languagePack() {
-    heading(R.string.ingame_lang_pack);
-    final LanguagePacks.Info info = host.languagePack();
-    langStatus = text(langLine(info), 15, false);
+    heading(R.string.ingame_lang_packs);
+    final java.util.List<LanguagePacks.Info> packs = languagePacks();
+    // one line per pack with its own Delete (wish of the project owner, 28.11.2026: a pack per language)
+    // (its name as the row's label, its Delete, under it what it replaces, its size and whether it is in use)
+    for (final LanguagePacks.Info info : packs) {
+      LinearLayout group = labelledOptions(info.name);
+      MenuLayout.Buttons row = cheatRow(group);
+      Button delete = quietRed(cellAction(row, s(R.string.ingame_lang_delete), v -> askDeleteLanguagePack(info)));
+      delete.setEnabled(!LanguagePacks.importing);
+      groupText(group, langLine(info));
+    }
+    // the import's progress, why it was refused, or "none imported"
+    langStatus = text(LanguagePacks.importing
+        ? getContext().getString(R.string.ingame_lang_importing, size(LanguagePacks.importDone), size(LanguagePacks.importTotal))
+        : packs.isEmpty() ? s(R.string.ingame_lang_none) : "", 15, false);
     langStatus.setPadding(dp(MenuLayout.GAP), dp(6), dp(MenuLayout.GAP), dp(6));
     langStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+    if (langStatus.getText().length() == 0) langStatus.setVisibility(View.GONE);
     indentedView(langStatus);
     MenuLayout.Buttons row = cheatRow(labelledOptions(R.string.ingame_side_manage));
     langImport = cellAction(row, s(LanguagePacks.importing ? R.string.ingame_hd_cancel : R.string.ingame_lang_import), v -> {
       if (LanguagePacks.importing) host.cancelLanguagePackImport();
-      else askLanguageSource(info);
+      else askLanguageSource();
     });
-    Button delete = quietRed(cellAction(row, s(R.string.ingame_lang_delete), v -> askDeleteLanguagePack(info)));
-    delete.setEnabled(info != null && !LanguagePacks.importing);
     if (LanguagePacks.importing) host.languageListener(languageListener);
     help(R.string.ingame_lang_help);
   }
 
-  /** The language pack's line: the import's progress, the pack, or none. */
+  /** A pack's line: its name, what it replaces, how many files, its size, when it was imported, and whether the game
+   *  plays with it now. */
   private String langLine(LanguagePacks.Info info) {
-    if (LanguagePacks.importing)
-      return getContext().getString(R.string.ingame_lang_importing, size(LanguagePacks.importDone), size(LanguagePacks.importTotal));
-    if (info == null) return s(R.string.ingame_lang_none);
-    String line = getContext().getString(R.string.ingame_lang_info, info.name, languageName(info.language),
+    String line = getContext().getString(R.string.ingame_lang_info, info.name, replacedName(info.language),
         java.text.NumberFormat.getIntegerInstance().format(info.replaced), size(info.bytes), info.imported);
-    if (host != null && host.languagePackInUse()) line += "\n" + s(R.string.ingame_lang_in_use);
+    if (host != null && host.languagePackInUse() == info.id) line += "\n" + s(R.string.ingame_lang_in_use);
     return line;
+  }
+
+  private void showLangStatus(String text) {
+    if (langStatus == null) return;
+    langStatus.setText(text);
+    langStatus.setVisibility(View.VISIBLE);
   }
 
   // the import's progress and end (CoreActivity.importLanguage, main thread)
   private final LanguagePacks.Listener languageListener = new LanguagePacks.Listener() {
     @Override public void progress(long done, long total) {
-      if (langStatus != null && isShowing() && page == CHEATS)
-        langStatus.setText(getContext().getString(R.string.ingame_lang_importing, size(done), size(total)));
+      if (isShowing() && page == CHEATS)
+        showLangStatus(getContext().getString(R.string.ingame_lang_importing, size(done), size(total)));
       if (langImport != null) langImport.setText(s(R.string.ingame_hd_cancel));
     }
     @Override public void done(LanguagePacks.Info info, LanguagePacks.PackException failure) {
       if (isShowing() && page == CHEATS) showPage(CHEATS, false);
       if (failure != null) {
-        if (langStatus != null) langStatus.setText(languageProblem(getContext(), failure));
+        showLangStatus(languageProblem(getContext(), failure));
         return;
       }
       if (info != null) askLanguageName(info);
     }
   };
 
-  /** Where the pack is: a folder (as unpacked) or a ZIP file. With a pack there, the new one replaces it. */
-  private void askLanguageSource(LanguagePacks.Info before) {
+  /** Where the pack is: a folder (as unpacked) or a ZIP file. It comes in as one pack more (a pack of the same name is
+   *  replaced). */
+  private void askLanguageSource() {
     AlertDialog dialog = new AlertDialog.Builder(getContext())
         .setTitle(R.string.ingame_lang_import)
-        .setMessage(before == null ? s(R.string.ingame_lang_from)
-            : s(R.string.ingame_lang_from) + "\n\n" + getContext().getString(R.string.ingame_lang_replace_text, before.name)
-              + (host.languagePackInUse() ? "\n" + s(R.string.ingame_lang_leave_text) : ""))
+        .setMessage(s(R.string.ingame_lang_from))
         .setNeutralButton(R.string.ingame_cancel, null)
-        .setNegativeButton(R.string.ingame_lang_zip, (d, w) -> host.leaveLanguagePack(() -> host.importLanguagePack(false, languageListener)))
-        .setPositiveButton(R.string.ingame_lang_folder, (d, w) -> host.leaveLanguagePack(() -> host.importLanguagePack(true, languageListener)))
+        .setNegativeButton(R.string.ingame_lang_zip, (d, w) -> host.importLanguagePack(false, languageListener))
+        .setPositiveButton(R.string.ingame_lang_folder, (d, w) -> host.importLanguagePack(true, languageListener))
         .create();
     dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).requestFocus());
     Immersive.show(dialog);
@@ -2540,20 +2574,23 @@ final class CoreMenu extends Dialog {
       String n = name.getText().toString().trim();
       if (n.isEmpty()) return;
       try {
-        LanguagePacks.rename(getContext(), n);
+        LanguagePacks.rename(getContext(), info.id, n);
       } catch (java.io.IOException e) {
         android.util.Log.w("RE4Language", "rename: " + e);
       }
     };
     AlertDialog dialog = new AlertDialog.Builder(getContext())
         .setTitle(R.string.ingame_lang_imported_title)
-        .setMessage(getContext().getString(R.string.ingame_lang_imported_text,
-            java.text.NumberFormat.getIntegerInstance().format(info.replaced), languageName(info.language)))
+        .setMessage(info.language == LanguagePacks.JAPANESE
+            ? getContext().getString(R.string.ingame_lang_imported_text_japanese,
+                java.text.NumberFormat.getIntegerInstance().format(info.replaced))
+            : getContext().getString(R.string.ingame_lang_imported_text,
+                java.text.NumberFormat.getIntegerInstance().format(info.replaced), languageName(info.language)))
         .setView(box)
         .setNegativeButton(R.string.ingame_lang_later, (d, w) -> { keep.run(); refreshLanguage(); })
         .setPositiveButton(R.string.ingame_lang_play, (d, w) -> {
           keep.run();
-          host.gameLanguageChanged(LanguagePacks.CHOICE);
+          host.gameLanguageChanged(info.choice());
           close();
         }).create();
     dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).requestFocus());
@@ -2568,24 +2605,27 @@ final class CoreMenu extends Dialog {
    *  use: the game goes back to the device's language first. */
   private void askDeleteLanguagePack(LanguagePacks.Info info) {
     if (info == null) return;
+    final boolean inUse = host.languagePackInUse() == info.id;
     AlertDialog dialog = new AlertDialog.Builder(getContext())
         .setTitle(R.string.ingame_lang_delete)
         .setMessage(getContext().getString(R.string.ingame_lang_delete_text, info.name)
-            + (host.languagePackInUse() ? "\n" + s(R.string.ingame_lang_leave_text) : ""))
+            + (inUse ? "\n" + s(R.string.ingame_lang_leave_text) : ""))
         .setNegativeButton(R.string.ingame_cancel, null)
         .setPositiveButton(R.string.ingame_hd_delete_yes, (d, w) -> {
           final Context app = getContext().getApplicationContext();
-          host.leaveLanguagePack(() -> new Thread(() -> {
-            LanguagePacks.delete(app);
+          Runnable delete = () -> new Thread(() -> {
+            LanguagePacks.delete(app, info.id);
             main.post(() -> {
-              if (app.getSharedPreferences(CoreActivity.GAME_PREFS, Context.MODE_PRIVATE)
-                  .getInt(CoreActivity.GAME_LANGUAGE, 0) == LanguagePacks.CHOICE)
-                app.getSharedPreferences(CoreActivity.GAME_PREFS, Context.MODE_PRIVATE).edit()
-                    .putInt(CoreActivity.GAME_LANGUAGE, 0).apply();
+              android.content.SharedPreferences prefs = app.getSharedPreferences(CoreActivity.GAME_PREFS, Context.MODE_PRIVATE);
+              int chosen = prefs.getInt(CoreActivity.GAME_LANGUAGE, 0);
+              if (chosen == info.choice() || (chosen == LanguagePacks.CHOICE && LanguagePacks.idOf(app, chosen) == 0))
+                prefs.edit().putInt(CoreActivity.GAME_LANGUAGE, 0).apply();
               refreshLanguage();
-              if (langStatus != null) langStatus.setText(R.string.ingame_lang_deleted);
+              showLangStatus(s(R.string.ingame_lang_deleted));
             });
-          }, "language-delete").start());
+          }, "language-delete").start();
+          if (inUse) host.leaveLanguagePack(delete);
+          else delete.run();
         }).create();
     dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_NEGATIVE).requestFocus());
     Immersive.show(dialog);

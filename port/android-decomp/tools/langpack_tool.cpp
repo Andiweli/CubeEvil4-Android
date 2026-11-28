@@ -5,16 +5,32 @@
 //                                                     (PC) or disc1/disc2 (app)
 //   langpack_tool selftest-room ROOM.das              the room rule on a real room: one byte of its collision (SAT),
 //                                                     texts (MDT), items (ITM), enemy areas (EAT) changed
+//   langpack_tool build-delta --name NAME --out PACK.zip --translated DISC1 [DISC2] --eu DISC1 [DISC2]
+//                 [--base DISC1 [DISC2]] [--menus-only]   a language-only pack from one's own discs
+//                                                     (tools/langpack_build.cpp)
+//   langpack_tool build-patch --name NAME --out PACK.zip (--eu DISC1 DISC2 | --eu-root FOLDER) --pack FULLPACK
+//                                                     a whole-file pack (folder or ZIP) as exact byte patches
+//   langpack_tool build-pc --name NAME --out PACK.zip --eu DISC1 [DISC2] --pc FOLDER [--letters FILE]
+//                                                     a PC-version translation (Russian) for the French slot
 //
-// Build (WSL): g++ -O2 -std=c++17 -I app/src/main/cpp tools/langpack_tool.cpp app/src/main/cpp/language_pack.cpp
-//              app/src/main/cpp/language_pack_zip.cpp app/src/main/cpp/ports/yz2.cpp -o langpack_tool
+// Build (WSL): g++ -O2 -std=c++17 -I app/src/main/cpp tools/langpack_tool.cpp tools/langpack_build.cpp
+//              app/src/main/cpp/language_pack.cpp app/src/main/cpp/language_pack_zip.cpp app/src/main/cpp/ports/yz2.cpp
+//              app/src/main/cpp/disc_rvz.cpp app/src/main/cpp/third_party/zstd/zstddeclib.c -o langpack_tool
 #include "language_pack.h"
+
+int BuildDelta(int argc, char** argv);  // tools/langpack_build.cpp
+int BuildPatch(int argc, char** argv);  // tools/langpack_build.cpp
+int BuildPc(int argc, char** argv);     // tools/langpack_build.cpp
 
 #include <cstdio>
 #include <cstring>
 #include <fcntl.h>
 #include <sys/stat.h>
+#ifdef _WIN32
+#include "ports/win_posix.h"
+#else
 #include <unistd.h>
+#endif
 
 static const char* reasonName(int r) {
   static const char* const names[] = {"ok", "no discs", "not the European discs", "program file", "not a text file",
@@ -25,6 +41,13 @@ static const char* reasonName(int r) {
 }
 
 int main(int argc, char** argv) {
+#ifdef _WIN32
+  _set_fmode(_O_BINARY);           // files are bytes
+  SetConsoleOutputCP(CP_UTF8);     // names like Русский in the output
+#endif
+  if (argc >= 2 && strcmp(argv[1], "build-delta") == 0) return BuildDelta(argc - 2, argv + 2);
+  if (argc >= 2 && strcmp(argv[1], "build-patch") == 0) return BuildPatch(argc - 2, argv + 2);
+  if (argc >= 2 && strcmp(argv[1], "build-pc") == 0) return BuildPc(argc - 2, argv + 2);
   if (argc == 3 && strcmp(argv[1], "selftest-room") == 0) {
     FILE* f = fopen(argv[2], "rb");
     if (!f) return 1;

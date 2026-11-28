@@ -8,11 +8,16 @@
 #include <cstdio>
 #include <cstring>
 #include <ctime>
-#include <dirent.h>
 #include <set>
+#include <unordered_map>
 #include <stdexcept>
 #include <sys/stat.h>
+#ifdef _WIN32
+#include "ports/win_posix.h"  // the Windows build of the PC tool
+#else
+#include <dirent.h>
 #include <unistd.h>
+#endif
 
 namespace re4lang {
 
@@ -328,6 +333,12 @@ bool compareParts(const Bytes& a, const Bytes& p, bool pictures, bool layouts, s
         why = "part " + std::to_string(i) + ": " + w;
         return false;
       }
+    } else if (tag == "FNT" && pictures) {
+      // a font inside an archive (etc/movie.das: the film subtitles' letters): the letters of a language
+      if (y.end - y.off < 16 || memcmp(a.data() + x.off, p.data() + y.off, 4) != 0) {
+        why = "font (part " + std::to_string(i) + ") damaged";
+        return false;
+      }
     } else if (tag == "UWF" && layouts) {
       if (y.end - y.off < 4) {
         why = "screen layout (part " + std::to_string(i) + ") empty";
@@ -458,6 +469,676 @@ bool tplOk(const Bytes& b, uint32_t& count, std::string& why) {
   }
   return true;
 }
+
+// ---- language-only packs: the Japanese slot spliced into the player's own files --------------------------------
+
+void put32(Bytes& b, size_t o, uint32_t v) {
+  b[o] = uint8_t(v >> 24);
+  b[o + 1] = uint8_t(v >> 16);
+  b[o + 2] = uint8_t(v >> 8);
+  b[o + 3] = uint8_t(v);
+}
+
+void pad(Bytes& b, size_t align) {
+  while (b.size() % align) b.push_back(0);
+}
+
+struct Block {
+  uint32_t x0 = 0;
+  std::vector<Bytes> msgs;
+};
+
+// One block {x0, count, offsets[count]} in [bo, end): its messages (each up to the next one or the end).
+bool readBlock(const Bytes& b, size_t bo, size_t end, Block& out) {
+  out = Block();
+  if (bo + 8 > end || bo + 8 > b.size()) return true;  // an empty block at the table's end
+  if (!validBlock(b, bo, end)) return false;
+  out.x0 = be32(b, bo);
+  uint32_t n = be32(b, bo + 4);
+  for (uint32_t i = 0; i < n; i++) {
+    size_t s = bo + be32(b, bo + 8 + i * 4), e = i + 1 < n ? bo + be32(b, bo + 12 + i * 4) : end;
+    if (e < s || e > b.size()) return false;
+    out.msgs.emplace_back(b.begin() + s, b.begin() + e);
+  }
+  return true;
+}
+
+Bytes blockBytes(const Block& k) {
+  Bytes out(8 + k.msgs.size() * 4);
+  put32(out, 0, k.x0);
+  put32(out, 4, uint32_t(k.msgs.size()));
+  for (size_t i = 0; i < k.msgs.size(); i++) {
+    put32(out, 8 + i * 4, uint32_t(out.size()));
+    out.insert(out.end(), k.msgs[i].begin(), k.msgs[i].end());
+  }
+  pad(out, 4);
+  return out;
+}
+
+// The message table at [off, end) of `b` with the block of slot `slot` from `block` (a block; a message of length 0
+// keeps the table's own): a six-language table's block of that slot, or a one-language table's only block. The other
+// blocks keep their bytes; the blocks keep their order.
+bool spliceTable(const Bytes& b, size_t off, size_t end, int slot, const Bytes& block, Bytes& out, std::string& why) {
+  Block mine;
+  if (!readBlock(block, 0, block.size(), mine)) {
+    why = "message table damaged";
+    return false;
+  }
+  auto keepOwn = [&mine](const Block& own) {
+    for (size_t i = 0; i < mine.msgs.size(); i++) {
+      if (mine.msgs[i].empty() && i < own.msgs.size()) mine.msgs[i] = own.msgs[i];
+    }
+  };
+  if (!sixLanguages(b, off)) {
+    Block own;
+    if (!validBlock(b, off, end) || !readBlock(b, off, end, own)) {
+      why = "not a message table";
+      return false;
+    }
+    keepOwn(own);
+    out = blockBytes(mine);
+    return true;
+  }
+  if (slot < 0 || slot > 5) {
+    why = "no such language slot";
+    return false;
+  }
+  size_t starts[6];
+  std::vector<size_t> places{end};
+  for (int i = 0; i < 6; i++) {
+    starts[i] = off + be32(b, off + 4 + 4 * i);
+    if (starts[i] < off + 0x1C || starts[i] > end) {
+      why = "message table damaged";
+      return false;
+    }
+    places.push_back(starts[i]);
+  }
+  std::sort(places.begin(), places.end());
+  places.erase(std::unique(places.begin(), places.end()), places.end());
+  auto segmentEnd = [&places](size_t s) { return *std::upper_bound(places.begin(), places.end(), s); };
+  Block own;
+  if (starts[slot] < end && !readBlock(b, starts[slot], segmentEnd(starts[slot]), own)) {
+    why = "message table damaged";
+    return false;
+  }
+  keepOwn(own);
+  Bytes made = blockBytes(mine);
+  // the table again: its head, what lay before the first block, then every block by place (the slot's new)
+  out.assign(b.begin() + off, b.begin() + places.front());
+  std::map<size_t, size_t> moved;  // old place -> new place (from the table's start)
+  for (size_t i = 0; i + 1 < places.size(); i++) {
+    moved[places[i]] = out.size();
+    if (places[i] == starts[slot]) out.insert(out.end(), made.begin(), made.end());
+    else out.insert(out.end(), b.begin() + places[i], b.begin() + places[i + 1]);
+  }
+  size_t slotPlace = 0;
+  if (starts[slot] >= end) {  // an empty slot at the table's end: its block goes there
+    slotPlace = out.size();
+    out.insert(out.end(), made.begin(), made.end());
+  }
+  moved[end] = out.size();
+  for (int i = 0; i < 6; i++) {
+    put32(out, 4 + 4 * i, uint32_t(i == slot && starts[slot] >= end ? slotPlace : moved[starts[i]]));
+  }
+  return true;
+}
+
+// The parts of a part archive with parts {index: bytes} replaced; the parts keep their order, 0x20 aligned.
+bool rebuildParts(const Bytes& b, const std::map<int, Bytes>& repl, Bytes& out) {
+  std::vector<Part> ps;
+  if (!parseParts(b, ps)) return false;
+  size_t first = b.size();
+  std::vector<std::pair<size_t, int>> order;
+  for (size_t i = 0; i < ps.size(); i++) {
+    if (ps[i].empty) continue;
+    first = std::min(first, ps[i].off);
+    order.push_back({ps[i].off, int(i)});
+  }
+  std::sort(order.begin(), order.end());
+  out.assign(b.begin(), b.begin() + first);
+  for (const auto& o : order) {
+    const Part& p = ps[o.second];
+    pad(out, 0x20);
+    put32(out, 0x10 + o.second * 4, uint32_t(out.size()));
+    auto r = repl.find(o.second);
+    if (r != repl.end()) out.insert(out.end(), r->second.begin(), r->second.end());
+    else out.insert(out.end(), b.begin() + p.off, b.begin() + p.end);
+  }
+  pad(out, 0x20);
+  return true;
+}
+
+}  // namespace
+
+bool JapaneseSlots(const std::string& rel, const Bytes& file, std::map<std::string, SlotTable>& tables,
+                   std::map<std::string, Bytes>& fonts) {
+  tables.clear();
+  fonts.clear();
+  auto slot0 = [](const Bytes& b, size_t off, size_t end, SlotTable& t) {
+    if (!sixLanguages(b, off)) return false;
+    size_t first = off + be32(b, off + 4), firstEnd = end;
+    for (int i = 1; i < 6; i++) {
+      size_t s = off + be32(b, off + 4 + 4 * i);
+      if (s > first) firstEnd = std::min(firstEnd, s);
+    }
+    Block k;
+    if (!readBlock(b, first, firstEnd, k)) return false;
+    t.x0 = k.x0;
+    t.msgs = std::move(k.msgs);
+    return true;
+  };
+  if (endsWith(lower(rel), ".evd")) {
+    if (file.size() < 0x50) return false;
+    uint32_t n = be32(file, 0x48), bins = be32(file, 0x4C);
+    if (n > 4096 || bins > file.size() || size_t(n) * 0x40 > file.size() - bins) return false;
+    std::vector<size_t> starts{file.size()};
+    for (uint32_t i = 0; i < n; i++) starts.push_back(be32(file, bins + i * 0x40 + 0x30));
+    std::sort(starts.begin(), starts.end());
+    for (uint32_t i = 0; i < n; i++) {
+      size_t e = bins + i * 0x40;
+      std::string name((const char*) file.data() + e, strnlen((const char*) file.data() + e, 0x30));
+      if (!endsWith(lower(name), ".mdt")) continue;
+      size_t o = be32(file, e + 0x30);
+      if (o >= file.size()) return false;
+      SlotTable t;
+      if (slot0(file, o, *std::upper_bound(starts.begin(), starts.end(), o), t)) tables["evd"] = std::move(t);
+      return true;
+    }
+    return true;
+  }
+  std::vector<DasEntry> es;
+  if (!parseDas(file, es)) return false;
+  for (size_t bi = 0; bi < es.size(); bi++) {
+    const DasEntry& x = es[bi];
+    if (x.type != 0) continue;
+    Bytes body;
+    std::string why;
+    if (isYz2(file, x.off, x.size)) {
+      if (!unyz2(file, x.off, file.size() - x.off, body, why)) return false;
+    } else {
+      body.assign(file.begin() + x.off, file.begin() + x.off + x.size);
+    }
+    std::vector<Part> ps;
+    if (!parseParts(body, ps)) continue;
+    for (size_t pi = 0; pi < ps.size(); pi++) {
+      const Part& p = ps[pi];
+      if (p.empty) continue;
+      std::string where = "d" + std::to_string(bi) + "p" + std::to_string(pi);
+      if (tagOf(p) == "MDT") {
+        SlotTable t;
+        if (slot0(body, p.off, p.end, t)) tables[where] = std::move(t);
+      } else if (tagOf(p) == "FNT") {
+        fonts[where].assign(body.begin() + p.off, body.begin() + p.end);
+      }
+    }
+  }
+  return true;
+}
+
+// ---- exact byte patches (language-only packs of whole-file translations, e.g. a Western slot) -----------------
+
+namespace {
+
+void putVar(Bytes& b, uint64_t v) {
+  while (v >= 0x80) {
+    b.push_back(uint8_t(v | 0x80));
+    v >>= 7;
+  }
+  b.push_back(uint8_t(v));
+}
+
+bool getVar(const Bytes& b, size_t& at, uint64_t& v) {
+  v = 0;
+  for (int shift = 0; shift < 64; shift += 7) {
+    if (at >= b.size()) return false;
+    uint8_t c = b[at++];
+    v |= uint64_t(c & 0x7F) << shift;
+    if (!(c & 0x80)) return true;
+  }
+  return false;
+}
+
+// The archive `disc` with the bodies of some blocks replaced (already packed as the disc's are): every body from 0x400
+// on, one after the other, 0x20 aligned; records and markers updated.
+void dasWithBodies(const Bytes& disc, const std::vector<DasEntry>& es, const std::map<int, Bytes>& bodies, Bytes& out) {
+  out.assign(disc.begin(), disc.begin() + 0x400);
+  int k = 0;
+  for (size_t o = 0x20; o + 0x20 <= 0x400; o += 0x20) {
+    uint32_t t = be32(disc, o);
+    if (t == 0xFFFFFFFFu) break;
+    if (t == 0xFFFFFFFEu) {
+      put32(out, o + 12, uint32_t(out.size()));
+      continue;
+    }
+    const DasEntry& x = es[k];
+    auto nb = bodies.find(k);
+    pad(out, 0x20);
+    put32(out, o + 12, uint32_t(out.size()));
+    if (nb != bodies.end()) {
+      put32(out, o + 4, uint32_t(nb->second.size()));
+      out.insert(out.end(), nb->second.begin(), nb->second.end());
+    } else {
+      out.insert(out.end(), disc.begin() + x.off, disc.begin() + x.off + x.size);
+    }
+    k++;
+  }
+  pad(out, 0x20);
+}
+
+// A block's body as the game reads it (unpacked when it is yz2).
+bool blockBody(const Bytes& file, const DasEntry& x, Bytes& body, bool& packed, std::string& why) {
+  packed = isYz2(file, x.off, x.size);
+  if (packed) return unyz2(file, x.off, file.size() - x.off, body, why);
+  body.assign(file.begin() + x.off, file.begin() + x.off + x.size);
+  return true;
+}
+
+}  // namespace
+
+Bytes MakePatch(const Bytes& base, const Bytes& target) {
+  Bytes out = {'C', '4', 'P', '1'};
+  Bytes head(16);
+  put32(head, 0, uint32_t(base.size()));
+  put32(head, 4, Crc32(base.data(), base.size()));
+  put32(head, 8, uint32_t(target.size()));
+  put32(head, 12, Crc32(target.data(), target.size()));
+  out.insert(out.end(), head.begin(), head.end());
+  const size_t k = 16;
+  std::unordered_map<uint64_t, uint32_t> index;  // a k-byte block's hash -> its first place in base (every 4th place)
+  auto hashAt = [](const Bytes& b, size_t i) {
+    uint64_t h = 1469598103934665603ull;
+    for (size_t j = 0; j < 16; j++) h = (h ^ b[i + j]) * 1099511628211ull;
+    return h;
+  };
+  for (size_t i = 0; i + k <= base.size(); i += 4) index.emplace(hashAt(base, i), uint32_t(i));
+  Bytes literal;
+  auto flush = [&]() {
+    if (literal.empty()) return;
+    out.push_back(2);
+    putVar(out, literal.size());
+    out.insert(out.end(), literal.begin(), literal.end());
+    literal.clear();
+  };
+  size_t j = 0, last = 0;  // last: where the previous copy ended in base (changes in place continue there)
+  while (j < target.size()) {
+    size_t from = 0, len = 0;
+    // the same place as before (a change in place), then the index
+    if (last + k <= base.size() && j + k <= target.size() && memcmp(base.data() + last, target.data() + j, k) == 0) {
+      from = last;
+    } else if (j + k <= target.size()) {
+      auto it = index.find(hashAt(target, j));
+      if (it != index.end() && memcmp(base.data() + it->second, target.data() + j, k) == 0) from = it->second;
+      else from = SIZE_MAX;
+    } else {
+      from = SIZE_MAX;
+    }
+    if (from != SIZE_MAX) {
+      while (from + len < base.size() && j + len < target.size() && base[from + len] == target[j + len]) len++;
+    }
+    if (len >= k) {
+      flush();
+      out.push_back(1);
+      putVar(out, from);
+      putVar(out, len);
+      j += len;
+      last = from + len;
+    } else {
+      literal.push_back(target[j++]);
+      last++;
+    }
+  }
+  flush();
+  out.push_back(0);
+  return out;
+}
+
+bool ApplyPatch(const Bytes& base, const Bytes& patch, Bytes& out, std::string& why) {
+  if (patch.size() < 21 || memcmp(patch.data(), "C4P1", 4) != 0) {
+    why = "not a patch of a language pack";
+    return false;
+  }
+  if (be32(patch, 4) != base.size() || be32(patch, 8) != Crc32(base.data(), base.size())) {
+    why = "made for another version of the file";
+    return false;
+  }
+  size_t size = be32(patch, 12), at = 20;
+  out.clear();
+  out.reserve(size);
+  for (;;) {
+    if (at >= patch.size()) {
+      why = "patch damaged";
+      return false;
+    }
+    uint8_t op = patch[at++];
+    if (op == 0) break;
+    uint64_t a = 0, n = 0;
+    if (op == 1) {
+      if (!getVar(patch, at, a) || !getVar(patch, at, n) || a > base.size() || n > base.size() - a) {
+        why = "patch damaged";
+        return false;
+      }
+      out.insert(out.end(), base.begin() + a, base.begin() + a + n);
+    } else if (op == 2) {
+      if (!getVar(patch, at, n) || n > patch.size() - at) {
+        why = "patch damaged";
+        return false;
+      }
+      out.insert(out.end(), patch.begin() + at, patch.begin() + at + n);
+      at += n;
+    } else {
+      why = "patch damaged";
+      return false;
+    }
+    if (out.size() > size) {
+      why = "patch damaged";
+      return false;
+    }
+  }
+  if (out.size() != size || be32(patch, 16) != Crc32(out.data(), out.size())) {
+    why = "the patched file is not the pack's";
+    return false;
+  }
+  return true;
+}
+
+bool FilePatches(const Bytes& disc, const Bytes& pack, std::map<std::string, Bytes>& patches) {
+  patches.clear();
+  std::vector<DasEntry> ed, ep;
+  if (parseDas(disc, ed) && parseDas(pack, ep) && ed.size() == ep.size()) {
+    bool same = true;
+    for (size_t i = 0; i < ed.size(); i++) same = same && ed[i].type == ep[i].type;
+    for (size_t i = 0; same && i < ed.size(); i++) {
+      Bytes a, b;
+      bool pa, pb;
+      std::string why;
+      if (!blockBody(disc, ed[i], a, pa, why) || !blockBody(pack, ep[i], b, pb, why) || pa != pb) {
+        same = false;
+        break;
+      }
+      if (a != b) patches["d" + std::to_string(i)] = MakePatch(a, b);
+    }
+    // the same header otherwise (the records' sizes and places follow from the bodies)
+    if (same) return true;
+    patches.clear();
+  }
+  patches["file"] = MakePatch(disc, pack);
+  return true;
+}
+
+bool PatchedFile(const Bytes& disc, const std::map<std::string, Bytes>& patches, Bytes& out, std::string& why) {
+  auto whole = patches.find("file");
+  if (whole != patches.end()) return patches.size() == 1 && ApplyPatch(disc, whole->second, out, why);
+  std::vector<DasEntry> es;
+  if (!parseDas(disc, es)) {
+    why = "not an archive of the game";
+    return false;
+  }
+  std::map<int, Bytes> bodies;
+  for (const auto& p : patches) {
+    int bi = -1;
+    if (sscanf(p.first.c_str(), "d%d", &bi) != 1 || bi < 0 || bi >= int(es.size())) {
+      why = "no block " + p.first;
+      return false;
+    }
+    Bytes body, made;
+    bool packed;
+    if (!blockBody(disc, es[bi], body, packed, why) || !ApplyPatch(body, p.second, made, why)) return false;
+    if (packed) {
+      try {
+        made = re4::EncodeYz2(made);
+      } catch (const std::exception& e) {
+        why = e.what();
+        return false;
+      }
+    }
+    bodies[bi] = std::move(made);
+  }
+  dasWithBodies(disc, es, bodies, out);
+  return true;
+}
+
+bool MessageTables(const std::string& rel, const Bytes& file, std::map<std::string, std::vector<SlotTable>>& tables) {
+  tables.clear();
+  auto table = [](const Bytes& b, size_t off, size_t end, std::vector<SlotTable>& out) {
+    out.clear();
+    if (!sixLanguages(b, off)) {
+      Block k;
+      if (!validBlock(b, off, end) || !readBlock(b, off, end, k)) return false;
+      out.push_back(SlotTable{k.x0, std::move(k.msgs)});
+      return true;
+    }
+    std::vector<size_t> places{end};
+    size_t starts[6];
+    for (int i = 0; i < 6; i++) {
+      starts[i] = off + be32(b, off + 4 + 4 * i);
+      if (starts[i] > end) return false;
+      places.push_back(starts[i]);
+    }
+    std::sort(places.begin(), places.end());
+    for (int i = 0; i < 6; i++) {
+      Block k;
+      if (starts[i] < end && !readBlock(b, starts[i], *std::upper_bound(places.begin(), places.end(), starts[i]), k))
+        return false;
+      out.push_back(SlotTable{k.x0, std::move(k.msgs)});
+    }
+    return true;
+  };
+  auto partsOf = [&](const Bytes& body, const std::string& prefix) {
+    std::vector<Part> ps;
+    if (!parseParts(body, ps)) return false;
+    for (size_t pi = 0; pi < ps.size(); pi++) {
+      if (ps[pi].empty || tagOf(ps[pi]) != "MDT") continue;
+      std::vector<SlotTable> t;
+      if (table(body, ps[pi].off, ps[pi].end, t)) tables[prefix + "p" + std::to_string(pi)] = std::move(t);
+    }
+    return true;
+  };
+  if (endsWith(lower(rel), ".evd")) {
+    if (file.size() < 0x50) return false;
+    uint32_t n = be32(file, 0x48), bins = be32(file, 0x4C);
+    if (n > 4096 || bins > file.size() || size_t(n) * 0x40 > file.size() - bins) return false;
+    std::vector<size_t> starts{file.size()};
+    for (uint32_t i = 0; i < n; i++) starts.push_back(be32(file, bins + i * 0x40 + 0x30));
+    std::sort(starts.begin(), starts.end());
+    for (uint32_t i = 0; i < n; i++) {
+      size_t e = bins + i * 0x40;
+      std::string name((const char*) file.data() + e, strnlen((const char*) file.data() + e, 0x30));
+      if (!endsWith(lower(name), ".mdt")) continue;
+      size_t o = be32(file, e + 0x30);
+      std::vector<SlotTable> t;
+      if (o < file.size() && table(file, o, *std::upper_bound(starts.begin(), starts.end(), o), t))
+        tables["evd"] = std::move(t);
+      return true;
+    }
+    return true;
+  }
+  std::vector<DasEntry> es;
+  if (!parseDas(file, es)) return partsOf(file, "");
+  for (size_t bi = 0; bi < es.size(); bi++) {
+    if (es[bi].type != 0) continue;
+    Bytes body;
+    bool packed;
+    std::string why;
+    if (!blockBody(file, es[bi], body, packed, why)) return false;
+    partsOf(body, "d" + std::to_string(bi));
+  }
+  return true;
+}
+
+Bytes SlotBlock(const SlotTable& t) {
+  Block k;
+  k.x0 = t.x0;
+  k.msgs = t.msgs;
+  return blockBytes(k);
+}
+
+Bytes EmptyMessage(const Bytes& msg) {
+  static const int kArgs[19] = {0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1};  // mes.cpp CommandArg
+  Bytes out;
+  for (size_t i = 0; i + 1 < msg.size();) {
+    unsigned code = unsigned(msg[i]) << 8 | msg[i + 1];
+    if (code < 19) {
+      size_t n = 2 + 2 * size_t(kArgs[code]);
+      out.insert(out.end(), msg.begin() + i, msg.begin() + std::min(msg.size(), i + n));
+      i += n;
+    } else {
+      i += 2;
+    }
+  }
+  return out;
+}
+
+bool SpliceFile(const std::string& rel, const Bytes& disc, int slot, const std::map<std::string, Bytes>& texts,
+                const std::map<std::string, Bytes>& parts, Bytes& out, std::string& why) {
+  if (endsWith(lower(rel), ".evd")) {
+    // an event: its message table spliced and put at the file's end (offset and size in its entry)
+    auto t = texts.find("evd");
+    if (t == texts.end() || !parts.empty() || texts.size() != 1 || disc.size() < 0x50) {
+      why = "an event has one message table";
+      return false;
+    }
+    uint32_t n = be32(disc, 0x48), bins = be32(disc, 0x4C);
+    if (n > 4096 || bins > disc.size() || size_t(n) * 0x40 > disc.size() - bins) {
+      why = "not an event file";
+      return false;
+    }
+    std::vector<size_t> starts{disc.size()};
+    for (uint32_t i = 0; i < n; i++) starts.push_back(be32(disc, bins + i * 0x40 + 0x30));
+    std::sort(starts.begin(), starts.end());
+    for (uint32_t i = 0; i < n; i++) {
+      size_t e = bins + i * 0x40;
+      std::string name((const char*) disc.data() + e, strnlen((const char*) disc.data() + e, 0x30));
+      if (!endsWith(lower(name), ".mdt")) continue;
+      size_t o = be32(disc, e + 0x30), x = *std::upper_bound(starts.begin(), starts.end(), o);
+      Bytes table;
+      if (o > disc.size() || !spliceTable(disc, o, x, slot, t->second, table, why)) return false;
+      out = disc;
+      pad(out, 0x20);
+      put32(out, e + 0x30, uint32_t(out.size()));
+      put32(out, e + 0x34, uint32_t(table.size()));
+      out.insert(out.end(), table.begin(), table.end());
+      pad(out, 0x20);
+      return true;
+    }
+    why = "the event has no message table";
+    return false;
+  }
+  std::vector<DasEntry> es;
+  if (!parseDas(disc, es)) {
+    // a part archive without a block list (the menu files ss/*.dat): "p<part>"
+    std::vector<Part> ps;
+    if (!parseParts(disc, ps)) {
+      why = "not an archive of the game";
+      return false;
+    }
+    std::map<int, Bytes> repl;
+    for (auto* m : {&texts, &parts}) {
+      for (const auto& c : *m) {
+        int pi = -1;
+        if (sscanf(c.first.c_str(), "p%d", &pi) != 1 || pi < 0 || pi >= int(ps.size()) || ps[pi].empty) {
+          why = "no part " + c.first;
+          return false;
+        }
+        const Part& p = ps[pi];
+        if (m == &parts) {
+          repl[pi] = c.second;
+        } else if (tagOf(p) != "MDT" || !spliceTable(disc, p.off, p.end, slot, c.second, repl[pi], why)) {
+          if (why.empty()) why = "part " + std::to_string(pi) + " is no message table";
+          return false;
+        }
+      }
+    }
+    if (!rebuildParts(disc, repl, out)) {
+      why = "part table damaged";
+      return false;
+    }
+    return true;
+  }
+  // what changes in which block: "d<block>p<part>"
+  std::map<int, std::map<int, std::pair<const Bytes*, bool>>> changes;  // block -> part -> (bytes, is a text)
+  for (auto* m : {&texts, &parts}) {
+    for (const auto& c : *m) {
+      int bi = -1, pi = -1;
+      if (sscanf(c.first.c_str(), "d%dp%d", &bi, &pi) != 2 || bi < 0 || bi >= int(es.size()) || pi < 0) {
+        why = "no table " + c.first;
+        return false;
+      }
+      changes[bi][pi] = {&c.second, m == &texts};
+    }
+  }
+  std::map<int, Bytes> bodies;  // block -> its new body (packed again when it was)
+  for (const auto& blk : changes) {
+    const DasEntry& x = es[blk.first];
+    bool packed = isYz2(disc, x.off, x.size);
+    Bytes body;
+    if (packed) {
+      if (!unyz2(disc, x.off, disc.size() - x.off, body, why)) return false;
+    } else {
+      body.assign(disc.begin() + x.off, disc.begin() + x.off + x.size);
+    }
+    std::vector<Part> ps;
+    if (!parseParts(body, ps)) {
+      why = "block " + std::to_string(blk.first) + " has no part table";
+      return false;
+    }
+    std::map<int, Bytes> repl;
+    for (const auto& c : blk.second) {
+      if (c.first >= int(ps.size()) || ps[c.first].empty) {
+        why = "no part " + std::to_string(c.first);
+        return false;
+      }
+      const Part& p = ps[c.first];
+      if (c.second.second) {
+        if (tagOf(p) != "MDT" || !spliceTable(body, p.off, p.end, slot, *c.second.first, repl[c.first], why)) {
+          if (why.empty()) why = "part " + std::to_string(c.first) + " is no message table";
+          return false;
+        }
+      } else {
+        repl[c.first] = *c.second.first;
+      }
+    }
+    Bytes nb;
+    if (!rebuildParts(body, repl, nb)) {
+      why = "part table damaged";
+      return false;
+    }
+    if (packed) {
+      try {
+        nb = re4::EncodeYz2(nb);
+      } catch (const std::exception& e) {
+        why = e.what();
+        return false;
+      }
+    }
+    bodies[blk.first] = std::move(nb);
+  }
+  // the archive again: the records' bodies one after the other from 0x400, 0x20 aligned
+  out.assign(disc.begin(), disc.begin() + 0x400);
+  int k = 0;
+  for (size_t o = 0x20; o + 0x20 <= 0x400; o += 0x20) {
+    uint32_t t = be32(disc, o);
+    if (t == 0xFFFFFFFFu) break;
+    if (t == 0xFFFFFFFEu) {
+      put32(out, o + 12, uint32_t(out.size()));
+      continue;
+    }
+    const DasEntry& x = es[k];
+    auto nb = bodies.find(k);
+    pad(out, 0x20);
+    put32(out, o + 12, uint32_t(out.size()));
+    if (nb != bodies.end()) {
+      put32(out, o + 4, uint32_t(nb->second.size()));
+      out.insert(out.end(), nb->second.begin(), nb->second.end());
+    } else {
+      out.insert(out.end(), disc.begin() + x.off, disc.begin() + x.off + x.size);
+    }
+    k++;
+  }
+  pad(out, 0x20);
+  return true;
+}
+
+namespace {
 
 // ---- where a file of the pack belongs ---------------------------------------------------------------------------
 
@@ -595,10 +1276,25 @@ bool Importer::place(const std::string& path, int& disc, std::string& rel, bool&
   return true;
 }
 
+// A language-only pack's entry ("text/1/St1/r100.das@d0p18", "font/0/font/common_j.fnt", "menu/2/ss_file.dat",
+// "part/0/etc/movie.das@d0p1"): its kind, its disc (0 both) and the rest.
+bool deltaEntry(const std::string& path, std::string& kind, int& disc, std::string& rest) {
+  size_t a = path.find('/');
+  if (a == std::string::npos) return false;
+  kind = path.substr(0, a);
+  if (kind != "text" && kind != "part" && kind != "patch" && kind != "base" && kind != "font" && kind != "menu")
+    return false;
+  if (path.size() < a + 3 || path[a + 2] != '/' || path[a + 1] < '0' || path[a + 1] > '2') return false;
+  disc = path[a + 1] - '0';
+  rest = path.substr(a + 3);
+  return !rest.empty() && rest.find("..") == std::string::npos;
+}
+
 Importer::Want Importer::want(const std::string& path, Result& r) {
   int disc;
-  std::string rel;
+  std::string rel, kind;
   bool program;
+  if (path == "pack.properties" || deltaEntry(path, kind, disc, rel)) return kRead;
   if (place(path, disc, rel, program, r)) return kRead;
   if (r.reason) return kStop;
   if (program) {
@@ -613,12 +1309,145 @@ Importer::Want Importer::want(const std::string& path, Result& r) {
 
 bool Importer::add(const std::string& path, const std::vector<uint8_t>& data, Result& r) {
   int disc;
-  std::string rel;
+  std::string rel, kind;
   bool program;
+  if (path == "pack.properties") {
+    // a language-only pack's description: its name, the language it replaces, its format
+    std::string text(data.begin(), data.end()), line;
+    for (size_t at = 0; at <= text.size();) {
+      size_t nl = text.find('\n', at);
+      line = text.substr(at, nl == std::string::npos ? std::string::npos : nl - at);
+      at = nl == std::string::npos ? text.size() + 1 : nl + 1;
+      if (!line.empty() && line.back() == '\r') line.pop_back();
+      if (line.compare(0, 5, "name=") == 0) deltaName_ = line.substr(5);
+      if (line.compare(0, 9, "language=") == 0) deltaLanguage_ = atoi(line.c_str() + 9);
+      if (line.compare(0, 7, "format=") == 0) delta_ = line.compare(7, 5, "delta") == 0;
+    }
+    return true;
+  }
+  if (deltaEntry(path, kind, disc, rel)) {
+    if (kind == "font") return addFile(disc, rel, path, data, r);
+    if (kind == "menu") return addMenu(disc, rel, path, data, r);
+    if (kind == "base") {
+      // the file is made from another file of the player's disc (a menu file of another language: its pictures)
+      std::string other(data.begin(), data.end());
+      if (other.empty() || other.find("..") != std::string::npos) {
+        r.reason = kUnsafePath;
+        r.file = path;
+        r.detail = "a base with \"..\" in it";
+        return false;
+      }
+      splices_[std::to_string(disc) + "	" + rel].base = other;
+      return true;
+    }
+    // a message table's Japanese slot or a whole part: put into the player's file at finish
+    size_t at = rel.rfind('@');
+    if (at == std::string::npos) {
+      r.reason = kDamaged;
+      r.file = path;
+      r.detail = "an entry without its table";
+      return false;
+    }
+    Splice& s = splices_[std::to_string(disc) + "\t" + rel.substr(0, at)];
+    (kind == "text" ? s.texts : kind == "patch" ? s.patches : s.parts)[rel.substr(at + 1)] = data;
+    return true;
+  }
   if (!place(path, disc, rel, program, r)) {
     if (!r.reason) r.ignored++;
     return !r.reason;
   }
+  return addFile(disc, rel, path, data, r);
+}
+
+// A menu file of a language-only pack for the Japanese slot (ss/Jpn/<name>, which the European discs do not have): it
+// goes in place of ss/Esp/<name> (the core reads SS/jpn from there, dvd.cpp lookup). Nothing on the discs to compare
+// it with: it must be a part archive of the game's kinds or a TPL picture file.
+bool Importer::addMenu(int disc, const std::string& name, const std::string& path, const Bytes& data, Result& r) {
+  std::string rel = "ss/Esp/" + name, low = lower(rel), why;
+  std::vector<Disc*> targets;
+  for (Disc* d : discs_) {
+    if (d && (!disc || d->number == disc) && d->files.count(low)) targets.push_back(d);
+  }
+  if (targets.empty()) {
+    if (disc == 2 && !discs_[1]) {
+      r.ignored++;
+      return true;
+    }
+    r.ignored++;  // a menu file the European discs have no place for (it is not read)
+    return true;
+  }
+  uint32_t count = 0;
+  std::vector<Part> parts;
+  bool ok = endsWith(low, ".tpl") ? tplOk(data, count, why)
+                                  : endsWith(low, ".dat") && parseParts(data, parts) && !parts.empty();
+  for (const Part& p : parts) {
+    if (!p.empty && (p.end < p.off || p.end > data.size())) ok = false;
+  }
+  if (!ok) {
+    r.reason = kDamaged;
+    r.file = path;
+    r.detail = name + (why.empty() ? " is not a menu file of the game" : ": " + why);
+    return false;
+  }
+  slotScore_[0] += 25;
+  for (Disc* d : targets) {
+    if (!keep(Target{d->number, d->files[low]}, data, r)) return false;
+  }
+  return true;
+}
+
+// The language-only pack's tables and parts, put into the player's own files (rooms packed again), each checked as a
+// pack's file would be.
+bool Importer::applySplices(Result& r) {
+  int slot = 0;  // the slot of the language the pack replaces (a pack without it: the Japanese one)
+  for (int k = 0; k < 6; k++) {
+    if (kSlotLanguage[k] == deltaLanguage_) slot = k;
+  }
+  for (const auto& s : splices_) {
+    size_t tab = s.first.find('\t');
+    int disc = atoi(s.first.substr(0, tab).c_str());
+    std::string rel = s.first.substr(tab + 1), low = lower(rel);
+    bool any = false;
+    for (Disc* d : discs_) {
+      if (!d || (disc && d->number != disc) || !d->files.count(low)) continue;
+      const std::string& own = d->files[low];
+      Bytes mine, made;
+      std::string why;
+      std::string from = own;
+      if (!s.second.base.empty()) {
+        auto b = d->files.find(lower(s.second.base));
+        if (b == d->files.end()) continue;  // no such file on this disc: the disc's own stays
+        from = b->second;
+        bases_[std::to_string(d->number) + "	" + low] = from;
+      }
+      if (!readFile(d->root + "/files/" + from, mine)) {
+        r.reason = kReadFailed;
+        r.file = rel;
+        r.detail = "cannot read the imported disc's " + from;
+        return false;
+      }
+      bool ok = s.second.texts.empty() && s.second.parts.empty() && s.second.patches.empty()
+                    ? (made = mine, true)
+                : s.second.patches.empty()
+                    ? SpliceFile(own, mine, slot, s.second.texts, s.second.parts, made, why)
+                    : s.second.texts.empty() && s.second.parts.empty() && PatchedFile(mine, s.second.patches, made, why);
+      if (!ok) {
+        if (why.empty()) why = "a file with both tables and patches";
+        r.reason = kMoreThanText;
+        r.file = rel;
+        r.detail = own + ": " + why;
+        return false;
+      }
+      if (!addFile(d->number, own, rel, made, r)) return false;
+      any = true;
+    }
+    if (!any) r.ignored++;
+  }
+  splices_.clear();
+  return true;
+}
+
+bool Importer::addFile(int disc, const std::string& rel, const std::string& path, const Bytes& data, Result& r) {
   std::string low = lower(rel);
   // sys/: the disc's own tables and program; equal is fine, anything else is not a language pack
   if (low.compare(0, 4, "sys/") == 0) {
@@ -664,6 +1493,20 @@ bool Importer::add(const std::string& path, const std::vector<uint8_t>& data, Re
       if (!counted) r.identical++;
       counted = true;
       continue;
+    }
+    auto base = bases_.find(std::to_string(d->number) + "	" + low);
+    if (base != bases_.end()) {
+      // made from another file of the player's disc: checked against that one (its copy needs no check)
+      if (!readFile(d->root + "/files/" + base->second, mine)) {
+        r.reason = kReadFailed;
+        r.file = path;
+        r.detail = "cannot read the imported disc's " + base->second;
+        return false;
+      }
+      if (mine == data) {
+        if (!keep(Target{d->number, own}, data, r)) return false;
+        continue;
+      }
     }
     // what may change in which file
     std::string why;
@@ -801,22 +1644,72 @@ std::string propertyValue(const std::string& s) {
   return out;
 }
 
+// A .properties value back to UTF-8 (\uXXXX, surrogate pairs, \x escapes); the builder writes plain UTF-8.
+std::string propertyText(const std::string& s) {
+  std::string out;
+  auto utf8 = [&out](uint32_t cp) {
+    if (cp < 0x80) {
+      out += char(cp);
+    } else if (cp < 0x800) {
+      out += char(0xC0 | cp >> 6);
+      out += char(0x80 | (cp & 0x3F));
+    } else if (cp < 0x10000) {
+      out += char(0xE0 | cp >> 12);
+      out += char(0x80 | (cp >> 6 & 0x3F));
+      out += char(0x80 | (cp & 0x3F));
+    } else {
+      out += char(0xF0 | cp >> 18);
+      out += char(0x80 | (cp >> 12 & 0x3F));
+      out += char(0x80 | (cp >> 6 & 0x3F));
+      out += char(0x80 | (cp & 0x3F));
+    }
+  };
+  for (size_t i = 0; i < s.size(); i++) {
+    if (s[i] != '\\' || i + 1 >= s.size()) {
+      out += s[i];
+      continue;
+    }
+    char c = s[++i];
+    if (c == 'u' && i + 4 < s.size() + 0) {
+      uint32_t cp = uint32_t(strtoul(s.substr(i + 1, 4).c_str(), nullptr, 16));
+      i += 4;
+      if (cp >= 0xD800 && cp < 0xDC00 && i + 6 < s.size() + 0 && s[i + 1] == '\\' && s[i + 2] == 'u') {
+        uint32_t lo = uint32_t(strtoul(s.substr(i + 3, 4).c_str(), nullptr, 16));
+        cp = 0x10000 + ((cp - 0xD800) << 10) + (lo - 0xDC00);
+        i += 6;
+      }
+      utf8(cp);
+    } else {
+      out += c == 'n' ? '\n' : c == 't' ? '\t' : c;
+    }
+  }
+  return out;
+}
+
 }  // namespace
 
-bool Importer::finish(const std::string& name, const std::string& source, Result& r) {
+bool Importer::finish(const std::string& givenName, const std::string& source, Result& r) {
   if (!begun_) return false;
+  if (!applySplices(r)) {
+    abort();
+    return false;
+  }
+  std::string name = delta_ && !deltaName_.empty() ? propertyText(deltaName_) : givenName;
   if (r.replaced == 0) {
     r.reason = r.identical ? kNoChanges : kNotPack;
     r.detail = r.identical ? "every file of the pack is as on the imported discs" : "no files of the game in it";
     abort();
     return false;
   }
-  int language = 0;
+  int language = -1;
   int64_t best = 0;
   for (int l = 2; l <= 6; l++) {
     if (slotScore_[l] > best) best = slotScore_[l], language = l;
   }
-  if (!language) {
+  // a language-only pack says which slot it replaces; the Japanese slot (0) only from such a pack, whose menus the
+  // core reads in the Japanese mode
+  if (delta_ && (deltaLanguage_ == 0 || (deltaLanguage_ >= 2 && deltaLanguage_ <= 6))) language = deltaLanguage_;
+  if (language < 0) {
     r.reason = kNoLanguage;
     r.detail = "no texts of a language changed";
     abort();

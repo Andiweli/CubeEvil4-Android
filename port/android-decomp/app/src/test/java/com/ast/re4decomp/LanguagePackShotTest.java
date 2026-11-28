@@ -13,6 +13,9 @@ import java.io.FileOutputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
 import org.junit.Assume;
 import org.junit.Test;
@@ -23,17 +26,31 @@ import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.shadows.ShadowAlertDialog;
 
 /**
- * Pictures of the language pack in the menu (port/docs/sprachpakete.md), to show the project owner before it goes in:
- * the "Language pack" part of Cheats & Mods without a pack, with one (and in use), with an import refused, the
- * "Game language" row with the pack, and the questions (where the pack is, its name after the import, Delete). Only
- * with the environment variable RE4_MENU_SHOTS set to a folder; RE4_MENU_SHOTS_LANGUAGES picks the languages (en,de).
+ * Pictures of the language packs in the menu (port/docs/sprachpakete.md), to show the project owner before they go
+ * in: "Language packs" on Cheats & Mods without a pack and with three (one in use), an import refused, the "Game
+ * language" row with the packs after the five languages, and the questions (where the pack is, its name after the
+ * import, Delete). Only with the environment variable RE4_MENU_SHOTS set to a folder; RE4_MENU_SHOTS_LANGUAGES picks
+ * the languages (en,de).
  */
 @RunWith(org.robolectric.RobolectricTestRunner.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = 33, application = Application.class, shadows = CoreMenuLayoutTest.Bridge.class, qualifiers = "w960dp-h540dp-land-mdpi")
 public class LanguagePackShotTest {
-  private LanguagePacks.Info pack;   // what the host says is imported (null none)
-  private boolean inUse;
+  private List<LanguagePacks.Info> packs = Collections.emptyList();  // what the host says is imported
+  private int inUse;
+
+  private static LanguagePacks.Info pack(int id, String name, int language, int replaced, long bytes, String date) {
+    LanguagePacks.Info i = new LanguagePacks.Info();
+    i.id = id;
+    i.name = name;
+    i.source = name;
+    i.imported = date;
+    i.language = language;
+    i.replaced = replaced;
+    i.files = replaced;
+    i.bytes = bytes;
+    return i;
+  }
 
   @Test public void languagePackPictures() throws Exception {
     String folder = System.getenv("RE4_MENU_SHOTS");
@@ -43,9 +60,13 @@ public class LanguagePackShotTest {
     CoreMenu.Host host = (CoreMenu.Host) Proxy.newProxyInstance(CoreMenu.Host.class.getClassLoader(),
         new Class<?>[] {CoreMenu.Host.class}, (proxy, method, args) -> {
           switch (method.getName()) {
-            case "languagePack": return pack;
+            case "languagePacks": return packs;
             case "languagePackInUse": return inUse;
-            case "gameLanguageOf": return (Integer) args[0] == LanguagePacks.CHOICE ? 5 | 0x100 : (Object) args[0];
+            case "gameLanguageOf": {
+              int choice = (Integer) args[0];
+              for (LanguagePacks.Info i : packs) if (i.choice() == choice) return i.language | 0x100 | i.id << 12;
+              return choice;
+            }
             case "leaveLanguagePack": ((Runnable) args[0]).run(); return null;
             default: break;
           }
@@ -56,73 +77,53 @@ public class LanguagePackShotTest {
     new File(folder).mkdirs();
     Method show = CoreMenu.class.getDeclaredMethod("showPage", int.class, boolean.class);
     show.setAccessible(true);
-    LanguagePacks.Info sample = new LanguagePacks.Info();
-    sample.name = "Português (BR)";
-    sample.source = "Translation PT-BR Re4 GC";
-    sample.imported = "2026-11-26 19:43";
-    sample.language = 5;
-    sample.replaced = 315;
-    sample.files = 265;
-    sample.bytes = 631359056L;
+    List<LanguagePacks.Info> three = new ArrayList<>();
+    three.add(pack(1, "Português (BR)", 5, 315, 631359056L, "2026-11-26 19:43"));
+    three.add(pack(2, "日本語", LanguagePacks.JAPANESE, 150, 46792704L, "2026-11-28 21:21"));
+    three.add(pack(3, "한국어", LanguagePacks.JAPANESE, 413, 748683264L, "2026-11-28 21:20"));
+    LanguagePacks.Info korean = three.get(2);
     for (String language : languages) {
       try (var controller = Robolectric.buildActivity(Activity.class).create()) {
         Activity activity = controller.get();
         Configuration config = new Configuration(activity.getResources().getConfiguration());
         config.setLocale(Locale.forLanguageTag(language));
         activity.getResources().updateConfiguration(config, activity.getResources().getDisplayMetrics());
-        CoreMenuLayoutTest.setVersion(activity, "1.1.6-core");
+        CoreMenuLayoutTest.setVersion(activity, "1.1.9-core");
         CoreMenu menu = new CoreMenu(activity, host, false, 1920, 1080);
         Field bodyField = CoreMenu.class.getDeclaredField("body");
         bodyField.setAccessible(true);
         View body = (View) bodyField.get(menu);
-        String heading = activity.getString(R.string.ingame_lang_pack);
-        // 1 no pack, 2 a pack, 3 a pack in use, 4 an import refused
-        pack = null;
-        inUse = false;
+        String heading = activity.getString(R.string.ingame_lang_packs);
+        // 1 no pack, 2 three packs (Korean in use), 3 an import refused
+        packs = Collections.emptyList();
+        inUse = 0;
         show.invoke(menu, 5, false);
-        part(body, heading, null, 900, new File(folder, language + "-1-mods-none.png"));
-        pack = sample;
+        part(body, heading, null, 900, new File(folder, language + "-1-packs-none.png"));
+        packs = three;
+        inUse = korean.id;
         show.invoke(menu, 5, false);
-        part(body, heading, null, 900, new File(folder, language + "-2-mods-imported.png"));
-        part(body, heading, null, 360, new File(folder, language + "-2-mods-imported-360.png"));
-        inUse = true;
-        show.invoke(menu, 5, false);
-        part(body, heading, null, 900, new File(folder, language + "-3-mods-in-use.png"));
-        inUse = false;
-        pack = null;
-        show.invoke(menu, 5, false);
+        part(body, heading, null, 900, new File(folder, language + "-2-packs-three.png"));
+        part(body, heading, null, 360, new File(folder, language + "-2-packs-three-360.png"));
         Field listenerField = CoreMenu.class.getDeclaredField("languageListener");
         listenerField.setAccessible(true);
         LanguagePacks.Listener listener = (LanguagePacks.Listener) listenerField.get(menu);
-        listener.done(null, new LanguagePacks.PackException(LanguagePacks.MORE_THAN_TEXT, "Disc 1/St1/r100.das",
-            "St1/r100.das: block 0: part 1 (SAT) differs from the disc's"));
-        part(body, heading, null, 900, new File(folder, language + "-4-refused-more-than-text.png"));
         listener.done(null, new LanguagePacks.PackException(LanguagePacks.NOT_EUROPEAN, "", ""));
-        part(body, heading, null, 900, new File(folder, language + "-4-refused-not-european.png"));
-        listener.done(null, new LanguagePacks.PackException(LanguagePacks.PROGRAM_FILE, "Disc 1/sys/main.dol", ""));
-        part(body, heading, null, 900, new File(folder, language + "-4-refused-program.png"));
-        // 5 "Game language" with the pack chosen (the home page)
-        pack = sample;
+        part(body, heading, null, 900, new File(folder, language + "-3-refused-not-european.png"));
+        // 4 "Game language" with the packs after the five languages, Korean chosen (the home page)
         activity.getSharedPreferences(CoreActivity.GAME_PREFS, android.content.Context.MODE_PRIVATE).edit()
-            .putInt(CoreActivity.GAME_LANGUAGE, LanguagePacks.CHOICE).commit();
+            .putInt(CoreActivity.GAME_LANGUAGE, korean.choice()).commit();
         show.invoke(menu, 0, false);
         part(body, activity.getString(R.string.ingame_game_language), null,
-            900, new File(folder, language + "-5-game-language.png"));
+            900, new File(folder, language + "-4-game-language.png"));
         part(body, activity.getString(R.string.ingame_game_language), null,
-            360, new File(folder, language + "-5-game-language-360.png"));
-        // 6 the questions: where the pack is (none yet, and with one), its name after the import, Delete
-        pack = null;
-        ask(menu, "askLanguageSource", new Class<?>[] {LanguagePacks.Info.class}, new Object[] {null}, config,
-            new File(folder, language + "-6-ask-source.png"));
-        pack = sample;
-        inUse = true;
-        ask(menu, "askLanguageSource", new Class<?>[] {LanguagePacks.Info.class}, new Object[] {sample}, config,
-            new File(folder, language + "-6-ask-source-replace.png"));
-        inUse = false;
-        ask(menu, "askLanguageName", new Class<?>[] {LanguagePacks.Info.class}, new Object[] {sample}, config,
-            new File(folder, language + "-7-imported-name.png"));
-        ask(menu, "askDeleteLanguagePack", new Class<?>[] {LanguagePacks.Info.class}, new Object[] {sample}, config,
-            new File(folder, language + "-8-ask-delete.png"));
+            360, new File(folder, language + "-4-game-language-360.png"));
+        // 5 the questions: where the pack is, its name after the import (Japanese mode), Delete (the one in use)
+        ask(menu, "askLanguageSource", new Class<?>[] {}, new Object[] {}, config,
+            new File(folder, language + "-5-ask-source.png"));
+        ask(menu, "askLanguageName", new Class<?>[] {LanguagePacks.Info.class}, new Object[] {korean}, config,
+            new File(folder, language + "-6-imported-name.png"));
+        ask(menu, "askDeleteLanguagePack", new Class<?>[] {LanguagePacks.Info.class}, new Object[] {korean}, config,
+            new File(folder, language + "-7-ask-delete.png"));
       }
     }
   }
@@ -152,7 +153,8 @@ public class LanguagePackShotTest {
     dialog.dismiss();
   }
 
-  /** The page from the heading titled `from` up to the heading titled `to` (null: the page's end), `width` px wide. */
+  /** The page from the heading titled `from` up to the heading titled `to` (null: the next heading or the page's end),
+   *  `width` px wide. */
   private static void part(View body, String from, String to, int width, File file) throws Exception {
     body.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
         View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
@@ -164,10 +166,7 @@ public class LanguagePackShotTest {
       if (!(child instanceof CoreMenu.Heading)) continue;
       String title = ((CoreMenu.Heading) child).title();
       if (top < 0 && title.equalsIgnoreCase(from)) top = child.getTop();
-      else if (top >= 0 && to != null && title.equalsIgnoreCase(to)) {
-        bottom = child.getTop();
-        break;
-      } else if (top >= 0 && to == null) {
+      else if (top >= 0 && (to == null || title.equalsIgnoreCase(to))) {
         bottom = child.getTop();
         break;
       }

@@ -98,8 +98,24 @@ int main() {
       } catch (const std::runtime_error &) {
       }
     }
-    std::cout << "Yz2 literals, container, budgets, references and malformed "
-                 "streams: PASS\n";
+    // EncodeYz2 (language packs): what it packs reads back byte for byte, for
+    // one byte, runs, every byte value and noise past the model's rescaling
+    std::mt19937 noise(7);
+    for (std::size_t size : {std::size_t(1), std::size_t(2), std::size_t(255),
+                             std::size_t(4096), std::size_t(70000),
+                             std::size_t(300000)}) {
+      std::vector<std::uint8_t> raw(size);
+      for (std::size_t j = 0; j < size; j++)
+        raw[j] = size == 4096 ? std::uint8_t(j) : size == 70000
+                     ? std::uint8_t(j / 997)
+                     : std::uint8_t(noise());
+      auto packed = re4::EncodeYz2(raw);
+      auto back = re4::DecodeYz2(packed);
+      check(back.bytes == raw, "EncodeYz2 round trip");
+      check(back.streamOffset == 32, "EncodeYz2 header");
+    }
+    std::cout << "Yz2 literals, container, budgets, references, malformed "
+                 "streams and the encoder's round trip: PASS\n";
   } catch (const std::exception &e) {
     std::cerr << e.what() << "\n";
     return 1;

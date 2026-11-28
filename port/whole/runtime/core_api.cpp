@@ -899,28 +899,35 @@ static int parseLanguage(const char* v)
         }
     }
     int n = atoi(v);
+    if (v[0] == '0' && !v[1]) {
+        return 0;  // a language pack for the Japanese slot (runtime/game_language.cpp: only with such a pack on)
+    }
     return n >= 2 && n <= 6 ? n : -1;
 }
 
 void re4_game_restart(void);  // runtime/game_language.cpp
-void re4_language_pack_want(int on, int language);  // runtime/dvd.cpp
+void re4_language_pack_want(int on, int language, int id);  // runtime/dvd.cpp
 
 void re4_core_restart_game(int language)
 {
-    // bit 0x200: the app says whether the player's language pack is in use from the restart on (bit 0x100); without
-    // it the pack stays as it is (port/docs/sprachpakete.md)
+    // bit 0x200: the app says whether a language pack of the player is in use from the restart on (bit 0x100) and
+    // which one (its id from bit 12 on); without it the pack stays as it is (port/docs/sprachpakete.md). A pack for
+    // the Japanese slot (Japanese, Korean) plays as language 0, the game's Japanese mode.
+    bool japanese = false;
     if (language & 0x200) {
-        re4_log("core: the language pack %s from the restart on", language & 0x100 ? "on" : "off");
-        re4_language_pack_want(language & 0x100, language & 0xFF);
+        int id = (language >> 12) & 0xFF;
+        re4_log("core: the language pack %s from the restart on (pack %d)", language & 0x100 ? "on" : "off", id);
+        re4_language_pack_want(language & 0x100, language & 0xFF, id);
+        japanese = (language & 0x100) && (language & 0xFF) == 0;
     }
     language &= 0xFF;
     // 0: the language stays (the cheat menu's extra games, 29.10.2026)
-    if (language == 0) {
+    if (language == 0 && !japanese) {
         re4_log("core: restart asked by the app, the game language stays");
         re4_game_restart();
         return;
     }
-    int value = language >= 2 && language <= 6 ? language : -1;
+    int value = language >= 2 && language <= 6 ? language : japanese ? 0 : -1;
     re4_log("core: restart with game language %d asked by the app (European discs: 2 English .. 6 Italian)", value);
     gLanguageWanted = value;
     re4_game_restart();

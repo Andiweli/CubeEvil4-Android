@@ -626,19 +626,21 @@
     <string name="ingame_hd_import_busy">Já há um pacote de texturas sendo importado. Tente de novo quando terminar.</string>
     <string name="ingame_hd_import_on">As texturas HD estão ativadas. Você pode desativá-las ou excluir o pacote no menu do app (SELECT), em Trapaças e mods.</string>
     <!-- language packs (port/docs/sprachpakete.md) -->
-    <string name="ingame_lang_pack">Pacote de idioma</string>
+    <string name="ingame_lang_packs">Pacotes de idioma</string>
     <string name="ingame_lang_import">Importar pacote de idioma</string>
     <string name="ingame_lang_delete">Excluir pacote de idioma</string>
     <string name="ingame_lang_none">Pacote de idioma: nenhum importado.</string>
-    <string name="ingame_lang_info">Pacote de idioma: %1$s · substitui %2$s · %3$s arquivos do jogo · %4$s · importado em %5$s</string>
+    <string name="ingame_lang_info">%1$s · substitui %2$s · %3$s arquivos do jogo · %4$s · importado em %5$s</string>
     <string name="ingame_lang_in_use">Em uso agora (Idioma do jogo).</string>
     <string name="ingame_lang_importing">Verificando e copiando o pacote de idioma: %1$s de %2$s …</string>
-    <string name="ingame_lang_help">Um pacote de idioma é uma tradução de fãs feita para os discos europeus, por exemplo português do Brasil no lugar do espanhol. O CubeEvil4 não inclui pacotes de idioma nem links para eles: use apenas pacotes que você mesmo obteve e pode usar. Importe a pasta ou o arquivo ZIP: o CubeEvil4 guarda só os arquivos que diferem dos seus discos e verifica que eles mudam apenas textos, legendas e imagens de menu. Depois escolha-o em Idioma do jogo. Seus discos e jogos salvos ficam como estão.</string>
+    <string name="ingame_lang_help">Um pacote de idioma é uma tradução de fãs feita para os discos europeus, por exemplo português do Brasil no lugar do espanhol, ou coreano, que o jogo mostra no modo japonês. O CubeEvil4 não inclui pacotes de idioma nem links para eles: use apenas pacotes que você mesmo obteve e pode usar. Importe a pasta ou o arquivo ZIP: o CubeEvil4 guarda só o que difere dos seus discos e verifica que isso muda apenas textos, legendas, letras e imagens de menu. Você pode importar vários pacotes; cada um é uma opção própria em Idioma do jogo, e um pacote com o mesmo nome de um que você já tem o substitui. Seus discos e jogos salvos ficam como estão.</string>
     <string name="ingame_lang_choice_help">%1$s: o pacote de idioma, no lugar de %2$s.</string>
+    <string name="ingame_lang_japanese_mode">os textos japoneses</string>
+    <string name="ingame_lang_choice_help_japanese">%1$s: o pacote de idioma; o jogo roda no modo japonês com os textos, as letras e os menus do pacote.</string>
+    <string name="ingame_lang_imported_text_japanese">%1$s arquivos do jogo agora têm os textos do pacote; o jogo os mostra no modo japonês. O nome dele em Idioma do jogo:</string>
     <string name="ingame_lang_from">O pacote de idioma é uma pasta descompactada ou um arquivo ZIP?</string>
     <string name="ingame_lang_folder">Pasta</string>
     <string name="ingame_lang_zip">Arquivo ZIP</string>
-    <string name="ingame_lang_replace_text">O novo pacote substitui “%1$s” assim que for verificado e copiado por completo.</string>
     <string name="ingame_lang_leave_text">O jogo está usando este pacote: primeiro ele reinicia no idioma do seu aparelho.</string>
     <string name="ingame_lang_imported_title">Pacote de idioma importado</string>
     <string name="ingame_lang_imported_text">%1$s arquivos do jogo agora têm os textos do pacote no lugar de %2$s. O nome dele em Idioma do jogo:</string>

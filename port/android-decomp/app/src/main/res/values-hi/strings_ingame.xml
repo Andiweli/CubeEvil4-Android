@@ -622,19 +622,21 @@
     <string name="ingame_hd_import_busy">एक टेक्सचर पैक पहले से इम्पोर्ट हो रहा है। पूरा होने पर फिर कोशिश करें।</string>
     <string name="ingame_hd_import_on">HD टेक्सचर चालू हैं। इन्हें बंद करने या पैक हटाने के लिए ऐप मेन्यू (SELECT) में चीट्स और मॉड्स पर जाएँ।</string>
     <!-- language packs (port/docs/sprachpakete.md) -->
-    <string name="ingame_lang_pack">भाषा पैक</string>
+    <string name="ingame_lang_packs">भाषा पैक</string>
     <string name="ingame_lang_import">भाषा पैक इम्पोर्ट करें</string>
     <string name="ingame_lang_delete">भाषा पैक हटाएँ</string>
     <string name="ingame_lang_none">भाषा पैक: कोई इम्पोर्ट नहीं किया गया।</string>
-    <string name="ingame_lang_info">भाषा पैक: %1$s · %2$s की जगह · %3$s गेम फ़ाइलें · %4$s · इम्पोर्ट %5$s</string>
+    <string name="ingame_lang_info">%1$s · %2$s की जगह · %3$s गेम फ़ाइलें · %4$s · इम्पोर्ट %5$s</string>
     <string name="ingame_lang_in_use">अभी उपयोग में (गेम की भाषा)।</string>
     <string name="ingame_lang_importing">भाषा पैक जाँचा और कॉपी किया जा रहा है: %2$s में से %1$s …</string>
-    <string name="ingame_lang_help">भाषा पैक यूरोपीय डिस्क के लिए बनाया गया प्रशंसकों का अनुवाद है, जैसे स्पेनिश की जगह ब्राज़ीलियन पुर्तगाली। CubeEvil4 में कोई भाषा पैक नहीं है और न ही किसी का लिंक: केवल वही पैक इस्तेमाल करें जो आपने खुद हासिल किए हैं और जिन्हें इस्तेमाल करने की अनुमति है। उसका फ़ोल्डर या ZIP फ़ाइल इम्पोर्ट करें: CubeEvil4 सिर्फ़ वे फ़ाइलें रखता है जो आपकी डिस्क से अलग हैं और जाँचता है कि वे केवल टेक्स्ट, सबटाइटल और मेनू चित्र बदलती हैं। फिर इसे गेम की भाषा में चुनें। आपकी डिस्क और सेव जैसे हैं वैसे ही रहते हैं।</string>
+    <string name="ingame_lang_help">भाषा पैक यूरोपीय डिस्क के लिए बनाया गया प्रशंसकों का अनुवाद है, जैसे स्पेनिश की जगह ब्राज़ीलियन पुर्तगाली, या कोरियाई, जिसे गेम अपने जापानी मोड में दिखाता है। CubeEvil4 में कोई भाषा पैक नहीं है और न ही किसी का लिंक: केवल वही पैक इस्तेमाल करें जो आपने खुद हासिल किए हैं और जिन्हें इस्तेमाल करने की अनुमति है। उसका फ़ोल्डर या ZIP फ़ाइल इम्पोर्ट करें: CubeEvil4 सिर्फ़ वही रखता है जो आपकी डिस्क से अलग है और जाँचता है कि वह केवल टेक्स्ट, सबटाइटल, अक्षर और मेनू चित्र बदलता है। आप कई पैक इम्पोर्ट कर सकते हैं; हर पैक गेम की भाषा में एक अलग विकल्प है, और किसी मौजूदा पैक के नाम वाला पैक उसकी जगह ले लेता है। आपकी डिस्क और सेव जैसे हैं वैसे ही रहते हैं।</string>
     <string name="ingame_lang_choice_help">%1$s: %2$s की जगह भाषा पैक।</string>
+    <string name="ingame_lang_japanese_mode">जापानी टेक्स्ट</string>
+    <string name="ingame_lang_choice_help_japanese">%1$s: भाषा पैक; गेम पैक के टेक्स्ट, अक्षरों और मेनू के साथ अपने जापानी मोड में चलता है।</string>
+    <string name="ingame_lang_imported_text_japanese">%1$s गेम फ़ाइलों में अब पैक के टेक्स्ट हैं; गेम उन्हें अपने जापानी मोड में दिखाता है। गेम की भाषा में इसका नाम:</string>
     <string name="ingame_lang_from">भाषा पैक अनज़िप किया हुआ फ़ोल्डर है या ZIP फ़ाइल?</string>
     <string name="ingame_lang_folder">फ़ोल्डर</string>
     <string name="ingame_lang_zip">ZIP फ़ाइल</string>
-    <string name="ingame_lang_replace_text">नया पैक पूरी तरह जाँचने और कॉपी होने के बाद “%1$s” की जगह लेगा।</string>
     <string name="ingame_lang_leave_text">गेम अभी इस पैक का उपयोग कर रहा है: पहले यह आपके डिवाइस की भाषा में फिर से शुरू होगा।</string>
     <string name="ingame_lang_imported_title">भाषा पैक इम्पोर्ट हुआ</string>
     <string name="ingame_lang_imported_text">%1$s गेम फ़ाइलों में अब %2$s की जगह पैक के टेक्स्ट हैं। गेम की भाषा में इसका नाम:</string>

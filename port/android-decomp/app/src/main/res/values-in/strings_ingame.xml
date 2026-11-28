@@ -618,19 +618,21 @@
     <string name="ingame_hd_import_busy">Paket tekstur sedang diimpor. Coba lagi setelah selesai.</string>
     <string name="ingame_hd_import_on">Tekstur HD menyala. Kamu bisa mematikannya atau menghapus paketnya di menu aplikasi (SELECT), bagian Cheat &amp; Mod.</string>
     <!-- language packs (port/docs/sprachpakete.md) -->
-    <string name="ingame_lang_pack">Paket bahasa</string>
+    <string name="ingame_lang_packs">Paket bahasa</string>
     <string name="ingame_lang_import">Impor paket bahasa</string>
     <string name="ingame_lang_delete">Hapus paket bahasa</string>
     <string name="ingame_lang_none">Paket bahasa: belum ada yang diimpor.</string>
-    <string name="ingame_lang_info">Paket bahasa: %1$s · menggantikan %2$s · %3$s file game · %4$s · diimpor %5$s</string>
+    <string name="ingame_lang_info">%1$s · menggantikan %2$s · %3$s file game · %4$s · diimpor %5$s</string>
     <string name="ingame_lang_in_use">Sedang dipakai (Bahasa game).</string>
     <string name="ingame_lang_importing">Memeriksa dan menyalin paket bahasa: %1$s dari %2$s …</string>
-    <string name="ingame_lang_help">Paket bahasa adalah terjemahan buatan penggemar untuk disk Eropa, misalnya bahasa Portugis Brasil sebagai ganti bahasa Spanyol. CubeEvil4 tidak menyertakan paket bahasa dan tidak menautkan ke mana pun: gunakan hanya paket yang kamu dapatkan sendiri dan boleh kamu gunakan. Impor folder atau file ZIP-nya: CubeEvil4 hanya menyimpan file yang berbeda dari disk kamu dan memeriksa bahwa file itu hanya mengubah teks, subtitel, dan gambar menu. Lalu pilih di Bahasa game. Disk dan simpanan kamu tetap seperti semula.</string>
+    <string name="ingame_lang_help">Paket bahasa adalah terjemahan buatan penggemar untuk disk Eropa, misalnya bahasa Portugis Brasil sebagai ganti bahasa Spanyol, atau bahasa Korea, yang ditampilkan game dalam mode Jepangnya. CubeEvil4 tidak menyertakan paket bahasa dan tidak menautkan ke mana pun: gunakan hanya paket yang kamu dapatkan sendiri dan boleh kamu gunakan. Impor folder atau file ZIP-nya: CubeEvil4 hanya menyimpan bagian yang berbeda dari disk kamu dan memeriksa bahwa itu hanya mengubah teks, subtitel, huruf, dan gambar menu. Kamu bisa mengimpor beberapa paket; masing-masing menjadi pilihan sendiri di Bahasa game, dan paket dengan nama yang sama dengan paket yang sudah ada akan menggantikannya. Disk dan simpanan kamu tetap seperti semula.</string>
     <string name="ingame_lang_choice_help">%1$s: paket bahasa, sebagai ganti %2$s.</string>
+    <string name="ingame_lang_japanese_mode">teks Jepang</string>
+    <string name="ingame_lang_choice_help_japanese">%1$s: paket bahasa; game berjalan dalam mode Jepangnya dengan teks, huruf, dan menu dari paket.</string>
+    <string name="ingame_lang_imported_text_japanese">%1$s file game sekarang memakai teks paket; game menampilkannya dalam mode Jepangnya. Namanya di Bahasa game:</string>
     <string name="ingame_lang_from">Apakah paket bahasa berupa folder yang sudah diekstrak atau file ZIP?</string>
     <string name="ingame_lang_folder">Folder</string>
     <string name="ingame_lang_zip">File ZIP</string>
-    <string name="ingame_lang_replace_text">Paket baru menggantikan “%1$s” setelah selesai diperiksa dan disalin.</string>
     <string name="ingame_lang_leave_text">Game sedang memakai paket ini: game dimulai ulang dulu dalam bahasa perangkat kamu.</string>
     <string name="ingame_lang_imported_title">Paket bahasa diimpor</string>
     <string name="ingame_lang_imported_text">%1$s file game sekarang memakai teks paket sebagai ganti %2$s. Namanya di Bahasa game:</string>

@@ -952,6 +952,45 @@ Gegenständen / Gegnerbereichen (Selbsttest an r100, r20b), beschädigter Raum, 
 lose), `Rel/`-Modul, `etc/SizeTbl.dat`, Filmsequenz mit geändertem Bild, US-Discs. Nicht geprüft: Gerät,
 geöffnete Dokumentseite, Speicherkarten-Texte nach dem Umschalten (erst beim nächsten App-Start).
 
+### Sprachpakete pro Sprache: Japanisch, Koreanisch (ab 28.11.2026, nach 1.1.8; Projektinhaber: „Ja, bauen“)
+
+Ein kleines ZIP pro Sprache (nur die Sprachteile), die App setzt sie beim Import in die eigenen EU-Dateien des
+Spielers ein; mehrere Pakete, eines in Gebrauch. Plan: `reports/custom-languages-2026-11-26/packs-jp-kr-ru-plan.md`
+(außerhalb des Repos); Regeln und Format in `sprachpakete.md`. Kein Patch, keine Änderung an `src/`:
+- Kern: Spielsprache 0 (japanischer Modus) mit EU-Discs, wenn ein Paket für den japanischen Platz an ist
+  (`re4_language_pack_japanese`); `SS/jpn/X` aus dem Paket (`dvd.cpp lookup`: `ss/Esp/X`, sonst `ss/Esy/X`); Gore-Regel
+  wie bei den JP-Discs (`re4_gore_country`). `RE4_LANGUAGE_PACK` = Ordner der Pakete, `RE4_LANGUAGE_PACK_ID` = gewähltes
+  Paket; der Neustart trägt die Paketnummer ab Bit 12 (`re4_core_restart_game`, `re4_language_pack_want`).
+- Import (`language_pack.cpp`): Sprachteil-Pakete (`format=delta 1`): Japanischer Platz je Tabelle in Räume (yz2 neu
+  gepackt, `ports/yz2.cpp EncodeYz2`, nur Literale, Rundweg bytegleich), Filmsequenzen und Archive gespleißt
+  (`SpliceFile`), Schriftteile (FNT) in Archiven erlaubt, Menüdateien `ss/Jpn` als `ss/Esp`.
+- Werkzeug: `langpack_tool build-delta` (`tools/langpack_build.cpp`: ISO/GCM/RVZ oder Ordner; eigener Deflate-Packer,
+  ZIP-Schreiber; Zeilen ohne Gegenstück leer: nur ihre Steuercodes).
+
+PC-Prüfung 28.11.2026 (i686, EU-Discs, eigene ISOs des Projektinhabers, Pakete nur in WSL): KR-Paket 12,2 MB (251
+Tabellen, 14 Schriften, 1 Schriftteil, 75 Menüdateien, 18 leere Zeilen) in 46 s aus den ISOs, JP-Paket 12,0 MB (75
+Menüdateien) in 1 s; Import 413 bzw. 150 Disc-Dateien, Sprache 0, Ergebnis bytegleich mit dem Python-Vorlauf.
+Im Spiel Koreanisch: Speicherkarten-Frage, Vorspann, Filmsequenz r104, Händler r10f (neu gepackter Raum) und r31c
+(Disc 2), Raum r320 (vorher abgelehnt, jetzt gespleißt), Dateiliste; Umschalten beim Neustart KR → JP (japanisches
+Titelbild) und KR → Englisch. r204s00/r206s00: Zeilenaufbau JP/EU gleich (8/8, 23/23), Platzierung nach Zeile.
+Nicht geprüft: Gerät, eine geöffnete Dokumentseite, ein Kapitelende, Android-Import.
+
+PT-BR klein (Projektinhaber 28.11.2026: „verkleinern ohne etwas zu verlieren“): Byte-Patches im Sprachteil-Paket
+(`patch/…`, `MakePatch`/`ApplyPatch`/`FilePatches`/`PatchedFile` in `language_pack.cpp`; Werkzeug `langpack_tool
+build-patch`). PT-BR: 315 Disc-Dateien als 265 Patches, **2,6 MB** statt 602 MB (ZIP vorher 779 MB), Bau 3 min, Import
+20 s. Beweis am PC: Import des Patch-Pakets gegen Import des vollen Pakets: 315/315 Disc-Dateien, 213 bytegleich, 102
+Räume mit gleichem Inhalt (entpackt verglichen, von uns neu gepackt), 0 verschieden; im Spiel Händler r10f und
+Filmsequenz r104 auf Portugiesisch. Volle Pakete werden weiter importiert.
+
+Russisch (Projektinhaber 28.11.2026: „Ja, mit engl. Wörtern“): `langpack_tool build-pc` aus dem BurSoft-Paket (UHD,
+Download mit Ja des Projektinhabers, nur in WSL) und den EU-Discs: **0,2 MB** (287 Tabellen, 4 068 Zeilen, davon 196
+englisch, 152 Menüdateien auf englischen Wortbildern, Schrift-Patch mit 65 kyrillischen Zellen aus DejaVu Serif
+Bold); Import 263 Disc-Dateien, Sprache 4 (französischer Platz). Import-Erweiterungen: Platz nach Sprache,
+einsprachige Tabellen (`p<Teil>`), `base`-Einträge. Im Spiel am PC: Filmsequenz r104 russisch, Händler russisch mit
+englischen Wortbildern, Koffer mit russischen Gegenstandsnamen, Dateiliste, Kapitelende („Сохранить? Да Нет“),
+Speicherkarte englisch. KR- und PT-BR-Import danach unverändert (319/266 Dateien gleich).
+Nicht geprüft: Gerät, Kaufliste des Händlers, Karte/Optionen, Disc 2.
+
 ## 1.1.8 (ab 28.11.2026, auf 1.1.7 = 9ccb28e7)
 
 Version 1.1.8 (versionCode 132), weiter auf Branch `workthread-116` (Worktree `RE4-wt116`, WSL `~/re4-wt116`), Releasetext
