@@ -619,19 +619,21 @@
     <string name="ingame_hd_import_busy">Es wird schon ein Texturpaket importiert. Versuch es noch einmal, wenn es fertig ist.</string>
     <string name="ingame_hd_import_on">HD-Texturen sind an. Ausschalten oder das Paket löschen kannst du im App-Menü (SELECT) unter Cheats &amp; Mods.</string>
     <!-- language packs (port/docs/sprachpakete.md) -->
-    <string name="ingame_lang_pack">Sprachpaket</string>
+    <string name="ingame_lang_packs">Sprachpakete</string>
     <string name="ingame_lang_import">Sprachpaket importieren</string>
     <string name="ingame_lang_delete">Sprachpaket löschen</string>
     <string name="ingame_lang_none">Sprachpaket: keines importiert.</string>
-    <string name="ingame_lang_info">Sprachpaket: %1$s · ersetzt %2$s · %3$s Spieldateien · %4$s · importiert %5$s</string>
+    <string name="ingame_lang_info">%1$s · ersetzt %2$s · %3$s Spieldateien · %4$s · importiert %5$s</string>
     <string name="ingame_lang_in_use">Gerade in Gebrauch (Spielsprache).</string>
     <string name="ingame_lang_importing">Sprachpaket wird geprüft und kopiert: %1$s von %2$s …</string>
-    <string name="ingame_lang_help">Ein Sprachpaket ist eine Fan-Übersetzung für die europäischen Discs, zum Beispiel brasilianisches Portugiesisch anstelle von Spanisch. CubeEvil4 enthält keine Sprachpakete und verlinkt auf keine: Nutze nur Pakete, die du selbst beschafft hast und nutzen darfst. Importiere seinen Ordner oder seine ZIP-Datei: CubeEvil4 behält nur die Dateien, die sich von deinen Discs unterscheiden, und prüft, dass sie nur Texte, Untertitel und Menübilder ändern. Danach wählst du es unter Spielsprache. Deine Discs und Spielstände bleiben, wie sie sind.</string>
+    <string name="ingame_lang_help">Ein Sprachpaket ist eine Fan-Übersetzung für die europäischen Discs, zum Beispiel brasilianisches Portugiesisch anstelle von Spanisch oder Koreanisch, das das Spiel in seinem japanischen Modus zeigt. CubeEvil4 enthält keine Sprachpakete und verlinkt auf keine: Nutze nur Pakete, die du selbst beschafft hast und nutzen darfst. Importiere seinen Ordner oder seine ZIP-Datei: CubeEvil4 behält nur, was sich von deinen Discs unterscheidet, und prüft, dass es nur Texte, Untertitel, Schriftzeichen und Menübilder ändert. Du kannst mehrere Pakete importieren; jedes ist unter Spielsprache eine eigene Wahl, und ein Paket mit demselben Namen wie ein vorhandenes ersetzt es. Deine Discs und Spielstände bleiben, wie sie sind.</string>
     <string name="ingame_lang_choice_help">%1$s: das Sprachpaket anstelle von %2$s.</string>
+    <string name="ingame_lang_japanese_mode">die japanischen Texte</string>
+    <string name="ingame_lang_choice_help_japanese">%1$s: das Sprachpaket; das Spiel läuft in seinem japanischen Modus mit den Texten, Schriftzeichen und Menüs des Pakets.</string>
+    <string name="ingame_lang_imported_text_japanese">%1$s Spieldateien haben jetzt die Texte des Pakets; das Spiel zeigt sie in seinem japanischen Modus. Sein Name unter Spielsprache:</string>
     <string name="ingame_lang_from">Ist das Sprachpaket ein entpackter Ordner oder eine ZIP-Datei?</string>
     <string name="ingame_lang_folder">Ordner</string>
     <string name="ingame_lang_zip">ZIP-Datei</string>
-    <string name="ingame_lang_replace_text">Das neue Paket ersetzt „%1$s“, sobald es vollständig geprüft und kopiert ist.</string>
     <string name="ingame_lang_leave_text">Das Spiel nutzt dieses Paket gerade: Es startet vorher neu in der Sprache deines Geräts.</string>
     <string name="ingame_lang_imported_title">Sprachpaket importiert</string>
     <string name="ingame_lang_imported_text">%1$s Spieldateien haben jetzt die Texte des Pakets anstelle von %2$s. Sein Name unter Spielsprache:</string>

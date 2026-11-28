@@ -637,19 +637,21 @@
     <string name="ingame_hd_import_busy">A texture pack is being imported already. Try again when it is done.</string>
     <string name="ingame_hd_import_on">HD textures are on. You can switch them off or delete the pack in the app menu (SELECT) under Cheats &amp; Mods.</string>
     <!-- language packs (port/docs/sprachpakete.md) -->
-    <string name="ingame_lang_pack">Language pack</string>
+    <string name="ingame_lang_packs">Language packs</string>
     <string name="ingame_lang_import">Import language pack</string>
     <string name="ingame_lang_delete">Delete language pack</string>
     <string name="ingame_lang_none">Language pack: none imported.</string>
-    <string name="ingame_lang_info">Language pack: %1$s · replaces %2$s · %3$s game files · %4$s · imported %5$s</string>
+    <string name="ingame_lang_info">%1$s · replaces %2$s · %3$s game files · %4$s · imported %5$s</string>
     <string name="ingame_lang_in_use">In use now (Game language).</string>
     <string name="ingame_lang_importing">Checking and copying the language pack: %1$s of %2$s …</string>
-    <string name="ingame_lang_help">A language pack is a fan translation made for the European discs, for example Brazilian Portuguese in place of Spanish. CubeEvil4 includes no language packs and links to none: use only packs you obtained yourself and may use. Import its folder or ZIP file: CubeEvil4 keeps only the files that differ from your discs and checks that they change nothing but texts, subtitles and menu pictures. Then choose it under Game language. Your discs and saves stay as they are.</string>
+    <string name="ingame_lang_help">A language pack is a fan translation made for the European discs, for example Brazilian Portuguese in place of Spanish, or Korean, which the game shows in its Japanese mode. CubeEvil4 includes no language packs and links to none: use only packs you obtained yourself and may use. Import its folder or ZIP file: CubeEvil4 keeps only what differs from your discs and checks that it changes nothing but texts, subtitles, letters and menu pictures. You can import several packs; each is a choice of its own under Game language, and a pack with the same name as one you have replaces it. Your discs and saves stay as they are.</string>
     <string name="ingame_lang_choice_help">%1$s: the language pack, in place of %2$s.</string>
+    <string name="ingame_lang_japanese_mode">the Japanese texts</string>
+    <string name="ingame_lang_choice_help_japanese">%1$s: the language pack; the game plays in its Japanese mode with the pack’s texts, letters and menus.</string>
+    <string name="ingame_lang_imported_text_japanese">%1$s game files now have the pack’s texts; the game shows them in its Japanese mode. Its name under Game language:</string>
     <string name="ingame_lang_from">Is the language pack an unpacked folder or a ZIP file?</string>
     <string name="ingame_lang_folder">Folder</string>
     <string name="ingame_lang_zip">ZIP file</string>
-    <string name="ingame_lang_replace_text">The new pack replaces “%1$s” once it is checked and copied completely.</string>
     <string name="ingame_lang_leave_text">The game uses this pack now: it restarts in your device’s language first.</string>
     <string name="ingame_lang_imported_title">Language pack imported</string>
     <string name="ingame_lang_imported_text">%1$s game files now have the pack’s texts in place of %2$s. Its name under Game language:</string>

@@ -636,19 +636,21 @@
     <string name="ingame_hd_import_busy">يجري استيراد حزمة أنسجة بالفعل. حاول مجددًا عند انتهائه.</string>
     <string name="ingame_hd_import_on">الأنسجة عالية الدقة مفعّلة. يمكنك إيقافها أو حذف الحزمة من قائمة التطبيق (SELECT) ضمن الغش والتعديلات.</string>
     <!-- language packs (port/docs/sprachpakete.md) -->
-    <string name="ingame_lang_pack">حزمة اللغة</string>
+    <string name="ingame_lang_packs">حزم اللغة</string>
     <string name="ingame_lang_import">استيراد حزمة لغة</string>
     <string name="ingame_lang_delete">حذف حزمة اللغة</string>
     <string name="ingame_lang_none">حزمة اللغة: لم تُستورد أي حزمة.</string>
-    <string name="ingame_lang_info">حزمة اللغة: %1$s · تحل محل %2$s · %3$s ملفًا من ملفات اللعبة · %4$s · استُوردت في %5$s</string>
+    <string name="ingame_lang_info">&#x200F;%1$s · تحل محل %2$s · %3$s ملفًا من ملفات اللعبة · %4$s · استُوردت في %5$s</string>
     <string name="ingame_lang_in_use">قيد الاستخدام الآن (لغة اللعبة).</string>
     <string name="ingame_lang_importing">جارٍ فحص حزمة اللغة ونسخها: %1$s من %2$s …</string>
-    <string name="ingame_lang_help">حزمة اللغة ترجمة من المعجبين مصنوعة للأقراص الأوروبية، مثل البرتغالية البرازيلية بدلًا من الإسبانية. لا يتضمن CubeEvil4 أي حزم لغة ولا روابط لها: استخدم فقط الحزم التي حصلت عليها بنفسك ويحق لك استخدامها. استورد مجلدها أو ملف ZIP الخاص بها: يحتفظ CubeEvil4 فقط بالملفات التي تختلف عن أقراصك ويتحقق من أنها لا تغير سوى النصوص والترجمات وصور القوائم. ثم اخترها في لغة اللعبة. تبقى أقراصك وحفظاتك كما هي.</string>
+    <string name="ingame_lang_help">حزمة اللغة ترجمة من المعجبين مصنوعة للأقراص الأوروبية، مثل البرتغالية البرازيلية بدلًا من الإسبانية، أو الكورية التي تعرضها اللعبة في وضعها الياباني. لا يتضمن CubeEvil4 أي حزم لغة ولا روابط لها: استخدم فقط الحزم التي حصلت عليها بنفسك ويحق لك استخدامها. استورد مجلدها أو ملف ZIP الخاص بها: يحتفظ CubeEvil4 فقط بما يختلف عن أقراصك ويتحقق من أنه لا يغير سوى النصوص والترجمات والحروف وصور القوائم. يمكنك استيراد عدة حزم؛ كل حزمة اختيار مستقل في لغة اللعبة، والحزمة التي تحمل اسم حزمة موجودة تحل محلها. تبقى أقراصك وحفظاتك كما هي.</string>
     <string name="ingame_lang_choice_help">&#x200F;%1$s: حزمة اللغة بدلًا من %2$s.</string>
+    <string name="ingame_lang_japanese_mode">النصوص اليابانية</string>
+    <string name="ingame_lang_choice_help_japanese">&#x200F;%1$s: حزمة اللغة؛ تعمل اللعبة في وضعها الياباني بنصوص الحزمة وحروفها وقوائمها.</string>
+    <string name="ingame_lang_imported_text_japanese">أصبح لـ %1$s ملفًا من ملفات اللعبة نصوص الحزمة؛ تعرضها اللعبة في وضعها الياباني. اسمها في لغة اللعبة:</string>
     <string name="ingame_lang_from">هل حزمة اللغة مجلد غير مضغوط أم ملف ZIP؟</string>
     <string name="ingame_lang_folder">مجلد</string>
     <string name="ingame_lang_zip">ملف ZIP</string>
-    <string name="ingame_lang_replace_text">تحل الحزمة الجديدة محل «%1$s» بعد فحصها ونسخها بالكامل.</string>
     <string name="ingame_lang_leave_text">اللعبة تستخدم هذه الحزمة الآن: ستُعاد تشغيلها أولًا بلغة جهازك.</string>
     <string name="ingame_lang_imported_title">تم استيراد حزمة اللغة</string>
     <string name="ingame_lang_imported_text">أصبح لـ %1$s ملفًا من ملفات اللعبة نصوص الحزمة بدلًا من %2$s. اسمها في لغة اللعبة:</string>

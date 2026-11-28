@@ -617,19 +617,21 @@
     <string name="ingame_hd_import_busy">已有纹理包正在导入。请在完成后再试。</string>
     <string name="ingame_hd_import_on">高清纹理已开启。可在应用菜单（SELECT）的“作弊与模组”中关闭或删除纹理包。</string>
     <!-- language packs (port/docs/sprachpakete.md) -->
-    <string name="ingame_lang_pack">语言包</string>
+    <string name="ingame_lang_packs">语言包</string>
     <string name="ingame_lang_import">导入语言包</string>
     <string name="ingame_lang_delete">删除语言包</string>
     <string name="ingame_lang_none">语言包：未导入。</string>
-    <string name="ingame_lang_info">语言包：%1$s · 替换%2$s · %3$s 个游戏文件 · %4$s · 导入于 %5$s</string>
+    <string name="ingame_lang_info">%1$s · 替换%2$s · %3$s 个游戏文件 · %4$s · 导入于 %5$s</string>
     <string name="ingame_lang_in_use">正在使用（游戏语言）。</string>
     <string name="ingame_lang_importing">正在检查并复制语言包：%1$s / %2$s …</string>
-    <string name="ingame_lang_help">语言包是玩家为欧版光盘制作的翻译，例如用巴西葡萄牙语替换西班牙语。CubeEvil4 不包含任何语言包，也不提供链接：请只使用你自己获得并有权使用的语言包。导入它的文件夹或 ZIP 文件：CubeEvil4 只保留与你的光盘不同的文件，并检查它们只更改文字、字幕和菜单图片。然后在“游戏语言”中选择它。你的光盘和存档保持不变。</string>
+    <string name="ingame_lang_help">语言包是玩家为欧版光盘制作的翻译，例如用巴西葡萄牙语替换西班牙语，或者韩语（游戏以日文模式显示）。CubeEvil4 不包含任何语言包，也不提供链接：请只使用你自己获得并有权使用的语言包。导入它的文件夹或 ZIP 文件：CubeEvil4 只保留与你的光盘不同的部分，并检查它只更改文字、字幕、字形和菜单图片。你可以导入多个语言包；每个都是“游戏语言”中的单独选项，与已有语言包同名的新包会替换它。你的光盘和存档保持不变。</string>
     <string name="ingame_lang_choice_help">%1$s：语言包，替换%2$s。</string>
+    <string name="ingame_lang_japanese_mode">日文文字</string>
+    <string name="ingame_lang_choice_help_japanese">%1$s：语言包；游戏以日文模式运行，使用语言包的文字、字形和菜单。</string>
+    <string name="ingame_lang_imported_text_japanese">%1$s 个游戏文件现在使用语言包的文字；游戏以日文模式显示它们。它在“游戏语言”中的名称：</string>
     <string name="ingame_lang_from">语言包是已解压的文件夹还是 ZIP 文件？</string>
     <string name="ingame_lang_folder">文件夹</string>
     <string name="ingame_lang_zip">ZIP 文件</string>
-    <string name="ingame_lang_replace_text">新语言包在完全检查并复制后替换“%1$s”。</string>
     <string name="ingame_lang_leave_text">游戏正在使用此语言包：会先以设备语言重新启动。</string>
     <string name="ingame_lang_imported_title">语言包已导入</string>
     <string name="ingame_lang_imported_text">%1$s 个游戏文件现在使用语言包的文字替换%2$s。它在“游戏语言”中的名称：</string>
