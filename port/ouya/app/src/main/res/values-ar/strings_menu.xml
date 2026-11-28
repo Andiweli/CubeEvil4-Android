@@ -39,7 +39,7 @@
     <string name="ingame_cheat_ammo">ذخيرة لا نهائية</string>
     <string name="ingame_cheat_invisible">الاختفاء</string>
     <string name="ingame_cheat_onehit">القتل بضربة واحدة</string>
-    <string name="ingame_cheat_case">الحقيبة L</string>
+    <string name="ingame_cheat_case">الحقيبة XL</string>
     <string name="ingame_cheat_money">‏+1,000,000 PTAS</string>
     <string name="ingame_cheat_handcannon">‏Handcannon</string>
     <string name="ingame_cheat_killer7">‏Killer7</string>
@@ -48,7 +48,7 @@
     <string name="ingame_cheat_mine">قاذفة ألغام</string>
     <string name="ingame_cheat_rocket">قاذفة صواريخ</string>
     <string name="ingame_cheat_qte">&#x200F;QTE تلقائية</string>
-    <string name="ingame_cheats_help">تبقى المفاتيح مفعّلة حتى توقفها؛ ولا تحفظها ملفات الحفظ. لا تزال بعض الهجمات تقتل ليون فورًا (المنشار، الإمساك، الصخرة). الاختفاء: يتجاهلك الأعداء، أما الزعماء والمشاهد المعدّة مسبقًا فلا. تصويب ثابت: لا يتمايل الليزر ولا المنظار. الأزياء: سترة ليون تُبقي ليون بسترته البنية طوال اللعبة؛ وخاص يُلبس ليون وآشلي أزياءهما الخاصة. تغيّر الأزرار لعبتك: تبقى الأسلحة والحقيبة والمال في الحفظ التالي. ويضيف فتح الألعاب الإضافية Assignment Ada و The Mercenaries إلى قائمة العنوان.</string>
+    <string name="ingame_cheats_help">تبقى المفاتيح مفعّلة حتى توقفها؛ ولا تحفظها ملفات الحفظ. لا تزال بعض الهجمات تقتل ليون فورًا (المنشار، الإمساك، الصخرة). الاختفاء: يتجاهلك الأعداء، أما الزعماء والمشاهد المعدّة مسبقًا فلا. تصويب ثابت: لا يتمايل الليزر ولا المنظار. الأزياء: سترة ليون تُبقي ليون بسترته البنية طوال اللعبة؛ وخاص يُلبس ليون وآشلي أزياءهما الخاصة. تغيّر الأزرار لعبتك: تبقى الأسلحة والحقيبة والمال في الحفظ التالي. ويضيف فتح الألعاب الإضافية Assignment Ada و The Mercenaries إلى قائمة العنوان. الحقيبة XL تمنحك أكبر حقيبة؛ وتبقى أغراضك في أماكنها.</string>
     <string name="ingame_cheat_done">تم: %1$s.</string>
     <string name="ingame_cheat_already">موجود بالفعل: %1$s.</string>
     <string name="ingame_cheat_raised">‏%1$s موجود بالفعل: أصبح الآن في أعلى المستويات.</string>
@@ -93,12 +93,12 @@
     <string name="ingame_skip_intro">&#x200F;تخطي المقدمة</string>
     <string name="ingame_skip_intro_help">&#x200F;تخطي المقدمة: عند البدء تنتقل اللعبة مباشرةً إلى قائمة العنوان، دون الشعارات وتحذير الصحة (من التشغيل التالي).</string>
     <string name="ingame_ashley_hold_help">&#x200F;هل علقت Ashley في مكان ما؟ اضغط زرّها (انتظري / اتبعيني) مرتين بسرعة: ستظهر خلف ليون مباشرةً وتتبعه.</string>
-    <string name="ingame_cheat_stack">تكديس الذخيرة</string>
-    <string name="ingame_cheat_stack_help">تكديس الذخيرة: تتكدس الذخيرة حتى 250 أو 500 أو 999 في خانة واحدة (قياسي: حدود اللعبة). تبقى القنابل وعناصر العلاج والكنوز كما في اللعبة. إذا اخترت قيمة أصغر لاحقًا تبقى الأكوام الأكبر وتُستهلك واحدًا تلو الآخر؛ وما تلتقطه بعدها يأخذ خانة جديدة.</string>
+    <string name="ingame_cheat_stack">تكديس العناصر</string>
+    <string name="ingame_cheat_stack_help">تكديس العناصر: تتكدس الذخيرة والقنابل والأعشاب وخلطاتها وبخاخات الإسعافات الأولية والأسماك والبيض حتى 250 أو 500 أو 999 في خانة واحدة (قياسي: حدود اللعبة). القنبلة أو العشبة الواحدة لا تُظهر رقمًا. خلط عشبة مأخوذة من كوم يضع الخلطة على كوم من الخلطة نفسها أو في مكان فارغ في الحقيبة (لا مكان: لا يُخلط شيء). تبقى الأسلحة والكنوز والعناصر الأساسية كما في اللعبة. إذا اخترت قيمة أصغر لاحقًا تبقى الأكوام الأكبر وتُستهلك واحدًا تلو الآخر؛ وما تلتقطه بعدها يأخذ خانة جديدة.</string>
     <string name="ingame_stack_standard">قياسي</string>
     <string name="ingame_cheat_refill">إعادة ملء الذخيرة</string>
     <string name="ingame_cheat_refill_full">لا شيء لإعادة ملئه: لا توجد ذخيرة في الحقيبة، أو كلها ممتلئة.</string>
-    <string name="ingame_cheat_refill_help">إعادة ملء الذخيرة: يُملأ كل كوم ذخيرة في الحقيبة حتى قيمة «تكديس الذخيرة» (قياسي: الحد الأقصى العادي لنوعه)؛ لا ذخيرة جديدة، والطلقات المحشوة في الأسلحة تبقى كما هي.</string>
+    <string name="ingame_cheat_refill_help">إعادة ملء الذخيرة: يُملأ كل كوم ذخيرة في الحقيبة حتى قيمة «تكديس العناصر» (قياسي: الحد الأقصى العادي لنوعه)؛ لا ذخيرة جديدة، والطلقات المحشوة في الأسلحة تبقى كما هي.</string>
     <string name="ingame_quick_reload">&#x200F;إعادة التلقيم دون تصويب</string>
     <string name="ingame_quick_reload_help">&#x200F;إعادة التلقيم دون تصويب (لوحة المفاتيح): مفتاح إعادة التلقيم وحده (R افتراضيًا) يعيد التلقيم دون رفع السلاح أولًا.</string>
     <string name="ingame_effects">التأثيرات</string>
@@ -106,6 +106,28 @@
     <string name="ingame_side_assists">المساعدات</string>
     <string name="ingame_side_profile">الملف</string>
     <string name="ingame_side_unlocks">فتح المحتوى</string>
+    <string name="ingame_settings">‏الإعدادات والإدارة</string>
+    <string name="ingame_return">‏رجوع</string>
+    <string name="ingame_display">‏العرض</string>
+    <string name="ingame_performance">‏الأداء</string>
+    <string name="ingame_controls_page">‏التحكم</string>
+    <string name="ingame_rapid_fire">إطلاق نار سريع</string>
+    <string name="ingame_rapid_fire_help">إطلاق نار سريع: كل سلاح ناري يطلق النار بسرعة مضاعفة، لكل شخصية قابلة للعب (المسدسات، البنادق الخرطوشية، البنادق، الرشاشات، القاذفات). إعادة التلقيم والذخيرة والضرر تبقى كما هي؛ السكين والقنابل اليدوية لا تتغير.</string>
+    <string name="ingame_cheat_bloody">الوضع الدموي</string>
+    <string name="ingame_cheat_bloody_help">الوضع الدموي: تبقى برك الدم من الإصابات والأعداء الساقطين على الأرض حتى تغادر الغرفة، بدل أن تتلاشى بعد ثوانٍ قليلة. حتى 160 بركة في وقت واحد (أقل مع التأثيرات المخفّضة لوضع Potato)؛ تختفي الأقدم أولًا، كي لا تنقص التأثيرات الأخرى أبدًا.</string>
+    <string name="ingame_cheat_merchant_weapons">كل الأسلحة لدى التاجر</string>
+    <string name="ingame_cheat_merchant_tunes">كل التحسينات لدى التاجر</string>
+    <string name="ingame_cheat_merchant_help">كل الأسلحة / التحسينات لدى التاجر: من زيارتك التالية يبيع التاجر كل سلاح ويعرض كل مستويات التحسين، والحصرية منها، بأسعاره العادية (مستوى واحد في كل مرة). ما تشتريه يبقى في حفظك؛ أما العرض نفسه فلا.</string>
+    <string name="ingame_side_merchant">التاجر</string>
+    <string name="ingame_side_stacking">التكديس</string>
+    <string name="ingame_cheat_section_world">&#x200F;الأعداء والبيئة</string>
+    <string name="ingame_quick_weapon">تبديل السلاح السريع</string>
+    <string name="ingame_quick_weapon_grenades">القنابل ضمن التبديل</string>
+    <string name="ingame_minimap">خريطة مصغرة</string>
+    <string name="ingame_minimap_pickups">الكنوز والعناصر</string>
+    <string name="ingame_minimap_pickups_hidden">مع المخفية</string>
+    <string name="ingame_minimap_pickups_help">الكنوز والعناصر: تعرض الخريطة المصغرة كنوز الغرفة كنقاط ذهبية، والعناصر الأخرى (الذخيرة، الأعشاب، المال، المفاتيح) كنقاط زرقاء، والميداليات الزرقاء كحلقات زرقاء؛ تختفي النقطة عند التقاطها. مع المخفية: يظهر أيضًا ما لا يزال في الصناديق المغلقة والصناديق والبراميل غير المكسورة أو مع الأعداء، كحلقات. فقط عند تشغيل الخريطة المصغرة.</string>
+    <string name="ingame_side_features">الميزات</string>
     <string name="ingame_cheat_extras_text">تم فتح Assignment Ada و The Mercenaries (وProfessional أيضًا، كما بعد إنهاء اللعبة). تعرضها قائمة العنوان بعد إعادة التشغيل. سيضيع التقدم منذ آخر حفظ.</string>
     <string name="ingame_cheat_extras_later">تم الفتح: ستظهر Assignment Ada و The Mercenaries في قائمة العنوان بعد إعادة التشغيل التالية.</string>
     <string name="ingame_cheat_extras_already">مفتوحة بالفعل: Assignment Ada و The Mercenaries في قائمة العنوان.</string>
@@ -145,7 +167,7 @@
     <string name="ingame_button_icons">‏RE</string>
     <string name="ingame_button_labels">‏GC</string>
     <string name="ingame_button_style_help">‏RE: رموز لما يفعله كل زر (الافتراضي). GC وPS2 وXBOX: أزرار وحدات التحكم هذه. وزر النمط في المحرر (الترس أعلى اليمين) يتنقل بين الأربعة.</string>
-    <string name="ingame_touch_help">تلقائي: تظهر الأزرار دون يد تحكم، وتُظهرها لمسة على الشاشة، ويُخفيها الضغط على أي زر. دائمًا: تظهر دائمًا. إخفاء: مخفية ما دامت يد التحكم متصلة. MENU = SELECT.</string>
+    <string name="ingame_touch_help">تلقائي: تظهر الأزرار دون يد تحكم، وتُظهرها لمسة على الشاشة، ويُخفيها الضغط على أي زر. دائمًا: تظهر دائمًا. إخفاء: مخفية ما دامت يد تحكم أو لوحة مفاتيح أو فأرة متصلة (على Chromebook دائمًا). MENU = SELECT.</string>
     <string name="ingame_latch">تثبيت L و R</string>
     <string name="ingame_latch_b">تثبيت B</string>
     <string name="ingame_latch_help">التثبيت: ضغطة واحدة (زر أو لمسة) تُبقي L أو R أو B مضغوطًا حتى الضغطة التالية (مع تثبيت B يركض ليون دائمًا).</string>
@@ -173,5 +195,11 @@
     <string name="ouya_source_only">هذا الإصدار والإصدار الكامل لـ CubeEvil4 على Android متاحان هنا فقط.\nتجنّب التنزيل من مواقع أخرى أو منصات ألعاب.</string>
     <string name="ouya_invert_help">عكس الاتجاه العمودي: التصويب للأعلى وللأسفل بالعكس، مع وحدة التحكم ولوحة المفاتيح وأزرار اللمس (خيار اللعبة نفسها).</string>
     <string name="ouya_keyboard_help">لوحة المفاتيح والفأرة: W A S D للحركة (وللتصويب)، Shift للجري، E للتفاعل، زر الفأرة الأيمن للتصويب والأيسر لإطلاق النار، R لإعادة التعبئة أثناء التصويب، C للسكين، Q لمناداة آشلي، Tab للحقيبة، M للخريطة، Esc للخيارات، F1 لهذه القائمة. I J K L لتدوير الكاميرا، وعجلة الفأرة لتقريب المنظار. الأسهم وEnter وBackspace تعمل في قوائم اللعبة. مؤشر الفأرة لا يصوّب. في قائمة العنوان وقائمة الخيارات في اللعبة يختار مؤشر الفأرة عنصرًا، والنقر بالزر الأيسر يؤكده.</string>
+    <string name="ouya_display_summary">‏الدقة ومدى الرؤية والمؤثرات والخريطة المصغرة</string>
+    <string name="ouya_performance_summary">‏تخطي الإطارات وأنوية الأداء</string>
+    <string name="ouya_controls_summary">‏التحكم المريح والمساعدات واللمس</string>
+    <string name="ouya_cheats_summary">‏اللاعب والأسلحة وفتح المحتوى والتاجر</string>
+    <string name="ouya_management_summary">‏بطاقة الذاكرة وبيانات اللعبة والأقراص</string>
+    <string name="ouya_quick_weapon_help">تبديل السلاح السريع: غيّر السلاح دون فتح الحقيبة، بترتيب الحقيبة (من أعلى اليسار إلى أسفل اليمين)؛ ويبقى للسكين زره الخاص. وحدة التحكم: لوحة الاتجاهات يسارًا ويمينًا (ليس أثناء التصويب). لوحة المفاتيح: المفاتيح من 1 إلى 9 تختار سلاحًا، وعجلة الفأرة تتنقل بينها (خارج المنظار). القنابل ضمن التبديل: القنابل أيضًا.</string>
     <string name="ouya_gentle_qte_help">أحداث QTE أسهل: في Professional تمنح أحداث الأزرار السريعة الوقت نفسه وتطلب عدد الضغطات نفسه كما في Normal؛ ويبقى الضرر والأعداء كما في Professional.</string>
 </resources>

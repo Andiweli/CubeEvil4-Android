@@ -39,7 +39,7 @@
     <string name="ingame_cheat_ammo">无限弹药</string>
     <string name="ingame_cheat_invisible">隐身</string>
     <string name="ingame_cheat_onehit">一击必杀</string>
-    <string name="ingame_cheat_case">手提箱 L</string>
+    <string name="ingame_cheat_case">手提箱 XL</string>
     <string name="ingame_cheat_money">+1,000,000 PTAS</string>
     <string name="ingame_cheat_handcannon">Handcannon</string>
     <string name="ingame_cheat_killer7">Killer7</string>
@@ -48,7 +48,7 @@
     <string name="ingame_cheat_mine">地雷发射器</string>
     <string name="ingame_cheat_rocket">火箭筒</string>
     <string name="ingame_cheat_qte">自动 QTE</string>
-    <string name="ingame_cheats_help">开关会一直保持开启，直到你关闭它们；存档不会记住它们。有些攻击仍会立即杀死里昂（电锯、擒抱、滚石）。隐身：敌人无视你，首领和固定剧情则不会。稳定瞄准：激光和瞄准镜不会晃动。服装：“里昂的夹克”让里昂整个游戏都穿着棕色夹克；“特别”让里昂和阿什莉穿上各自的特殊服装。按钮会改变你的游戏：武器、手提箱和金钱会保留在下一次存档中。解锁额外游戏会把 Assignment Ada 和 The Mercenaries 加入标题菜单。</string>
+    <string name="ingame_cheats_help">开关会一直保持开启，直到你关闭它们；存档不会记住它们。有些攻击仍会立即杀死里昂（电锯、擒抱、滚石）。隐身：敌人无视你，首领和固定剧情则不会。稳定瞄准：激光和瞄准镜不会晃动。服装：“里昂的夹克”让里昂整个游戏都穿着棕色夹克；“特别”让里昂和阿什莉穿上各自的特殊服装。按钮会改变你的游戏：武器、手提箱和金钱会保留在下一次存档中。解锁额外游戏会把 Assignment Ada 和 The Mercenaries 加入标题菜单。手提箱 XL 给你最大的手提箱；物品保持原来的位置。</string>
     <string name="ingame_cheat_done">完成：%1$s。</string>
     <string name="ingame_cheat_already">已经有了：%1$s。</string>
     <string name="ingame_cheat_raised">已有 %1$s：现已升到最高等级。</string>
@@ -93,12 +93,12 @@
     <string name="ingame_skip_intro">跳过开场</string>
     <string name="ingame_skip_intro_help">跳过开场：启动时游戏直接进入标题菜单，不显示标志和健康警告（下次启动起生效）。</string>
     <string name="ingame_ashley_hold_help">Ashley 卡住了？快速按两下她的按钮（等待 / 跟随）：她会出现在里昂身后并跟随他。</string>
-    <string name="ingame_cheat_stack">弹药堆叠</string>
-    <string name="ingame_cheat_stack_help">弹药堆叠：弹药在一格中最多堆叠 250、500 或 999 个（标准：游戏自身的上限）。手榴弹、回复道具和宝物保持游戏原样。之后选择较小的值时，较大的堆叠会保留并逐个消耗；之后拾取的物品会占用新格子。</string>
+    <string name="ingame_cheat_stack">物品堆叠</string>
+    <string name="ingame_cheat_stack_help">物品堆叠：弹药、手榴弹、草药及其混合、急救喷雾、鱼和蛋在一格中最多堆叠 250、500 或 999 个（标准：游戏自身的上限）。单个手榴弹或草药不显示数字。用堆叠中的草药混合时，混合物会叠到同种混合物上或放到箱子里的空位（没有空位：不混合）。武器、宝物和关键道具保持游戏原样。之后选择较小的值时，较大的堆叠会保留并逐个消耗；之后拾取的物品会占用新格子。</string>
     <string name="ingame_stack_standard">标准</string>
     <string name="ingame_cheat_refill">补满弹药</string>
     <string name="ingame_cheat_refill_full">没有可补充的：箱子里没有弹药，或已全部补满。</string>
-    <string name="ingame_cheat_refill_help">补满弹药：箱子里的每一堆弹药都会补到“弹药堆叠”的数值（标准：该种类的正常上限）；不会添加新弹药，武器中已装填的子弹不变。</string>
+    <string name="ingame_cheat_refill_help">补满弹药：箱子里的每一堆弹药都会补到“物品堆叠”的数值（标准：该种类的正常上限）；不会添加新弹药，武器中已装填的子弹不变。</string>
     <string name="ingame_quick_reload">无需瞄准即可装弹</string>
     <string name="ingame_quick_reload_help">无需瞄准即可装弹（键盘）：单按装弹键（默认 R）即可装弹，无需先举起武器。</string>
     <string name="ingame_effects">效果</string>
@@ -106,6 +106,28 @@
     <string name="ingame_side_assists">辅助</string>
     <string name="ingame_side_profile">性能配置</string>
     <string name="ingame_side_unlocks">解锁</string>
+    <string name="ingame_settings">设置与管理</string>
+    <string name="ingame_return">返回</string>
+    <string name="ingame_display">显示</string>
+    <string name="ingame_performance">性能</string>
+    <string name="ingame_controls_page">控制</string>
+    <string name="ingame_rapid_fire">快速射击</string>
+    <string name="ingame_rapid_fire_help">快速射击：每个可操作角色的所有枪械射速提高一倍（手枪、霰弹枪、步枪、冲锋枪、发射器）。装弹、弹药和伤害不变；小刀和手榴弹不受影响。</string>
+    <string name="ingame_cheat_bloody">血腥模式</string>
+    <string name="ingame_cheat_bloody_help">血腥模式：命中和倒下敌人留下的血泊会一直留在地上，直到你离开房间，而不是几秒后消失。最多同时保留 160 个血泊（开启 土豆模式的减少特效时更少）；最旧的先消失，其他特效永远不会不够用。</string>
+    <string name="ingame_cheat_merchant_weapons">商人出售全部武器</string>
+    <string name="ingame_cheat_merchant_tunes">商人提供全部改造</string>
+    <string name="ingame_cheat_merchant_help">商人出售全部武器 / 提供全部改造：从你下一次光顾起，商人出售所有武器并提供所有改造等级（包括专属改造），价格照常（每次一级）。你买到的东西会保留在存档中；这份货单本身不会。</string>
+    <string name="ingame_side_merchant">商人</string>
+    <string name="ingame_side_stacking">堆叠</string>
+    <string name="ingame_cheat_section_world">敌人与环境</string>
+    <string name="ingame_quick_weapon">快速切换武器</string>
+    <string name="ingame_quick_weapon_grenades">手雷也参与切换</string>
+    <string name="ingame_minimap">小地图</string>
+    <string name="ingame_minimap_pickups">宝物和物品</string>
+    <string name="ingame_minimap_pickups_hidden">含隐藏</string>
+    <string name="ingame_minimap_pickups_help">宝物和物品：小地图以金色圆点显示房间内的宝物，以蓝色圆点显示其他物品（弹药、草药、金钱、钥匙），以蓝色圆环显示蓝色徽章；拾取后圆点消失。含隐藏：也以圆环显示仍在关闭的宝箱、未打破的木箱和木桶中或敌人携带的物品。仅在小地图开启时有效。</string>
+    <string name="ingame_side_features">功能</string>
     <string name="ingame_cheat_extras_text">Assignment Ada 和 The Mercenaries 已解锁（还有 Professional，与通关后相同）。重新启动后，标题菜单会显示它们。自上次存档以来的进度将会丢失。</string>
     <string name="ingame_cheat_extras_later">已解锁：下次重新启动后，Assignment Ada 和 The Mercenaries 会出现在标题菜单中。</string>
     <string name="ingame_cheat_extras_already">已经解锁：Assignment Ada 和 The Mercenaries 已在标题菜单中。</string>
@@ -140,7 +162,7 @@
     <string name="ingame_button_icons">RE</string>
     <string name="ingame_button_labels">GC</string>
     <string name="ingame_button_style_help">RE：按钮显示其功能的图标（默认）。GC、PS2 和 XBOX：这些手柄的按钮。编辑器（右上角的齿轮）里的样式按钮依次切换这四种。</string>
-    <string name="ingame_touch_help">自动：未连接手柄时显示，轻触屏幕即显示，按下任意按键即隐藏。始终显示：一直显示。隐藏：连接手柄时隐藏。MENU = SELECT。</string>
+    <string name="ingame_touch_help">自动：未连接手柄时显示，轻触屏幕即显示，按下任意按键即隐藏。始终显示：一直显示。隐藏：连接手柄、键盘或鼠标时隐藏（在 Chromebook 上始终隐藏）。MENU = SELECT。</string>
     <string name="ingame_latch">锁定 L 和 R</string>
     <string name="ingame_latch_b">锁定 B</string>
     <string name="ingame_latch_help">锁定：按一次（按键或轻触）即保持按住 L、R 或 B，再按一次松开（锁定 B 时里昂一直奔跑）。</string>
@@ -168,5 +190,11 @@
     <string name="ouya_source_only">此版本以及 CubeEvil4 的完整 Android 版本仅在此处提供。\n请勿从其他网站或游戏平台下载。</string>
     <string name="ouya_invert_help">垂直反转：上下瞄准方向相反，适用于手柄、键盘和触屏操作（游戏自身的选项）。</string>
     <string name="ouya_keyboard_help">键盘和鼠标：W A S D 移动（并瞄准），Shift 奔跑，E 互动，鼠标右键瞄准，左键射击，瞄准时按 R 装弹，C 拿出小刀，Q 呼叫阿什莉，Tab 打开手提箱，M 地图，Esc 选项，F1 本菜单。I J K L 转动镜头，鼠标滚轮缩放瞄准镜。方向键、Enter 和退格键可在游戏菜单中使用。鼠标指针不能瞄准。在游戏的标题菜单和选项菜单中，鼠标指针选择条目，单击左键确认。</string>
+    <string name="ouya_display_summary">分辨率、视距、效果与小地图</string>
+    <string name="ouya_performance_summary">跳帧与性能核心</string>
+    <string name="ouya_controls_summary">便捷操作、辅助与触屏</string>
+    <string name="ouya_cheats_summary">玩家、武器、解锁与商人</string>
+    <string name="ouya_management_summary">记忆卡、游戏数据与光盘</string>
+    <string name="ouya_quick_weapon_help">快速切换武器：无需打开手提箱即可切换武器，按手提箱中的顺序（从左上到右下）；小刀保留自己的按键。手柄：方向键左右（瞄准时除外）。键盘：1 到 9 选择一把武器，鼠标滚轮依次切换（瞄准镜外）。手雷也参与切换：手雷也包括在内。</string>
     <string name="ouya_gentle_qte_help">更宽松的 QTE：在 Professional 难度下，快速反应事件给出与 Normal 相同的时间和所需按键次数；伤害和敌人仍保持 Professional。</string>
 </resources>

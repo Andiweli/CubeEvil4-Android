@@ -39,7 +39,7 @@
     <string name="ingame_cheat_ammo">Amunisi tak terbatas</string>
     <string name="ingame_cheat_invisible">Tak terlihat</string>
     <string name="ingame_cheat_onehit">Sekali pukul mati</string>
-    <string name="ingame_cheat_case">Koper L</string>
+    <string name="ingame_cheat_case">Koper XL</string>
     <string name="ingame_cheat_money">+1.000.000 PTAS</string>
     <string name="ingame_cheat_handcannon">Handcannon</string>
     <string name="ingame_cheat_killer7">Killer7</string>
@@ -48,7 +48,7 @@
     <string name="ingame_cheat_mine">Pelontar Ranjau</string>
     <string name="ingame_cheat_rocket">Peluncur Roket</string>
     <string name="ingame_cheat_qte">QTE otomatis</string>
-    <string name="ingame_cheats_help">Sakelar tetap aktif sampai Anda menonaktifkannya; simpanan tidak menyimpannya. Beberapa serangan tetap langsung membunuh Leon (gergaji mesin, cengkeraman, batu besar). Tak terlihat: musuh mengabaikan Anda, tetapi bos dan adegan tertentu tidak. Bidikan stabil: laser dan teropong senapan tidak bergoyang. Kostum: Jaket Leon membuat Leon memakai jaket cokelatnya sepanjang permainan; Spesial memakaikan Leon dan Ashley kostum spesial mereka. Tombol-tombol mengubah permainan Anda: senjata, koper, dan uang tetap ada di simpanan berikutnya. Buka game tambahan menambahkan Assignment Ada dan The Mercenaries ke menu judul.</string>
+    <string name="ingame_cheats_help">Sakelar tetap aktif sampai Anda menonaktifkannya; simpanan tidak menyimpannya. Beberapa serangan tetap langsung membunuh Leon (gergaji mesin, cengkeraman, batu besar). Tak terlihat: musuh mengabaikan Anda, tetapi bos dan adegan tertentu tidak. Bidikan stabil: laser dan teropong senapan tidak bergoyang. Kostum: Jaket Leon membuat Leon memakai jaket cokelatnya sepanjang permainan; Spesial memakaikan Leon dan Ashley kostum spesial mereka. Tombol-tombol mengubah permainan Anda: senjata, koper, dan uang tetap ada di simpanan berikutnya. Buka game tambahan menambahkan Assignment Ada dan The Mercenaries ke menu judul. Koper XL memberimu koper terbesar; barang-barangmu tetap di tempatnya.</string>
     <string name="ingame_cheat_done">Selesai: %1$s.</string>
     <string name="ingame_cheat_already">Sudah ada: %1$s.</string>
     <string name="ingame_cheat_raised">%1$s sudah dimiliki: kini di tingkat tertingginya.</string>
@@ -93,12 +93,12 @@
     <string name="ingame_skip_intro">Lewati intro</string>
     <string name="ingame_skip_intro_help">Lewati intro: saat mulai, game langsung ke menu judul tanpa logo dan peringatan kesehatan (mulai saat berikutnya dijalankan).</string>
     <string name="ingame_ashley_hold_help">Ashley tersangkut? Tekan tombolnya (Tunggu / Ikuti) dua kali dengan cepat: dia muncul tepat di belakang Leon dan mengikutinya.</string>
-    <string name="ingame_cheat_stack">Tumpuk amunisi</string>
-    <string name="ingame_cheat_stack_help">Tumpuk amunisi: amunisi bertumpuk hingga 250, 500, atau 999 dalam satu slot (Standar: batas permainan). Granat, item pemulih, dan harta karun tetap seperti di permainan. Jika nanti memilih lebih kecil, tumpukan besar tetap ada dan terpakai satu per satu; barang yang diambil sesudahnya menempati slot baru.</string>
+    <string name="ingame_cheat_stack">Tumpuk item</string>
+    <string name="ingame_cheat_stack_help">Tumpuk item: amunisi, granat, herba dan campurannya, semprotan P3K, ikan, dan telur bertumpuk hingga 250, 500, atau 999 dalam satu slot (Standar: batas permainan). Granat atau herba tunggal tidak menampilkan angka. Mencampur herba dari tumpukan menaruh campurannya di tumpukan campuran yang sama atau di tempat kosong di koper (tidak ada tempat: tidak dicampur). Senjata, harta karun, dan item kunci tetap seperti di permainan. Jika nanti memilih lebih kecil, tumpukan besar tetap ada dan terpakai satu per satu; barang yang diambil sesudahnya menempati slot baru.</string>
     <string name="ingame_stack_standard">Standar</string>
     <string name="ingame_cheat_refill">Isi ulang amunisi</string>
     <string name="ingame_cheat_refill_full">Tidak ada yang diisi: tidak ada amunisi di koper, atau semuanya sudah penuh.</string>
-    <string name="ingame_cheat_refill_help">Isi ulang amunisi: setiap tumpukan amunisi di koper diisi sampai nilai \"Tumpuk amunisi\" (Standar: batas normal jenisnya); tidak ada amunisi baru, peluru yang terisi di senjata tetap.</string>
+    <string name="ingame_cheat_refill_help">Isi ulang amunisi: setiap tumpukan amunisi di koper diisi sampai nilai \"Tumpuk item\" (Standar: batas normal jenisnya); tidak ada amunisi baru, peluru yang terisi di senjata tetap.</string>
     <string name="ingame_quick_reload">Isi ulang tanpa membidik</string>
     <string name="ingame_quick_reload_help">Isi ulang tanpa membidik (keyboard): tombol isi ulang saja (bawaan R) mengisi ulang tanpa mengangkat senjata dulu.</string>
     <string name="ingame_effects">Efek</string>
@@ -106,6 +106,28 @@
     <string name="ingame_side_assists">Bantuan</string>
     <string name="ingame_side_profile">Profil</string>
     <string name="ingame_side_unlocks">Buka kunci</string>
+    <string name="ingame_settings">Pengaturan &amp; pengelolaan</string>
+    <string name="ingame_return">Kembali</string>
+    <string name="ingame_display">Tampilan</string>
+    <string name="ingame_performance">Performa</string>
+    <string name="ingame_controls_page">Kontrol</string>
+    <string name="ingame_rapid_fire">Tembakan cepat</string>
+    <string name="ingame_rapid_fire_help">Tembakan cepat: setiap senjata api menembak dua kali lebih cepat, untuk setiap karakter yang bisa dimainkan (pistol, shotgun, senapan, senapan mesin, peluncur). Isi ulang, amunisi, dan kerusakan tetap sama; pisau dan granat tidak berubah.</string>
+    <string name="ingame_cheat_bloody">Mode berdarah</string>
+    <string name="ingame_cheat_bloody_help">Mode berdarah: genangan darah dari tembakan dan musuh yang tumbang tetap di lantai sampai kamu meninggalkan ruangan, bukan memudar setelah beberapa detik. Hingga 160 genangan sekaligus (lebih sedikit dengan efek yang dikurangi dari mode kentang); yang tertua hilang lebih dulu, agar efek lain tidak pernah kekurangan tempat.</string>
+    <string name="ingame_cheat_merchant_weapons">Semua senjata di pedagang</string>
+    <string name="ingame_cheat_merchant_tunes">Semua tuning di pedagang</string>
+    <string name="ingame_cheat_merchant_help">Semua senjata / tuning di pedagang: mulai kunjungan berikutnya pedagang menjual semua senjata dan menawarkan semua level tuning, termasuk upgrade eksklusif, dengan harga biasanya (satu level setiap kali). Yang kamu beli tetap di save; penawarannya sendiri tidak.</string>
+    <string name="ingame_side_merchant">Pedagang</string>
+    <string name="ingame_side_stacking">Tumpukan</string>
+    <string name="ingame_cheat_section_world">Musuh dan lingkungan</string>
+    <string name="ingame_quick_weapon">Ganti senjata cepat</string>
+    <string name="ingame_quick_weapon_grenades">Granat ikut diputar</string>
+    <string name="ingame_minimap">Peta mini</string>
+    <string name="ingame_minimap_pickups">Harta dan item</string>
+    <string name="ingame_minimap_pickups_hidden">Dengan tersembunyi</string>
+    <string name="ingame_minimap_pickups_help">Harta dan item: minimap menampilkan harta ruangan sebagai titik emas, item lain (amunisi, herba, uang, kunci) sebagai titik biru, dan medali biru sebagai cincin biru; titik hilang begitu kamu mengambilnya. Dengan tersembunyi: juga yang masih ada di peti tertutup, kotak dan tong yang belum pecah, atau dibawa musuh, sebagai cincin. Hanya saat minimap aktif.</string>
+    <string name="ingame_side_features">Fitur</string>
     <string name="ingame_cheat_extras_text">Assignment Ada dan The Mercenaries telah terbuka (juga Professional, seperti setelah menamatkan game). Menu judul menampilkannya setelah dimulai ulang. Kemajuan sejak penyimpanan terakhir akan hilang.</string>
     <string name="ingame_cheat_extras_later">Terbuka: Assignment Ada dan The Mercenaries ada di menu judul setelah dimulai ulang.</string>
     <string name="ingame_cheat_extras_already">Sudah terbuka: Assignment Ada dan The Mercenaries ada di menu judul.</string>
@@ -140,7 +162,7 @@
     <string name="ingame_button_icons">RE</string>
     <string name="ingame_button_labels">GC</string>
     <string name="ingame_button_style_help">RE: simbol untuk fungsi tiap tombol (bawaan). GC, PS2, dan XBOX: tombol kontroler tersebut. Tombol gaya di editor (roda gigi di kanan atas) berganti di antara keempatnya.</string>
-    <string name="ingame_touch_help">Otomatis: tampil tanpa controller, ketukan menampilkannya, tombol menyembunyikannya. Selalu: selalu tampil. Sembunyikan: tersembunyi selama controller terhubung. MENU = SELECT.</string>
+    <string name="ingame_touch_help">Otomatis: tampil tanpa controller, ketukan menampilkannya, tombol menyembunyikannya. Selalu: selalu tampil. Sembunyikan: tersembunyi selama controller, keyboard, atau mouse terhubung (di Chromebook selalu). MENU = SELECT.</string>
     <string name="ingame_latch">Kunci L dan R</string>
     <string name="ingame_latch_b">Kunci B</string>
     <string name="ingame_latch_help">Kunci: satu tekanan (tombol atau sentuh) menahan L, R atau B sampai tekanan berikutnya (B terkunci: Leon terus berlari).</string>
@@ -168,5 +190,11 @@
     <string name="ouya_source_only">Versi ini dan versi Android lengkap CubeEvil4 hanya tersedia di sini.\nHindari unduhan dari situs lain atau platform game.</string>
     <string name="ouya_invert_help">Balik vertikal: membidik ke atas dan ke bawah terbalik, dengan controller, keyboard, dan kontrol sentuh (opsi milik game itu sendiri).</string>
     <string name="ouya_keyboard_help">Keyboard dan mouse: W A S D bergerak (dan membidik), Shift berlari, E beraksi, tombol kanan mouse membidik, tombol kiri menembak, R mengisi ulang saat membidik, C menyiapkan pisau, Q memanggil Ashley, Tab membuka koper, M peta, Esc opsi, F1 menu ini. I J K L memutar kamera, roda mouse memperbesar teropong senapan. Panah, Enter, dan Backspace berfungsi di menu game. Penunjuk mouse tidak membidik. Di menu judul dan opsi game, penunjuk mouse memilih entri, klik kiri mengonfirmasinya.</string>
+    <string name="ouya_display_summary">Resolusi, jarak pandang, efek &amp; peta mini</string>
+    <string name="ouya_performance_summary">Lewati frame &amp; inti performa</string>
+    <string name="ouya_controls_summary">Kontrol nyaman, bantuan &amp; sentuh</string>
+    <string name="ouya_cheats_summary">Pemain, senjata, buka kunci &amp; pedagang</string>
+    <string name="ouya_management_summary">Kartu memori, data game &amp; disk</string>
+    <string name="ouya_quick_weapon_help">Ganti senjata cepat: ganti senjata tanpa membuka koper, sesuai urutan koper (dari kiri atas ke kanan bawah); pisau tetap punya tombolnya sendiri. Controller: D-pad kiri dan kanan (tidak saat membidik). Keyboard: 1 sampai 9 memilih senjata, roda mouse berpindah di antaranya (di luar teropong). Granat ikut diputar: granat juga.</string>
     <string name="ouya_gentle_qte_help">QTE Lebih Ringan: di Professional, event quick-time memberi waktu dan meminta jumlah tekanan sama seperti di Normal; kerusakan dan musuh tetap seperti Professional.</string>
 </resources>

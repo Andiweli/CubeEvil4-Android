@@ -68,6 +68,14 @@ public class OuyaActivity extends Activity implements OuyaMenu.Host, OuyaInstall
     static native void nativeQuickReload();
     /** The game shows a menu (the core's bit 4 of its rumble word, as the main app's input.menu()). */
     static native boolean nativeGameMenu();
+    /** The minimap (1.2.0-OUYA): on or off, "Treasures and items" 0 off, 1 shown, 2 the hidden ones too. */
+    static native void nativeMinimap(boolean on, int pickups);
+    /** "Quick weapon switch" (1.2.0-OUYA): 0x40000000 | 1 on | 2 grenades the menu's switches; 1 next, -1 previous,
+     *  101..109 the case's n-th. */
+    static native void nativeQuickWeapon(int how);
+    /** Its state: out[0] switches done, out[1] place, out[2] count, out[3] the gauge's left end (x 10000 of the picture's
+     *  width), out[4] its lowest line (x 10 of the game's 448 rows), -1 unknown; the last weapon's name. */
+    static native String nativeQuickWeaponState(int[] out);
     /** A cheat button of the menu (runtime/cheats.cpp); the answer as OuyaMenu.Host.cheatAction. */
     static native int nativeCheatAction(int what);
     /** The instant save (re4_core_instant): 0 its state, 1 save, 2 load; result, present, canSave, canLoad, room,
@@ -99,6 +107,9 @@ public class OuyaActivity extends Activity implements OuyaMenu.Host, OuyaInstall
     private final OuyaKeyboard keyboard = new OuyaKeyboard();
     private boolean keyboardLogged;
     private boolean quickReload;  // "Reload without aiming" (1.1.0, OuyaMenu.Settings.QUICK_RELOAD)
+    private boolean quickWeapon;  // "Quick weapon switch" (1.2.0-OUYA, OuyaMenu.Settings.QUICK_WEAPON)
+    private OuyaQuickWeaponLabel quickLabel;
+    private final int[] quickState = new int[5];
     private int menuPointerLines; // log lines of the mouse in the game's menus
     private OuyaMenu menu;                  // the app's menu while it is open
     private OuyaInstaller installer;        // the disc installer while it is shown
@@ -154,6 +165,10 @@ public class OuyaActivity extends Activity implements OuyaMenu.Host, OuyaInstall
             }
         });
         root.addView(view);
+        // "Quick weapon switch" (1.2.0-OUYA): the new weapon's name to the left of the life gauge
+        quickLabel = new OuyaQuickWeaponLabel(this);
+        root.addView(quickLabel.view, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT));
         message = new TextView(this);
         message.setTextColor(Color.WHITE);
         message.setTextSize(22);
@@ -317,6 +332,7 @@ public class OuyaActivity extends Activity implements OuyaMenu.Host, OuyaInstall
                         if (problem.isEmpty()) {
                             running = true;
                             message.setVisibility(View.GONE);
+                            quickWeaponSend();  // its switches go to the core once it runs
                         } else {
                             message.setText("The game did not start:\n\n" + problem);
                         }
@@ -342,6 +358,7 @@ public class OuyaActivity extends Activity implements OuyaMenu.Host, OuyaInstall
         view.onPause();
         nativePause(true);
         handler.removeCallbacks(touchWatch);
+        handler.removeCallbacks(quickWatch);
         keyboard.reset();
         if (touchControls != null)
             touchControls.reset();
@@ -357,6 +374,8 @@ public class OuyaActivity extends Activity implements OuyaMenu.Host, OuyaInstall
         }
         if (touchControls != null)
             handler.post(touchWatch);
+        if (quickWeapon && running)
+            handler.postDelayed(quickWatch, OuyaQuickWeaponLabel.POLL_MS);
     }
 
     // --- RetroTouch (wish of the project owner, 15.11.2026) ----------------------------------------
@@ -466,6 +485,9 @@ public class OuyaActivity extends Activity implements OuyaMenu.Host, OuyaInstall
                 OuyaMenu.Settings.cheats(p), OuyaMenu.Settings.gentleQte(p), OuyaMenu.Settings.simpleLight(p),
                 OuyaMenu.Settings.leonJacket(p), OuyaMenu.Settings.fastCores(p), OuyaMenu.Settings.skipIntro(p));
         quickReload = OuyaMenu.Settings.quickReload(p);
+        nativeMinimap(OuyaMenu.Settings.minimap(p), OuyaMenu.Settings.minimapPickups(p));
+        if (running)
+            quickWeaponSend();
     }
 
     @Override
@@ -578,6 +600,8 @@ public class OuyaActivity extends Activity implements OuyaMenu.Host, OuyaInstall
                 openMenu();
             return true;
         }
+        if (quickWeaponKey(event))
+            return true;
         if (OuyaKeyboard.takes(event.getKeyCode())) {
             if (down && event.getRepeatCount() == 0 && event.getKeyCode() == OuyaKeyboard.KEY_R)
                 quickReloadKey();
@@ -638,6 +662,53 @@ public class OuyaActivity extends Activity implements OuyaMenu.Host, OuyaInstall
             menuPointerLines++;
             android.util.Log.i("RE4OUYA", String.format(java.util.Locale.ROOT, "mouse: click in a game menu at (%.2f %.2f)", u, v));
         }
+    }
+
+    /** The menu's quick weapon switches to the core, and the label's watch on or off (1.2.0-OUYA). */
+    private void quickWeaponSend() {
+        SharedPreferences p = getSharedPreferences(OuyaMenu.Settings.PREFS, MODE_PRIVATE);
+        quickWeapon = OuyaMenu.Settings.quickWeapon(p);
+        nativeQuickWeapon(0x40000000 | (quickWeapon ? 1 : 0) | (OuyaMenu.Settings.quickWeaponGrenades(p) ? 2 : 0));
+        handler.removeCallbacks(quickWatch);
+        quickLabel.reset();
+        if (quickWeapon)
+            handler.postDelayed(quickWatch, OuyaQuickWeaponLabel.POLL_MS);
+    }
+
+    /** Every 100 ms while the switch is on: a new switch shows its weapon next to the life gauge. */
+    private final Runnable quickWatch = new Runnable() {
+        @Override
+        public void run() {
+            if (!quickWeapon || !running)
+                return;
+            String name = paused || menu != null ? null : nativeQuickWeaponState(quickState);
+            View window = getWindow().getDecorView();
+            float vw = window.getWidth(), vh = window.getHeight();
+            if (name != null && vw > 0 && vh > 0) {
+                // the picture: the 16:9 box in the middle (ouya_app.cpp nativeFrame), the game's rows 56..391 of 448
+                float bw = vw, bh = vw * 9f / 16f;
+                if (bh > vh) {
+                    bh = vh;
+                    bw = vh * 16f / 9f;
+                }
+                float bx = (vw - bw) / 2f, by = (vh - bh) / 2f;
+                float left = quickState[3] < 0 ? -1f : bx + quickState[3] / 10000f * bw;
+                float bottom = quickState[4] < 0 ? -1f : by + (quickState[4] / 4480f - 56f / 448f) / (336f / 448f) * bh;
+                quickLabel.update(quickState[0], name, quickState[1], quickState[2], bx, by, bw, bh, left, bottom);
+            }
+            handler.postDelayed(this, OuyaQuickWeaponLabel.POLL_MS);
+        }
+    };
+
+    /** The keyboard's 1..9 with the quick weapon switch on: the case's 1st..9th weapon, in play (the main app's
+     *  quickWeaponKey); true when the key was taken. */
+    private boolean quickWeaponKey(KeyEvent event) {
+        final int code = event.getKeyCode();
+        if (!quickWeapon || code < KeyEvent.KEYCODE_1 || code > KeyEvent.KEYCODE_9 || !running || menu != null)
+            return false;
+        if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0 && !nativeGameMenu())
+            nativeQuickWeapon(100 + code - KeyEvent.KEYCODE_0);
+        return true;
     }
 
     /** "Reload without aiming" (1.1.0, the main app's quickReloadKey): R alone, the right mouse button not held, in

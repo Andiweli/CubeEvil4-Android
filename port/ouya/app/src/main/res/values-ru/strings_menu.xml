@@ -39,7 +39,7 @@
     <string name="ingame_cheat_ammo">Бесконечные патроны</string>
     <string name="ingame_cheat_invisible">Невидимость</string>
     <string name="ingame_cheat_onehit">Убийство с одного удара</string>
-    <string name="ingame_cheat_case">Кейс L</string>
+    <string name="ingame_cheat_case">Кейс XL</string>
     <string name="ingame_cheat_money">+1 000 000 PTAS</string>
     <string name="ingame_cheat_handcannon">Handcannon</string>
     <string name="ingame_cheat_killer7">Killer7</string>
@@ -48,7 +48,7 @@
     <string name="ingame_cheat_mine">Миномёт</string>
     <string name="ingame_cheat_rocket">Ракетомёт</string>
     <string name="ingame_cheat_qte">Автоматические QTE</string>
-    <string name="ingame_cheats_help">Переключатели остаются включёнными, пока вы их не выключите; сохранения их не запоминают. Некоторые атаки по-прежнему сразу убивают Леона (бензопила, захват, валун). «Невидимость»: враги вас игнорируют, а боссы и постановочные сцены — нет. «Устойчивый прицел»: лазер и оптический прицел не качаются. «Костюмы»: «Куртка Леона» оставляет Леона в коричневой куртке всю игру; «Особый» одевает Леона и Эшли в их особые костюмы. Кнопки меняют вашу игру: оружие, кейс и деньги останутся в следующем сохранении. «Открыть доп. игры» добавляет Assignment Ada и The Mercenaries в главное меню.</string>
+    <string name="ingame_cheats_help">Переключатели остаются включёнными, пока вы их не выключите; сохранения их не запоминают. Некоторые атаки по-прежнему сразу убивают Леона (бензопила, захват, валун). «Невидимость»: враги вас игнорируют, а боссы и постановочные сцены — нет. «Устойчивый прицел»: лазер и оптический прицел не качаются. «Костюмы»: «Куртка Леона» оставляет Леона в коричневой куртке всю игру; «Особый» одевает Леона и Эшли в их особые костюмы. Кнопки меняют вашу игру: оружие, кейс и деньги останутся в следующем сохранении. «Открыть доп. игры» добавляет Assignment Ada и The Mercenaries в главное меню. Кейс XL даёт самый большой кейс; ваши предметы остаются на своих местах.</string>
     <string name="ingame_cheat_done">Готово: %1$s.</string>
     <string name="ingame_cheat_already">Уже есть: %1$s.</string>
     <string name="ingame_cheat_raised">%1$s уже есть: теперь на максимальных уровнях.</string>
@@ -93,12 +93,12 @@
     <string name="ingame_skip_intro">Пропустить вступление</string>
     <string name="ingame_skip_intro_help">Пропустить вступление: при запуске игра сразу открывает главное меню, без логотипов и предупреждения о здоровье (со следующего запуска).</string>
     <string name="ingame_ashley_hold_help">Эшли где-то застряла? Быстро нажмите её кнопку (Ждать / Идти) дважды: она появится прямо за Леоном и пойдёт за ним.</string>
-    <string name="ingame_cheat_stack">Складывать патроны</string>
-    <string name="ingame_cheat_stack_help">Складывать патроны: патроны складываются до 250, 500 или 999 в одной ячейке (Стандарт: ограничения игры). Гранаты, лечебные предметы и сокровища остаются как в игре. Если потом выбрать меньше, большие стопки останутся и будут тратиться по одной; новые находки займут новую ячейку.</string>
+    <string name="ingame_cheat_stack">Складывать предметы</string>
+    <string name="ingame_cheat_stack_help">Складывать предметы: патроны, гранаты, травы и их смеси, аптечки-спреи, рыба и яйца складываются до 250, 500 или 999 в одной ячейке (Стандарт: ограничения игры). У одной гранаты или травы число не показывается. Если смешать траву из стопки, смесь попадает в стопку такой же смеси или на свободное место в кейсе (нет места: ничего не смешивается). Оружие, сокровища и ключевые предметы остаются как в игре. Если потом выбрать меньше, большие стопки останутся и будут тратиться по одной; новые находки займут новую ячейку.</string>
     <string name="ingame_stack_standard">Стандарт</string>
     <string name="ingame_cheat_refill">Пополнить патроны</string>
     <string name="ingame_cheat_refill_full">Нечего пополнять: в кейсе нет патронов или всё уже заполнено.</string>
-    <string name="ingame_cheat_refill_help">Пополнить патроны: каждая стопка патронов в кейсе заполняется до значения «Складывать патроны» (Стандарт: обычный максимум своего вида); новых патронов нет, заряженные в оружие патроны не меняются.</string>
+    <string name="ingame_cheat_refill_help">Пополнить патроны: каждая стопка патронов в кейсе заполняется до значения «Складывать предметы» (Стандарт: обычный максимум своего вида); новых патронов нет, заряженные в оружие патроны не меняются.</string>
     <string name="ingame_quick_reload">Перезарядка без прицеливания</string>
     <string name="ingame_quick_reload_help">Перезарядка без прицеливания (клавиатура): одна клавиша перезарядки (по умолчанию R) перезаряжает, не поднимая сначала оружие.</string>
     <string name="ingame_effects">Эффекты</string>
@@ -106,6 +106,28 @@
     <string name="ingame_side_assists">Помощь</string>
     <string name="ingame_side_profile">Профиль</string>
     <string name="ingame_side_unlocks">Открытия</string>
+    <string name="ingame_settings">Настройки и данные</string>
+    <string name="ingame_return">Назад</string>
+    <string name="ingame_display">Экран</string>
+    <string name="ingame_performance">Производительность</string>
+    <string name="ingame_controls_page">Управление</string>
+    <string name="ingame_rapid_fire">Быстрая стрельба</string>
+    <string name="ingame_rapid_fire_help">Быстрая стрельба: любое огнестрельное оружие стреляет вдвое быстрее, у каждого играбельного персонажа (пистолеты, дробовики, винтовки, пистолеты-пулемёты, гранатомёты). Перезарядка, патроны и урон не меняются; нож и гранаты остаются прежними.</string>
+    <string name="ingame_cheat_bloody">Кровавый режим</string>
+    <string name="ingame_cheat_bloody_help">Кровавый режим: лужи крови от попаданий и павших врагов остаются на полу, пока вы не покинете комнату, а не исчезают через несколько секунд. До 160 луж одновременно (меньше с уменьшенными эффектами режима Potato); самые старые исчезают первыми, чтобы другим эффектам всегда хватало места.</string>
+    <string name="ingame_cheat_merchant_weapons">Всё оружие у торговца</string>
+    <string name="ingame_cheat_merchant_tunes">Все улучшения у торговца</string>
+    <string name="ingame_cheat_merchant_help">Всё оружие / все улучшения у торговца: с вашего следующего визита торговец продаёт любое оружие и предлагает все уровни улучшений, включая эксклюзивные, по обычным ценам (уровни по одному). Купленное остаётся в сохранении; само предложение — нет.</string>
+    <string name="ingame_side_merchant">Торговец</string>
+    <string name="ingame_side_stacking">Стопки</string>
+    <string name="ingame_cheat_section_world">Враги и окружение</string>
+    <string name="ingame_quick_weapon">Быстрая смена оружия</string>
+    <string name="ingame_quick_weapon_grenades">Гранаты в цикле</string>
+    <string name="ingame_minimap">Мини-карта</string>
+    <string name="ingame_minimap_pickups">Сокровища и предметы</string>
+    <string name="ingame_minimap_pickups_hidden">Со скрытыми</string>
+    <string name="ingame_minimap_pickups_help">Сокровища и предметы: мини-карта показывает сокровища комнаты золотыми точками, остальные предметы (патроны, травы, деньги, ключи) синими точками, а синие медальоны синими кольцами; точка исчезает, когда ты подбираешь предмет. Со скрытыми: также то, что ещё лежит в закрытых сундуках, целых ящиках и бочках или у врагов, в виде колец. Только при включённой мини-карте.</string>
+    <string name="ingame_side_features">Функции</string>
     <string name="ingame_cheat_extras_text">Assignment Ada и The Mercenaries открыты (а также Professional, как после прохождения игры). Главное меню покажет их после перезапуска. Прогресс с последнего сохранения будет потерян.</string>
     <string name="ingame_cheat_extras_later">Открыто: Assignment Ada и The Mercenaries появятся в главном меню после следующего перезапуска.</string>
     <string name="ingame_cheat_extras_already">Уже открыто: Assignment Ada и The Mercenaries есть в главном меню.</string>
@@ -143,7 +165,7 @@
     <string name="ingame_button_icons">RE</string>
     <string name="ingame_button_labels">GC</string>
     <string name="ingame_button_style_help">RE: значки того, что делает каждая кнопка (по умолчанию). GC, PS2 и XBOX: кнопки этих контроллеров. Кнопка стиля в редакторе (шестерёнка справа вверху) переключает все четыре по очереди.</string>
-    <string name="ingame_touch_help">Авто: кнопки видны без контроллера, касание экрана показывает их, нажатие кнопки скрывает. Всегда: кнопки видны всегда. Скрывать: кнопки скрыты, пока подключён контроллер. MENU = SELECT.</string>
+    <string name="ingame_touch_help">Авто: кнопки видны без контроллера, касание экрана показывает их, нажатие кнопки скрывает. Всегда: кнопки видны всегда. Скрывать: кнопки скрыты, пока подключены контроллер, клавиатура или мышь (на Chromebook всегда). MENU = SELECT.</string>
     <string name="ingame_latch">Фиксация L и R</string>
     <string name="ingame_latch_b">Фиксация B</string>
     <string name="ingame_latch_help">Фиксация: одно нажатие (кнопки или касание) удерживает L, R или B до следующего нажатия (с фиксацией B Леон всё время бежит).</string>
@@ -171,5 +193,11 @@
     <string name="ouya_source_only">Эта версия и полная Android-версия CubeEvil4 доступны только здесь.\nНе скачивайте их с других сайтов или игровых платформ.</string>
     <string name="ouya_invert_help">Инвертировать по вертикали: прицеливание вверх и вниз наоборот — с контроллером, клавиатурой и сенсорным управлением (собственная настройка игры).</string>
     <string name="ouya_keyboard_help">Клавиатура и мышь: W A S D — ходьба (и прицеливание), Shift — бег, E — действие, правая кнопка мыши — прицел, левая — выстрел, R при прицеливании — перезарядка, C — нож, Q — позвать Эшли, Tab — кейс, M — карта, Esc — настройки, F1 — это меню. I J K L поворачивают камеру, колесо мыши приближает прицел. Стрелки, Enter и Backspace работают в меню игры. Указатель мыши не прицеливается. В титульном меню и в настройках игры указатель мыши выбирает пункт, щелчок левой кнопкой подтверждает его.</string>
+    <string name="ouya_display_summary">Разрешение, дальность обзора, эффекты и мини-карта</string>
+    <string name="ouya_performance_summary">Пропуск кадров и производительные ядра</string>
+    <string name="ouya_controls_summary">Удобное управление, помощь и сенсор</string>
+    <string name="ouya_cheats_summary">Игрок, оружие, открытия и торговец</string>
+    <string name="ouya_management_summary">Карта памяти, игровые данные и диски</string>
+    <string name="ouya_quick_weapon_help">Быстрая смена оружия: оружие меняется без открытия кейса, в порядке кейса (от левого верхнего угла к правому нижнему); у ножа остаётся своя кнопка. Контроллер: крестовина влево и вправо (не во время прицеливания). Клавиатура: клавиши 1–9 выбирают оружие, колесо мыши перебирает его (вне прицела). Гранаты в цикле: гранаты тоже.</string>
     <string name="ouya_gentle_qte_help">Мягкие QTE: в Professional события с кнопками дают столько же времени и требуют столько же нажатий, как в Normal; урон и враги остаются как в Professional.</string>
 </resources>

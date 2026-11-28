@@ -279,7 +279,7 @@ void captureModel(Re4CoreSnapshot* s, cModel* m, u8 manager, u32 slot)
 }
 
 template <class Mgr>
-void captureManager(Re4CoreSnapshot* s, Mgr& mgr, u8 manager)
+void captureManager(Re4CoreSnapshot* s, Mgr& mgr, u8 manager, bool playerOnly = false)
 {
     u8* arr = (u8*) mgr.pArray;
     u32 n = mgr.nArray;
@@ -293,6 +293,10 @@ void captureManager(Re4CoreSnapshot* s, Mgr& mgr, u8 manager)
         cModel* m = (cModel*) (arr + i * stride);
         // alive (bit0) and not being destroyed (bit9)
         if ((m->be_flag & 0x201) != 1 || m->nParts == 0) {
+            continue;
+        }
+        // RE4_BRIDGE_MODELS=player (the OUYA app's minimap, 29.11.2026): the player's model alone (id 0)
+        if (playerOnly && m->id != 0) {
             continue;
         }
         captureModel(s, m, manager, manager == 1 ? i : kScrollSlots);
@@ -383,12 +387,15 @@ extern "C" void re4_bridge_capture(Re4CoreSnapshot* s)
     s->cameraFovy = cam.Fovy;
     s->cameraValid = cam.Fovy > 0.0f && cam.Fovy < 180.0f;
     // RE4_BRIDGE_MODELS=0 (the OUYA app, which reads no snapshots; 07.11.2026: 3 % of the game's
-    // thread in r100): room, screen and camera only, no models
-    static const bool models = [] {
+    // thread in r100): room, screen and camera only, no models; =player (the OUYA app since 1.2.0-OUYA, its minimap):
+    // the player's model alone
+    static const int models = [] {
         const char* v = getenv("RE4_BRIDGE_MODELS");
-        return !(v && *v == '0');
+        return v && strcmp(v, "player") == 0 ? 2 : !(v && *v == '0') ? 1 : 0;
     }();
-    if (models) {
+    if (models == 2) {
+        captureManager(s, EmMgr, 0, true);
+    } else if (models) {
         captureManager(s, EmMgr, 0);
         captureManager(s, ObjMgr, 1);
     }

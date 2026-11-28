@@ -39,7 +39,7 @@
     <string name="ingame_cheat_ammo">Munizioni infinite</string>
     <string name="ingame_cheat_invisible">Invisibilità</string>
     <string name="ingame_cheat_onehit">Uccisione con un colpo</string>
-    <string name="ingame_cheat_case">Valigetta L</string>
+    <string name="ingame_cheat_case">Valigetta XL</string>
     <string name="ingame_cheat_money">+1.000.000 PTAS</string>
     <string name="ingame_cheat_handcannon">Handcannon</string>
     <string name="ingame_cheat_killer7">Killer7</string>
@@ -48,7 +48,7 @@
     <string name="ingame_cheat_mine">Lanciamine</string>
     <string name="ingame_cheat_rocket">Lanciarazzi</string>
     <string name="ingame_cheat_qte">QTE automatici</string>
-    <string name="ingame_cheats_help">Gli interruttori restano attivi finché non li spegni; i salvataggi non li conservano. Alcuni attacchi uccidono ancora Leon all’istante (motosega, presa, masso). Invisibilità: i nemici ti ignorano, i boss e le scene fisse no. Mira stabile: il laser e il mirino telescopico non oscillano. Costumi: Giacca di Leon fa indossare a Leon la giacca marrone per tutto il gioco; Speciale veste Leon e Ashley con i loro costumi speciali. I pulsanti cambiano la partita: le armi, la valigetta e il denaro restano nel prossimo salvataggio. Sblocca giochi extra aggiunge Assignment Ada e The Mercenaries al menu principale.</string>
+    <string name="ingame_cheats_help">Gli interruttori restano attivi finché non li spegni; i salvataggi non li conservano. Alcuni attacchi uccidono ancora Leon all’istante (motosega, presa, masso). Invisibilità: i nemici ti ignorano, i boss e le scene fisse no. Mira stabile: il laser e il mirino telescopico non oscillano. Costumi: Giacca di Leon fa indossare a Leon la giacca marrone per tutto il gioco; Speciale veste Leon e Ashley con i loro costumi speciali. I pulsanti cambiano la partita: le armi, la valigetta e il denaro restano nel prossimo salvataggio. Sblocca giochi extra aggiunge Assignment Ada e The Mercenaries al menu principale. Valigetta XL ti dà la valigetta più grande; i tuoi oggetti vi mantengono il loro posto.</string>
     <string name="ingame_cheat_done">Fatto: %1$s.</string>
     <string name="ingame_cheat_already">Già presente: %1$s.</string>
     <string name="ingame_cheat_raised">%1$s già presente: ora ai livelli massimi.</string>
@@ -93,12 +93,12 @@
     <string name="ingame_skip_intro">Salta l’intro</string>
     <string name="ingame_skip_intro_help">Salta l’intro: all’avvio il gioco va subito al menu del titolo, senza i loghi e l’avviso sulla salute (dal prossimo avvio).</string>
     <string name="ingame_ashley_hold_help">Ashley è bloccata? Premi due volte rapidamente il suo pulsante (Aspetta / Segui): appare subito dietro Leon e lo segue.</string>
-    <string name="ingame_cheat_stack">Impila munizioni</string>
-    <string name="ingame_cheat_stack_help">Impila munizioni: le munizioni si impilano fino a 250, 500 o 999 in uno spazio (Standard: i limiti del gioco). Granate, oggetti curativi e tesori restano come nel gioco. Se poi scegli meno, le pile più grandi restano e si consumano una alla volta; ciò che raccogli dopo occupa uno spazio nuovo.</string>
+    <string name="ingame_cheat_stack">Impila oggetti</string>
+    <string name="ingame_cheat_stack_help">Impila oggetti: munizioni, granate, erbe e le loro miscele, spray di pronto soccorso, pesci e uova si impilano fino a 250, 500 o 999 in uno spazio (Standard: i limiti del gioco). Una granata o un’erba singola non mostra il numero. Mescolare un’erba presa da una pila mette la miscela su una pila di quella miscela o in uno spazio libero della valigetta (nessuno spazio: non si mescola nulla). Armi, tesori e oggetti chiave restano come nel gioco. Se poi scegli meno, le pile più grandi restano e si consumano una alla volta; ciò che raccogli dopo occupa uno spazio nuovo.</string>
     <string name="ingame_stack_standard">Standard</string>
     <string name="ingame_cheat_refill">Ricarica munizioni</string>
     <string name="ingame_cheat_refill_full">Niente da ricaricare: nessuna munizione nella valigetta, oppure è già tutto pieno.</string>
-    <string name="ingame_cheat_refill_help">Ricarica munizioni: ogni pila di munizioni nella valigetta viene riempita fino al valore di «Impila munizioni» (Standard: il massimo normale del suo tipo); nessuna munizione nuova, i colpi caricati nelle armi restano.</string>
+    <string name="ingame_cheat_refill_help">Ricarica munizioni: ogni pila di munizioni nella valigetta viene riempita fino al valore di «Impila oggetti» (Standard: il massimo normale del suo tipo); nessuna munizione nuova, i colpi caricati nelle armi restano.</string>
     <string name="ingame_quick_reload">Ricarica senza mirare</string>
     <string name="ingame_quick_reload_help">Ricarica senza mirare (tastiera): il tasto di ricarica da solo (R di default) ricarica senza alzare prima l’arma.</string>
     <string name="ingame_effects">Effetti</string>
@@ -106,6 +106,28 @@
     <string name="ingame_side_assists">Aiuti</string>
     <string name="ingame_side_profile">Profilo</string>
     <string name="ingame_side_unlocks">Sblocchi</string>
+    <string name="ingame_settings">Impostazioni e gestione</string>
+    <string name="ingame_return">Indietro</string>
+    <string name="ingame_display">Schermo</string>
+    <string name="ingame_performance">Prestazioni</string>
+    <string name="ingame_controls_page">Comandi</string>
+    <string name="ingame_rapid_fire">Fuoco rapido</string>
+    <string name="ingame_rapid_fire_help">Fuoco rapido: ogni arma da fuoco spara due volte più veloce, per ogni personaggio giocabile (pistole, fucili a pompa, fucili, mitragliette, lanciarazzi). Ricarica, munizioni e danni restano uguali; coltello e granate non cambiano.</string>
+    <string name="ingame_cheat_bloody">Modalità sanguinosa</string>
+    <string name="ingame_cheat_bloody_help">Modalità sanguinosa: le pozze di sangue dei colpi e dei nemici caduti restano a terra finché non lasci la stanza, invece di svanire dopo pochi secondi. Fino a 160 pozze insieme (meno con gli effetti ridotti della modalità Potato); le più vecchie spariscono per prime, così agli altri effetti non manca mai spazio.</string>
+    <string name="ingame_cheat_merchant_weapons">Tutte le armi dal mercante</string>
+    <string name="ingame_cheat_merchant_tunes">Tutti i potenziamenti dal mercante</string>
+    <string name="ingame_cheat_merchant_help">Tutte le armi / potenziamenti dal mercante: dalla prossima visita il mercante vende ogni arma e offre ogni livello di potenziamento, esclusivi compresi, ai suoi prezzi normali (un livello alla volta). Ciò che compri resta nel salvataggio; l’offerta in sé no.</string>
+    <string name="ingame_side_merchant">Mercante</string>
+    <string name="ingame_side_stacking">Impilabile</string>
+    <string name="ingame_cheat_section_world">Nemici e ambiente</string>
+    <string name="ingame_quick_weapon">Cambio rapido dell\'arma</string>
+    <string name="ingame_quick_weapon_grenades">Granate nel ciclo</string>
+    <string name="ingame_minimap">Minimappa</string>
+    <string name="ingame_minimap_pickups">Tesori e oggetti</string>
+    <string name="ingame_minimap_pickups_hidden">Con nascosti</string>
+    <string name="ingame_minimap_pickups_help">Tesori e oggetti: la minimappa mostra i tesori della stanza come punti dorati, gli altri oggetti (munizioni, erbe, denaro, chiavi) come punti blu e i medaglioni blu come anelli blu; un punto sparisce appena lo raccogli. Con nascosti: anche ciò che aspetta ancora in forzieri chiusi, casse e barili intatti o che portano i nemici, come anelli. Solo con la minimappa attiva.</string>
+    <string name="ingame_side_features">Funzioni</string>
     <string name="ingame_cheat_extras_text">Assignment Ada e The Mercenaries sono sbloccati (anche Professional, come dopo aver finito il gioco). Il menu principale li mostra dopo un riavvio. I progressi dall’ultimo salvataggio andranno persi.</string>
     <string name="ingame_cheat_extras_later">Sbloccati: Assignment Ada e The Mercenaries saranno nel menu principale al prossimo riavvio.</string>
     <string name="ingame_cheat_extras_already">Già sbloccati: Assignment Ada e The Mercenaries sono nel menu principale.</string>
@@ -142,7 +164,7 @@
     <string name="ingame_button_icons">RE</string>
     <string name="ingame_button_labels">GC</string>
     <string name="ingame_button_style_help">RE: simboli di ciò che fa ogni pulsante (predefinito). GC, PS2 e XBOX: i pulsanti di quei controller. Il pulsante dello stile nell’editor (l’ingranaggio in alto a destra) passa per tutti e quattro.</string>
-    <string name="ingame_touch_help">Auto: visibili senza controller, un tocco li mostra, un tasto li nasconde. Forza: sempre visibili. Nascondi: nascosti finché è collegato un controller. MENU = SELECT.</string>
+    <string name="ingame_touch_help">Auto: visibili senza controller, un tocco li mostra, un tasto li nasconde. Forza: sempre visibili. Nascondi: nascosti finché è collegato un controller, una tastiera o un mouse (su un Chromebook sempre). MENU = SELECT.</string>
     <string name="ingame_latch">Blocca L e R</string>
     <string name="ingame_latch_b">Blocca B</string>
     <string name="ingame_latch_help">Blocca: una pressione (tasto o tocco) tiene premuto L, R o B fino alla successiva (con B bloccato Leon corre sempre).</string>
@@ -170,5 +192,11 @@
     <string name="ouya_source_only">Questa versione e la versione Android completa di CubeEvil4 sono disponibili solo qui.\nEvita i download da altri siti o piattaforme di giochi.</string>
     <string name="ouya_invert_help">Inverti verticale: mirare in alto e in basso al contrario, con il controller, la tastiera e i controlli touch (l’opzione del gioco stesso).</string>
     <string name="ouya_keyboard_help">Tastiera e mouse: W A S D muovono (e mirano), Maiusc corre, E agisce, il tasto destro del mouse mira, il sinistro spara, R ricarica mentre miri, C estrae il coltello, Q chiama Ashley, Tab apre la valigetta, M la mappa, Esc le opzioni, F1 questo menu. I J K L ruotano la visuale, la rotellina zooma il mirino. Frecce, Invio e Backspace funzionano nei menu del gioco. Il puntatore del mouse non mira. Nei menu del titolo e delle opzioni del gioco il puntatore sceglie una voce, un clic sinistro la conferma.</string>
+    <string name="ouya_display_summary">Risoluzione, distanza visiva, effetti e minimappa</string>
+    <string name="ouya_performance_summary">Salto fotogrammi e core ad alte prestazioni</string>
+    <string name="ouya_controls_summary">Comandi comfort, aiuti e touch</string>
+    <string name="ouya_cheats_summary">Giocatore, armi, sblocchi e mercante</string>
+    <string name="ouya_management_summary">Memory Card, dati di gioco e dischi</string>
+    <string name="ouya_quick_weapon_help">Cambio rapido dell’arma: cambia arma senza aprire la valigetta, nell’ordine della valigetta (da in alto a sinistra a in basso a destra); il coltello mantiene il suo tasto. Controller: croce direzionale a sinistra e a destra (non mentre miri). Tastiera: da 1 a 9 scelgono un’arma, la rotellina le scorre (fuori dal mirino). Granate nel ciclo: anche le granate.</string>
     <string name="ouya_gentle_qte_help">QTE più facili: in Professional gli eventi a pulsante danno lo stesso tempo e chiedono le stesse pressioni di Normal; danni e nemici restano quelli di Professional.</string>
 </resources>

@@ -20,6 +20,7 @@
 #include "re4_core_client.h"
 #include "re4_cpu_info.h"
 #include "re4_gx_frame.h"
+#include "minimap_view.h"
 
 #include <EGL/egl.h>
 #include <GLES2/gl2.h>
@@ -53,7 +54,11 @@ const char *const kCoreSettings[][2] = {
     // the GX decoder on a thread of its own (runtime/gx_thread.cpp): r100 took the game's thread 42 ms a
     // frame, 41 % of it the decoder (07.11.2026)
     {"RE4_GX_THREAD", "1"},
-    {"RE4_BRIDGE_MODELS", "0"},           // no models in the state snapshot (this app reads none)
+    // only the player's model in the state snapshot (1.2.0-OUYA: the minimap's place and facing; before, none)
+    {"RE4_BRIDGE_MODELS", "player"},
+    // no difficulty "Berserker" in the title menu (the project owner, 29.11.2026: not for the OUYA; it brings more
+    // enemies, runtime/berserker.cpp)
+    {"RE4_BERSERKER", "0"},
     {"RE4_GX_COMPACT", "1"},              // the compact vertex, read by the renderer as it is
     {"RE4_GX_TEXTURE_CHECK", "sampled"},  // textures checked by samples from frame to frame
     // the textures the renderer keeps decoded: a movie brings 1.4 MB a picture, the main app's 256 MB
@@ -623,6 +628,248 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_cubeevil4_ouya_OuyaActivity_nativ
 }
 
 // One frame of the display (GLSurfaceView's render thread)
+namespace {
+
+// --- the minimap (1.2.0-OUYA, wish of the project owner, 29.11.2026; the main app's core_mode.cpp minimapBuild and
+// minimapDraw, here with GLES 2): the room's outline (re4ipc_room_outline, asked again when the room changes and once
+// a second) around the player, his place and facing from the state snapshot (RE4_BRIDGE_MODELS=player), with
+// "Treasures and items" the room's pickups (re4ipc_room_pickups, five times a second). Drawn after the picture at its
+// bottom left (the game's life gauge is at the bottom right), only while the player plays (the main loop, no event,
+// no sub screen, no film or menu: RE4_CORE_SCREEN_NOHUD).
+std::atomic<bool> gMinimap{false};
+std::atomic<int> gMinimapPickups{0};  // 0 off, 1 shown, 2 the hidden ones too
+
+struct OuyaMinimap {
+  bool failed = false, logged = false;
+  GLuint program = 0, vbo = 0;
+  std::vector<float> edges, lines, verts, picks, dotTris, dotLines;
+  unsigned serial = ~0u, room = 0xFFFF, askedRoom = 0xFFFF, pickRoom = 0xFFFF;
+  float radius = 10000.0f;
+  long long asked = 0, pickAsked = 0;
+} gMap;
+
+GLuint MapShader(GLenum type, const char *source) {
+  GLuint sh = glCreateShader(type);
+  glShaderSource(sh, 1, &source, nullptr);
+  glCompileShader(sh);
+  GLint ok = 0;
+  glGetShaderiv(sh, GL_COMPILE_STATUS, &ok);
+  if (!ok) {
+    glDeleteShader(sh);
+    return 0;
+  }
+  return sh;
+}
+
+bool MapProgram() {
+  static const char kVs[] = "attribute vec2 aPos;\nattribute vec4 aCol;\nvarying vec4 vCol;\n"
+                            "void main() { vCol = aCol; gl_Position = vec4(aPos, 0.0, 1.0); }\n";
+  static const char kFs[] = "precision mediump float;\nvarying vec4 vCol;\nvoid main() { gl_FragColor = vCol; }\n";
+  GLuint vs = MapShader(GL_VERTEX_SHADER, kVs), fs = MapShader(GL_FRAGMENT_SHADER, kFs);
+  if (!vs || !fs)
+    return false;
+  gMap.program = glCreateProgram();
+  glAttachShader(gMap.program, vs);
+  glAttachShader(gMap.program, fs);
+  glBindAttribLocation(gMap.program, 0, "aPos");
+  glBindAttribLocation(gMap.program, 1, "aCol");
+  glLinkProgram(gMap.program);
+  glDeleteShader(vs);
+  glDeleteShader(fs);
+  GLint ok = 0;
+  glGetProgramiv(gMap.program, GL_LINK_STATUS, &ok);
+  if (!ok)
+    return false;
+  glGenBuffers(1, &gMap.vbo);
+  return true;
+}
+
+// A new EGL context (the renderer made anew): the program and the buffer are gone with the old one
+void MinimapLost() {
+  gMap.program = 0;
+  gMap.vbo = 0;
+  gMap.failed = false;
+}
+
+void MinimapDraw(unsigned xh) {
+  if (!gMinimap.load() || gMap.failed || !gRunning)
+    return;
+  const Re4CoreSnapshot *snap = re4ipc_acquire();
+  if (!snap)
+    return;
+  const bool playing = snap->rno[0] == 3 &&
+                       !(snap->screen & (RE4_CORE_SCREEN_SUB | RE4_CORE_SCREEN_EVENT | RE4_CORE_SCREEN_NOHUD));
+  const unsigned room = snap->room;
+  re4mm::Pose pose;
+  bool placed = false;
+  for (unsigned i = 0; playing && i < snap->nModels && i < RE4_CORE_MAX_MODELS; i++) {
+    const Re4CoreModel &m = snap->models[i];
+    if (m.manager == 0 && m.id == 0 && re4mm::PlayerModel(m.beFlag, false)) {
+      placed = re4mm::PoseFromMatrix(m.matrix, &pose);
+      break;
+    }
+  }
+  re4ipc_release(snap);
+  if (!playing || !placed)
+    return;
+  const long long now = NowMs();
+  if (room != gMap.askedRoom || now - gMap.asked > 1000) {
+    gMap.askedRoom = room;
+    gMap.asked = now;
+    static std::vector<float> buffer(12000 * 5);
+    unsigned info[2] = {0, 0xFFFF};
+    const int n = re4ipc_room_outline(buffer.data(), 12000, info);
+    if (info[0] != gMap.serial) {
+      gMap.serial = info[0];
+      gMap.room = info[1];
+      gMap.edges.assign(buffer.begin(), buffer.begin() + std::max(0, n) * 5);
+      gMap.radius = re4mm::RoomRadius(gMap.edges.data(), std::max(0, n));
+      LOG("minimap: r%03x, %d edges, %.0f m around the player", info[1], n, gMap.radius / 1000.0f);
+    }
+  }
+  if (gMap.room != room || gMap.edges.empty())
+    return;
+  re4mm::Project(gMap.edges.data(), static_cast<int>(gMap.edges.size() / 5), pose, gMap.radius, gMap.lines);
+  std::vector<float> &v = gMap.verts;
+  v.clear();
+  auto put = [&](float x, float y, float r, float g, float b, float a) {
+    const float c[6] = {x, y, r, g, b, a};
+    v.insert(v.end(), c, c + 6);
+  };
+  // the disc (triangles), then the player's arrow pointing up (drawn last, on top)
+  const int kSides = 48;
+  for (int i = 0; i < kSides; i++) {
+    const float a0 = 6.2831853f * i / kSides, a1 = 6.2831853f * (i + 1) / kSides;
+    put(0, 0, 0.0f, 0.0f, 0.0f, 0.45f);
+    put(cosf(a0), sinf(a0), 0.0f, 0.0f, 0.0f, 0.45f);
+    put(cosf(a1), sinf(a1), 0.0f, 0.0f, 0.0f, 0.45f);
+  }
+  const int discVerts = static_cast<int>(v.size() / 6);
+  put(0.0f, 0.13f, 1.0f, 0.78f, 0.25f, 0.95f);
+  put(-0.08f, -0.09f, 1.0f, 0.78f, 0.25f, 0.95f);
+  put(0.0f, -0.04f, 1.0f, 0.78f, 0.25f, 0.95f);
+  put(0.0f, 0.13f, 1.0f, 0.78f, 0.25f, 0.95f);
+  put(0.0f, -0.04f, 1.0f, 0.78f, 0.25f, 0.95f);
+  put(0.08f, -0.09f, 1.0f, 0.78f, 0.25f, 0.95f);
+  const int triVerts = static_cast<int>(v.size() / 6);
+  // the treasures and items (re4mm::PickupDots), asked again five times a second (they fall, are taken)
+  const int pickMode = gMinimapPickups.load();
+  gMap.dotTris.clear();
+  gMap.dotLines.clear();
+  if (pickMode > 0) {
+    if (now - gMap.pickAsked > 200 || gMap.pickRoom != room) {
+      gMap.pickAsked = now;
+      static std::vector<float> got(160 * 4);
+      unsigned info[2] = {0, 0xFFFF};
+      const int n = re4ipc_room_pickups(got.data(), 160, info);
+      gMap.picks.assign(got.begin(), got.begin() + std::max(0, n) * 4);
+      gMap.pickRoom = info[1];
+    }
+    if (gMap.pickRoom == room)
+      re4mm::PickupDots(gMap.picks.data(), static_cast<int>(gMap.picks.size() / 4), pose, gMap.radius, pickMode,
+                        gMap.dotTris, gMap.dotLines);
+  }
+  for (size_t i = 0; i + 4 < gMap.lines.size(); i += 5) {
+    const float a = 0.85f * gMap.lines[i + 4];
+    put(gMap.lines[i], gMap.lines[i + 1], 0.86f, 0.92f, 0.86f, a);
+    put(gMap.lines[i + 2], gMap.lines[i + 3], 0.86f, 0.92f, 0.86f, a);
+  }
+  for (int i = 0; i < kSides; i++) {
+    const float a0 = 6.2831853f * i / kSides, a1 = 6.2831853f * (i + 1) / kSides;
+    put(cosf(a0) * 0.99f, sinf(a0) * 0.99f, 0.86f, 0.92f, 0.86f, 0.5f);
+    put(cosf(a1) * 0.99f, sinf(a1) * 0.99f, 0.86f, 0.92f, 0.86f, 0.5f);
+  }
+  const int lineVerts = static_cast<int>(v.size() / 6) - triVerts;
+  const int dotFirst = static_cast<int>(v.size() / 6);
+  v.insert(v.end(), gMap.dotTris.begin(), gMap.dotTris.end());
+  const int dotLineFirst = static_cast<int>(v.size() / 6);
+  v.insert(v.end(), gMap.dotLines.begin(), gMap.dotLines.end());
+  const int dotTriVerts = dotLineFirst - dotFirst, dotLineVerts = static_cast<int>(v.size() / 6) - dotLineFirst;
+  // its square at the bottom left of the game's HUD, mirroring the gauge at the bottom right ("16:9", format 0)
+  re4mm::Rect hud, pic;
+  re4mm::PictureRects(0, gWidth, gHeight, static_cast<int>(xh), &hud, &pic, false);
+  const re4mm::Rect at = re4mm::Place(hud, re4mm::Shown(0, hud, pic));
+  if (at.w <= 0)
+    return;
+  // a new EGL context (the renderer made anew) took the program and the buffer with the old one
+  if (gMap.program && !glIsProgram(gMap.program))
+    MinimapLost();
+  if (!gMap.program && !MapProgram()) {
+    gMap.failed = true;
+    LOG("minimap: no shader; left out");
+    return;
+  }
+  if (!gMap.logged) {
+    gMap.logged = true;
+    LOG("minimap: drawn (%d x %d at %d %d)", at.w, at.w, at.x, at.y);
+  }
+  glViewport(at.x, at.y, at.w, at.w);
+  glEnable(GL_BLEND);
+  glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+  glDisable(GL_DEPTH_TEST);
+  glDisable(GL_CULL_FACE);
+  glDisable(GL_STENCIL_TEST);
+  glDisable(GL_SCISSOR_TEST);
+  glUseProgram(gMap.program);
+  glBindBuffer(GL_ARRAY_BUFFER, gMap.vbo);
+  glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(v.size() * sizeof(float)), v.data(), GL_STREAM_DRAW);
+  glEnableVertexAttribArray(0);
+  glEnableVertexAttribArray(1);
+  glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 6 * sizeof(float), reinterpret_cast<void *>(0));
+  glVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE, 6 * sizeof(float), reinterpret_cast<void *>(2 * sizeof(float)));
+  glLineWidth(std::max(1.0f, static_cast<float>(at.w) / 160.0f));
+  // disc, outline and ring, the dots and their rings, the arrow on top
+  glDrawArrays(GL_TRIANGLES, 0, discVerts);
+  glDrawArrays(GL_LINES, triVerts, lineVerts);
+  if (dotTriVerts > 0)
+    glDrawArrays(GL_TRIANGLES, dotFirst, dotTriVerts);
+  if (dotLineVerts > 0)
+    glDrawArrays(GL_LINES, dotLineFirst, dotLineVerts);
+  glDrawArrays(GL_TRIANGLES, discVerts, triVerts - discVerts);
+  glLineWidth(1.0f);
+  glDisableVertexAttribArray(0);
+  glDisableVertexAttribArray(1);
+  glBindBuffer(GL_ARRAY_BUFFER, 0);
+  glUseProgram(0);
+  glDisable(GL_BLEND);
+  glViewport(0, 0, gWidth, gHeight);
+}
+
+}  // namespace
+
+// The menu's minimap (1.2.0-OUYA): on or off, "Treasures and items" 0 off, 1 shown, 2 the hidden ones too
+extern "C" JNIEXPORT void JNICALL Java_com_ast_cubeevil4_ouya_OuyaActivity_nativeMinimap(JNIEnv *, jclass, jboolean on,
+                                                                                        jint pickups) {
+  const bool want = on == JNI_TRUE;
+  if (gMinimap.exchange(want) != want)
+    LOG("minimap: %s (the menu)", want ? "on" : "off");
+  gMinimapPickups.store(pickups < 0 ? 0 : pickups > 2 ? 2 : static_cast<int>(pickups));
+}
+
+// "Quick weapon switch" (1.2.0-OUYA, runtime/quick_weapon.cpp): `how` as re4_core_quick_weapon (0x40000000 | 1 on |
+// 2 grenades: the menu's switches; 1 next, -1 previous, 101..109 the case's n-th)
+extern "C" JNIEXPORT void JNICALL Java_com_ast_cubeevil4_ouya_OuyaActivity_nativeQuickWeapon(JNIEnv *, jclass,
+                                                                                            jint how) {
+  if (gRunning)
+    re4ipc_quick_weapon(how, nullptr, 0, nullptr);
+}
+
+// Its state for the label (OuyaActivity): out[0] the switches done, out[1] the last one's place, out[2] the count,
+// out[3] the life gauge's left end (x 10000 of the picture's width), out[4] its lowest line (x 10 of the game's 448
+// rows), both -1 when the core does not know them; returns the last weapon's name (null while the game does not run)
+extern "C" JNIEXPORT jstring JNICALL Java_com_ast_cubeevil4_ouya_OuyaActivity_nativeQuickWeaponState(JNIEnv *env,
+                                                                                                    jclass,
+                                                                                                    jintArray out) {
+  if (!gRunning || !out || env->GetArrayLength(out) < 5)
+    return nullptr;
+  char name[48] = {};
+  int info[4] = {0, 0, -1, -1};
+  const int serial = re4ipc_quick_weapon(0, name, sizeof(name), info);
+  const jint state[5] = {serial, info[0], info[1], info[2], info[3]};
+  env->SetIntArrayRegion(out, 0, 5, state);
+  return env->NewStringUTF(name);
+}
+
 extern "C" JNIEXPORT void JNICALL Java_com_ast_cubeevil4_ouya_OuyaActivity_nativeFrame(JNIEnv *, jclass) {
   if (gRenderer && (gWantEighths != gHaveEighths || gWantFastTev != gHaveFastTev ||
                     gWantSimpleLight != gHaveSimpleLight)) {
@@ -719,6 +966,7 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_cubeevil4_ouya_OuyaActivity_nativ
       w = gHeight * 16 / 9;
     }
     gRenderer->Present((gWidth - w) / 2, (gHeight - h) / 2, w, h, xh * 56 / 448, xh * 336 / 448);
+    MinimapDraw(xh);
   }
   gFrames++;
   const long long now = NowMs();

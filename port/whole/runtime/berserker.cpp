@@ -211,6 +211,15 @@ int re4_berserker_menu_init(ID_UNIT** menu, int num)
 {
     gChosen = 0;
     gRow[0] = gRow[1] = 0;
+    // RE4_BERSERKER=0 (the OUYA app, the project owner 29.11.2026: no Berserker there): no row in the menu
+    static int offered = -1;
+    if (offered < 0) {
+        const char* v = getenv("RE4_BERSERKER");
+        offered = v && strcmp(v, "0") == 0 ? 0 : 1;
+    }
+    if (!offered) {
+        return num;
+    }
     if (!pG || re4_disc_retail_jp() || !ExtFlagChk(pSys, EXT_HARD_MODE) || num < 2 || num > 4) {
         return num;
     }

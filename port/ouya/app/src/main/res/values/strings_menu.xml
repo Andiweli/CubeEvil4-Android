@@ -39,7 +39,7 @@
     <string name="ingame_cheat_ammo">Infinite ammo</string>
     <string name="ingame_cheat_invisible">Invisibility</string>
     <string name="ingame_cheat_onehit">One-hit kill</string>
-    <string name="ingame_cheat_case">Attaché case L</string>
+    <string name="ingame_cheat_case">Attaché case XL</string>
     <string name="ingame_cheat_money">+1,000,000 PTAS</string>
     <string name="ingame_cheat_handcannon">Handcannon</string>
     <string name="ingame_cheat_killer7">Killer7</string>
@@ -48,7 +48,7 @@
     <string name="ingame_cheat_mine">Mine Thrower</string>
     <string name="ingame_cheat_rocket">Rocket Launcher</string>
     <string name="ingame_cheat_qte">Automatic QTEs</string>
-    <string name="ingame_cheats_help">The switches stay on until you switch them off; saves do not keep them. Some attacks still kill Leon at once (chainsaw, grab, boulder). Invisibility: enemies ignore you, bosses and scripted scenes do not. Steady aim: the laser and the scope do not sway. Costumes: Leon\'s jacket keeps Leon in his brown jacket for the whole game; Special dresses Leon and Ashley in their special outfits. The buttons change your game: weapons, the case and the money stay in your next save. Unlock extra games adds Assignment Ada and The Mercenaries to the title menu.</string>
+    <string name="ingame_cheats_help">The switches stay on until you switch them off; saves do not keep them. Some attacks still kill Leon at once (chainsaw, grab, boulder). Invisibility: enemies ignore you, bosses and scripted scenes do not. Steady aim: the laser and the scope do not sway. Costumes: Leon\'s jacket keeps Leon in his brown jacket for the whole game; Special dresses Leon and Ashley in their special outfits. The buttons change your game: weapons, the case and the money stay in your next save. Unlock extra games adds Assignment Ada and The Mercenaries to the title menu. Attaché case XL gives you the largest case; your items keep their places in it.</string>
     <string name="ingame_cheat_done">Done: %1$s.</string>
     <string name="ingame_cheat_already">Already there: %1$s.</string>
     <string name="ingame_cheat_raised">%1$s already owned: now at its highest levels.</string>
@@ -93,12 +93,12 @@
     <string name="ingame_skip_intro">Skip intro</string>
     <string name="ingame_skip_intro_help">Skip intro: at the start the game goes straight to its title menu, without the logos and the health warning (from the next start).</string>
     <string name="ingame_ashley_hold_help">Ashley stuck somewhere? Press her button (Wait / Follow) twice quickly: she appears right behind Leon and follows him.</string>
-    <string name="ingame_cheat_stack">Stack ammo</string>
-    <string name="ingame_cheat_stack_help">Stack ammo: ammo stacks up to 250, 500 or 999 in one slot (Standard: the game\'s own limits). Grenades, recovery items and treasures stay as in the game. A smaller choice later keeps larger stacks, they are used up one by one; new pick-ups then take a new slot.</string>
+    <string name="ingame_cheat_stack">Stack items</string>
+    <string name="ingame_cheat_stack_help">Stack items: ammo, grenades, herbs and their mixes, first aid sprays, fish and eggs stack up to 250, 500 or 999 in one slot (Standard: the game\'s own limits). A single grenade or herb shows no number. Mixing a herb taken from a stack puts the mix onto a stack of that mix or into a free place in the case (no room: nothing is mixed). Weapons, treasures and key items stay as in the game. A smaller choice later keeps larger stacks, they are used up one by one; new pick-ups then take a new slot.</string>
     <string name="ingame_stack_standard">Standard</string>
     <string name="ingame_cheat_refill">Refill ammo</string>
     <string name="ingame_cheat_refill_full">Nothing to refill: no ammo in the case, or all of it is full.</string>
-    <string name="ingame_cheat_refill_help">Refill ammo: every ammo stack in the case is filled up to the value of \"Stack ammo\" (Standard: its type\'s normal maximum); no new ammo, the weapons\' loaded rounds stay.</string>
+    <string name="ingame_cheat_refill_help">Refill ammo: every ammo stack in the case is filled up to the value of \"Stack items\" (Standard: its type\'s normal maximum); no new ammo, the weapons\' loaded rounds stay.</string>
     <string name="ingame_quick_reload">Reload without aiming</string>
     <string name="ingame_quick_reload_help">Reload without aiming (keyboard): the reload key alone (R by default) reloads, without raising the weapon first.</string>
     <string name="ingame_effects">Effects</string>
@@ -106,6 +106,28 @@
     <string name="ingame_side_assists">Assists</string>
     <string name="ingame_side_profile">Profile</string>
     <string name="ingame_side_unlocks">Unlocks</string>
+    <string name="ingame_settings">Settings &amp; management</string>
+    <string name="ingame_return">Back</string>
+    <string name="ingame_display">Display</string>
+    <string name="ingame_performance">Performance</string>
+    <string name="ingame_controls_page">Controls</string>
+    <string name="ingame_rapid_fire">Rapid fire</string>
+    <string name="ingame_rapid_fire_help">Rapid fire: every gun fires twice as fast, for every playable character (handguns, shotguns, rifles, machine guns, launchers). Reloading, ammo and damage stay as they are; the knife and grenades are unchanged.</string>
+    <string name="ingame_cheat_bloody">Bloody mode</string>
+    <string name="ingame_cheat_bloody_help">Bloody mode: the blood pools of hits and fallen enemies stay on the floor until you leave the room, instead of fading after a few seconds. Up to 160 pools at once (fewer with Potato mode\'s reduced effects); the oldest go first, so other effects never run short.</string>
+    <string name="ingame_cheat_merchant_weapons">All weapons at the merchant</string>
+    <string name="ingame_cheat_merchant_tunes">All tune-ups at the merchant</string>
+    <string name="ingame_cheat_merchant_help">All weapons / tune-ups at the merchant: from your next visit the merchant sells every weapon and offers every tune-up level, exclusive upgrades included, at his normal prices (levels one at a time). What you buy stays in your save; the offer itself does not.</string>
+    <string name="ingame_side_merchant">Merchant</string>
+    <string name="ingame_side_stacking">Stacking</string>
+    <string name="ingame_cheat_section_world">Enemies and world</string>
+    <string name="ingame_quick_weapon">Quick weapon switch</string>
+    <string name="ingame_quick_weapon_grenades">Grenades in the cycle</string>
+    <string name="ingame_minimap">Minimap</string>
+    <string name="ingame_minimap_pickups">Treasures and items</string>
+    <string name="ingame_minimap_pickups_hidden">With hidden</string>
+    <string name="ingame_minimap_pickups_help">Treasures and items: the minimap shows the room\'s treasures as gold dots, other items (ammo, herbs, money, keys) as blue dots and the blue medallions as blue rings; a dot goes once you pick it up. With hidden: also what still waits in closed chests, unbroken crates and barrels or is carried by enemies, as rings. Only with the minimap on.</string>
+    <string name="ingame_side_features">Features</string>
     <string name="ingame_cheat_extras_text">Assignment Ada and The Mercenaries are unlocked (Professional as well, as after finishing the game). The title menu shows them after a restart. Progress since your last save is lost.</string>
     <string name="ingame_cheat_extras_later">Unlocked: Assignment Ada and The Mercenaries are in the title menu after the next restart.</string>
     <string name="ingame_cheat_extras_already">Already unlocked: Assignment Ada and The Mercenaries are in the title menu.</string>
@@ -141,7 +163,7 @@
     <string name="ingame_button_icons">RE</string>
     <string name="ingame_button_labels">GC</string>
     <string name="ingame_button_style_help">RE: symbols for what each button does (the default). GC, PS2 and XBOX: the buttons of those controllers. The style button in the editor (the gear at the top right) goes through all four.</string>
-    <string name="ingame_touch_help">Auto: shown without a controller, a tap shows them, a button hides them. Force: always shown. Suppress: hidden while a controller is connected. MENU = SELECT.</string>
+    <string name="ingame_touch_help">Auto: shown without a controller, a tap shows them, a button hides them. Force: always shown. Suppress: hidden while a controller, a keyboard or a mouse is connected (on a Chromebook always). MENU = SELECT.</string>
     <string name="ingame_latch">Latch L and R</string>
     <string name="ingame_latch_b">Latch B</string>
     <string name="ingame_latch_help">Latch: one press (button or touch) holds L, R or B until the next press (B latched: Leon keeps running).</string>
@@ -169,5 +191,11 @@
     <string name="ouya_source_only">This version and the full Android version of CubeEvil4 are only available here.\nAvoid downloads from other sites or game platforms.</string>
     <string name="ouya_invert_help">Invert vertical: aiming up and down the other way round, with the controller, the keyboard and the touch controls (the game’s own option).</string>
     <string name="ouya_keyboard_help">Keyboard and mouse: W A S D move (and aim), Shift runs, E acts, the right mouse button aims, the left one fires, R reloads while aiming, C readies the knife, Q calls Ashley, Tab opens the case, M the map, Esc the options, F1 this menu. I J K L turn the camera, the mouse wheel zooms the scope. Arrows, Enter and Backspace work in the game’s menus. The mouse pointer does not aim. In the game’s title and options menus the mouse pointer picks an entry, a left click chooses it.</string>
+    <string name="ouya_display_summary">Resolution, view distance, effects &amp; minimap</string>
+    <string name="ouya_performance_summary">Frame skip &amp; performance cores</string>
+    <string name="ouya_controls_summary">Comfort controls, assists &amp; touch</string>
+    <string name="ouya_cheats_summary">Player, weapons, unlocks &amp; merchant</string>
+    <string name="ouya_management_summary">Memory card, player data &amp; discs</string>
+    <string name="ouya_quick_weapon_help">Quick weapon switch: change the weapon without opening the case, in the case’s order (top left to bottom right); the knife keeps its own button. Controller: D-pad left and right (not while aiming). Keyboard: 1 to 9 pick a weapon, the mouse wheel goes through them (outside the scope). Grenades in the cycle: the grenades too.</string>
     <string name="ouya_gentle_qte_help">Gentler QTEs: in Professional the quick-time events give as much time and need as many presses as in Normal; damage and enemies stay Professional\'s.</string>
 </resources>

@@ -39,7 +39,7 @@
     <string name="ingame_cheat_ammo">अनंत गोला-बारूद</string>
     <string name="ingame_cheat_invisible">अदृश्यता</string>
     <string name="ingame_cheat_onehit">एक वार में खत्म</string>
-    <string name="ingame_cheat_case">अटैची केस L</string>
+    <string name="ingame_cheat_case">अटैची केस XL</string>
     <string name="ingame_cheat_money">+1,000,000 PTAS</string>
     <string name="ingame_cheat_handcannon">Handcannon</string>
     <string name="ingame_cheat_killer7">Killer7</string>
@@ -48,7 +48,7 @@
     <string name="ingame_cheat_mine">माइन थ्रोअर</string>
     <string name="ingame_cheat_rocket">रॉकेट लॉन्चर</string>
     <string name="ingame_cheat_qte">ऑटोमैटिक QTE</string>
-    <string name="ingame_cheats_help">स्विच तब तक चालू रहते हैं जब तक आप उन्हें बंद न करें; सेव उन्हें याद नहीं रखते। कुछ हमले अब भी Leon को तुरंत मार देते हैं (चेनसॉ, पकड़, चट्टान)। अदृश्यता: दुश्मन आपको अनदेखा करते हैं, बॉस और तय दृश्य नहीं। स्थिर निशाना: लेज़र और स्कोप नहीं हिलते। पोशाकें: लियोन की जैकेट से Leon पूरे गेम में अपनी भूरी जैकेट पहने रहता है; विशेष से Leon और Ashley अपनी विशेष पोशाक पहनते हैं। बटन आपका गेम बदलते हैं: हथियार, केस और पैसा अगले सेव में रहते हैं। एक्स्ट्रा गेम अनलॉक करें Assignment Ada और The Mercenaries को टाइटल मेनू में जोड़ता है।</string>
+    <string name="ingame_cheats_help">स्विच तब तक चालू रहते हैं जब तक आप उन्हें बंद न करें; सेव उन्हें याद नहीं रखते। कुछ हमले अब भी Leon को तुरंत मार देते हैं (चेनसॉ, पकड़, चट्टान)। अदृश्यता: दुश्मन आपको अनदेखा करते हैं, बॉस और तय दृश्य नहीं। स्थिर निशाना: लेज़र और स्कोप नहीं हिलते। पोशाकें: लियोन की जैकेट से Leon पूरे गेम में अपनी भूरी जैकेट पहने रहता है; विशेष से Leon और Ashley अपनी विशेष पोशाक पहनते हैं। बटन आपका गेम बदलते हैं: हथियार, केस और पैसा अगले सेव में रहते हैं। एक्स्ट्रा गेम अनलॉक करें Assignment Ada और The Mercenaries को टाइटल मेनू में जोड़ता है। अटैची केस XL आपको सबसे बड़ा केस देता है; आपकी चीज़ें उसमें अपनी जगह पर रहती हैं।</string>
     <string name="ingame_cheat_done">हो गया: %1$s।</string>
     <string name="ingame_cheat_already">पहले से है: %1$s।</string>
     <string name="ingame_cheat_raised">%1$s पहले से है: अब सबसे ऊँचे लेवल पर।</string>
@@ -93,12 +93,12 @@
     <string name="ingame_skip_intro">इंट्रो छोड़ें</string>
     <string name="ingame_skip_intro_help">इंट्रो छोड़ें: शुरू होते ही गेम सीधे टाइटल मेनू पर जाता है, लोगो और स्वास्थ्य चेतावनी के बिना (अगली शुरुआत से)।</string>
     <string name="ingame_ashley_hold_help">Ashley कहीं अटक गई? उसका बटन (रुको / साथ चलो) जल्दी से दो बार दबाएँ: वह लियोन के ठीक पीछे दिखेगी और उसके साथ चलेगी।</string>
-    <string name="ingame_cheat_stack">गोला-बारूद स्टैक करें</string>
-    <string name="ingame_cheat_stack_help">गोला-बारूद स्टैक करें: गोला-बारूद एक खाने में 250, 500 या 999 तक जमा होता है (मानक: खेल की अपनी सीमाएँ)। ग्रेनेड, उपचार आइटम और ख़ज़ाने खेल जैसे ही रहते हैं। बाद में कम चुनने पर बड़े ढेर बने रहते हैं और एक-एक करके इस्तेमाल होते हैं; बाद में उठाई चीज़ें नए खाने में जाती हैं।</string>
+    <string name="ingame_cheat_stack">आइटम स्टैक करें</string>
+    <string name="ingame_cheat_stack_help">आइटम स्टैक करें: गोला-बारूद, ग्रेनेड, जड़ी-बूटियाँ और उनके मिश्रण, फ़र्स्ट एड स्प्रे, मछली और अंडे एक खाने में 250, 500 या 999 तक जमा होते हैं (मानक: खेल की अपनी सीमाएँ)। अकेला ग्रेनेड या जड़ी-बूटी कोई संख्या नहीं दिखाती। ढेर से ली गई जड़ी-बूटी मिलाने पर मिश्रण उसी मिश्रण के ढेर पर या केस में किसी खाली जगह पर जाता है (जगह नहीं: कुछ नहीं मिलाया जाता)। हथियार, ख़ज़ाने और मुख्य आइटम खेल जैसे ही रहते हैं। बाद में कम चुनने पर बड़े ढेर बने रहते हैं और एक-एक करके इस्तेमाल होते हैं; बाद में उठाई चीज़ें नए खाने में जाती हैं।</string>
     <string name="ingame_stack_standard">मानक</string>
     <string name="ingame_cheat_refill">गोला-बारूद भरें</string>
     <string name="ingame_cheat_refill_full">भरने को कुछ नहीं: केस में गोला-बारूद नहीं है, या सब भरा हुआ है।</string>
-    <string name="ingame_cheat_refill_help">गोला-बारूद भरें: केस का हर गोला-बारूद ढेर \"गोला-बारूद स्टैक करें\" के मान तक भरा जाता है (मानक: अपनी किस्म की सामान्य अधिकतम संख्या); नया गोला-बारूद नहीं मिलता, हथियारों में भरी गोलियाँ वैसी ही रहती हैं।</string>
+    <string name="ingame_cheat_refill_help">गोला-बारूद भरें: केस का हर गोला-बारूद ढेर \"आइटम स्टैक करें\" के मान तक भरा जाता है (मानक: अपनी किस्म की सामान्य अधिकतम संख्या); नया गोला-बारूद नहीं मिलता, हथियारों में भरी गोलियाँ वैसी ही रहती हैं।</string>
     <string name="ingame_quick_reload">बिना निशाना लगाए रीलोड</string>
     <string name="ingame_quick_reload_help">बिना निशाना लगाए रीलोड (कीबोर्ड): सिर्फ़ रीलोड कुंजी (डिफ़ॉल्ट R) हथियार उठाए बिना रीलोड करती है।</string>
     <string name="ingame_effects">इफ़ेक्ट्स</string>
@@ -106,6 +106,28 @@
     <string name="ingame_side_assists">सहायता</string>
     <string name="ingame_side_profile">प्रोफ़ाइल</string>
     <string name="ingame_side_unlocks">अनलॉक</string>
+    <string name="ingame_settings">सेटिंग और प्रबंधन</string>
+    <string name="ingame_return">वापस</string>
+    <string name="ingame_display">डिस्प्ले</string>
+    <string name="ingame_performance">प्रदर्शन</string>
+    <string name="ingame_controls_page">नियंत्रण</string>
+    <string name="ingame_rapid_fire">तेज़ फ़ायरिंग</string>
+    <string name="ingame_rapid_fire_help">तेज़ फ़ायरिंग: हर खेलने योग्य किरदार की हर बंदूक दोगुनी तेज़ी से गोली चलाती है (पिस्तौल, शॉटगन, राइफ़ल, मशीन गन, लॉन्चर)। रीलोड, गोला-बारूद और नुकसान वैसे ही रहते हैं; चाकू और ग्रेनेड नहीं बदलते।</string>
+    <string name="ingame_cheat_bloody">खूनी मोड</string>
+    <string name="ingame_cheat_bloody_help">खूनी मोड: वार और गिरे हुए दुश्मनों के खून के धब्बे कुछ सेकंड बाद मिटने के बजाय कमरा छोड़ने तक फ़र्श पर बने रहते हैं। एक साथ 160 धब्बे तक (पोटैटो मोड के कम इफ़ेक्ट के साथ कम); सबसे पुराने पहले हटते हैं, ताकि दूसरे इफ़ेक्ट कभी कम न पड़ें।</string>
+    <string name="ingame_cheat_merchant_weapons">व्यापारी के पास सभी हथियार</string>
+    <string name="ingame_cheat_merchant_tunes">व्यापारी के पास सभी अपग्रेड</string>
+    <string name="ingame_cheat_merchant_help">व्यापारी के पास सभी हथियार / अपग्रेड: आपकी अगली मुलाकात से व्यापारी हर हथियार बेचता है और हर अपग्रेड स्तर, खास अपग्रेड समेत, सामान्य दामों पर देता है (एक बार में एक स्तर)। जो आप खरीदते हैं वह आपके सेव में रहता है; यह पेशकश खुद नहीं।</string>
+    <string name="ingame_side_merchant">व्यापारी</string>
+    <string name="ingame_side_stacking">स्टैकिंग</string>
+    <string name="ingame_cheat_section_world">दुश्मन और माहौल</string>
+    <string name="ingame_quick_weapon">तेज़ हथियार बदलना</string>
+    <string name="ingame_quick_weapon_grenades">ग्रेनेड भी चक्र में</string>
+    <string name="ingame_minimap">मिनी-मैप</string>
+    <string name="ingame_minimap_pickups">ख़ज़ाने और आइटम</string>
+    <string name="ingame_minimap_pickups_hidden">छिपे हुए भी</string>
+    <string name="ingame_minimap_pickups_help">ख़ज़ाने और आइटम: मिनीमैप कमरे के ख़ज़ानों को सुनहरे बिंदुओं, बाकी आइटम (गोला-बारूद, जड़ी-बूटियाँ, पैसे, चाबियाँ) को नीले बिंदुओं और नीले पदकों को नीले छल्लों के रूप में दिखाता है; उठाते ही बिंदु गायब हो जाता है। छिपे हुए भी: बंद संदूकों, बिना टूटे बक्सों और ड्रमों में या दुश्मनों के पास जो अभी बाकी है, वह भी छल्लों के रूप में। सिर्फ़ मिनीमैप चालू होने पर।</string>
+    <string name="ingame_side_features">फ़ीचर</string>
     <string name="ingame_cheat_extras_text">Assignment Ada और The Mercenaries अनलॉक हो गए हैं (साथ में Professional भी, जैसे गेम पूरा करने के बाद)। गेम फिर से शुरू करने के बाद टाइटल मेनू उन्हें दिखाता है। आपके आख़िरी सेव के बाद की प्रगति खो जाएगी।</string>
     <string name="ingame_cheat_extras_later">अनलॉक हो गए: गेम अगली बार फिर से शुरू होने के बाद Assignment Ada और The Mercenaries टाइटल मेनू में होंगे।</string>
     <string name="ingame_cheat_extras_already">पहले से अनलॉक: Assignment Ada और The Mercenaries टाइटल मेनू में हैं।</string>
@@ -141,7 +163,7 @@
     <string name="ingame_button_icons">RE</string>
     <string name="ingame_button_labels">GC</string>
     <string name="ingame_button_style_help">RE: हर बटन के काम के आइकन (डिफ़ॉल्ट)। GC, PS2 और XBOX: उन कंट्रोलरों के बटन। एडिटर (ऊपर दाईं ओर गियर) का शैली बटन चारों को बारी-बारी से बदलता है।</string>
-    <string name="ingame_touch_help">ऑटो: कंट्रोलर न होने पर दिखते हैं, स्क्रीन छूने पर दिखते हैं, कोई बटन दबाने पर छिप जाते हैं। हमेशा: हमेशा दिखते हैं। छिपाएँ: कंट्रोलर जुड़ा रहने तक छिपे रहते हैं। MENU = SELECT।</string>
+    <string name="ingame_touch_help">ऑटो: कंट्रोलर न होने पर दिखते हैं, स्क्रीन छूने पर दिखते हैं, कोई बटन दबाने पर छिप जाते हैं। हमेशा: हमेशा दिखते हैं। छिपाएँ: कंट्रोलर, कीबोर्ड या माउस जुड़ा रहने तक छिपे रहते हैं (Chromebook पर हमेशा)। MENU = SELECT।</string>
     <string name="ingame_latch">L और R लॉक करें</string>
     <string name="ingame_latch_b">B लॉक करें</string>
     <string name="ingame_latch_help">लॉक: एक बार दबाने (बटन या टच) पर L, R या B अगली बार दबाने तक दबा रहता है (B लॉक होने पर लियोन लगातार दौड़ता है)।</string>
@@ -169,5 +191,11 @@
     <string name="ouya_source_only">यह संस्करण और CubeEvil4 का पूरा Android संस्करण केवल यहीं उपलब्ध है।\nदूसरी साइटों या गेम प्लेटफ़ॉर्म से डाउनलोड करने से बचें।</string>
     <string name="ouya_invert_help">वर्टिकल उल्टा करें: ऊपर-नीचे निशाना उल्टी दिशा में, कंट्रोलर, कीबोर्ड और टच कंट्रोल के साथ (गेम का अपना विकल्प)।</string>
     <string name="ouya_keyboard_help">कीबोर्ड और माउस: W A S D चलना (और निशाना), Shift दौड़ना, E एक्शन, माउस का दायां बटन निशाना लगाता है, बायां गोली चलाता है, निशाना लगाते समय R रीलोड करता है, C चाकू, Q एशली को बुलाता है, Tab ब्रीफ़केस, M नक्शा, Esc विकल्प, F1 यह मेनू। I J K L कैमरा घुमाते हैं, माउस व्हील स्कोप में ज़ूम करता है। तीर, Enter और Backspace गेम के मेनू में काम करते हैं। माउस पॉइंटर निशाना नहीं लगाता। गेम के टाइटल और ऑप्शन मेनू में माउस पॉइंटर कोई प्रविष्टि चुनता है, बायाँ क्लिक उसकी पुष्टि करता है।</string>
+    <string name="ouya_display_summary">रिज़ॉल्यूशन, दृश्य दूरी, प्रभाव और मिनी-मैप</string>
+    <string name="ouya_performance_summary">फ़्रेम स्किप और परफ़ॉर्मेंस कोर</string>
+    <string name="ouya_controls_summary">आसान नियंत्रण, सहायता और टच</string>
+    <string name="ouya_cheats_summary">खिलाड़ी, हथियार, अनलॉक और व्यापारी</string>
+    <string name="ouya_management_summary">मेमोरी कार्ड, गेम डेटा और डिस्क</string>
+    <string name="ouya_quick_weapon_help">तेज़ हथियार बदलना: ब्रीफ़केस खोले बिना हथियार बदलें, ब्रीफ़केस के क्रम में (ऊपर बाएँ से नीचे दाएँ); चाकू का अपना बटन बना रहता है। कंट्रोलर: डी-पैड बाएँ और दाएँ (निशाना लगाते समय नहीं)। कीबोर्ड: 1 से 9 एक हथियार चुनते हैं, माउस व्हील उनके बीच बदलता है (स्कोप के बाहर)। ग्रेनेड भी चक्र में: ग्रेनेड भी शामिल होते हैं।</string>
     <string name="ouya_gentle_qte_help">आसान QTE: Professional में क्विक-टाइम इवेंट उतना ही समय देते हैं और उतने ही दबाव माँगते हैं जितने Normal में; नुकसान और दुश्मन Professional जैसे ही रहते हैं।</string>
 </resources>

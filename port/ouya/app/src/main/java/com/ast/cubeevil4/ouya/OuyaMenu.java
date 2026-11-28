@@ -83,7 +83,18 @@ final class OuyaMenu extends Dialog {
                 // 1.1.0 (the project owner, 22.11.2026): "Skip intro" (RE4_SKIP_INTRO at the start, patch 0242),
                 // "Reload without aiming" (the keyboard's R, re4ipc_quick_reload, patch 0241), the cheat "Stack ammo"
                 // (a slot's most: 0 Standard, 250, 500, 999; patch 0254)
-                SKIP_INTRO = "skipIntro", QUICK_RELOAD = "quickReload", STACK_MAX = "stackMax";
+                SKIP_INTRO = "skipIntro", QUICK_RELOAD = "quickReload", STACK_MAX = "stackMax",
+                // 1.2.0-OUYA (the project owner, 29.11.2026; the main app's 1.1.3 to 1.1.7): "Rapid fire" (aim bit 30,
+                // patch 0263), the cheats "Bloody mode" (aim bit 23, patch 0258), "All weapons" / "All tune-ups at the
+                // merchant" (aim bits 6 and 7, patch 0259), "Quick weapon switch" and its grenades
+                // (re4ipc_quick_weapon), the minimap and its "Treasures and items" (0 off, 1 shown, 2 the hidden too)
+                RAPID_FIRE = "rapidFire", BLOODY = "bloody", MERCHANT_WEAPONS = "merchantWeapons",
+                MERCHANT_TUNES = "merchantTunes", QUICK_WEAPON = "quickWeapon",
+                QUICK_WEAPON_GRENADES = "quickWeaponGrenades", MINIMAP = "minimap", MINIMAP_PICKUPS = "minimapPickups";
+        static boolean minimap(SharedPreferences p) { return p.getBoolean(MINIMAP, false); }
+        static int minimapPickups(SharedPreferences p) { return Math.max(0, Math.min(2, p.getInt(MINIMAP_PICKUPS, 0))); }
+        static boolean quickWeapon(SharedPreferences p) { return p.getBoolean(QUICK_WEAPON, false); }
+        static boolean quickWeaponGrenades(SharedPreferences p) { return p.getBoolean(QUICK_WEAPON_GRENADES, false); }
         static final int[] STACK_STEPS = {0, 250, 500, 999};
         static boolean skipIntro(SharedPreferences p) { return p.getBoolean(SKIP_INTRO, false); }
         static boolean quickReload(SharedPreferences p) { return p.getBoolean(QUICK_RELOAD, false); }
@@ -147,11 +158,14 @@ final class OuyaMenu extends Dialog {
                     | (particles(p) << 2) | (p.getBoolean(SHADOWS, false) ? 0 : 16);
         }
         /** re4_core_set_aim: speed 100 % << 8, bit 0 invert vertical, bit 1 auto aim, bit 2 always run, bit 3 far
-         *  camera, bits 21..22 the cheat "Stack ammo" (1.1.0). */
+         *  camera, bits 21..22 the cheat "Stack items" (1.1.0); 1.2.0-OUYA: bits 6/7 the merchant cheats, bit 23 "Bloody
+         *  mode", bit 30 "Rapid fire" (the main app's core_mode.cpp drawGx). */
         static int aim(SharedPreferences p) {
             return 100 << 8 | (p.getBoolean(INVERT, false) ? 1 : 0) | (p.getBoolean(AUTO_AIM, false) ? 2 : 0)
                     | (p.getBoolean(ALWAYS_RUN, false) ? 4 : 0) | (p.getBoolean(FAR_CAMERA, false) ? 8 : 0)
-                    | stackStep(p) << 21;
+                    | stackStep(p) << 21
+                    | (p.getBoolean(MERCHANT_WEAPONS, false) ? 1 << 6 : 0) | (p.getBoolean(MERCHANT_TUNES, false) ? 1 << 7 : 0)
+                    | (p.getBoolean(BLOODY, false) ? 1 << 23 : 0) | (p.getBoolean(RAPID_FIRE, false) ? 1 << 30 : 0);
         }
         static boolean fastCores(SharedPreferences p) { return p.getBoolean(FAST_CORES, false); }
     }
@@ -167,6 +181,14 @@ final class OuyaMenu extends Dialog {
     private TextView cheatStatus;
     private final LinearLayout body;
     private final Button resume;
+    // the pages (1.2.0-OUYA, wish of the project owner, 29.11.2026: "in Subseiten ordnen wie das Hauptspiel"): the main
+    // page with the instant save, the pages' buttons, the game's language and the source; the pages behind them
+    static final int HOME = 0, DISPLAY = 1, PERFORMANCE = 2, CONTROLS = 3, CHEATS = 4, MANAGEMENT = 5;
+    private int page = HOME;
+    private final TextView title;
+    private final Button back;
+    private final ScrollView scroll;
+    private final Button[] navigation = new Button[6];
     private Button first;
     private int stickX, stickY;  // the left stick as D-pad steps: -1, 0, 1 each axis
 
@@ -179,7 +201,7 @@ final class OuyaMenu extends Dialog {
         root.setPadding(dp(20), dp(16), dp(20), dp(12));
         root.setBackgroundDrawable(shape(PANEL, BORDER, 10));
         LinearLayout header = row();
-        TextView title = text(s(R.string.ingame_title), 22, true);
+        title = text(s(R.string.ingame_title), 22, true);
         title.setPadding(dp(GAP), 0, dp(8), 0);
         // the app's icon before "CubeEvil4 Potato Options" (the project owner, 22.11.2026, as the main app's 1.1.0
         // title; Android 4.1 lays no language out right to left, so always on the left)
@@ -212,6 +234,17 @@ final class OuyaMenu extends Dialog {
         } catch (android.content.pm.PackageManager.NameNotFoundException e) {
             // no version line
         }
+        // "Back" to the main page on the other pages (as the main app's), left of the update button
+        back = button(s(R.string.ingame_return), new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                goBack();
+            }
+        });
+        LinearLayout.LayoutParams backGap = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        backGap.rightMargin = dp(GAP);
+        header.addView(back, backGap);
         // the update button left of "Back to the game", as in the main app (wish of the project owner, 15.11.2026;
         // OuyaUpdate): "Up to date" until GitHub names a newer OUYA APK, also without the internet
         update = button("", new View.OnClickListener() {
@@ -236,14 +269,14 @@ final class OuyaMenu extends Dialog {
         root.addView(header, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
         separator(root);
-        ScrollView scroll = new ScrollView(context);
+        scroll = new ScrollView(context);
         body = column();
         body.setPadding(0, dp(4), 0, dp(8));
         scroll.addView(body);
         root.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         setContentView(root);
         setCanceledOnTouchOutside(false);
-        build();
+        showPage(HOME, null);
         Window w = getWindow();
         w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         DisplayMetrics m = context.getResources().getDisplayMetrics();
@@ -251,13 +284,108 @@ final class OuyaMenu extends Dialog {
                 Math.min(dp(650), Math.round(m.heightPixels * .94f)));
     }
 
-    private void build() {
+    /**
+     * Shows a page (1.2.0-OUYA, the main app's CoreMenu.showPage): the main page with the app's icon before its title,
+     * the others with their name and "Back"; `from` the page's button to focus on the main page (null: the first one).
+     */
+    private void showPage(int next, Button from) {
+        if (working)
+            return;
+        page = next;
+        body.removeAllViews();
+        cheatStatus = null;
+        lastChoices = null;
+        first = null;
+        back.setVisibility(page == HOME ? View.GONE : View.VISIBLE);
+        final int[] titles = {R.string.ingame_title, R.string.ingame_display, R.string.ingame_performance,
+                R.string.ingame_controls_page, R.string.ouya_cheats, R.string.ingame_management};
+        title.setText(s(titles[page]));
+        // the app's icon before "CubeEvil4 Potato Options" on the main page only, as in the main app
+        android.graphics.drawable.Drawable icon = page == HOME
+                ? getContext().getResources().getDrawable(R.drawable.icon) : null;
+        if (icon != null)
+            icon.setBounds(0, 0, dp(30), dp(30));
+        title.setCompoundDrawables(icon, null, null, null);
+        if (page == HOME)
+            home();
+        else if (page == DISPLAY)
+            display();
+        else if (page == PERFORMANCE)
+            performance();
+        else if (page == CONTROLS)
+            controls();
+        else if (page == CHEATS)
+            cheats();
+        else
+            management();
+        final Button focus = page == HOME ? (from != null ? from : navigation[DISPLAY]) : back;
+        main.post(new Runnable() {
+            @Override
+            public void run() {
+                scroll.scrollTo(0, 0);
+                if (focus != null)
+                    focus.requestFocus();
+            }
+        });
+    }
+
+    /** "Back": from a page to the main page (on the page's button), from the main page to the game. */
+    private void goBack() {
+        if (working)
+            return;
+        if (page == HOME)
+            dismiss();
+        else
+            showPage(HOME, navigation[page]);
+    }
+
+    /** The main page: the instant save, the pages (two a row, as the main app's), the game's language, the source. */
+    private void home() {
         instantSave();
+        heading(R.string.ingame_settings);
+        LinearLayout one = buttonsRow(), second = buttonsRow(), third = buttonsRow();
+        navigation[DISPLAY] = nav(one, R.string.ingame_display, R.string.ouya_display_summary, DISPLAY);
+        navigation[PERFORMANCE] = nav(one, R.string.ingame_performance, R.string.ouya_performance_summary,
+                PERFORMANCE);
+        navigation[CONTROLS] = nav(second, R.string.ingame_controls_page, R.string.ouya_controls_summary, CONTROLS);
+        navigation[CHEATS] = nav(second, R.string.ouya_cheats, R.string.ouya_cheats_summary, CHEATS);
+        navigation[MANAGEMENT] = nav(third, R.string.ingame_management, R.string.ouya_management_summary, MANAGEMENT);
+        third.addView(new View(getContext()), cell());
+        // the game's language before "Source and updates", as in the main app (wish of the project owner, 15.11.2026)
+        if (host.gameLanguages())
+            gameLanguage();
+        sourceSection();
+    }
+
+    /** A page's button: its name in bold with "›", what it holds in smaller letters under it (CoreMenu.nav). */
+    private Button nav(LinearLayout parent, int name, int summary, final int target) {
+        android.text.SpannableStringBuilder label = new android.text.SpannableStringBuilder(s(name) + "   ›\n");
+        int from = label.length();
+        label.append(s(summary));
+        label.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), 0, from, 0);
+        label.setSpan(new android.text.style.RelativeSizeSpan(15f / 19f), from, label.length(), 0);
+        Button b = button("", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showPage(target, null);
+            }
+        });
+        b.setTypeface(Typeface.DEFAULT, Typeface.NORMAL);
+        b.setTextSize(19);
+        b.setText(label);
+        b.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        b.setMinHeight(dp(66));
+        b.setMinimumHeight(dp(66));
+        parent.addView(b, cell());
+        return b;
+    }
+
+    /** DISPLAY: resolution, view distance, colours, the Potato mode's effects and the minimap. */
+    private void display() {
         heading(R.string.ingame_graphics);
         Button resolution = choices(s(R.string.ingame_resolution), new String[] {"62 %", "75 %", "100 %"},
                 new int[] {5, 6, 8}, Settings.eighths(prefs), Settings.EIGHTHS)[0];
-        if (first == null)
-            first = resolution;
+        first = resolution;
         // 35 %: fewer vertices for the core and the GPU (wish of the project owner, 07.11.2026: a steady
         // 30, whatever it takes)
         choices(s(R.string.ouya_view_distance), new String[] {"35 %", "50 %", "75 %", "100 %"},
@@ -284,6 +412,11 @@ final class OuyaMenu extends Dialog {
         detail.addView(new View(getContext()), cell());
         help(R.string.ingame_potato_help);
         help(R.string.ouya_light_help);
+        minimapRows();
+    }
+
+    /** PERFORMANCE: frame skip and the performance cores. */
+    private void performance() {
         heading(R.string.ingame_perf_section);
         choices(s(R.string.ingame_frame_skip), new String[] {s(R.string.ingame_off), s(R.string.ingame_skip_normal),
                 s(R.string.ingame_skip_aggressive)}, new int[] {0, 1, 2}, Settings.frameSkip(prefs),
@@ -296,6 +429,10 @@ final class OuyaMenu extends Dialog {
         help(R.string.ingame_skip_normal_help);
         help(R.string.ingame_skip_aggressive_help);
         help(R.string.ingame_perf_help);
+    }
+
+    /** CONTROLS: the comfort controls, the assists and, with a touch screen, the touch controls. */
+    private void controls() {
         heading(R.string.ingame_comfort);
         // labels in the left column, the switches in two columns (the project owner, 22.11.2026): "Control type"
         // auto aim, always run, far camera, invert vertical; "Keyboard & mouse" reload without aiming (1.1.0);
@@ -312,6 +449,13 @@ final class OuyaMenu extends Dialog {
         LinearLayout assists = captionRow(s(R.string.ingame_side_assists));
         toggle(assists, R.string.ingame_gentle_qte, Settings.GENTLE_QTE, true);
         toggle(assists, R.string.ingame_skip_intro, Settings.SKIP_INTRO);
+        // 1.2.0-OUYA: "Rapid fire" and "Quick weapon switch" with its grenades (the main app's Controls -> Assists)
+        LinearLayout assists2 = captionRow("");
+        toggle(assists2, R.string.ingame_rapid_fire, Settings.RAPID_FIRE);
+        toggle(assists2, R.string.ingame_quick_weapon, Settings.QUICK_WEAPON);
+        LinearLayout assists3 = captionRow("");
+        toggle(assists3, R.string.ingame_quick_weapon_grenades, Settings.QUICK_WEAPON_GRENADES);
+        assists3.addView(new View(getContext()), cell());
         help(R.string.ingame_auto_aim_help);
         help(R.string.ingame_always_run_help);
         help(R.string.ingame_far_camera_help);
@@ -321,12 +465,55 @@ final class OuyaMenu extends Dialog {
         help(R.string.ingame_quick_reload_help);
         help(R.string.ouya_gentle_qte_help);
         help(R.string.ingame_skip_intro_help);
+        help(R.string.ingame_rapid_fire_help);
+        help(R.string.ouya_quick_weapon_help);
         // Ashley's catch-up (1.1.0, runtime/ashley_catchup.cpp): no switch, the game always does it
         help(R.string.ingame_ashley_hold_help);
         if (host.touchAvailable())
             touch();
-        cheats();
-        management();
+    }
+
+    /**
+     * The minimap (1.2.0-OUYA, the main app's DISPLAY "Features"): on or off, beside it "Treasures and items" Off / On /
+     * With hidden, which works only with the minimap on (greyed while it is off).
+     */
+    private void minimapRows() {
+        heading(R.string.ingame_minimap);
+        LinearLayout row = captionRow(s(R.string.ingame_side_features));
+        final Button map = button("", null);
+        final Button picks = button("", null);
+        final int[] values = {R.string.ingame_off, R.string.ingame_on, R.string.ingame_minimap_pickups_hidden};
+        map.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                boolean next = !map.isSelected();
+                toggleLabel(map, R.string.ingame_minimap, next);
+                prefs.edit().putBoolean(Settings.MINIMAP, next).apply();
+                picks.setEnabled(next);
+                host.settingsChanged();
+            }
+        });
+        picks.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                int next = (Settings.minimapPickups(prefs) + 1) % 3;
+                prefs.edit().putInt(Settings.MINIMAP_PICKUPS, next).apply();
+                picksLabel(picks, values[next], next != 0);
+                host.settingsChanged();
+            }
+        });
+        toggleLabel(map, R.string.ingame_minimap, Settings.minimap(prefs));
+        int now = Settings.minimapPickups(prefs);
+        picksLabel(picks, values[now], now != 0);
+        picks.setEnabled(Settings.minimap(prefs));
+        row.addView(map, cell());
+        row.addView(picks, cell());
+        help(R.string.ingame_minimap_pickups_help);
+    }
+
+    private void picksLabel(Button b, int value, boolean lit) {
+        b.setSelected(lit);
+        b.setText(getContext().getString(R.string.ingame_toggle_value, s(R.string.ingame_minimap_pickups), s(value)));
     }
 
     // --- RetroTouch (wish of the project owner, 15.11.2026; the main app's touch settings) ----------------------
@@ -391,7 +578,6 @@ final class OuyaMenu extends Dialog {
     // --- the cheats (the main app's CoreMenu.cheats, without the characters and the extra games) ---
 
     private void cheats() {
-        heading(R.string.ouya_cheats);
         // the sections' names in the left column, their buttons in two columns beside them (the project owner,
         // 22.11.2026): Player, Weapons, Unlocks (before "General and inventory"); "Random items" left out
         LinearLayout player = captionRow(s(R.string.ingame_cheat_section_player));
@@ -426,10 +612,17 @@ final class OuyaMenu extends Dialog {
         LinearLayout inventory = captionRow("");
         cheatButton(inventory, 2, R.string.ingame_cheat_case);
         cheatButton(inventory, 3, R.string.ingame_cheat_money);
-        // "Stack ammo" and "Refill ammo" (1.1.0, the main app's; action 10)
-        LinearLayout ammo = captionRow("");
+        // "Stack items" and "Refill ammo" (1.1.0, the main app's; action 10) under "Stacking" (1.2.0-OUYA)
+        LinearLayout ammo = captionRow(s(R.string.ingame_side_stacking));
         stackSwitch(ammo);
         cheatButton(ammo, 10, R.string.ingame_cheat_refill);
+        // 1.2.0-OUYA (the main app's 1.1.3): every weapon and every tune-up at the merchant; "Bloody mode"
+        LinearLayout merchant = captionRow(s(R.string.ingame_side_merchant));
+        toggle(merchant, R.string.ingame_cheat_merchant_weapons, Settings.MERCHANT_WEAPONS);
+        toggle(merchant, R.string.ingame_cheat_merchant_tunes, Settings.MERCHANT_TUNES);
+        LinearLayout world = captionRow(s(R.string.ingame_cheat_section_world));
+        toggle(world, R.string.ingame_cheat_bloody, Settings.BLOODY);
+        world.addView(new View(getContext()), cell());
         cheatStatus = text("", 15, false);
         cheatStatus.setTextColor(GOLD);
         cheatStatus.setPadding(dp(GAP), dp(6), dp(GAP), dp(2));
@@ -438,6 +631,8 @@ final class OuyaMenu extends Dialog {
         help(R.string.ingame_cheats_help);
         help(R.string.ingame_cheat_stack_help);
         help(R.string.ingame_cheat_refill_help);
+        help(R.string.ingame_cheat_merchant_help);
+        help(R.string.ingame_cheat_bloody_help);
     }
 
     /** "Stack ammo · Standard / 250 / 500 / 999" (1.1.0, the main app's selector): each press the next step. */
@@ -834,7 +1029,6 @@ final class OuyaMenu extends Dialog {
     private TextView cardLine, sourceLine;
 
     private void management() {
-        heading(R.string.ingame_management);
         help(R.string.ouya_card_help);
         cardLine = text("", 15, false);
         cardLine.setTextColor(GOLD);
@@ -872,9 +1066,10 @@ final class OuyaMenu extends Dialog {
             }
         }), cell());
         help(R.string.ingame_discs_help);
-        // the game's language before "Source and updates", as in the main app (wish of the project owner, 15.11.2026)
-        if (host.gameLanguages())
-            gameLanguage();
+    }
+
+    /** SOURCE AND UPDATES at the bottom of the main page (as the main app's since 1.1.0). */
+    private void sourceSection() {
         heading(R.string.ingame_source);
         LinearLayout source = buttonsRow();
         source.addView(button(getContext().getString(R.string.ingame_source_line, SOURCE_URL),
@@ -1433,9 +1628,14 @@ final class OuyaMenu extends Dialog {
         final int key = event.getKeyCode();
         // A (KEYCODE_BUTTON_B), L3, SELECT, the OUYA button (only its release arrives: KEYCODE_MENU), START: back;
         // the keyboard's F1 and Esc too (1.0.0, OuyaKeyboard)
-        if (key == KeyEvent.KEYCODE_BUTTON_B || key == KeyEvent.KEYCODE_BACK || key == KeyEvent.KEYCODE_BUTTON_THUMBL
-                || key == KeyEvent.KEYCODE_BUTTON_SELECT || key == KeyEvent.KEYCODE_BUTTON_START
-                || key == KeyEvent.KEYCODE_MENU || key == OuyaKeyboard.KEY_F1 || key == OuyaKeyboard.KEY_ESCAPE) {
+        // (1.2.0-OUYA, the pages) A, BACK and Esc go back a page first, as B in the main app
+        if (key == KeyEvent.KEYCODE_BUTTON_B || key == KeyEvent.KEYCODE_BACK || key == OuyaKeyboard.KEY_ESCAPE) {
+            if (event.getRepeatCount() == 0 && event.getAction() == KeyEvent.ACTION_DOWN)
+                goBack();
+            return true;
+        }
+        if (key == KeyEvent.KEYCODE_BUTTON_THUMBL || key == KeyEvent.KEYCODE_BUTTON_SELECT
+                || key == KeyEvent.KEYCODE_BUTTON_START || key == KeyEvent.KEYCODE_MENU || key == OuyaKeyboard.KEY_F1) {
             if (event.getRepeatCount() == 0 && (event.getAction() == KeyEvent.ACTION_DOWN || key == KeyEvent.KEYCODE_MENU))
                 dismiss();
             return true;

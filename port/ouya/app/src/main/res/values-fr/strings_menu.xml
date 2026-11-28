@@ -39,7 +39,7 @@
     <string name="ingame_cheat_ammo">Munitions infinies</string>
     <string name="ingame_cheat_invisible">Invisibilité</string>
     <string name="ingame_cheat_onehit">Tué en un coup</string>
-    <string name="ingame_cheat_case">Mallette L</string>
+    <string name="ingame_cheat_case">Mallette XL</string>
     <string name="ingame_cheat_money">+1 000 000 PTAS</string>
     <string name="ingame_cheat_handcannon">Handcannon</string>
     <string name="ingame_cheat_killer7">Killer7</string>
@@ -48,7 +48,7 @@
     <string name="ingame_cheat_mine">Lance-mines</string>
     <string name="ingame_cheat_rocket">Lance-roquettes</string>
     <string name="ingame_cheat_qte">QTE automatiques</string>
-    <string name="ingame_cheats_help">Les interrupteurs restent actifs jusqu’à ce que vous les désactiviez\u00A0; les sauvegardes ne les gardent pas. Certaines attaques tuent toujours Leon sur le coup (tronçonneuse, étranglement, rocher). Invisibilité\u00A0: les ennemis vous ignorent, pas les boss ni les scènes scriptées. Visée stable\u00A0: le laser et la lunette n’oscillent pas. Costumes\u00A0: Veste de Leon garde à Leon sa veste marron pendant tout le jeu\u00A0; Spécial habille Leon et Ashley de leurs tenues spéciales. Les boutons modifient votre partie\u00A0: les armes, la mallette et l’argent restent dans votre prochaine sauvegarde. Débloquer les jeux bonus ajoute Assignment Ada et The Mercenaries au menu titre.</string>
+    <string name="ingame_cheats_help">Les interrupteurs restent actifs jusqu’à ce que vous les désactiviez\u00A0; les sauvegardes ne les gardent pas. Certaines attaques tuent toujours Leon sur le coup (tronçonneuse, étranglement, rocher). Invisibilité\u00A0: les ennemis vous ignorent, pas les boss ni les scènes scriptées. Visée stable\u00A0: le laser et la lunette n’oscillent pas. Costumes\u00A0: Veste de Leon garde à Leon sa veste marron pendant tout le jeu\u00A0; Spécial habille Leon et Ashley de leurs tenues spéciales. Les boutons modifient votre partie\u00A0: les armes, la mallette et l’argent restent dans votre prochaine sauvegarde. Débloquer les jeux bonus ajoute Assignment Ada et The Mercenaries au menu titre. Mallette XL vous donne la plus grande mallette\u00A0; vos objets y gardent leur place.</string>
     <string name="ingame_cheat_done">Fait : %1$s.</string>
     <string name="ingame_cheat_already">Déjà là : %1$s.</string>
     <string name="ingame_cheat_raised">%1$s déjà possédé : maintenant à ses niveaux maximaux.</string>
@@ -93,12 +93,12 @@
     <string name="ingame_skip_intro">Passer l’intro</string>
     <string name="ingame_skip_intro_help">Passer l’intro : au démarrage, le jeu va directement à son menu titre, sans les logos ni l’avertissement de santé (au prochain démarrage).</string>
     <string name="ingame_ashley_hold_help">Ashley est bloquée ? Appuie deux fois vite sur son bouton (Attendre / Suivre) : elle apparaît juste derrière Leon et le suit.</string>
-    <string name="ingame_cheat_stack">Empiler les munitions</string>
-    <string name="ingame_cheat_stack_help">Empiler les munitions : les munitions s’empilent jusqu’à 250, 500 ou 999 dans une case (Standard : les limites du jeu). Les grenades, les objets de soin et les trésors restent comme dans le jeu. Si vous choisissez moins ensuite, les piles plus grandes restent et s’utilisent une par une ; ce que vous ramassez ensuite prend une nouvelle case.</string>
+    <string name="ingame_cheat_stack">Empiler les objets</string>
+    <string name="ingame_cheat_stack_help">Empiler les objets\u00A0: les munitions, les grenades, les herbes et leurs mélanges, les sprays de premiers soins, les poissons et les œufs s’empilent jusqu’à 250, 500 ou 999 dans une case (Standard\u00A0: les limites du jeu). Une grenade ou une herbe seule n’affiche pas de nombre. Mélanger une herbe prise dans une pile place le mélange sur une pile de ce mélange ou dans une case libre de la mallette (pas de place\u00A0: rien n’est mélangé). Les armes, les trésors et les objets clés restent comme dans le jeu. Si vous choisissez moins ensuite, les piles plus grandes restent et s’utilisent une par une\u00A0; ce que vous ramassez ensuite prend une nouvelle case.</string>
     <string name="ingame_stack_standard">Standard</string>
     <string name="ingame_cheat_refill">Recharger les munitions</string>
     <string name="ingame_cheat_refill_full">Rien à remplir : pas de munitions dans la mallette, ou tout est plein.</string>
-    <string name="ingame_cheat_refill_help">Recharger les munitions : chaque pile de munitions de la mallette est remplie jusqu’à la valeur de « Empiler les munitions » (Standard : le maximum normal de son type) ; pas de nouvelles munitions, les balles chargées des armes restent.</string>
+    <string name="ingame_cheat_refill_help">Recharger les munitions : chaque pile de munitions de la mallette est remplie jusqu’à la valeur de « Empiler les objets » (Standard : le maximum normal de son type) ; pas de nouvelles munitions, les balles chargées des armes restent.</string>
     <string name="ingame_quick_reload">Recharger sans viser</string>
     <string name="ingame_quick_reload_help">Recharger sans viser (clavier) : la touche de rechargement seule (R par défaut) recharge sans lever l’arme d’abord.</string>
     <string name="ingame_effects">Effets</string>
@@ -106,6 +106,28 @@
     <string name="ingame_side_assists">Aides</string>
     <string name="ingame_side_profile">Profil</string>
     <string name="ingame_side_unlocks">Déblocages</string>
+    <string name="ingame_settings">Réglages et gestion</string>
+    <string name="ingame_return">Retour</string>
+    <string name="ingame_display">Affichage</string>
+    <string name="ingame_performance">Performances</string>
+    <string name="ingame_controls_page">Commandes</string>
+    <string name="ingame_rapid_fire">Tir rapide</string>
+    <string name="ingame_rapid_fire_help">Tir rapide : chaque arme à feu tire deux fois plus vite, pour chaque personnage jouable (pistolets, fusils à pompe, fusils, mitraillettes, lanceurs). Le rechargement, les munitions et les dégâts ne changent pas ; le couteau et les grenades restent identiques.</string>
+    <string name="ingame_cheat_bloody">Mode sanglant</string>
+    <string name="ingame_cheat_bloody_help">Mode sanglant\u00A0: les flaques de sang des impacts et des ennemis tombés restent au sol jusqu’à ce que vous quittiez la salle, au lieu de s’effacer après quelques secondes. Jusqu’à 160 flaques à la fois (moins avec les effets réduits du mode Potato)\u00A0; les plus anciennes partent en premier, pour que les autres effets ne manquent jamais de place.</string>
+    <string name="ingame_cheat_merchant_weapons">Toutes les armes chez le marchand</string>
+    <string name="ingame_cheat_merchant_tunes">Toutes les améliorations chez le marchand</string>
+    <string name="ingame_cheat_merchant_help">Toutes les armes / améliorations chez le marchand\u00A0: dès votre prochaine visite, le marchand vend toutes les armes et propose tous les niveaux d’amélioration, exclusifs compris, à ses prix normaux (un niveau à la fois). Ce que vous achetez reste dans votre sauvegarde\u00A0; l’offre elle-même non.</string>
+    <string name="ingame_side_merchant">Marchand</string>
+    <string name="ingame_side_stacking">Empilable</string>
+    <string name="ingame_cheat_section_world">Ennemis et environnement</string>
+    <string name="ingame_quick_weapon">Changement d\'arme rapide</string>
+    <string name="ingame_quick_weapon_grenades">Grenades dans le cycle</string>
+    <string name="ingame_minimap">Mini-carte</string>
+    <string name="ingame_minimap_pickups">Trésors et objets</string>
+    <string name="ingame_minimap_pickups_hidden">Avec cachés</string>
+    <string name="ingame_minimap_pickups_help">Trésors et objets : la mini-carte montre les trésors de la salle en points dorés, les autres objets (munitions, herbes, argent, clés) en points bleus et les médaillons bleus en anneaux bleus ; un point disparaît dès que tu le ramasses. Avec cachés : aussi ce qui attend encore dans les coffres fermés, les caisses et tonneaux intacts ou sur les ennemis, en anneaux. Seulement avec la mini-carte activée.</string>
+    <string name="ingame_side_features">Fonctions</string>
     <string name="ingame_cheat_extras_text">Assignment Ada et The Mercenaries sont débloqués (Professional aussi, comme après avoir fini le jeu). Le menu titre les affiche après un redémarrage. La progression depuis votre dernière sauvegarde est perdue.</string>
     <string name="ingame_cheat_extras_later">Débloqués : Assignment Ada et The Mercenaries apparaîtront dans le menu titre au prochain redémarrage.</string>
     <string name="ingame_cheat_extras_already">Déjà débloqués : Assignment Ada et The Mercenaries sont dans le menu titre.</string>
@@ -142,7 +164,7 @@
     <string name="ingame_button_icons">RE</string>
     <string name="ingame_button_labels">GC</string>
     <string name="ingame_button_style_help">RE\u00A0: des symboles de ce que fait chaque bouton (par défaut). GC, PS2 et XBOX\u00A0: les boutons de ces manettes. Le bouton de style de l’éditeur (la roue dentée en haut à droite) passe par les quatre.</string>
-    <string name="ingame_touch_help">Auto\u00A0: visibles sans manette, un appui sur l’écran les affiche, un bouton les masque. Forcer\u00A0: toujours visibles. Masquer\u00A0: masquées tant qu’une manette est connectée. MENU = SELECT.</string>
+    <string name="ingame_touch_help">Auto\u00A0: visibles sans manette, un appui sur l’écran les affiche, un bouton les masque. Forcer\u00A0: toujours visibles. Masquer\u00A0: masquées tant qu’une manette, un clavier ou une souris est connecté (sur un Chromebook toujours). MENU = SELECT.</string>
     <string name="ingame_latch">Verrouiller L et R</string>
     <string name="ingame_latch_b">Verrouiller B</string>
     <string name="ingame_latch_help">Verrouiller\u00A0: un appui (bouton ou écran) maintient L, R ou B jusqu’à l’appui suivant (B verrouillé\u00A0: Leon court en permanence).</string>
@@ -170,5 +192,11 @@
     <string name="ouya_source_only">Cette version et la version Android complète de CubeEvil4 ne sont disponibles qu’ici.\nÉvitez les téléchargements depuis d’autres sites ou plateformes de jeux.</string>
     <string name="ouya_invert_help">Inverser l’axe vertical : viser vers le haut et vers le bas dans l’autre sens, avec la manette, le clavier et les commandes tactiles (l’option du jeu lui-même).</string>
     <string name="ouya_keyboard_help">Clavier et souris : W A S D pour se déplacer (et viser), Maj pour courir, E pour agir, le bouton droit de la souris vise, le gauche tire, R recharge en visant, C sort le couteau, Q appelle Ashley, Tab ouvre la mallette, M la carte, Échap les options, F1 ce menu. I J K L tournent la caméra, la molette zoome la lunette. Flèches, Entrée et Retour arrière servent dans les menus du jeu. Le pointeur de la souris ne vise pas. Dans les menus titre et options du jeu, le pointeur choisit une entrée, un clic gauche la valide.</string>
+    <string name="ouya_display_summary">Résolution, distance de vue, effets et mini-carte</string>
+    <string name="ouya_performance_summary">Saut d’images et cœurs performants</string>
+    <string name="ouya_controls_summary">Commandes de confort, aides et tactile</string>
+    <string name="ouya_cheats_summary">Joueur, armes, déblocages et marchand</string>
+    <string name="ouya_management_summary">Carte mémoire, données de jeu et disques</string>
+    <string name="ouya_quick_weapon_help">Changement d’arme rapide : changer d’arme sans ouvrir la mallette, dans l’ordre de la mallette (d’en haut à gauche à en bas à droite) ; le couteau garde son propre bouton. Manette : croix directionnelle à gauche et à droite (pas en visant). Clavier : 1 à 9 choisissent une arme, la molette les fait défiler (hors de la lunette). Grenades dans le cycle : les grenades aussi.</string>
     <string name="ouya_gentle_qte_help">QTE plus doux\u00A0: en Professional, les séquences de boutons laissent autant de temps et demandent autant d’appuis qu’en Normal\u00A0; les dégâts et les ennemis restent ceux de Professional.</string>
 </resources>

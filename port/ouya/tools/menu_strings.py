@@ -44,6 +44,14 @@ keys = ['ingame_title', 'ingame_back', 'ingame_graphics', 'ingame_resolution', '
         'ingame_cheat_refill_help', 'ingame_quick_reload', 'ingame_quick_reload_help',
         # the side labels of the menu (the project owner, 22.11.2026; the main app's 1.1.0 menu)
         'ingame_effects', 'ingame_side_control_type', 'ingame_side_assists', 'ingame_side_profile', 'ingame_side_unlocks',
+        # 1.2.0-OUYA (the project owner, 29.11.2026; the main app's 1.1.3 to 1.1.7): the pages, rapid fire, the cheats
+        # bloody mode and the merchant's, the quick weapon switch, the minimap with its treasures and items
+        'ingame_settings', 'ingame_return', 'ingame_display', 'ingame_performance', 'ingame_controls_page',
+        'ingame_rapid_fire', 'ingame_rapid_fire_help', 'ingame_cheat_bloody', 'ingame_cheat_bloody_help',
+        'ingame_cheat_merchant_weapons', 'ingame_cheat_merchant_tunes', 'ingame_cheat_merchant_help',
+        'ingame_side_merchant', 'ingame_side_stacking', 'ingame_cheat_section_world', 'ingame_quick_weapon',
+        'ingame_quick_weapon_grenades', 'ingame_minimap', 'ingame_minimap_pickups', 'ingame_minimap_pickups_hidden',
+        'ingame_minimap_pickups_help', 'ingame_side_features',
         'ingame_cheat_extras_text', 'ingame_cheat_extras_later', 'ingame_cheat_extras_already',
         'ingame_language_restart_title', 'ingame_restart', 'ingame_later',
         'ingame_management', 'ingame_card_busy', 'ingame_card_none', 'ingame_export', 'ingame_export_zip',
@@ -212,6 +220,8 @@ for d in sorted(os.listdir(src)):
     for k, v in own.get(d, {}).items():
         lines.append('    <string name="%s">%s</string>' % (k, v))
     for k, v in management.get(d, {}).items():
+        # (1.2.0-OUYA: the pages' summaries) a plain "&" as XML wants it
+        v = re.sub(r'&(?!(?:[a-zA-Z]+|#[0-9]+|#x[0-9a-fA-F]+);)', '&amp;', v)
         lines.append('    <string name="%s">%s</string>' % (k, v))
     # "Gentler QTEs": the main app's help without its second sentence (a finger on the touch screen)
     m = re.search(r'<string name="ingame_gentle_qte_help">(.*?)</string>', text, re.S)
