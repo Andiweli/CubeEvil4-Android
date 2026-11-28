@@ -173,6 +173,9 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
   static final String GENTLE_QTE = "gentleQte";
   /** "Rapid fire" (1.1.6, INPUT_PREFS; CoreBridge.setRapidFire, patch 0263): the guns fire twice as fast; off. */
   static final String RAPID_FIRE = "rapidFire";
+  /** "Knife parry" (1.1.8, INPUT_PREFS; CoreBridge.setKnifeParry, patch 0264): a knife slash just before a Ganado's
+   *  swing parries it; off. */
+  static final String KNIFE_PARRY = "knifeParry";
   /** "Quick weapon switch" (1.1.7, INPUT_PREFS; CoreBridge.quickWeapon, runtime/quick_weapon.cpp) and its "Grenades in
    *  the cycle"; both off. */
   static final String QUICK_WEAPON = "quickWeapon", QUICK_WEAPON_GRENADES = "quickWeaponGrenades";
@@ -679,6 +682,9 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       boolean rapid = getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).getBoolean(RAPID_FIRE, false);
       if (rapid) Log.i(TAG, "rapid fire on");
       CoreBridge.setRapidFire(rapid);
+      boolean parry = getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).getBoolean(KNIFE_PARRY, false);
+      if (parry) Log.i(TAG, "knife parry on");
+      CoreBridge.setKnifeParry(parry);
       quickWeaponSend();
       // the cheat switches kept from the last run (a test script's RE4_CHEATS wins)
       int cheats = getSharedPreferences(GAME_PREFS, MODE_PRIVATE).getInt(CHEATS, 0);
@@ -1504,6 +1510,12 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).edit().putBoolean(RAPID_FIRE, on).apply();
       CoreBridge.setRapidFire(on);
       Log.i(TAG, "rapid fire " + (on ? "on: the guns fire twice as fast" : "off"));
+    }
+
+    @Override public void knifeParryChanged(boolean on) {
+      getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).edit().putBoolean(KNIFE_PARRY, on).apply();
+      CoreBridge.setKnifeParry(on);
+      Log.i(TAG, "knife parry " + (on ? "on: a knife slash just before a Ganado's swing parries it" : "off"));
     }
 
     @Override public void stickShapeChanged(int deadZone, int range) {

@@ -42,6 +42,7 @@ extern "C" void re4_health_bars_set(int on);                 // runtime/health_b
 extern "C" void re4_stack_items_set(int step);               // runtime/cheats.cpp (1.1.0, patch 0254)
 extern "C" void re4_bloody_set(int on);                      // runtime/bloody.cpp (1.1.3, patch 0258)
 extern "C" void re4_rapid_fire_set(int on);                  // runtime/rapid_fire.cpp (1.1.6, patch 0263)
+extern "C" void re4_parry_set(int on);                       // runtime/parry.cpp (1.1.8, patch 0264)
 extern "C" void re4_merchant_all_set(int bits);              // runtime/cheats.cpp (1.1.3, patch 0259)
 
 namespace {
@@ -146,7 +147,7 @@ struct StartSetting {
     StartSetting()
     {
         if (const char* v = getenv("RE4_TEST_AIM")) {
-            const int bits = (int) strtol(v, 0, 0);
+            const int bits = (int) strtoul(v, 0, 0);  // strtoul: bit 31 (the knife parry) on 32-bit longs
             const int speed = (bits >> 8) & 0xFFF;
             gSpeed = speed >= 50 && speed <= 300 ? speed : 100;
             gFov = fovOf(bits);
@@ -160,6 +161,7 @@ struct StartSetting {
             re4_bloody_set((bits >> 23) & 1);
             re4_merchant_all_set((bits >> 6) & 3);
             re4_rapid_fire_set((bits >> 30) & 1);
+            re4_parry_set((bits >> 31) & 1);
             gHooked = true;
             gPending = true;
             re4_add_frame_hook(hook);
@@ -206,10 +208,12 @@ extern "C" {
 // bits 8..19 the aim speed in percent, bit 20 "Enemy health bars" (1.1.0, runtime/health_bars.cpp), bits 21..22 the cheat
 // "Stack items" (1.1.0, runtime/cheats.cpp, patch 0254: 0 Standard, 1 250, 2 500, 3 999), bit 23 the cheat "Bloody mode"
 // (1.1.3, runtime/bloody.cpp, patch 0258), bits 24..29
-// "Field of view" (degrees + 32; 0.98.4), bit 30 "Rapid fire" (1.1.6, runtime/rapid_fire.cpp, patch 0263). Any thread.
+// "Field of view" (degrees + 32; 0.98.4), bit 30 "Rapid fire" (1.1.6, runtime/rapid_fire.cpp, patch 0263), bit 31
+// "Knife parry" (1.1.8, runtime/parry.cpp, patch 0264). Any thread.
 void re4_aim_set(int bits)
 {
     re4_rapid_fire_set((bits >> 30) & 1);
+    re4_parry_set((bits >> 31) & 1);
     re4_health_bars_set((bits >> 20) & 1);
     re4_stack_items_set((bits >> 21) & 3);
     re4_bloody_set((bits >> 23) & 1);

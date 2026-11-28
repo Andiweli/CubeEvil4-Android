@@ -151,6 +151,9 @@ public final class CoreBridge {
   /** "Rapid fire" (1.1.6, Controls): the guns of every playable character fire twice as fast (patch 0263,
    *  runtime/rapid_fire.cpp). */
   public static native void setRapidFire(boolean on);
+  /** "Knife parry" (1.1.8, Controls → Assists): a knife slash just before a Ganado's melee swing parries it (patch 0264,
+   *  runtime/parry.cpp). */
+  public static native void setKnifeParry(boolean on);
   /** The cheats "All weapons at the merchant" (bit 0) and "All tune-ups at the merchant" (bit 1) (1.1.3, Cheats & Mods;
    *  patch 0259): the merchant offers them from the next shop visit, never saved with the game. */
   public static native void setMerchantAll(int bits);

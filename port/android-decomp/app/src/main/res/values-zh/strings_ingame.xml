@@ -162,6 +162,8 @@
     <string name="ingame_gentle_qte_help">更宽松的 QTE：在 Professional 难度下，快速反应事件给出与 Normal 相同的时间和所需按键次数；伤害和敌人仍保持 Professional。在任何难度下，手指触碰画面会立即按下提示的按键。</string>
     <string name="ingame_rapid_fire">快速射击</string>
     <string name="ingame_rapid_fire_help">快速射击：每个可操作角色的所有枪械射速提高一倍（手枪、霰弹枪、步枪、冲锋枪、发射器）。装弹、弹药和伤害不变；小刀和手榴弹不受影响。</string>
+    <string name="ingame_knife_parry">小刀格挡</string>
+    <string name="ingame_knife_parry_help">小刀格挡：在村民（Ganado）的近战攻击击中你之前挥出小刀：不受伤害，敌人会踉跄，可以踢它。对武器、盾牌和利爪的挥击有效，对抓取、投掷武器和电锯无效。难度越高，时机越紧。</string>
     <string name="ingame_far_camera_help">让肩后镜头离 Leon 稍远一些；瞄准时和狭窄处会像以前一样靠近。</string>
     <string name="ingame_aiming_section">瞄准</string>
     <string name="ingame_aim_move_stick">移动摇杆</string>
