@@ -160,7 +160,10 @@
     <string name="ingame_gentle_qte">Sanftere QTEs (Professional)</string>
     <string name="ingame_gentle_qte_help">Sanftere QTEs: In Professional lassen die Tastenaufforderungen so viel Zeit und brauchen so viele Drücke wie in Normal; Schaden und Gegner bleiben wie in Professional. Ein Finger auf dem Bild drückt die Tasten einer Aufforderung sofort, in jedem Schwierigkeitsgrad.</string>
     <string name="ingame_rapid_fire">Schnellfeuer</string>
-    <string name="ingame_rapid_fire_help">Schnellfeuer: Jede Schusswaffe feuert doppelt so schnell, für jede spielbare Figur (Pistolen, Schrotflinten, Gewehre, Maschinenpistolen, Werfer). Nachladen, Munition und Schaden bleiben gleich; Messer und Granaten ändern sich nicht.</string>
+    <string name="ingame_rapid_fire_help">Schnellfeuer: Nur Feuerwaffen: Jede Schusswaffe feuert doppelt so schnell, für jede spielbare Figur (Pistolen, Schrotflinten, Gewehre, Maschinenpistolen, Werfer). Nur Messer: Das Messer schlägt doppelt so schnell zu. Beide: Schusswaffen und Messer. Nachladen, Munition und Schaden bleiben gleich; Granaten ändern sich nicht.</string>
+    <string name="ingame_rapid_firearms">Nur Feuerwaffen</string>
+    <string name="ingame_rapid_knife">Nur Messer</string>
+    <string name="ingame_rapid_both">Beide</string>
     <string name="ingame_knife_parry">Messer-Parade</string>
     <string name="ingame_knife_parry_help">Messer-Parade: Starte einen Messerhieb kurz bevor dich der Nahkampfangriff eines Ganados trifft: kein Schaden, der Gegner taumelt und du kannst ihn treten. Wirkt gegen Schläge mit Waffen, Schilden und Klauen, nicht gegen Griffe, geworfene Waffen oder die Kettensäge. Auf schwereren Stufen ist das Zeitfenster kürzer.</string>
     <string name="ingame_far_camera_help">Hält die Schulterkamera etwas weiter hinter Leon; beim Zielen und an engen Stellen kommt sie wie bisher nah heran.</string>

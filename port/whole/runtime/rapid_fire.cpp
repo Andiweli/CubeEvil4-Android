@@ -10,21 +10,28 @@
 //  - the guns whose next shot waits for a hand movement (pl_shotgun.cpp the pump, pl_rifle.cpp the bolt, pl_rocket.cpp,
 //    pl_bow.cpp, wep14.cpp the mine thrower): the fire state's motion (the player's and the gun's own) plays at double
 //    speed (re4_rapid_fire_begin / _end around the routine), so the movement is done in half the time.
-// The knife, the grenades and the empty hand are not touched; reloading, ammo (one round each shot), the laser, the
-// sound (one shot sound each shot) and the saves stay as they are. Off: as the game.
-// RE4_TEST_AIM bit 30 (PC): the switch on from the start (runtime/aim_options.cpp).
+// The grenades and the empty hand are not touched; reloading, ammo (one round each shot), the laser, the sound (one shot
+// sound each shot) and the saves stay as they are. Off: as the game.
+// (1.1.8, the project owner: the switch becomes Off / Firearms only / Knife only / Both) The knife: its slash (the knife
+// routine's fire state, both routines: patch 0265) plays at double speed (re4_rapid_knife_begin / _end), so Leon
+// slashes twice as often; its hit checks still come (motion frames 6, 8 and 10 instead of 6..10, the blade's arc between
+// them swept as the game sweeps it), the swing sound once. The knife parry counts the slash in game frames
+// (re4_rapid_knife_scale: its window stays as long).
+// RE4_TEST_AIM bit 30 (PC): the guns on from the start, bit 19 the knife (runtime/aim_options.cpp).
 #include "types.h"
 #include "global.h"
 #include "player.h"
 #include "pl_wep.h"
 
 #include <atomic>
+#include <stdlib.h>
 
 extern "C" void re4_log(const char* fmt, ...);
 extern GLOBAL_WK* pG;
 
 namespace {
 std::atomic<int> gOn(0);
+std::atomic<int> gKnife(0);  // (1.1.8) "Knife only" / "Both"
 
 bool on()
 {
@@ -37,6 +44,14 @@ cPlayer* gDoubled;
 f32 gSpeed = 1.0f;
 cObjWep* gObj;
 unsigned gOwed;   // re4_rapid_fire_now: rounds fired late so far (every other one is fired at once)
+cPlayer* gKnifeDoubled;  // re4_rapid_knife_begin's doubling, undone by _end
+f32 gKnifeSpeed = 1.0f;
+// RE4_TRACE_RAPID_KNIFE=1 (PC): one "rapid knife:" line a frame of the slash, its motion frame before and after the
+// routine (the hit checks run on frames 6..10, the swing sound when frame 3 is passed), with the switch on or off
+int gKnifeTrace = -1;
+f32 gKnifeBefore;
+int gKnifeStep;
+unsigned gKnifeLines;
 }  // namespace
 
 extern "C" {
@@ -53,6 +68,56 @@ void re4_rapid_fire_set(int on)
 int re4_rapid_fire_on(void)
 {
     return on() ? 1 : 0;
+}
+
+// (1.1.8) The app (CoreBridge.setRapidFire bit 2 via aim bit 19): the knife's slash twice as fast; any thread.
+void re4_rapid_knife_set(int on)
+{
+    const int want = on ? 1 : 0;
+    if (gKnife.exchange(want) != want) {
+        re4_log("rapid fire: the knife %s", want ? "on (the slash twice as fast)" : "off (as the game)");
+    }
+}
+
+// (1.1.8) 2 while the knife's slash plays at double speed, else 1: the knife parry's window in game frames
+// (runtime/parry.cpp: the slash's motion frame divided by this).
+int re4_rapid_knife_scale(void)
+{
+    return gKnife.load(std::memory_order_relaxed) != 0 ? 2 : 1;
+}
+
+// (1.1.8, patch 0265) Around the knife routine's fire state (the slash): with the knife on, the player's motion at
+// double speed for this call; _end puts the speed back (the game's slow motion, STA_SLOW, keeps its own).
+void re4_rapid_knife_begin(cPlayer* pl)
+{
+    if (gKnifeTrace < 0) {
+        const char* e = getenv("RE4_TRACE_RAPID_KNIFE");
+        gKnifeTrace = e && *e == '1';
+    }
+    if (gKnifeTrace && pl) {
+        gKnifeBefore = pl->Motion.Seq_frame;
+        gKnifeStep = pl->r_no_3;
+    }
+    if (gKnife.load(std::memory_order_relaxed) == 0 || !pl || gKnifeDoubled) {
+        return;
+    }
+    gKnifeDoubled = pl;
+    gKnifeSpeed = pl->Motion.Seq_speed;
+    pl->Motion.Seq_speed = gKnifeSpeed * 2.0f;
+}
+
+void re4_rapid_knife_end(cPlayer* pl)
+{
+    if (gKnifeTrace > 0 && pl && gKnifeLines < 4000) {
+        gKnifeLines++;
+        re4_log("rapid knife: frame %u step %d motion %.1f -> %.1f (speed %.2f)%s", pG ? (unsigned) pG->Frame_cnt : 0u,
+                gKnifeStep, (double) gKnifeBefore, (double) pl->Motion.Seq_frame, (double) pl->Motion.Seq_speed,
+                gKnifeDoubled == pl ? " doubled" : "");
+    }
+    if (gKnifeDoubled && gKnifeDoubled == pl) {
+        pl->Motion.Seq_speed = gKnifeSpeed;
+    }
+    gKnifeDoubled = 0;
 }
 
 // A wait of `frames` before a shot, and `extra` game frames the shot takes besides it (a handgun: its routine's set

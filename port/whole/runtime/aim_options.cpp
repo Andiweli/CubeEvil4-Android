@@ -42,6 +42,7 @@ extern "C" void re4_health_bars_set(int on);                 // runtime/health_b
 extern "C" void re4_stack_items_set(int step);               // runtime/cheats.cpp (1.1.0, patch 0254)
 extern "C" void re4_bloody_set(int on);                      // runtime/bloody.cpp (1.1.3, patch 0258)
 extern "C" void re4_rapid_fire_set(int on);                  // runtime/rapid_fire.cpp (1.1.6, patch 0263)
+extern "C" void re4_rapid_knife_set(int on);                 // runtime/rapid_fire.cpp (1.1.8, patch 0265)
 extern "C" void re4_parry_set(int on);                       // runtime/parry.cpp (1.1.8, patch 0264)
 extern "C" void re4_merchant_all_set(int bits);              // runtime/cheats.cpp (1.1.3, patch 0259)
 
@@ -148,7 +149,7 @@ struct StartSetting {
     {
         if (const char* v = getenv("RE4_TEST_AIM")) {
             const int bits = (int) strtoul(v, 0, 0);  // strtoul: bit 31 (the knife parry) on 32-bit longs
-            const int speed = (bits >> 8) & 0xFFF;
+            const int speed = (bits >> 8) & 0x7FF;  // (1.1.8: bits 8..18; at most 300)
             gSpeed = speed >= 50 && speed <= 300 ? speed : 100;
             gFov = fovOf(bits);
             gInvert = bits & 1;
@@ -161,6 +162,7 @@ struct StartSetting {
             re4_bloody_set((bits >> 23) & 1);
             re4_merchant_all_set((bits >> 6) & 3);
             re4_rapid_fire_set((bits >> 30) & 1);
+            re4_rapid_knife_set((bits >> 19) & 1);
             re4_parry_set((bits >> 31) & 1);
             gHooked = true;
             gPending = true;
@@ -205,7 +207,8 @@ extern "C" {
 // The app (core_api.cpp re4_core_set_aim): bit 0 "Invert vertical", bit 1 "Auto aim", bit 2 "Always run",
 // bit 3 "Far camera", bit 4 the game's vibration on with bit 5 set (1.1.0; bit 5 clear: the game's own switch), bits 6/7
 // the cheats "All weapons" / "All tune-ups at the merchant" (1.1.3, runtime/cheats.cpp, patch 0259),
-// bits 8..19 the aim speed in percent, bit 20 "Enemy health bars" (1.1.0, runtime/health_bars.cpp), bits 21..22 the cheat
+// bits 8..18 the aim speed in percent (at most 300), bit 19 "Rapid fire" for the knife (1.1.8, runtime/rapid_fire.cpp,
+// patch 0265; until 1.1.7 the speed's last bit, never set), bit 20 "Enemy health bars" (1.1.0, runtime/health_bars.cpp), bits 21..22 the cheat
 // "Stack items" (1.1.0, runtime/cheats.cpp, patch 0254: 0 Standard, 1 250, 2 500, 3 999), bit 23 the cheat "Bloody mode"
 // (1.1.3, runtime/bloody.cpp, patch 0258), bits 24..29
 // "Field of view" (degrees + 32; 0.98.4), bit 30 "Rapid fire" (1.1.6, runtime/rapid_fire.cpp, patch 0263), bit 31
@@ -213,12 +216,13 @@ extern "C" {
 void re4_aim_set(int bits)
 {
     re4_rapid_fire_set((bits >> 30) & 1);
+    re4_rapid_knife_set((bits >> 19) & 1);
     re4_parry_set((bits >> 31) & 1);
     re4_health_bars_set((bits >> 20) & 1);
     re4_stack_items_set((bits >> 21) & 3);
     re4_bloody_set((bits >> 23) & 1);
     re4_merchant_all_set((bits >> 6) & 3);
-    int speed = (bits >> 8) & 0xFFF;
+    int speed = (bits >> 8) & 0x7FF;  // (1.1.8) bits 8..18 (at most 300); bit 19 the knife's "Rapid fire"
     if (speed < 50) speed = 50;
     if (speed > 300) speed = 300;
     const int invert = bits & 1;

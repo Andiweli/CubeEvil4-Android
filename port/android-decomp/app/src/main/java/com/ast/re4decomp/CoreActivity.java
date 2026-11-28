@@ -171,8 +171,18 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
   static final String AUTO_AIM = "autoAim", ALWAYS_RUN = "alwaysRun", FAR_CAMERA = "farCamera";
   /** "Gentler QTEs" (0.99.15): Professional's quick-time events as Normal's; on by default. */
   static final String GENTLE_QTE = "gentleQte";
-  /** "Rapid fire" (1.1.6, INPUT_PREFS; CoreBridge.setRapidFire, patch 0263): the guns fire twice as fast; off. */
+  /** "Rapid fire" (1.1.6, INPUT_PREFS; CoreBridge.setRapidFire, patch 0263): the guns fire twice as fast; off. Until
+   *  1.1.7 the switch (true: the guns); since 1.1.8 RAPID_MODE. */
   static final String RAPID_FIRE = "rapidFire";
+  /** "Rapid fire" since 1.1.8 (the project owner, 28.11.2026: Off › Firearms only › Knife only › Both, patch 0265 for the
+   *  knife): bit 0 the guns, bit 1 the knife; 0 off. */
+  static final String RAPID_MODE = "rapidMode";
+  static final int RAPID_GUNS = 1, RAPID_KNIFE = 2;
+  /** The saved "Rapid fire": RAPID_MODE, or the switch of before (on: the guns only, "Firearms only"). */
+  static int rapidMode(android.content.SharedPreferences p) {
+    if (p.contains(RAPID_MODE)) return Math.max(0, Math.min(3, p.getInt(RAPID_MODE, 0)));
+    return p.getBoolean(RAPID_FIRE, false) ? RAPID_GUNS : 0;
+  }
   /** "Knife parry" (1.1.8, INPUT_PREFS; CoreBridge.setKnifeParry, patch 0264): a knife slash just before a Ganado's
    *  swing parries it; off. */
   static final String KNIFE_PARRY = "knifeParry";
@@ -679,8 +689,8 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       CoreBridge.sendSoundVolume(g);
       CoreBridge.setAim(aimInvert, aimSpeed, autoAim, alwaysRun);
       CoreBridge.setGentleQte(getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).getBoolean(GENTLE_QTE, GENTLE_QTE_DEFAULT));
-      boolean rapid = getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).getBoolean(RAPID_FIRE, false);
-      if (rapid) Log.i(TAG, "rapid fire on");
+      int rapid = rapidMode(getSharedPreferences(INPUT_PREFS, MODE_PRIVATE));
+      if (rapid != 0) Log.i(TAG, "rapid fire " + rapid + " (1 the guns, 2 the knife, 3 both)");
       CoreBridge.setRapidFire(rapid);
       boolean parry = getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).getBoolean(KNIFE_PARRY, false);
       if (parry) Log.i(TAG, "knife parry on");
@@ -1506,10 +1516,11 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       Log.i(TAG, "quick weapon switch: grenades " + (on ? "in the cycle" : "left out"));
     }
 
-    @Override public void rapidFireChanged(boolean on) {
-      getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).edit().putBoolean(RAPID_FIRE, on).apply();
-      CoreBridge.setRapidFire(on);
-      Log.i(TAG, "rapid fire " + (on ? "on: the guns fire twice as fast" : "off"));
+    @Override public void rapidFireChanged(int mode) {
+      getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).edit().putInt(RAPID_MODE, mode).remove(RAPID_FIRE).apply();
+      CoreBridge.setRapidFire(mode);
+      Log.i(TAG, "rapid fire " + (mode == 0 ? "off" : mode == RAPID_GUNS ? "for the guns" : mode == RAPID_KNIFE
+          ? "for the knife" : "for the guns and the knife"));
     }
 
     @Override public void knifeParryChanged(boolean on) {

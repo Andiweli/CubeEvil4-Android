@@ -149,8 +149,8 @@ public final class CoreBridge {
    *  runtime/bloody.cpp). */
   public static native void setBloody(boolean on);
   /** "Rapid fire" (1.1.6, Controls): the guns of every playable character fire twice as fast (patch 0263,
-   *  runtime/rapid_fire.cpp). */
-  public static native void setRapidFire(boolean on);
+   *  runtime/rapid_fire.cpp); since 1.1.8 `mode` bit 0 the guns, bit 1 the knife's slash (patch 0265). */
+  public static native void setRapidFire(int mode);
   /** "Knife parry" (1.1.8, Controls → Assists): a knife slash just before a Ganado's melee swing parries it (patch 0264,
    *  runtime/parry.cpp). */
   public static native void setKnifeParry(boolean on);
