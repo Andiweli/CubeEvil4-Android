@@ -1002,6 +1002,22 @@ der Projektinhaber auf GitHub.
   (0x1A, Waffe 0xB, 25–27 Bilder) pariert; Schildstoß der Zeloten erreicht, aber nur gesperrt (Testspieler-Fehlversuche
   bei mehreren Zeloten). Keine Abstürze. **Nicht geprüft:** auf einem Gerät, Sichel/Sense, Krallen-Ganado, Inselsoldaten.
 
+### 3. „Bewegen und Zielen“: der Laserstrahl am Lauf (Bericht des Projektinhabers, 28.11.2026)
+
+- **Ursache:** Die Waffenroutinen stellen den Laser im Zielzustand auf (`cPlayer::setLaserSight` → `cObjWep::drawLaserSight`:
+  Anfang an der Mündung, `getMarkerPos`, 50 m entlang der Waffe, Strahl als Effekt est 3 von `m_Pos` zu `Vec0`), danach
+  hebt `re4_move_aim_legs` (Patch 0262, seit 1.1.7) den ganzen Körper mit dem Auf und Ab der Schritte (`gBob`, am PC
+  24–52 Einheiten). Die Waffe wurde gehoben gezeichnet, der Strahl begann an der alten Höhe (an der Hand).
+- **Lösung** (ohne neuen Patch): `re4_laser_tint` (Patch 0198) merkt sich die Strahlen dieses Bildes, `re4_move_aim_legs`
+  ruft danach `re4_laser_lift(gBob)` (`runtime/laser_colour.cpp`): der Anfang des Strahls um den Bob nach oben, nur
+  wenn der Strahl noch so ist, wie das Spiel ihn gemacht hat, nicht beim Bogen (Linie von der Kamera). Ende, Punkt und
+  Schüsse (`m_ShotPos`) bleiben, wie das Spiel gezielt hat: Zielen unverändert. `RE4_LASER_NO_LIFT=1`: wie vorher.
+- **Geprüft am PC** (i686, r100, gleiche Eingaben vorher/nachher, Skript `118-laser.sh`): Pistole, Schrotflinte, Red9,
+  TMP (Strahl am Lauf in jedem Bild), Gewehr (Zielfernrohr, kein Strahl, kein Unterschied); GLES und Vulkan. Ohne den
+  Schalter gleiche Bilder wie vorher. Red9 und TMP mit Schaft nicht: `RE4_TEST_CASE_PUT` stürzt mit 0x26/0x31 in
+  `PutInCase` ab (mit und ohne Änderung, nur das Testwerkzeug). Bilder `builds/workthread-1.1.8/move-aim-laser`.
+- **Nicht auf einem Gerät geprüft.**
+
 ## 1.1.7 (ab 27.11.2026, auf 1.1.6 = 01395be0)
 
 Version 1.1.7 (versionCode 131), weiter auf Branch `workthread-116` (Worktree `RE4-wt116`, WSL `~/re4-wt116`), Releasetext

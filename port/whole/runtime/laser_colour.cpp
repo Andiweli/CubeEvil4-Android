@@ -8,6 +8,12 @@
 // direction, so brightness, fading and the white core are the game's own. "Default" (0) changes nothing: the
 // picture is the game's, unchanged. Any thread sets it (re4_core_set_laser_colour); RE4_LASER_COLOUR=N at the
 // start for the PC checks.
+//
+// (1.1.8, the project owner: with "Move and aim" the laser stayed put while Leon went up and down) The beams the
+// player's sight made this frame are noted here too: move_aim_legs.cpp raises the body with the walk's bob only after
+// the weapon's routine set the sight up (cPlayer::setLaserSight, from the gun's matrices before the bob), so the gun is
+// drawn higher than the beam's start. re4_laser_lift puts the beam's start where the gun's muzzle is drawn; its end
+// (the dot and the shots, cObjWep::m_ShotPos) stays as the game aimed it, so aiming is the same as before.
 #include "types.h"
 #include "global.h"
 #include "esp.h"
@@ -19,6 +25,18 @@ extern "C" void re4_log(const char* fmt, ...);
 namespace {
 
 volatile int gColour = -1;  // -1 not read yet; 0 default (red), 1 blue, 2 green, 3 yellow
+
+// (1.1.8) this frame's beams of the sight and their start as the game made it (re4_laser_lift)
+struct Beam {
+    cEsp* esp;
+    Vec start;
+};
+const int kBeams = 4;  // (rooms 22C and 228 draw the beam twice)
+Beam gBeams[kBeams];
+int gBeamCount;
+bool gNoLift;  // RE4_LASER_NO_LIFT=1 (PC comparisons): the beam as before 1.1.8
+bool gNoLiftRead;
+unsigned gLifted;  // frames lifted (the log: the first)
 
 // the chosen colour's direction (its brightest part 1)
 const float kTint[4][3] = {
@@ -69,6 +87,11 @@ void re4_core_set_laser_colour(int c)
 // Patch 0198: the beam (dot 0) or the dot (dot 1) the game just made.
 void re4_laser_tint(cEsp* esp, int dot)
 {
+    if (esp && !dot && gBeamCount < kBeams) {
+        gBeams[gBeamCount].esp = esp;
+        gBeams[gBeamCount].start = esp->m_Pos;
+        gBeamCount++;
+    }
     const int c = colour();
     if (!esp || c == 0)
         return;
@@ -88,6 +111,33 @@ void re4_laser_tint(cEsp* esp, int dot)
     esp->m_Col_start_r = clamp8(r);
     esp->m_Col_start_g = clamp8(g);
     esp->m_Col_start_b = clamp8(b);
+}
+
+// (1.1.8) re4_move_aim_legs, once a frame after the player's routine: the body was raised by `dy` (the walk's bob, 0
+// when it did not move him): the start of the beams the sight made in the routine goes up with the gun. Only beams
+// still as the game made them (a beam made elsewhere since is left alone); not the bows' (their line starts at the
+// camera, getMarkerPos). Then the list is empty for the next frame.
+void re4_laser_lift(float dy)
+{
+    if (!gNoLiftRead) {
+        gNoLiftRead = true;
+        const char* e = getenv("RE4_LASER_NO_LIFT");
+        gNoLift = e && *e == '1';
+    }
+    const bool bow = pG && (pG->weapon_no == 9 || pG->weapon_no == 10);
+    if (dy != 0.0f && !gNoLift && !bow) {
+        for (int i = 0; i < gBeamCount; i++) {
+            Beam& b = gBeams[i];
+            if (b.esp->m_Pos.x == b.start.x && b.esp->m_Pos.y == b.start.y && b.esp->m_Pos.z == b.start.z) {
+                b.esp->m_Pos.y += dy;
+                if (gLifted++ == 0) {
+                    re4_log("laser sight: the beam's start follows the body's bob while moving with the aim (%.1f)",
+                            (double) dy);
+                }
+            }
+        }
+    }
+    gBeamCount = 0;
 }
 
 }  // extern "C"
