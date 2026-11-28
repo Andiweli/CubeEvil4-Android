@@ -1022,6 +1022,34 @@ int re4ipc_room_outline(float* out, int maxEdges, unsigned* info)
     return n;
 }
 
+int re4ipc_room_pickups(float* out, int max, unsigned* info)
+{
+    Reply r;
+    if (!call(kRoomPickups, max, 0, 0, nullptr, 0, 2000, &r)) return 0;
+    const int n = r.header.a;
+    if (n < 0 || n > max || r.dataBytes() != 8 + (size_t) n * 16) return 0;
+    if (info) memcpy(info, r.data(), 8);
+    if (out && n > 0) memcpy(out, (const char*) r.data() + 8, (size_t) n * 16);
+    return n;
+}
+
+int re4ipc_quick_weapon(int how, char* name, int size, int* info)
+{
+    Reply r;
+    if (!call(kQuickWeapon, how, 0, 0, nullptr, 0, 2000, &r) || r.dataBytes() != 56) return 0;
+    if (info) memcpy(info, r.data(), 16);
+    if (name && size > 0) {
+        const char* n = (const char*) r.data() + 16;
+        size_t k = 0;
+        while (k + 1 < (size_t) size && k < 40 && n[k]) {
+            name[k] = n[k];
+            k++;
+        }
+        name[k] = 0;
+    }
+    return (int) r.header.a;
+}
+
 void re4ipc_swipe(int dir)
 {
     post(kSwipe, dir, 0, 0);
@@ -1090,6 +1118,14 @@ void re4ipc_photo_mode(int op, int mask)
 void re4ipc_photo_input(int a, int b, int c)
 {
     post(kPhotoInput, a, b, c);
+}
+
+void re4ipc_move_aim(float x, float y)
+{
+    int32_t a, b;
+    memcpy(&a, &x, 4);
+    memcpy(&b, &y, 4);
+    post(kMoveAim, a, b, 0);
 }
 
 void re4ipc_quick_reload(void)

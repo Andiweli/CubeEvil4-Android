@@ -170,6 +170,16 @@
 //   RE4_TEST_FILL_CASE="free+N:ID[,ID...]"  N frames after the player is free, item ID (0x.., up to four kinds) put into the case as a found
 //                          item goes in (PutInCase) again and again until there is no room: a full case (the
 //                          app's own items into the case only where there is room, 0.99.10)
+//   RE4_TEST_SHOP_OPEN="free+N"  N frames after the player is free, the shop's sub screen opens as the merchant opens it
+//                          (SubScreenOpen SS_OPEN_SHOP; 1.1.3, the merchant cheats of patch 0259)
+//   RE4_TEST_SSCRN_OPEN="free+N:T"  N frames after the player is free, the sub screen of type T (SS_OPEN_*: 1 the
+//                          case, 64 the files) opens (SubScreenOpen; the language pack's documents, 26.11.2026)
+//   RE4_TEST_CASE_PUT="free+N:ID*NUM[,ID*NUM...]"  N frames after the player is free, NUM of item ID put into the case
+//                          once each (PutInCase, as a found item: onto stacks with room, else a free place; up to
+//                          eight; 1.1.3, the cheat "Stack items")
+//   RE4_TEST_CASE_SIZE="free+N:S"  N frames after the player is free, the case grows to size S (0 S .. 3 XL) when it is
+//                          opened next, as the shop sets it for a bought case (with RE4_TEST_ITEM_GET of its item: a
+//                          case L before the cheat "Attaché case XL", 1.1.6)
 //   RE4_TEST_ITEM_GET="free+N:ID[,ID...]"  N frames after the player is free, the items ID (0x.., up to eight) are
 //                          got as the game gives a prize (cItemMgr::get(id, 0): key items and treasures too, the
 //                          shooting gallery's bottle caps 0xDC..0xF3; patch 0246, 21.11.2026); from then on a
@@ -315,6 +325,7 @@
 #include "re4_instant.h"
 extern "C" unsigned re4_instant_game_why(void);  // instant_game.cpp, for these checks
 extern "C" int re4_core_room_outline(float* out, int maxEdges, unsigned* info);  // minimap.cpp
+extern "C" int re4_core_room_pickups(float* out, int max, unsigned* info);        // minimap.cpp (1.1.6)
 #include "pl_sub.h"
 #include "sce_sys.h"
 #include "flag_rsf.h"
@@ -744,12 +755,19 @@ int g_itemUseId;
 long g_itemLoseAfter[8] = {-1, -1, -1, -1, -1, -1, -1, -1};  // RE4_TEST_ITEM_LOSE (up to eight)
 long g_fillAfter = -1;       // RE4_TEST_FILL_CASE
 long g_itemGetAfter = -1;    // RE4_TEST_ITEM_GET
+long g_caseSizeAfter = -1;   // RE4_TEST_CASE_SIZE (1.1.6)
+int g_caseSize = -1;
 bool g_itemGetWatch = false;  // (the scenario flag word 1 watched from then on)
 u32 g_itemGetFlags = 0;
 long g_atExecAfter[4] = {-1, -1, -1, -1};  // RE4_TEST_AT_EXEC
 int g_atExecNo[4];
 int g_itemGetId[8] = {-1, -1, -1, -1, -1, -1, -1, -1};
 int g_fillId[4] = {-1, -1, -1, -1};
+long g_putAfter = -1;  // RE4_TEST_CASE_PUT (1.1.3)
+long g_shopAfter = -1;  // RE4_TEST_SHOP_OPEN (1.1.3)
+long g_sscrnAfter = -1;  // RE4_TEST_SSCRN_OPEN
+int g_sscrnType;
+int g_putId[8] = {-1, -1, -1, -1, -1, -1, -1, -1}, g_putNum[8];
 unsigned g_rsfRoom;          // RE4_TEST_RSF
 int g_sta[8], g_staCount;    // RE4_TEST_STA
 bool g_staDone;
@@ -874,6 +892,10 @@ long g_weaponAfter = -1;
 int g_weaponNo, g_weaponType;
 long g_weaponStop = -1;
 long g_weaponAt = -1;   // the frame it was asked for
+// (1.1.7) RE4_TEST_WEAPON_THEN="free+N:W": a second weapon after the first (e.g. back to the first one: its file fresh
+// from the disc at the same place again, the Move-and-aim legs' crash of 27.11.2026)
+long g_weapon2After = -1;
+int g_weapon2No;
 extern "C" s32 CARDGetSerialNo(s32 chan, u64* serialNo);  // SDK card (dolphin/card.h clashes with card.h)
 int g_testLoadFile = -1;  // RE4_TEST_LOAD_FILE (0-based)
 long g_weaponLv = -1;   // lv=: the weapon's levels (cItem::lv), no debug endless ammo
@@ -2404,6 +2426,31 @@ void frame(unsigned n)
                     (unsigned) ItemMgr.num(g_itemGetId[k]));
         }
     }
+    if (g_caseSizeAfter >= 0 && g_freeAt >= 0 && (long) n >= g_freeAt + g_caseSizeAfter) {
+        // as the shop sets it for a bought case (ss_shop.cpp): the case grows when it is opened next
+        g_caseSizeAfter = -1;
+        SubScreenWk.board_next = (s8) g_caseSize;
+        re4_log("run: the case grows to %d when opened next (RE4_TEST_CASE_SIZE) at frame %u, now %d", g_caseSize, n,
+                (int) SubScreenWk.board_size);
+    }
+    if (g_shopAfter >= 0 && g_freeAt >= 0 && (long) n >= g_freeAt + g_shopAfter) {
+        g_shopAfter = -1;
+        const int opened = SubScreenOpen(SS_OPEN_SHOP, 0);
+        re4_log("run: the shop opened (RE4_TEST_SHOP_OPEN): %d at frame %u", opened, n);
+    }
+    if (g_sscrnAfter >= 0 && g_freeAt >= 0 && (long) n >= g_freeAt + g_sscrnAfter) {
+        g_sscrnAfter = -1;
+        const int opened = SubScreenOpen(g_sscrnType, 0);
+        re4_log("run: sub screen %d opened (RE4_TEST_SSCRN_OPEN): %d at frame %u", g_sscrnType, opened, n);
+    }
+    if (g_putAfter >= 0 && g_freeAt >= 0 && (long) n >= g_freeAt + g_putAfter) {
+        g_putAfter = -1;
+        for (int k = 0; k < 8 && g_putId[k] >= 0; k++) {
+            const int put = PutInCase((ITEM_ID) g_putId[k], (u16) g_putNum[k], (s8) SubScreenWk.board_size);
+            re4_log("run: %d of item 0x%02x put into the case: %s, now %u (RE4_TEST_CASE_PUT) at frame %u", g_putNum[k],
+                    g_putId[k], put == 1 ? "done" : "no room", (unsigned) ItemMgr.num((u16) g_putId[k]), n);
+        }
+    }
     if (g_fillAfter >= 0 && g_freeAt >= 0 && (long) n >= g_freeAt + g_fillAfter) {
         g_fillAfter = -1;
         for (int k = 0; k < 4 && g_fillId[k] >= 0; k++) {
@@ -2437,6 +2484,13 @@ void frame(unsigned n)
         TaskExec(2, (TaskFunc) weaponTask, 0);
         re4_log("run: weapon %d asked for (RE4_TEST_WEAPON) at frame %u%s", g_weaponNo, n,
                 g_weaponLv < 0 ? ", endless ammo on" : "");
+    } else if (g_weapon2After >= 0 && g_weaponAt >= 0 && g_freeAt >= 0 && (long) n >= g_freeAt + g_weapon2After &&
+               g->Rno0 == 3 && live(pPL) && TaskStatus(2) == 0) {
+        g_weaponNo = g_weapon2No;
+        g_weaponType = 0;
+        g_weapon2After = -1;
+        TaskExec(2, (TaskFunc) weaponTask, 0);
+        re4_log("run: weapon %d asked for (RE4_TEST_WEAPON_THEN) at frame %u", g_weaponNo, n);
     }
     if (g_weaponAt >= 0 && (long) n > g_weaponAt && g_weaponLines < 3000 && live(pPL) && g->Rno0 == 3) {
         g_weaponLines++;
@@ -2506,8 +2560,10 @@ void frame(unsigned n)
     if (g_freeAt >= 0 && (long) n == g_freeAt + g_instantSave) {
         instantSave(n);
     }
-    if (g_minimapAfter >= 0 && g_freeAt >= 0 && (long) n == g_freeAt + 1)
+    if (g_minimapAfter >= 0 && g_freeAt >= 0 && (long) n == g_freeAt + 1) {
         re4_core_room_outline(nullptr, 0, nullptr);  // the first call starts the building
+        re4_core_room_pickups(nullptr, 0, nullptr);  // 1.1.6: and the pickups' list
+    }
     if (g_minimapAfter >= 0 && g_freeAt >= 0 && (long) n == g_freeAt + g_minimapAfter && live(pPL)) {
         // (malloc: no C++ container in the game-flagged code, see minimap.cpp)
         static float* outline = (float*) malloc(12000 * 5 * sizeof(float));
@@ -2520,6 +2576,12 @@ void frame(unsigned n)
             for (int i = 0; i < count; i++)
                 fprintf(f, "%.1f %.1f %.1f %.1f %.1f\n", edges[i * 5], edges[i * 5 + 1], edges[i * 5 + 2], edges[i * 5 + 3],
                         edges[i * 5 + 4]);
+            // 1.1.6: the pickups as "pick x z height kind" lines (minimap_check draws them)
+            static float picks[160 * 4];
+            unsigned pinfo[2] = {0, 0};
+            const int np = re4_core_room_pickups(picks, 160, pinfo);
+            for (int i = 0; i < np; i++)
+                fprintf(f, "pick %.1f %.1f %.1f %d\n", picks[i * 4], picks[i * 4 + 1], picks[i * 4 + 2], (int) picks[i * 4 + 3]);
             fclose(f);
         }
         re4_log("run: minimap of r%03x (outline %u): %d edges, player at (%.0f %.0f %.0f) -> %s", info[1], info[0],
@@ -2884,6 +2946,15 @@ void configure()
             re4_log("run: RE4_TEST_WEAPON \"%s\" not understood (free+N:W[,T][,stop=S][,lv=L])", weapon);
         }
     }
+    const char* weapon2 = getenv("RE4_TEST_WEAPON_THEN");
+    if (weapon2 && strncmp(weapon2, "free+", 5) == 0) {
+        char* end = 0;
+        g_weapon2After = strtol(weapon2 + 5, &end, 10);
+        g_weapon2No = end && *end == ':' ? (int) strtol(end + 1, &end, 0) : -1;
+        if (g_weapon2No < 0) {
+            g_weapon2After = -1;
+        }
+    }
     const char* yes = getenv("RE4_TEST_CARD_YES");
     g_cardYes = yes && *yes && *yes != '0';
     const char* stopAt = getenv("RE4_STOP_AT_FRAME");
@@ -3083,6 +3154,16 @@ void configure()
             }
         }
     }
+    if (const char* cs = getenv("RE4_TEST_CASE_SIZE")) {
+        if (strncmp(cs, "free+", 5) == 0) {
+            char* end = 0;
+            g_caseSizeAfter = strtol(cs + 5, &end, 10);
+            g_caseSize = end && *end == ':' ? (int) strtol(end + 1, 0, 0) : -1;
+            if (g_caseSize < 0 || g_caseSize > 3) {
+                g_caseSizeAfter = -1;
+            }
+        }
+    }
     if (const char* fill = getenv("RE4_TEST_FILL_CASE")) {
         if (strncmp(fill, "free+", 5) == 0) {
             char* end = 0;
@@ -3093,6 +3174,34 @@ void configure()
             }
             if (g_fillId[0] < 0) {
                 g_fillAfter = -1;
+            }
+        }
+    }
+    if (const char* shop = getenv("RE4_TEST_SHOP_OPEN")) {
+        if (strncmp(shop, "free+", 5) == 0) {
+            g_shopAfter = strtol(shop + 5, 0, 10);
+        }
+    }
+    if (const char* ss = getenv("RE4_TEST_SSCRN_OPEN")) {
+        char* end = 0;
+        if (strncmp(ss, "free+", 5) == 0 && (g_sscrnAfter = strtol(ss + 5, &end, 10), end && *end == ':')) {
+            g_sscrnType = (int) strtol(end + 1, 0, 0);
+        } else {
+            g_sscrnAfter = -1;
+            re4_log("run: RE4_TEST_SSCRN_OPEN \"%s\" not understood (free+N:T)", ss);
+        }
+    }
+    if (const char* put = getenv("RE4_TEST_CASE_PUT")) {
+        if (strncmp(put, "free+", 5) == 0) {
+            char* end = 0;
+            g_putAfter = strtol(put + 5, &end, 10);
+            // ":ID*NUM[,ID*NUM...]": up to eight, each put once (PutInCase, as a found item; NUM up to the slot's limit)
+            for (int k = 0; k < 8 && end && (*end == ':' || *end == ','); k++) {
+                g_putId[k] = (int) strtol(end + 1, &end, 0);
+                g_putNum[k] = end && *end == '*' ? (int) strtol(end + 1, &end, 10) : 0;
+            }
+            if (g_putId[0] < 0) {
+                g_putAfter = -1;
             }
         }
     }

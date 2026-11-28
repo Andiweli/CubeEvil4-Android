@@ -8,7 +8,7 @@ zuerst und aktualisiert sie am Ende (siehe `CLAUDE.md`).
 Der Feature-Freeze ist mit 1.0.0 vorbei: neue Wünsche kommen in 1.1.0. Alles bis zum Release 1.1.0 geht in den
 GitHub-Branch `workthread` (Worktree `E:\Development\Android\RE4-workthread`, WSL-Baum `~/re4-wt` mit
 `wt-sync_wsl.sh` im Notizordner der Sitzungen). Releasetext `port/android-decomp/docs/releases/v1.1.0.md`.
-Nächste freie Patch-Nummer: 0255 (0254 Cheat „Gegenstände stapeln“, 0248 Meldungszahl nicht gesetzt, 0247 Kappen-Vitrine ohne Debug-Taste, 0246 Schießstand wie das fertige Spiel; 0249–0253 frei; 0245 größerer Raum-Heap, 0244 Mehr Gegner ohne Listeneintrag, 0243 Fotomodus, 0242 Intro überspringen, 0238 Lebensbalken, 0239 Maus in den Menüs, 0241 Nachladen ohne Zielen; 0240 sind die Schatten).
+Nächste freie Patch-Nummer: 0256 (0255 Schwierigkeit „Berserker“, 0254 Cheat „Gegenstände stapeln“, 0248 Meldungszahl nicht gesetzt, 0247 Kappen-Vitrine ohne Debug-Taste, 0246 Schießstand wie das fertige Spiel; 0249–0253 frei; 0245 größerer Raum-Heap, 0244 Mehr Gegner ohne Listeneintrag, 0243 Fotomodus, 0242 Intro überspringen, 0238 Lebensbalken, 0239 Maus in den Menüs, 0241 Nachladen ohne Zielen; 0240 sind die Schatten).
 
 ### 1. Vibration: DualSense und Handy vibrierten nicht (Nutzerbericht 19.11.2026, Samsung S25, Android 16)
 
@@ -898,6 +898,916 @@ Entwurf `builds/workthread-1.1.0/design/menu-arrows-sliders-mockup.png`.
   Laserstrahl. Test `TestWideLines`; Testschalter `RE4_GX_NO_WIDE_LINES=1` (wie ein Gerät ohne breite Linien, mit Kopien),
   `=2` (ohne Kopien, wie vorher). **4d45022d zurückgenommen** (Menüs ohne Anisotropie/erzeugte Mipmaps traf nicht die
   Ursache und bringt in den Menüs nichts); `RE4_GX_ANISO` im Nachzeichner bleibt. Packer unverändert, kein Neu-Packen nötig.
+
+## Branch `move-aim`: „Bewegen und Zielen“ mit gehenden Beinen (Version offen; Projektinhaber 27.11.2026: „Ja, richtig bauen, für alle fünf Figuren“)
+
+Stand: am PC gebaut und geprüft, **OK des Projektinhabers (27.11.2026)** für Bewegen und Zielen mit gehenden Beinen
+wie gezeigt (vorwärts, rückwärts, schräg, Ein-/Ausblenden, alle fünf Figuren, Steuerungsseite mit „Bewegen und
+Zielen“ links und „Vibration“ rechts); seitwärts **Variante 1** gewählt. Branch `move-aim` (Worktree `RE4-moveaim`)
+auf master 5c93d27c neu aufgesetzt (034797c4: Menü, Steuerung, Bewegung, vorher 77bebdf1); nichts in master, die
+Version entscheidet der Projektinhaber später.
+
+- Bewegung wie bisher (`runtime/move_aim.cpp`, 60 % des Gehens, nur beim Zielen, nicht mit Zielfernrohr/Fernglas,
+  nicht beim Nachladen). Neu `runtime/move_aim_legs.cpp` mit **Patch 0262** (`player.cpp`, `cPlayer::move`: ruft
+  `re4_move_aim_legs` nach der Routine des Spielers, vor den letzten Matrizen des Bildes).
+- Skelett (gleich bei Leon, Ada, HUNK, Krauser, Wesker; zur Laufzeit geprüft, sonst bleiben die Beine des Spiels):
+  0 Wurzel, 1..5 Rücken bis Kopf, 0x11 Becken (an der Wurzel), 0x12/0x16 Oberschenkel, 0x13/0x17 Knie, 0x14/0x18 Füße,
+  0x15/0x19 Zehen. Die Gehbewegungen führen die Beine als IK-Ketten (Fußziel im Raum des Modells, Knie von `ik.cpp`,
+  Fuß auf den Boden).
+- Schichten aus der eigenen Bewegungstabelle der Figur (der Waffe: jede Waffe und Figur geht auf ihre Art): vorwärts
+  das Gehen (`m_MotTbl` 2/3), rückwärts der Rückschritt (8/9), schräg das Becken bis 45° gedreht, seitwärts das
+  Gehen (über 90° hinaus der Rückschritt) mit dem Becken bis 90° gedreht (Wahl des Projektinhabers unter drei gezeigten
+  Varianten; die Schritte des Drehens auf der Stelle und ein höchstens 45° gedrehtes Gehen sind wieder draußen). Jede Schicht auf eigener `MOTION_INFO` (`MotionSetCore` mit Mot_flag
+  0x70000000: pMotionB, IK-Einrichtung und Modellmatrix bleiben), nur Becken und Beine (sonst motParts 0x20000000,
+  Beine ohne gemeinsamen Schlüsselverlauf 0x04000000), dann ihre IK-Ketten wie in `MotionMove` (Bits der Bewegung
+  aus `IKInit`, die des Zielens danach zurück). Ein- und Ausblenden über 8 Bilder, Mischung mit den Beinen des
+  Zielens im Raum des Modells (Quaternionen).
+- Tempo: eigene Schrittlänge der Bewegung (`Pos_dist` über einen Zyklus) gegen das tatsächliche Tempo (Ort zum
+  letzten Bild, geglättet; Hänge und Wände bremsen). Leons Gehen: 1625 Einheiten in 28 Bildern, Rückschritt 1378 in 21.
+- Fußrutschen (r100, Hang, `RE4_TRACE_LEGS=1`, `slip.py`: der langsamere Fuß je Bild): Zielgehen Körper 24
+  Einheiten/Bild, stehender Fuß Median 10,5 (90 %: 16); Leons eigenes Gehen ohne Zielen Körper 51, Fuß Median 14
+  (90 %: 41). Faktor 0,7/0,85/1,15/1,3 auf das Tempo: Median 13,0/11,7/10,7/11,2, also stimmt die Zuordnung; der Rest
+  kommt vom gleichmäßigen Körper gegen den ungleichmäßigen Schritt. Mit Variante 1 allein: rückwärts Körper 13,7,
+  Fuß Median 4,4; seitwärts Körper 31, Fuß 4,8; schräg zurück links Körper 31, Fuß 3,7.
+- Geprüft am PC (Debug-Disc, r100): Handfeuerwaffe, Schrotflinte (7), TMP (0xB), Messer: Beine gehen, 0 Fehler im Log;
+  Gewehr (9): zielt durchs Zielfernrohr, dort bewegt sich nichts (wie vorgesehen). Ada, HUNK, Krauser, Wesker
+  (`RE4_TEST_PLAYER`): gleiches Skelett erkannt, Beine gehen, 0 Fehler. Bilder (Fotomodus, Kamera seitlich/hinten):
+  `builds/workthread-1.1.3/move-aim/anim` (vorwärts, rückwärts, schräg, drei Seitwärts-Varianten, Ein-/Ausblenden,
+  Ada, Krauser, HUNK, Wesker). Nicht auf einem Gerät geprüft.
+
+## Sprachpakete (ab 26.11.2026, Branch `languages`, Wunsch des Projektinhabers)
+
+Fan-Übersetzungen der EU-Discs laden (Plan und Regeln: `port/docs/sprachpakete.md`). Kein Patch, keine Änderung an
+`src/`: Laufzeit `runtime/dvd.cpp` (`applyPack`: Längen im FST, `entryPath` auf die Paketdatei; nur EU, nur in der
+Sprache des Pakets; `RE4_LANGUAGE_PACK`, `RE4_LANGUAGE_PACK_ON`), Umschalten beim Neustart
+(`re4_core_restart_game` Bits 0x200/0x100, `re4_language_pack_switch` im Neustart-Haken von `game_language.cpp`),
+neuer Testschalter `RE4_TEST_SSCRN_OPEN="free+N:T"` (`state_trace.cpp`). Import mit Prüfungen in
+`app/src/main/cpp/language_pack*.cpp` (App-Bibliothek `re4langpack`, PC-Werkzeug `tools/langpack_tool.cpp`).
+
+PC-Prüfung 26.11.2026 mit dem PT-BR-Paket eines Nutzers über EU-Discs (i686): Import aus Ordner und ZIP gleich
+(315 Disc-Dateien, 265 Dateien, 602 MB, Sprache 5, 88 s / 75 s); Händler (r10f, Disc 1; r31c, Disc 2),
+Filmsequenz r104s00 (gewachsene Datei), Dokumentenliste, Kapitelende 2-3 (`chap02.dat` +41 KB), Titelmenü nach dem
+Umschalten an/aus, alles auf Portugiesisch ohne Lesefehler. Abgelehnt wie gewollt: Raum mit geänderter Kollision /
+Gegenständen / Gegnerbereichen (Selbsttest an r100, r20b), beschädigter Raum, geänderte `main.dol` (in `sys/` und
+lose), `Rel/`-Modul, `etc/SizeTbl.dat`, Filmsequenz mit geändertem Bild, US-Discs. Nicht geprüft: Gerät,
+geöffnete Dokumentseite, Speicherkarten-Texte nach dem Umschalten (erst beim nächsten App-Start).
+
+## 1.1.7 (ab 27.11.2026, auf 1.1.6 = 01395be0)
+
+Version 1.1.7 (versionCode 131), weiter auf Branch `workthread-116` (Worktree `RE4-wt116`, WSL `~/re4-wt116`), Releasetext
+`port/android-decomp/docs/releases/v1.1.7.md`. 1.1.6 ist veröffentlicht (origin/master = Tag 1.1.6 = 01395be0); Release und Tag macht
+der Projektinhaber auf GitHub.
+
+### 1. Absturz „Bewegen und Zielen“ nach Waffenwechsel (Nutzerberichte moto g53 5G und Poco F6, 1.1.6, arm64)
+
+- **Bild:** SIGSEGV in `HermiteInterpolation` (Adresse 0x3c8 / 0x4b8) aus `MotionMoveCore` aus `re4_move_aim_legs`
+  (`evalLayer`, die Gehschicht). Beim moto vorher: Pistole (wep03) mit Bewegen und Zielen gegangen, Scharfschützengewehr
+  (wep10) mit Zielfernrohr (dabei keine Beine), zurück zur Pistole, durch eine Tür, zielen und gehen: Absturz.
+- **Ursache:** Alle Waffendateien (`em/wepNN.drs`) laden an dieselbe Stelle (0x80904000). Ein Bewegungsdatensatz hat
+  Schlüssel-Offsets, die `MotionSetCore` beim ersten Abspielen an Ort und Stelle in Zeiger umrechnet. Nach dem Wechsel
+  zurück lag die Pistolendatei frisch von der Disc (rohe Offsets) an derselben Adresse; die Schicht verglich nur die
+  Adresse (`data != L.data`), richtete sich nicht neu ein und las einen Offset als Zeiger.
+- **Behebung** (`runtime/move_aim_legs.cpp`): `resetLayers` (Ende jedes Zielens) vergisst die Bewegung der Schichten;
+  `layerReady` prüft jedes Bild (auch beim Ausblenden), dass die Bewegung noch die der Tabelle des Spielers ist und ihre
+  Schlüsseltabelle umgerechnet ist (`keysReady`: dieselbe Prüfung wie das Spiel, Wort < 0), sonst neu einrichten; geht
+  das nicht, spielt die Schicht nicht (die Beine wie das Spiel sie hat). Logzeile „fresh from the disc (raw keys)“.
+- **Geprüft am PC** (r100, Debug-Disc, neuer Schalter `RE4_TEST_WEAPON_THEN="free+N:W"` für einen zweiten Waffenwechsel,
+  `RE4_TEST_MOVE_AIM` mit mehreren Fenstern „;“): Pistole gehen, Waffe 3, zurück zu 2, zielen und gehen: alter Stand
+  01395be0 SIGSEGV an 0x4b8 (wie der moto), neuer Stand ohne Absturz, Gehschicht neu eingerichtet. Skript `117-oldnew.sh`,
+  Matrix `117-matrix.sh` (Messer, Nachladen, Drehungen, alle Waffen, Ada/HUNK/Krauser/Wesker, Waffenwechsel beim Gehen).
+
+### 2. Absturz am Abspann-Film mit Schätzen auf der Minikarte (Nutzerbericht Poco F6, 1.1.6)
+
+- **Bild:** SIGSEGV in `sceAtGetOtAddr` an 0x92121212, aufgerufen aus `minimap.cpp` (`buildPickups`, Frame-Hook in
+  PADRead), gleich nach „movie/ending.sfd started“ in r333. Nicht Bewegen und Zielen (der Nutzer nannte es, sein früherer
+  Absturz um 07:34 war aber Punkt 1).
+- **Ursache:** Die Minikarte (1.1.6, „Schätze und Items“) ging alle 5 Bilder mit der Spielfunktion `sceAtGetOtAddr`
+  durch die Bereichsliste des Raums. Der Film legt seinen Speicher über die Raumdaten; ein Listenwort 0x12121212 führte
+  die Spielfunktion nach 0x92121212 (nicht gemappt).
+- **Behebung** (`runtime/minimap.cpp`): eigener Gang `nextArea`, der jedes Wort nur aus vorhandenem Speicher liest
+  (`live`, ausgerichtet), höchstens 4096 Schritte, Ende bei Müll. Neuer Kerntest „minimap walk“ (`tests/core_tests.cpp`:
+  zwei Einträge, dann 0x12121212 → zwei gefunden; Listenende, Tabellenwort, Schleife, schiefe Adresse).
+- Den Abspann selbst am PC nicht durchgespielt (r333-Ende); der Gang ist durch den Kerntest abgedeckt.
+
+### 3. Koffer und Händler stürzen im Schloss mit Ashley ab (Nutzerbericht Redmi 15, 1.1.6, ohne Fehlerprotokoll)
+
+- **Nicht nachgestellt.** Ein Untermenü (Koffer, Händler, Akten) lagert 3 MB Spielspeicher ab `pStFnt` (PC 0x80a87d20)
+  ins ARAM aus (`SubScreenOpen`, `STA_SUB_SCRN` vorher an, nach dem Zurücktauschen aus); die Raumdatei liegt oft darin
+  (moto-Bericht: r205.das ab 0x80ad70e0). Die Minikarte (Umriss seit 0.98.2, Schätze und Items seit 1.1.6) las im
+  Frame-Hook weiter den Raum, auch bei offenem Untermenü.
+- **Vorsorge** (`runtime/minimap.cpp`): bei `STA_SUB_SCRN` liest die Minikarte nichts (die letzten Listen bleiben),
+  die Schätze auch nicht während `STA_EVENT` (Ereignisse tauschen ebenfalls Speicher).
+- **Geprüft am PC** (i686, Skripte `117-subscr.sh`, `117-subscr-all.sh`): r200..r21b (26 Räume frei, r206/r215 ohne
+  freien Spieler im Debug-Start; Ashley in den Debug-Starts r203, r208, r210, r212, r219), Koffer und Händler offen, mit
+  Minikarten-Schätzen, Stapeln 999, Schnellfeuer, XL-Koffer, Kräutermischungen und Munition im Koffer: Debug-Disc und
+  EU-Discs ohne Absturz, auch vor der Vorsorge. Auf dem PC liegen die Gegenstandsbereiche (ITM, r205 0x80ee1a40) hinter
+  dem ausgelagerten Bereich.
+- **Nachtrag:** Der Nutzer hatte „Schätze und Items“ aus, ein Protokoll kommt nicht. Die Minikarten-Vorsorge bleibt
+  (richtig und harmlos), ist aber nicht die Ursache. Weitere PC-Läufe ohne Absturz: die Rüstungsräume (em2d: r205, r213)
+  mit Ashley (`RE4_TEST_STA=101`, 32 von 32 Läufen mit `em/pl11.drs`), Koffer und Händler, Minikarte aus und an, 32 und
+  64 bit (neuer PC-Kern x86_64), Debug- und EU-Discs; alle Schlossräume mit Ashley auf 64 bit, EU, Minikarte aus (26
+  frei). Skript `117-armor.sh`. Der Kern ist damit am PC ausgeschlossen, soweit er sich hier zeigt.
+- **Grafik-Seite (Redmi 15 = Adreno 610, „glitch, then crash“ in beiden Untermenüs):** Der GLES-Renderer (Standard)
+  fragte nie nach GL-Fehlern; ein Treiber ohne Speicher lässt erst Hochladungen scheitern (falsches Bild) und stürzt
+  später ab. **Neu** (`app/src/main/cpp/gx_gl.cpp`, `WatchErrors`): jedes 30. Bild `glGetError`; bei
+  `GL_OUT_OF_MEMORY` eine Zeile „GX: the GL driver is out of memory …“ mit Spieltexturen, HD-/Schärfer-Text-Bytes und
+  Programmen, dann gibt der Renderer die Spieltexturen frei (der Kern schickt sie neu, wie bei einem Paketwechsel,
+  `TakeTexturesDropped`) und halbiert die Programmgrenze (Binärdateien laden wieder); höchstens alle 300 Bilder.
+  Andere GL-Fehler: die ersten fünf als Zeile. Ohne Fehlermeldung des Treibers ändert sich nichts. PC-Schalter
+  `RE4_GX_TEST_OOM=N`: geprüft mit `gx_chunk_render` (llvmpipe): Zeile kommt, kein Absturz, Bild gleich.
+- **Was ein künftiger Bericht klären würde:** `crash.txt` (Kern oder `libGLESv2_adreno`/`libre4decomp`), im
+  `core-log` „GX: the GL driver is out of memory“ / „GX: GL error“, „run: sub screen open“, der Raum, die GX-Zeilen
+  (Programme, Texturen) davor, „DVD: language pack … reads N files“, „cheat:“-Zeilen.
+
+### 4. Waffen-Schnellwechsel (Wunsch des Projektinhabers, OK 28.11.2026 „Ja, passt so“)
+
+- **Kern** (`runtime/quick_weapon.cpp`): die Waffen des Koffers in seiner Lesereihenfolge (`cItem::y`, dann `x`; nur
+  `board` 1), Tabelle der Waffen aus `wep_info` ohne Messer (0x38), leere Hände (0x800) und Eier; Granaten (0x01, 0x02,
+  0x0E) nur mit „Granaten mit durchschalten“. Der Wechsel ist der des Spiels nach dem Koffer (`SubScreenExit` Schritt 4:
+  `ItemMgr.arm`, `SndBlkStop(2)`, `weaponRelease`/`weaponLoad`/`weaponInit`, `bullet_type`) als Task (Priorität 2, wie
+  der Waffenwechsel des Debug-Werkzeugs), nur wo das Spiel den Koffer öffnen würde (`SubScreenCall`-Prüfungen,
+  `subScrCheck`), nicht als Ashley, nicht beim Zielen/Messer/eigenen Bewegungen, eins nach dem anderen.
+- **Eingaben:** Steuerkreuz links/rechts (neuer Filter in `pad.cpp` `re4_pad_button_filter`: bei eingeschaltetem
+  Wechsel und Spielen ohne Zielen nimmt er dem Spiel links/rechts, ein Druck ist ein Wechsel; beim Zielen bleiben sie
+  dem Spiel), Mausrad außerhalb von Zielfernrohr/Fernglas (`wheel_zoom.cpp`), Finger auf der Lebensanzeige (die
+  Zieh-Ereignisse aus `menu_touch.cpp`: Tippen = nächste, Wischen links = nächste, rechts = vorige; die rechte untere
+  Ecke des gezeigten Bildes, `picture.cpp re4_hud_corner_rows`; ein solches Wischen ist kein Messerhieb). App:
+  `re4_core_quick_weapon` (auch per IPC, `kQuickWeapon` 56), Tasten 1–9 (wenn die Belegung sie nicht nutzt),
+  belegbare Aktionen „Nächste Waffe“/„Vorige Waffe“ (`ActionMap` 20/21, ohne Taste), Anzeige `QuickWeaponLabel` über
+  der Lebensanzeige (englischer Name, Platz/Anzahl, 1,5 s), Menüzeile unter „Sanftere QTEs | Schnellfeuer“, 11 Sprachen.
+- **Geprüft am PC** (i686 und x86_64, Skripte `117-qw.sh`, `117-qw-all.sh`): jede Waffe gewechselt, gezielt und
+  geschossen (Pistolen, Red9, Punisher, Blacktail, Matilda, Broken Butterfly, Killer7, Handcannon, Schrotflinten,
+  Gewehre, TMP, Chicago Typewriter, Minenwerfer, Raketenwerfer, Bogen, drei Granaten); Ada, HUNK, Krauser, Wesker;
+  Mercenaries mit allen Figuren; mit Schnellfeuer, Lebensbalken und Bewegen und Zielen (Beine frisch eingerichtet);
+  Steuerkreuz, Anfragen, Tippen/Wischen auch beim Gehen. 0 Abstürze. Neue PC-Schalter `RE4_QUICK_WEAPON`,
+  `RE4_TEST_QUICK_WEAPON`, `RE4_TEST_QUICK_TOUCH`. Bilder `builds/workthread-1.1.7/quick-weapon`.
+- **Anzeige links neben der Lebensanzeige** (Wunsch des Projektinhabers, OK 28.11.2026 „Ja, passt so“): unten auf der
+  unteren Linie der Lebens-/Munitionsanzeige, rechts mit 1,5 % der Bildhöhe Abstand zum Ring. Der Kern meldet, wo er den
+  Ring zeichnet (`picture.cpp re4_hud_gauge_box`, festgehalten in `re4_hud_scrn` beim Zeichnen, also auch breit/„Native“,
+  „Gestreckt“, „4:3 (GC)“ und mit Ashleys Ring; linker Rand des Rings 49 Einheiten links vom Anker, `kRingLeft`), über
+  `re4_core_quick_weapon` info[2]/info[3] (IPC-Antwort jetzt 56 Bytes); die App rechnet das in Bildschirmpunkte um
+  (`CoreBridge.quickWeaponState` out[7]/out[8]). Farbe die des Namens „Leon“, wie das Spiel ihn zeichnet (150, 150, 136,
+  in r100 und r205 gleich), Schrift fett kursiv mit Serifen, Größe 4,2 % der Bildhöhe, schwach dunkle Platte; weicht
+  gezeigten Touch-Tasten nach links aus (`TouchControls.shownControls`, `QuickWeaponLabel.avoid`). Am PC geprüft
+  (Skript `117-label.sh`: 16:9, 20:9, mit Ashley; gemeldete und gezeichnete Lage gleich), Bilder
+  `builds/workthread-1.1.7/quick-weapon/quick-weapon-label-left*.png`.
+- **Nicht auf einem Gerät geprüft:** wie lange Leon beim Laden der Waffendatei ohne Waffe ist; die Lage der Anzeige in
+  jedem Bildformat.
+
+### 5. „Input lag“ mit den EU-Discs (Infinix X6882): nicht echt
+
+Gleicher Spielcode für alle Discs (immer der des Debug-Builds), die EU-Schalter betreffen nur Texte, Menüs und
+Bildschirme; am PC (r100) reagieren Debug- und EU-Discs gleich (Zielen 1 Bild, Gehen 3 Bilder nach dem Druck, Skript
+`117-lag.sh`); in seinen Berichten wartet ein Druck mit EU nicht länger (16,4/13,7 ms gegen 16,9/25,1 ms).
+
+## 1.1.6 (ab 26.11.2026, auf 1.1.5 = 219acfda)
+
+Version 1.1.6 (versionCode 130), Branch `workthread-116` (Worktree `RE4-wt116`, WSL `~/re4-wt116`), Releasetext
+`port/android-decomp/docs/releases/v1.1.6.md`. 1.1.5 ist veröffentlicht (origin/master und Tag 1.1.5 = 219acfda);
+Release und Tag macht der Projektinhaber auf GitHub.
+
+### 1. Gyro-Zielen: Achsen vertauscht (Nutzerbericht, Anbernic RG477M, Android 14)
+
+**Wartet auf Bestätigung durch den Nutzer auf dem Gerät.**
+
+- Bericht `builds/workthread-1.1.6/user-report-20261126-090525-gyro-axes` (Bau mit den Logzeilen aus c7852afd): Gyro
+  des Geräts (`icm4n607_gyro`), Bildschirmdrehung 0, natürliche Ausrichtung Querformat 1280×960, der eingebaute
+  Controller `retrogame_joypad` hat **keinen** Gyro (also nicht der Controller-Weg). Schwerkraft beim normalen Halten
+  `x 9.8, y 0.0, z 1.2` = quer zum Bildschirm statt hoch/runter: der Sensor meldet seine Achsen eine Vierteldrehung
+  gegen die natürliche Ausrichtung (Fall a). Die ersten Drehungen liegen je fast ganz auf x oder y, die App nahm x als
+  hoch/runter: daher die Vertauschung.
+- Behebung, allgemein (nicht an das Gerät gebunden): beim Start des Zuhörens auf den Gyro des Geräts misst GyroAim
+  5 Schwerkraftwerte (Beschleunigungssensor) und `GyroAxes.sensorTurn` wählt die Vierteldrehung (0/90/180/270° um die
+  Achse durch den Bildschirm), die die Schwerkraft in der Bildschirmebene nach „oben“ bringt (wer zielt, hält das Bild
+  aufrecht). Nur wenn eine Achse mindestens doppelt so viel trägt wie die andere und die Ebene ≥ 4 m/s² hat; sonst
+  (flach liegend) bleibt die letzte Entscheidung (anfangs: nicht gedreht). Der Gyro wird damit gedreht, danach wie
+  bisher nach `Display.getRotation` (Drehungen um eine Achse sind vertauschbar). Bis zur Entscheidung (≤ 0,6 s) steht
+  das Zielen still. Gyro eines Controllers unverändert. Logzeilen `the sensor's axes lie 90 degrees from the natural
+  orientation's: turned back by gravity (1.1.6)` bzw. `... are the natural orientation's (not turned)`; die Zeile
+  `device turn` nennt `sensor turn N`.
+- Grenze: wer beim Einschalten auf der Seite liegt (Schwerkraft quer zum Bild), bekommt für diese Sitzung gedrehte
+  Achsen; Ein-/Ausschalten im aufrechten Halten stellt es neu ein.
+- Test `GyroAxesLogTest` (4 Tests: Drehung je Bildschirmdrehung, `sensorTurn` für alle 4 Einbaulagen × 4 Drehungen,
+  der Log-Weg mit den Werten des Nutzers: Drehung x 1.51 wird links/rechts 1.51, hoch/runter −0.21). Alle 252
+  App-Unit-Tests grün, Lint ohne Fehler. Auf dem RG477M nicht geprüft.
+
+### 2. „Schnellfeuer“ / „Rapid fire“ (Wunsch des Projektinhabers; Patch 0263, `runtime/rapid_fire.cpp`)
+
+**OK des Projektinhabers 26.11.2026** (Platz, Texte, Verhalten; bleibt auch im Schießstand an).
+
+- Schalter unter STEUERUNG → KOMFORTSTEUERUNG → Erleichterungen, rechts neben „Sanftere QTEs (Professional)“, aus
+  ab Werk (INPUT_PREFS `rapidFire`, Bit 30 der Ziel-Bits, `re4_rapid_fire_set`; PC: `RE4_TEST_AIM` Bit 30). Texte in
+  11 Sprachen.
+- Wie das Spiel einen Schuss zeitlich steuert: (a) Waffen mit Wartezeit: Pistolen und Magnums (`pl_handgun.cpp`, das
+  Rückstoß-Bild `PlShotFrameTbl − 2`, die Tabelle des Feuerrate-Tunings), Matilda und Red9 (`wep17.cpp`, Bild 3 zur
+  nächsten Salvenkugel, 11 zum Ende), Maschinenpistolen (`pl_machine.cpp`, 3 Bilder je Kugel), die Zähler der Gewehre
+  (`pl_rifle.cpp` `m_Work4`). Dort wird die Wartezeit halbiert, wie das Tuning sie verkürzt; die Rückstoß-Bewegung
+  läuft normal und beginnt beim nächsten Schuss früher neu. Die 3 Bilder der Maschinenpistolen lassen sich bei 30
+  Bildern/s nicht halbieren: jede zweite Kugel kommt im Bild, in dem ihre Wartezeit endet (`re4_rapid_fire_now`),
+  abwechselnd 1 und 2 Bilder. (b) Waffen, deren nächster Schuss auf eine Handbewegung wartet (Pumpe der Schrotflinte,
+  Kammerstängel, Raketenwerfer, Bogen, Minenwerfer): diese Bewegung (die des Spielers und die des Waffenmodells) läuft
+  im Feuer-Zustand doppelt so schnell (`re4_rapid_fire_begin/_end` um die Routine).
+- Unverändert: Messer, Granaten, leere Hand, Nachladen, Munition (eine Kugel je Schuss), Laser, Ton (ein Schussgeräusch
+  je Schuss), Spielstände (nur eine App-Einstellung).
+- **Geprüft am PC** (i686, Debug-Discs, Waffen Stufe 0, Bilder zwischen zwei Schüssen bei 30/s, aus → an; aus = genau
+  wie vorher): Handfeuerwaffe 14 → 7, Red9 16 → 8, Broken Butterfly 21 → 10, Handcannon 35 → 17, Matilda Salve 4 → 2 und
+  13 → 7, Schrotflinte 41 → 21, Striker 33 → 17, Riot Gun 41 → 21, Kammerstängel-Gewehr 82 → 43, Halbautomatik 55 → 28,
+  TMP 10,2 → 20,0 Kugeln/s, Raketenwerfer (unendlich) 73 → 37, Minenwerfer 41 → 21. Ada und HUNK (TMP) 10,2 → 20,0,
+  Krausers Bogen 39 → 20, Wesker (Handfeuerwaffe) 14 → 7. Messer und Handgranate: Bild für Bild gleich (an/aus).
+  Schießstand r22c (Spiel „Rapid-fire“, TMP aus dem Koffer): Spiel läuft, Ziele und ihre Zeiten an/aus gleich (der Timer
+  unberührt), 50 Kugeln in 148 → 75 Bildern, „Reload Time“ erscheint; Treffer und Punkte nicht geprüft (der Debug-Start
+  stellt Leon nicht an den Tresen, die Ziele liegen außer Schussweite). Kern 0 Fehler, Laufzeit- und Kerntests,
+  252 App-Unit-Tests, Lint. Nicht auf einem Gerät geprüft. Skripte im Notizordner `116-fire*.sh`, `116-gallery.sh`.
+
+### 3. Minikarte: „Schätze und Items“ / „Treasures and items“ (Wunsch des Projektinhabers)
+
+**OK des Projektinhabers 26.11.2026** (drei Werte Aus / An / Mit versteckten; Anordnung: Minikarte | Schätze und
+Items, darunter Fotomodus breit).
+
+- Daten: jede Aufnahme eines Raums ist ein Szenario-Bereich vom Typ 3 (`sce_at.cpp`, Liste `sceAtSetOtStart` /
+  `sceAtGetOtAddr`): Gegenstands-Nummer, Ort, genommen (`sceAtItemFlgCk`); auch Kisten- und Fassinhalt (wartet auf das
+  Etc-Modell, `waiting_type` 2), Truheninhalt (aus bis zum Öffnen), hängende Schätze (Modell `cEmItem`), was Gegner
+  tragen (`waiting_type` 1). Blaue Medaillons: `cEmItem` 0x4C Typ 1 bis zum Abschuss (Status 2). Schatz = Typ 5 oder 12
+  (`itemType`), sonst Item.
+- Kern (`runtime/minimap.cpp`): jede 5. Bild eine Liste (x, z, Höhe, Art; Art & 7: 1 Item, 2 Schatz, 3 Medaillon,
+  | 8 versteckt, | 16 bei einem Gegner), `re4_core_room_pickups`, IPC `kRoomPickups` 55 (54 gehört der pausierten
+  Arbeit „Bewegen und Zielen“). Ohne bekannten Ort (Ereignis gibt es erst) ausgelassen. PC: `RE4_TEST_MINIMAP` schreibt
+  „pick“-Zeilen, `RE4_MINIMAP_PICKS=1` jede Aufnahme und die Zeit.
+- App (`minimap_view.h` `re4mm::PickupDots`): Schatz goldener Punkt, Item blauer Punkt, Medaillon blauer Ring mit
+  weißem Punkt, versteckte als Ringe; mehr als 5 m über/unter Leon ausgelassen (r100 hat 9 Items 7 m unter dem Start,
+  ein Rest des Prototyps), ein Stockwerk blasser; Medaillons immer (hängen 5–18 m hoch). Fünfmal je Sekunde abgefragt;
+  GLES und Vulkan zeichnen alle Teile der Überlagerung in Reihenfolge. Auswahl GRAFIK → OPTIONAL rechts neben
+  „Minikarte“ (grau, solange sie aus ist), `core_graphics` `minimapPickups`, 11 Sprachen.
+- **Geprüft am PC** (i686, Debug-Discs): 16 Räume (Dorf, Burg) je mit Schätzen, Items, versteckten; Medaillons genau 15
+  (r103 7, r108 8); Aufheben nimmt den Punkt (r100 22 → 21 Items); Liste 5,9 µs (jede 5. Bild); Bilder
+  `builds/workthread-1.1.6/minimap-pickups`. Kern 0 Fehler, Tests; 252 App-Unit-Tests, Lint. Nicht auf einem Gerät
+  geprüft. Skripte `116-minimap.sh`, `116-spot.py`, `116-pickscan.sh`, `116-sheet.sh` im Notizordner.
+
+### 4. Ruckler in Kämpfen seit 1.1.5 (Nutzerbericht, Poco F5 / Adreno 725 mit eigenem Treiber 762.49, Android 16)
+
+**Kein Fehler im Code gefunden; neue Logzeile für den nächsten Bericht.**
+
+- Bericht `builds/workthread-1.1.6/user-report-20261126-152036-pocof5-perf`: GLES-Lauf (14:45–14:55, r104) und
+  Vulkan-Lauf (14:56–15:16, r104), 60 FPS mit Zwischenbildern, Auflösungsstufe 3, FXAA, Linsenreflexe, Leistungskerne an.
+- Zwischen 1.1.4 und 1.1.5 hat sich für GLES und den Kampf im Kern nichts geändert (nur Vulkan-Viewport 3eb97fc5,
+  Kräuter-/Händler-Stapel, Gyro-Logzeilen). 1.1.2 → 1.1.5 geprüft: Blutiger-Modus aus kostet je neuem Bodenfleck eine
+  Schleife von ≤ 96 Vergleichen; der Sprite-Vorrat (1024) ist der des Spiels, nicht vergrößert; 476ca3db ändert die
+  gezeichnete Anisotropie nicht (nur die Anzeige des Höchstwerts); Hang-Wächter und Mauskamera sind App-Seite ohne Bildkosten.
+- **Am PC gemessen** (i686, Debug-Discs, r11d, Schrotflinte mit Zielhilfe, 7 Gegner, 2400 Bilder, je 3 Läufe):
+  1.1.2 8,58/8,67/8,73 ms Prozessorzeit je Spielbild, 1.1.5 8,45/8,37/8,50 ms; GX-Kern 3,5–3,6 gegen 3,4–3,5 ms je
+  Bild, gleiche Zeichenmenge (30.764 Ecken). Kein Unterschied.
+- Sein Protokoll: das Spiel selbst bleibt bei 33,4 ms je Bild (16–22 ms frei, auch bei 633–883 MHz). Das Gerät hält die
+  Takte tief, obwohl Android „keine Hitze“ meldet: Kerne 4–6 erlaubt 883 von 2496 MHz (GLES-Lauf), Kern 7 (Render-Thread)
+  1401 von 2918 MHz; der Leistungshinweis (ADPF) bekommt keine Sitzung. Dann GX-Läufe von 30–40 ms zwischen 6-ms-Läufen,
+  Zwischenbilder ausgelassen und 6 Pausen (GLES); Vulkan im selben Raum Spitzen 10–19 ms, 0 Pausen. Keine neuen
+  Shader im Kampf (11.290 vorbereitet), Texturen 314 → 1303.
+- Neu (`core_mode.cpp` `longRunLine`): ein GX-Lauf über 25 ms im Spiel bekommt eine eigene Zeile „GX long run N“ mit
+  Zeichnungen, dekodierten Texturen (Mipmaps-, HD-Zeit), gebauten Programmen, Laden, EFB-Kopien, der Prozessorzeit des
+  Render-Threads neben der Wandzeit, der GPU-Zeit (wenn gemessen) und dem Takt seines Kerns jetzt/erlaubt (die ersten 40,
+  dann jeder 25.). Skripte `116-perftrees.sh`, `116-perf.sh`, `116-perfcheck.sh`, `116-gxstats.py` im Notizordner.
+
+### 5. „Bewegen und Zielen“: Schalter immer schaltbar, „Zielen mit“ gesperrt (Wunsch des Projektinhabers)
+
+**OK des Projektinhabers (27.11.2026, „Ja, passt so“).**
+
+- Vorher war „Bewegen und Zielen“ ausgegraut, solange ein linker Stick zielte. Jetzt immer schaltbar; an merkt es sich
+  „Touch-Zielen mit“ / „Controller-Zielen mit“ (`touchAimBeforeMoveAim`, `controllerAimBeforeMoveAim`), stellt
+  Bewegungsstick → Touchfläche (Touch-C-Stick bleibt) und Linker Stick → Rechter Stick und sperrt beide Auswahlen; aus
+  gibt die vorherigen zurück (`CoreActivity.moveAimSources`, `CoreInput.moveAimTouch`, `CoreMenu.aimLocked`). Beim Start
+  dasselbe, falls der Schalter an ist und noch ein linker Stick zielt (Testbau). Hilfetext in 11 Sprachen, Zeile in
+  v1.1.6.md.
+- Test `MoveAimSourcesTest` (3), `CoreMenuLayoutTest` auf die neue Regel; 256 App-Unit-Tests, Lint. Bilder
+  `builds/workthread-1.1.6/move-aim-lock`. Nur App.
+
+### 6. „Bewegen und Zielen“ seitwärts: Variante 3, Beine höchstens 45° gedreht (Wahl des Projektinhabers)
+
+**OK des Projektinhabers (27.11.2026, mit dem Fußrutschen).** Die 90°-Drehung des Beckens wirkte ihm sehr unnatürlich.
+
+- `runtime/move_aim_legs.cpp` (`kMaxTurn`): die Drehung der Beine gegen Leons Blickrichtung höchstens ±45° (vorher
+  ±90°), für Gehen und Rückschritt; rein seitwärts werden schräge Schritte, die Füße rutschen seitlich. Das Tempo der
+  Schritte folgt wie bisher dem Teil der Bewegung längs des gedrehten Gehens. Vorwärts, rückwärts, schräg, schräg zurück
+  und das Ein-/Ausblenden unverändert (Drehung dort schon ≤ 45°). Patch 0262 unverändert.
+- Fußrutschen am PC (r100, `RE4_TRACE_LEGS`, `slip.py` der move-aim-Sitzung, je 321 Bilder): seitwärts rechts vorher
+  (90°) Körper 31,2 Einheiten/Bild, stehender Fuß Median 4,8; jetzt (45°) Fuß 21,6 (links 23,7, Körper 26,2) — der Teil
+  quer zum Gehen (sin 45°) wird nicht geschritten. Vorwärts 26,2/7,6, schräg 27,9/7,9, rückwärts 10,7/4,9, schräg zurück
+  19,1/4,7. Bildstreifen `builds/workthread-1.1.6/move-aim-lock/sideways-variant3-strip.png`. Skripte `116-legs.sh`,
+  `116-legs-all.sh`, `116-legphoto.sh` im Notizordner.
+
+### 7. Cheat „Aktenkoffer XL“ statt L (Wunsch des Projektinhabers)
+
+**OK des Projektinhabers (27.11.2026, „XL Koffer passt“).**
+
+- `runtime/cheats.cpp` Knopf 2: gibt 0x7F (XL) statt 0x7E (L), nimmt 0x7C/0x7D/0x7E weg, `board_next = 3` wie
+  `ss_shop.cpp` für einen gekauften XL-Koffer; lehnt nur ab, wenn XL schon da ist. Raumstart (`SubScreenRoomInit`)
+  ordnet 0x7F Größe 3 zu, der Händler verkauft 0x7F: XL ist eine normale Größe. Wachsen baut das Gitter neu
+  (`CaseChange`), die Gegenstände behalten ihre Plätze.
+- Neuer PC-Schalter `RE4_TEST_CASE_SIZE="free+N:S"` (`state_trace.cpp`): die nächste Koffergröße wie nach einem Kauf.
+- **Geprüft am PC** (Debug-Start r10f, `RE4_TRACE_ITEMS`): von S (Größe 0) und von L (Größe 2) wird der Koffer beim
+  Öffnen XL; Pistole (2,1), Munition (7,0), Kraut (6,3) und die übrigen Gegenstände unverändert. Knopf und ein Satz
+  in der Hilfe in 11 Sprachen, Zeile in v1.1.6.md. Bilder `builds/workthread-1.1.6/case-xl`. Skripte `116-casexl.sh`,
+  `116-casesheet.sh`.
+
+### 8. Bewegen und Zielen: der Körper geht mit den Schritten auf und ab (Wunsch des Projektinhabers)
+
+**OK des Projektinhabers (27.11.2026, wie im Höhenbild gezeigt, mit der etwa 4 cm höheren Hüfte beim Gehen).** Statt
+einer 1.1.7 noch in 1.1.6 (Entscheidung des Projektinhabers).
+
+- `runtime/move_aim_legs.cpp`: jede Beinschicht (Gehen, Rückwärtsschritt) wertet jetzt auch die Wurzel (Teil 0) aus,
+  nimmt davon nur die Höhe (`pos.y`); Drehung und Ort der Wurzel bleiben die des Zielens, die Bein-IK läuft unter der
+  Wurzel in Gehhöhe. Nach dem Mischen in Modellraum: `gBob` = gemischte Beckenhöhe minus Beckenhöhe des Zielens; die
+  Beine werden um `gBob` gesenkt zurückgeschrieben, die Wurzel um `gBob` gehoben (`l_mat` und `pos`): der ganze Körper
+  (Rücken, Arme, Kopf, Waffe, Laser) verschiebt sich nur senkrecht, die Zielrichtung bleibt. Folgt dem
+  Abspieltempo der Beine und den vorhandenen Überblendungen (8 Bilder).
+- Neuer PC-Schalter `RE4_LEGS_NO_BOB=1` (Vergleich: Körper auf Zielhöhe wie vorher); die `legs:`-Zeile
+  (`RE4_TRACE_LEGS`) zeigt `root`, `bob` und `cam` (Kamerahöhe über Leon).
+- **Geprüft am PC** (r100, Debug-Disc, Hüfthöhe in Spieleinheiten): eigenes Gehen 1050–1100 (Ausschlag 49,8, ein
+  Schritt alle 14 Bilder); Bewegen und Zielen vorher konstant 1027 (1,8); nachher vorwärts 1050–1100 (50,0, alle
+  26 Bilder), diagonal 50,0, seitwärts 45° 50,0 (alle 36 Bilder), rückwärts mit der eigenen Kurve des
+  Rückwärtsschritts 1024–1062 (37,3). Die Kamera folgt Leons Ort, nicht den Knochen: vorher und nachher gleich (vorwärts
+  Mittel 1748,6, Ausschlag 51,1). Bild `builds/workthread-1.1.6/body-bob/height-graph.png`; Skripte `116-bob-all.sh`,
+  `116-bob.py`, `116-bobgraph.py`.
+
+## 1.1.5 (ab 26.11.2026, auf 1.1.4 = 32f7816e)
+
+Version 1.1.5 (versionCode 129), weiter auf Branch `workthread-113` (Worktree `RE4-wt113`, WSL `~/re4-wt113`), Releasetext
+`port/android-decomp/docs/releases/v1.1.5.md`. 1.1.4 ist veröffentlicht (Projektinhaber, 26.11.2026: origin/master und
+Tag 1.1.4 = 32f7816e); Release und Tag macht der Projektinhaber auf GitHub. Der zweite Versuch zu Punkt 1 (e6e5a968)
+liegt vor dem Versionscommit.
+
+### 1. Vulkan: Wände mit Echtzeitschatten durchsichtig, zweiter Versuch (Adreno 735, Poco F6; Punkt 9 von 1.1.4)
+
+**Behoben mit dem dritten Versuch (3eb97fc5), vom Nutzer auf dem Poco F6 bestätigt** (26.11.2026: Vulkan mit
+Echtzeitschatten, Wände fest; vorher geparkt). Der Testbau 1.1.5 mit dem Zurückschreiben und der Prüfung (e6e5a968) half nicht, die Prüfung schließt
+den Tiefenverlust aus; Zurückschreiben und Prüfung sind wieder draußen (d6f74192), der Fehler der Kopier-Pipeline
+bleibt behoben.
+
+- Zweiter Bericht (`builds/workthread-1.1.3/user-report-20261126-045839-shadows2`, Testbau 1.1.4 mit dem ersten
+  Versuch, ohne MSAA, FXAA an): Wände weiter durchsichtig. Das Log zeigt keine eigene Zeile des Wegs, aber ~30 MB mehr
+  Bildspeicher in r100 als im ersten Bericht (die Kopie). Was übrig bleibt: das Tiefenbild des EFB wird mitten im Bild
+  als Textur gelesen und danach wieder Anhang; nach diesem Wechsel kommt es auf dem Adreno wie „fern“ zurück.
+- Zweiter Versuch (`gx_vk.cpp`): ohne MSAA schreibt das EFB-Pass nach den Schatten die Tiefe aus der Kopie zurück
+  (`shadowRestoreFx`, `kDepthRestoreFs`, ein Zeichnen im Pass selbst, Test LESS, zwei 24-bit-Schritte ferner): wo die
+  Tiefe hielt, bleibt sie bitgleich; wo sie verloren ging (fern), kommt die Kopie hinein. Dazu ein Fehler des ersten
+  Versuchs behoben (die Kopier-Pipeline nannte einen Farbanhang, den ihr Pass nicht hat).
+- Prüfung für den nächsten Bericht: zweimal je Lauf vergleicht der Renderer an der ersten Kopie nach den Schatten die
+  Tiefe des EFB mit der Kopie (64×32 Punkte) und schreibt ins Log `real-time shadows (Vulkan): depth check 1 (without
+  the putting back) … N farther (lost) … the depth was lost|held` (Bild 150, nur dieses eine Bild ohne Zurückschreiben)
+  und `depth check 2 (with the putting back) …` (Bild 300), dazu einmal `the EFB's depth put back from the shadows'
+  copy after them (1 sample, 1.1.5)`. Auf dem Adreno 735 erwartet: Prüfung 1 „lost“, Prüfung 2 „held“.
+- Prüfung am PC (Folge von 4 Bildern außen am Haus, `RE4_GX_SERIES=1`, `RE4_GX_SHADOW_CHECK=1`): Bilder bitgleich mit
+  dem alten Code; Tiefe absichtlich nach den Schatten auf „fern“ gesetzt: ohne Zurückschreiben Regal und Tisch durch
+  die Wand wie beim Nutzer, Prüfung 1 „1000 farther (lost) … the depth was lost“, mit Zurückschreiben Wand wieder da
+  (≤ 214 Pixel um ≤ 6/255 anders), Prüfung 2 „0 farther … held“. Validierung und Synchronisations-Validierung 0 Fehler,
+  MSAA 4 0 Fehler. Bilder: `builds/workthread-1.1.3/shadow-walls2`. Auf einem Adreno-Gerät nicht geprüft.
+- Dritter Bericht (`builds/workthread-1.1.3/user-report-20261126-061430-shadows3`, Testbau 1.1.5-sideload): „nicht
+  besser“. Im Log: `put back … (1 sample, 1.1.5)`, Prüfung 1 (ohne Zurückschreiben) 0 ferner, 395 näher, 1653 gleich,
+  977 in der Kopie fern, „the depth held“; Prüfung 2 ebenso „held“. Die Tiefe des EFB geht auf diesem Gerät also
+  nicht verloren; auch die erste Annahme (30d8463b) war nicht die Ursache. Die 977 fernen Punkte sind kein Befund:
+  am PC an anderer Stelle genauso viele (der Teil des EFB außerhalb des Spielbilds und der Himmel).
+- Weiter geprüft, ohne Befund: 60-FPS-Zwischenbilder mit Schatten (der Nutzer spielt mit „60 FPS“; PC-Folge von 8
+  aufeinanderfolgenden Bildern am Haus, `RE4_GX_DUMP_SERIES=8`, `RE4_GX_INTERP=1`, Vulkan und GLES, Schatten aus/an:
+  Wand in echten und Zwischenbildern ganz, Schatten an = aus). Keine Fehlermeldung des Treibers im Log.
+- Nächste Schritte, wenn der Nutzer mag (drei Schalter, je ein Bericht an derselben Stelle): OpenGL ES statt Vulkan;
+  Echtzeitschatten „nur Figuren“; „60 FPS“ aus. Das trennt Vulkan/beide, Objekte/Figuren und Zwischenbilder.
+- Herausgenommen (eigener Commit): das Zurückschreiben (ein Zeichnen über das ganze EFB je Bild mit Schatten, ohne
+  Nutzen) und die Prüfung. Am PC: Bilder bitgleich mit 1.1.4, Validierung 0 Fehler.
+- Drei Testberichte (`builds/workthread-1.1.3/shadows4-poco`, Testbau 1.1.5 noch mit dem Zurückschreiben, Log
+  `put back … (1 sample, 1.1.5)`): OpenGL ES **nicht** durchsichtig; Vulkan mit Schatten nur der Figuren durchsichtig;
+  Vulkan ohne „60 FPS“ durchsichtig. Also nur Vulkan, die Figuren allein reichen, Zwischenbilder unbeteiligt.
+- Vergleich mit GLES: gleiche Schritte und Shader; Vulkan zeichnet aber im EFB-Pass nach den Schatten mit einer
+  festen Pipeline (Maske mal Farbe), die GLs Tiefenbereich nicht nutzt (`VK_EXT_depth_clip_control` aus), danach die
+  GX-Pipelines mit ihm, ohne den Viewport neu zu setzen (nur `BeginEfbRaw` setzt ihn). Deskriptoren, Push-Konstanten,
+  Scissor, Linienbreite werden nach dem Schattenschritt richtig neu gesetzt.
+- Ursache (Annahme, passt zu allen vier Berichten): Der Adreno-Treiber macht aus dem Viewport beim ersten Zeichnen
+  danach die Tiefenabbildung, mit der Pipeline dieses Zeichnens, und behält sie beim Wechsel zurück zu den
+  GX-Pipelines. Nach dem Auftragen der Schatten gehen alle GX-Zeichnungen mit GLs z als Vulkans z in den Tiefentest:
+  näher als sie sind (bei z nahe 1: z statt (z + 1) / 2). Das Innere des Hauses und die Nebelflächen, die das Spiel
+  nach der Schattenmarke zeichnet, kommen vor die Wand; die gespeicherte Tiefe bleibt richtig („the depth held“). Nach
+  einem neuen EFB-Pass ist das erste Zeichnen immer ein GX-Zeichnen: darum nur mitten im Bild nach den Schatten
+  (Bloom, Linsenreflexe am Ende des Bildes: danach nur 2D ohne Tiefentest). lavapipe verbindet Viewport und Pipeline
+  bei jedem Zeichnen: am PC nicht nachstellbar.
+- Lösung (`gx_vk.cpp`, `efbViewportStale`): zeichnet eine feste Pipeline im EFB-Pass, setzt das nächste GX-Zeichnen
+  den Viewport des EFB-Passes erneut (mit gebundener GX-Pipeline). Gilt für alle festen Zeichnungen im Pass (Schatten,
+  Bloom, Linsenreflexe, Quader eines Löschens). Log einmal: `Vulkan: the EFB pass's viewport set again for the GX
+  draws after a fixed shader's draw in it (1.1.5)`.
+- Prüfung am PC: Bilder bitgleich (Folge außen am Haus), Validierung und Synchronisations-Validierung 0 Fehler, auch
+  MSAA 4 und mit Zwischenbildern; Log-Zeile erscheint. Auf dem Adreno-Gerät nicht geprüft: der nächste Bericht des
+  Nutzers (Vulkan, Schatten an, dieselbe Stelle) entscheidet. Zeile für v1.1.5.md erst nach seiner Bestätigung.
+- Bestätigt (26.11.2026, über den Koordinator): der Nutzer sieht mit 3eb97fc5 die Wände mit Vulkan und
+  Echtzeitschatten fest. Zeile in v1.1.5.md unter „Fixed“. Damit ist die Annahme zur Tiefenabbildung des Viewports
+  auf dem Adreno 735 bestätigt; Punkt 9 von 1.1.4 ist erledigt.
+
+### 2. Cheat „Gegenstände stapeln“: gemischte Kräuter stapeln (Projektinhaber 26.11.2026, Patch 0260)
+
+Frage des Projektinhabers: „Kann der Cheat auch gemischte Kräuter stapeln, z. B. G+R+Y voll oder G+G+G?“ Einzelne
+Kräuter müssen mischbar bleiben und dürfen beim Stapeln nie verloren gehen.
+
+- Stand mit 0257: jeder Heilgegenstand (Typ 6, auch die Mischungen) darf bis zum Wert des Cheats je Platz halten; eine
+  Mischung aus einem Stapel geht auf einen Stapel dieser Mischung (`re4_stack_combined`). Aber eine Mischung aus zwei
+  einzelnen Kräutern nimmt den Platz des ersten Krauts, und zwei Plätze derselben Mischung kamen nie zusammen: das Spiel
+  legt gleiche Gegenstände nur bei Munition und Granaten zusammen (Typ 2 und 3), ein Heilgegenstand geht nur an die
+  Mischtabelle. G+G+G und G+R+Y stehen in keiner Mischung: das Spiel bietet für sie nicht einmal „Kombinieren“ an.
+- Patch 0260: `cItemMgr::combine` legt zwei Plätze desselben Heilgegenstands, die die Tabelle nicht miteinander mischt
+  (jede Mischung, rotes und gelbes Kraut, Spray, Eier, Fisch), wie Munition zusammen (`runtime/cheats.cpp
+  re4_stack_merge`: bis zur Grenze des Platzes, der Rest bleibt im anderen Platz, nichts geht verloren). Ein Paar, das
+  die Tabelle mischt (grün + grün, Mischung + fehlendes Kraut), wird wie bisher gemischt. Der Befehl „Kombinieren“ im
+  Koffer erscheint für G+G+G und G+R+Y, wenn der Cheat sie stapelt und ein zweiter Platz derselben Mischung da ist
+  (`re4_stack_merge_offer`, das Wort des Spiels). Ohne Cheat: Grenze 1, kein Platz, nichts ändert sich.
+- Test im Kernprüfprogramm (`stack-combine`, Bits 0x100–0x2000): G+R+Y auf G+R+Y (5, „Kombinieren“ vorher angeboten,
+  danach nicht mehr), G+G+G 998 + 5 an der Grenze 999 (Rest 4), rot auf rot, grün auf grün mischt weiter zu G+G (3 +
+  1 grün übrig), zwei gleiche Schätze wie im Spiel, Cheat aus: zwei G+R+Y bleiben zwei, kein „Kombinieren“. Mit dem
+  Kern ohne Patch 0260 schlägt er fehl, mit Patch: runtime-test 0 Fehler.
+- PC im Spiel (Debugstart r100, Cheat 999, Fingerziehen und Befehlsmenü): G+R auf Y gemischt wie im Spiel (zweites
+  G+R+Y), dann G+R+Y auf G+R+Y gezogen: ein Platz „2“; „Kombinieren“ nur mit zweitem Platz im Menü, über das Menü
+  ebenso ein Platz „2“; rot vom Stapel auf grünen Stapel: G+R auf den vorhandenen G+R-Stapel (2), grün 2, rot 1 in der
+  Hand. Bilder: `builds/workthread-1.1.3/stack-mixes`.
+
+### 3. Gyro: oben/unten und links/rechts vertauscht (Nutzerbericht, Anbernic RG477M, MediaTek, Android 14, 1.1.4)
+
+**Ursache offen, Protokollzeilen für den nächsten Bericht** (26.11.2026).
+
+- Bericht `builds/workthread-1.1.3/user-report-20261125-200735-gyro-axes` (Zip abgeschnitten, nur `logs/previous`):
+  keine Zeile zum Gyro, keine zur Drehung des Bildschirms; der Lauf darin hatte das Gyro-Zielen nicht an.
+- Die App dreht die Achsen des Gyroskops des Geräts schon nach der Drehung des Bildschirms (`GyroAxes`,
+  `Display.getRotation`, Androids Regel: Achsen der natürlichen Ausrichtung des Geräts). Vertauscht ist es also nur,
+  wenn (a) der Sensor seine Achsen eine Vierteldrehung neben der natürlichen Ausrichtung meldet (ein hochkant
+  eingebautes Panel, dessen Drehung im System steht, der Sensor nicht mitgedreht), oder (b) das Gyroskop über den
+  eingebauten Controller kommt („Gyro von: Auto“; der Weg des Controllers dreht nicht). Bei (b) stünde
+  `controller "retrogame_joypad" has a gyroscope` im Log; der Bericht zeigt keines von beiden.
+- Neu (`GyroAim`): beim Start des Gyro-Zielens mit dem Gerät eine Zeile `gyro aiming: device gyroscope "…" by …;
+  screen rotation … degrees, …; natural orientation portrait|landscape (…)`, eine Messung der Schwerkraft
+  `gyro aiming: gravity x …, y …, z … m/s2 (the device's axes); along the screen: … across, … up/down, … out` (normal
+  gehalten: vor allem up/down oder out; vor allem across: Sensor eine Vierteldrehung daneben) und die ersten 12
+  deutlichen Drehungen `gyro aiming: device turn: x …, y …, z … rad/s, mostly …; screen rotation …: left/right …,
+  up/down …`. Dazu nimmt jeder Zuhörer nur Messungen seines Sensortyps. Spielverhalten unverändert.
+- Test `GyroAxesLogTest` (Robolectric): Achsen bei Drehung 0/90/270 (hochkant gebautes Gerät quer gehalten),
+  Zeilen im Log mit Schwerkraft und einer Drehung nach oben (nur oben/unten, nicht seitlich).
+- Bitte an den Nutzer: Gyro-Zielen an, Gerät normal halten, einmal deutlich nach links/rechts und einmal nach
+  oben/unten drehen, dann gleich „Send report“. Damit ist (a) oder (b) entschieden; eine allgemeine Lösung (bei (a) die
+  Achsen nach der Schwerkraft, bei (b) den eingebauten Controller wie das Gerät drehen) folgt dann.
+
+### 4. Absturz beim Händler: `pzlBoard::rmPiece` aus `BuyConfirm::move` (Nutzerbericht, 32 bit, 26.11.2026, Patch 0261)
+
+**Behoben** (am PC nachgestellt und geprüft). Nur der Absturztext, kein Zip, Version unbekannt; der Projektinhaber
+zitiert „beim Installieren der beiden Discs“.
+
+- Ursache: Ein gekauftes Stück hält beim Einräumen einen eigenen Platz (`_new_item` des Ladens), der erst am Ende des
+  Kaufs in die Ausrüstung kommt (`buyItem`). Mit Patch 0260 (nur 1.1.5) legte `re4_stack_merge` ein gekauftes
+  Erste-Hilfe-Spray, auf einen Spray-Stapel gelegt, unbezahlt auf den Stapel; der Koffer gab das Stück auf
+  (`giveupExtraPiece`, Zeiger 0). Beim Verlassen fand `BuyPuzzleEnd` kein Stück im Koffer und fragte „Cancel?“ (kein
+  Platz); Nein oder B legt das Stück zurück in die Hand: `rmPiece(0)`, Lesen an 0x14 (ARM32) bzw. 0x4 (i686). Ja
+  hätte das Spray verschenkt (Geld und Vorrat unverändert). Im Spiel selbst nie erreichbar: das Einräumen beim Händler
+  hat kein Befehlsmenü, und nichts, was er verkauft, lässt sich mit einem Stück im Koffer zusammenlegen. Vor 1.1.5
+  kein Weg gefunden (0257 legt zwei Sprays nicht zusammen, Granaten nimmt `cmbPiece` nicht, Munition verkauft er nicht).
+- Lösung: `re4_stack_merge` legt nur zwei Plätze der Ausrüstung zusammen; das Stück im Kauf nicht (Log `cheat: stack
+  items: 0x05 not stacked, one of the two is not in the inventory yet`), das Spiel tauscht die beiden Stücke wie ohne
+  Cheat. Gekauft stapelt es im Koffer wie gewohnt. Dazu Patch 0261 (`BuyConfirm::move`): ohne Stück wirken Nein und B
+  wie Ja (zurück zur Liste), damit kein anderer Weg dort abstürzen kann.
+- Prüfung am PC (r10f, Debug-Disc, `115-buy.sh` im Notizordner): mit 6ad83385 nachgestellt (Spray auf den Stapel
+  „2“, verlassen, B: Absturz in `pzlBoard::rmPiece`); nur 0261: kein Absturz, zurück zur Liste. Mit beiden: Spray
+  auf den Stapel: nicht gestapelt, getauscht, Stapel woanders hin, Kauf bezahlt (990000), Stapel 2 + neues Spray 1;
+  normaler Kauf ohne Cheats bezahlt; „Alle Waffen beim Händler“: Red9 gekauft (986000) und im Koffer; voller Koffer:
+  „Cancel?“, Nein zurück zum Einräumen, dann Ja zurück zur Liste, Geld und Vorrat unverändert; „Buy?“ mit Nein und B
+  abgebrochen. Kernbau i686 0 Fehler, runtime-test (mit `stack-combine`) 0 Fehler. ARM32 auf dem Gerät nicht geprüft.
+
+## 1.1.4 (ab 26.11.2026, auf 1.1.3 = 6b95af43)
+
+Version 1.1.4 (versionCode 128), weiter auf Branch `workthread-113` (Worktree `RE4-wt113`, WSL `~/re4-wt113`), Releasetext
+`port/android-decomp/docs/releases/v1.1.4.md`. 1.1.3 ist veröffentlicht (Projektinhaber, 26.11.2026); Release und Tag
+macht der Projektinhaber auf GitHub.
+
+### 11. Koffer: Ziehen mit dem Finger und L/R zugleich (Nutzerbericht 25.11.2026, Infinix X6882, Mali-G57; Projektinhaber: „OK, ich teste es dann“)
+
+**Wartet auf den Test des Projektinhabers auf seinem Gerät** (26.11.2026).
+
+- Bericht `builds/workthread-1.1.3/user-report-20261125-223104-case-drag-L`: viele „buttons 0x0020“ (R) während ein
+  Teil am Finger hängt, dazu C-Stick-Werte (Blickfeld unter dem Finger).
+- Im Koffer drehen R/L (Joy trg 0x20/0x40) das Teil in der Hand (`pzlPlayer::movePiece`), der C-Stick spiegelt es.
+  `movePiece` nimmt einen Druck des Kreuzes vor der Drehung: eine Drehung im selben Bild wie ein Druck des Ziehens
+  ging verloren. Nach einer Drehung liegt das Teil eine halbe Zelle neben dem Raster (Breite und Höhe getauscht);
+  das Ziehen zielte dann auf einen Platz, den kein Druck erreicht: das Teil sprang jedes Bild hin und her (alter
+  Code: 10 Drücke, 8 hin und zurück nach einer Drehung).
+- Lösung (`runtime/menu_touch.cpp`): eine Drehung bekommt ihr Bild allein (kein Druck des Ziehens); im Bild danach
+  hält der Finger das Teil neu (`regrab`), auf dem Raster eine halbe Zelle zum Finger hin; nach dem Loslassen keine
+  Drehung und kein Spiegeln mehr vor dem X; C-Stick-Drücke (Key) bleiben während des Ziehens und des Ablegens
+  draußen (C oben verlässt in der Auswahl sonst den Koffer). Ohne Ziehen (Controller, Tasten) unverändert.
+- Test im Kernprüfprogramm (`menutouch`, Bit 0x00800000): Drehung bei stillem Finger (einmal, höchstens 2 Drücke,
+  nach 3 Bildern ruhig, nie hin und her, im Koffer), Drehung im selben Bild wie ein Zug, C-Stick beim Ziehen, R nach
+  dem Loslassen. Mit altem Code schlägt er fehl, mit neuem: runtime-test 0 Fehler. PC-Lauf (Debugstart, Pistole
+  gezogen, R mitten im Ziehen): `builds/workthread-1.1.3/case-drag-turn-before-after.png`, `case-drag-turn-zoom.png`.
+
+### 10. Gyro-Empfindlichkeit bis 6× (Nutzerwunsch; Projektinhaber 26.11.2026: „Können wir die Empfindlichkeit für den Gyro verdoppeln?“)
+
+**Wartet auf Bestätigung durch den Nutzer auf dem Gerät** (dem Projektinhaber reicht 3×, 26.11.2026).
+
+- Der Kern dreht das Zielen um 35 % der Drehung des Geräts mal Schieber (`runtime/gyro.cpp kGain`): 3× ≈ 1:1, wie
+  der Nutzer maß. Schieber jetzt 0,5×..6× in Schritten von 0,25 (`GyroAim.MAX_SENSITIVITY`); alte Werte bedeuten
+  dasselbe. Keine Begrenzung im Kern (PC mit `RE4_TEST_GYRO`: 1, 2, 4 rad/s drehen 0,35, 0,70, 1,40 rad je
+  Sekunde); der Gyro dreht nur das Zielen (Waffe, Zielfernrohr, Harpune). Totzone vor dem Faktor.
+- Neue Hilfezeile unter den Gyro-Reihen in 11 Sprachen (`ingame_gyro_sensitivity_help`). Test
+  `GyroSensitivityTest` (Bereich, alte Werte, Bilder mit `RE4_MENU_SHOTS`: `builds/workthread-1.1.3/gyro`).
+
+### 9. Vulkan: Wände mit Echtzeitschatten durchsichtig (Nutzerbericht 26.11.2026, Xiaomi Poco F6, Adreno 735)
+
+**In 1.1.4 nicht behoben** (zweiter Bericht des Nutzers mit dem Testbau 1.1.4: weiter durchsichtig); zweiter Versuch
+e6e5a968 in 1.1.5 (dort Punkt 1).
+
+- Bericht `builds/workthread-1.1.3/user-report-20261126-014925-shadows`: mit Echtzeitschatten (Figuren und Objekte)
+  verschwindet in r100 die Außenwand des ersten Hauses, man sieht Regal und Schrank innen.
+- Ursache: Auf diesem Adreno-Treiber kommt der Tiefenpuffer des EFB nach dem Schattenschritt wie „ganz fern“ zurück;
+  was das Spiel nach der Schattenmarke zeichnet (das Innere des Hauses, die Nebelflächen), liegt dann vor der Wand.
+  Auslöser: der Markierungs-Durchgang hängte das Tiefenbild des EFB selbst als Tiefen-Anhang an einen zweiten
+  Framebuffer. Am PC (lavapipe) korrekt; Validierung und Synchronisations-Validierung: 0 Fehler (gültiges Vulkan,
+  Treibereigenheit). Den Verlust am PC nachgestellt (Tiefe nach dem Schatten auf „fern“): Bild wie beim Nutzer
+  (`builds/workthread-1.1.3/shadow-walls`).
+- Lösung (`gx_vk.cpp`): ohne MSAA eine eigene Kopie der Tiefe für die Schatten (`shadowScene`, `kDepthCopyFs`, wie
+  die MSAA-Auflösung: die Tiefe gelesen wie Autofokus und GXPeekZ); das Tiefenbild des EFB verlässt seinen
+  Framebuffer nicht mehr. GLES unverändert. Platz: ein Tiefenbild mehr, solange die Schatten an sind (~10 MB bei 3,5×).
+- Prüfung am PC: Bilder vorher/nachher pixelgleich (8 Bilder r100, außen am ersten Haus und im Wald, Schatten
+  aus/an, FXAA, Tiefenschärfe stark, Linsenreflexe, 3,5×); mit absichtlich kaputter Kopie 117.103 Pixel anders;
+  Validierung 0 Fehler (auch MSAA 4). PC-Ort außen am Fenster: `RE4_TEST_PLACE=free+1:-86900,860,-37800,1.75`.
+
+## 1.1.3 (ab 25.11.2026, auf 1.1.2 = dc745c44)
+
+Version 1.1.3 (versionCode 127), Branch `workthread-113` (Worktree `RE4-wt113`, WSL `~/re4-wt113`), Releasetext
+`port/android-decomp/docs/releases/v1.1.3.md`. Release und Tag macht der Projektinhaber auf GitHub.
+
+### 4. Cheat „Blutiger-Modus“ / „Bloody mode“ (Projektinhaber, 25.11.2026, Patch 0258)
+
+Blutlachen bleiben liegen, bis der Raum wechselt. Abgenommen 25.11.2026 („nur Blut“, Name „Blutiger-Modus“). Tote Gegner liegen lassen geprüft und verworfen (Gegnerplätze der Wellen, Kosten je Leiche; Projektinhaber: dann weiter ausblenden). Das Bodenblut ist das Boden-Sprite (Effekt-Id 0x10, `cEsp10`): wächst,
+hält, blendet aus (`ColorUpdate`) oder endet mit Lebenszeit/Animation.
+- Welche Bodenflecken Blut sind: dieselben Texturen und Sequenzen machen auch Staub, Schmutz, Fußspuren (Farbe und Textur
+  taugen nicht, im Lauf gemessen). Deshalb geben die Blut-Helfer eines Treffers (Patch 0256 `Re4BloodScope`) und die
+  Todeslache der Ganados (`em10.cpp` EFF_EM10 0x18, in einem Scope ohne Gegner, Berserker vergrößert sie also nicht) mit
+  dem Schalter einen neutralen Steuerblock (`berserker.cpp`, `Mul_flg` 0) mit der Blut-Markierung weiter; `EspSeqSet`
+  fragt `bloody.cpp re4_bloody_rec`, das einen Bodenfleck darunter markiert (`cEsp::xF3`, vom Pool bei Neuvergabe
+  gelöscht).
+- `cEsp10::move` fragt `re4_bloody_move`: im ersten Bild entscheiden; eine behaltene Lache bewegt sich wie im Spiel
+  (`CommonMove`) ohne Ausblenden und Lebensende, die Animation hält das letzte Bild. Der nächste Raum leert den
+  Sprite-Pool.
+- Grenze: höchstens 160 Lachen (Potato-Modus Effekte „weniger“ 64, „keine“ 32; jede sichtbare Lache ist ein Zeichenauftrag
+  mehr: am PC 230 Lachen 308 → 538 Aufträge, 1,9 → 2,6 ms), die älteste geht zuerst; weniger, solange der Pool (1024)
+  weniger als 256 frei hat; behaltene tragen die Niedrig-Markierung des Spiels (`Tool_flg 0x40000`), die der Pool bei
+  Vollstand zuerst nimmt. Ausgeschaltet bleiben behaltene bis zum Raumwechsel, neue blenden aus.
+- App: Schalter unter „Gegner und Umgebung“ (`GAME_PREFS bloodyMode`, `CoreBridge.setBloody`, Bit 23 der Ziel-Bits), 11
+  Sprachen. Testschalter `RE4_TEST_BLOODY=1`, `RE4_BLOODY_LOG=1` (nur PC).
+- **Geprüft (WSL, i686, Debug-Disc):** Läufe mit Lock-on-Dauerfeuer (`113-blood.sh`) in r11d, r30c, r40b: Lachen bleiben
+  (r30c nach Minuten noch da), r40b über 600 Lachen, 160 behalten, älteste zuerst, höchstens 601 von 1024 Sprites belegt,
+  kein „ESP work full“; GLES und Vulkan zeichnen gleich (Bilder `builds/workthread-1.1.3/bloody/`). **Nicht geprüft:** auf
+  einem Gerät (schwache GPU), andere Gegnerarten (nur Ganados/Plagas der Läufe), Raumwechsel im Lauf (ein Raum legt
+  den Sprite-Pool neu an, `EspRoomInit`: die Liste leert sich, wenn sich seine Adresse ändert, und doppelte Plätze fallen
+  heraus).
+
+### 6. Cheats „Alle Waffen beim Händler“ und „Alle Tunings beim Händler“ (Projektinhaber, 25.11.2026, Patch 0259)
+
+„Ja bitte die beiden Cheat Buttons einbauen“; abgenommen 25.11.2026 („Ja, passt so“, mit Handcannon 300.000 auf der
+Debug-Disc). Alles, was der Händler je verkauft, steht in den Tabellen von `merchant.cpp` (auf allen Discs; die Preise der
+Verkaufsfassungen setzt Patch 0187 in dieselben Felder).
+- Patch 0259, nur für die Sitzung des Ladens (`Merchant::Merchant` nach `load`): alle 18 Waffen in den Vorrat der Sitzung
+  (nicht der Raketenwerfer der Geschichte 0x17, nicht die Gratis-Punisher 0x40 der blauen Medaillons, keine Waffe mit
+  Teil), Preise aus der Tabelle des Raums, wo sie fehlen oder 0 sind (Handcannon der Debug-Disc) die der zweiten Runde
+  (`sell_price_ext`/`exer_price_ext`; Tabelle der Sitzung auf die Länge aufgefüllt, die die Listen ablaufen); alle
+  Tuning-Tabellen über `levelDataAdd` (je Art die höchste, also auch die Exklusiv-Upgrades, Stufen einzeln zu den
+  Preisen des Spiels). „Neu“-Marken wie beim Händler. `Merchant::save` (der Laden ruft es jedes Bild) gibt den Daten die
+  eigenen Tabellen des Händlers mit den Zählern der Sitzung: ein Spielstand behält das Angebot nie, Gekauftes bleibt. Mit
+  „Alle Waffen“ zahlt der Rückkauf der Handcannon die geladene Munition nicht (Geldschleife).
+- Laufzeit `cheats.cpp re4_merchant_all` (Bits 6/7 der Ziel-Bits, `aim_options.cpp`), App: Reihe „Händler“ auf der
+  Cheat-Seite (`GAME_PREFS merchantAllWeapons`/`merchantAllTunes`, `CoreBridge.setMerchantAll`), 11 Sprachen.
+  Testschalter `RE4_TEST_SHOP_OPEN="free+N"` (nur PC: der Laden öffnet wie beim Händler).
+- **Geprüft (WSL, i686):** Kern 0 Fehler, Tests bestanden; PC-Läufe r10f (`113-shop.sh`) mit Debug- und EU-Disc:
+  Kaufliste mit allen Waffen samt Modell und Beschreibung, EU-Preise, Tuning-Liste mit allen Waffen, Tuning-Seite;
+  Bilder `builds/workthread-1.1.3/merchant/`. **Nicht geprüft:** US- und JP-Discs (kein Debug-Raumstart am PC; gleicher
+  Code wie EU), ein zweiter Besuch nach dem Ausschalten im Lauf, Kauf bis zum Exklusiv-Upgrade, auf einem Gerät.
+
+### 8. Tastenbelegung mit „Tastatur & Maus“: Nachladen und Maus-Empfindlichkeit in einer Reihe (Projektinhaber, 25.11.2026)
+
+Nach dem Gerätetest von 7b4a4810 („Alles perfekt“): „Nachladen ohne Zielen“ links unter „Controller“, der Regler
+„Maus-Empfindlichkeit“ rechts unter „Tastatur & Maus“ in derselben Reihe (`CoreMenu.underDevice(2)`, `mouseSlider(row)`),
+die Hilfen darunter (Nachladen, feste Tasten, Maus, Messer/C-Stick). Controller-Ansicht unverändert; schmal untereinander.
+Abgenommen 25.11.2026 („Ja, passt so“), kein Releasetext. **Geprüft:** `CoreMenuLayoutTest` (beide Geräte, 11 Sprachen, 3
+Schriftgrößen, 320–960 dp), `MapPageShotTest` (Bilder `builds/workthread-1.1.3/mapping/`). **Nicht geprüft:** auf einem Gerät.
+
+### 7. Fehlalarm „hang“ während der Shader-Vorbereitung (Nutzerbericht 25.11.2026; Projektinhaber: „Ja bitte den Fehlalarm abstellen“)
+
+Im Bericht des nubia (Punkt 5) stand „hang: no game frame for 8 s“: „Shader beim Start laden“ hielt das Spiel absichtlich an
+(`prepPausedCore`), der Wächter `CoreActivity.checkHang` kannte nur Hintergrund, App-Menü, Touch-Editor und
+Benchmark-Popup. Jetzt eine Regel `CoreActivity.hangCounts`: kein Hang, solange die App das Spiel absichtlich hält
+(dazu Shader-Vorbereitung: Bildschirm da oder Spiel dafür angehalten, und der Fotomodus). Echte Hänger im Spiel werden
+weiter gemeldet. **Geprüft:** `HangRuleTest`. **Nicht geprüft:** auf einem Gerät.
+
+### 5. Vulkan: Texturfilter nur noch bis zur zuletzt gewählten Stufe (Nutzerbericht 25.11.2026, nubia NX709S, Adreno 730)
+
+„Kann nicht höher als 4x … nach Neustart auch 4x weg“. Ursache: `core_mode.cpp` gab dem Menü als stärkste Anisotropie
+(`graphicsInfo()[1]`, „of N“) mit Vulkan `gx->Anisotropy()`, die gewählte Stufe statt der Grenze des Geräts; jede
+niedrigere Wahl senkte nach dem Neustart des Renderers das Angebot (im Log 16 → 8 → 4), auch über Neustarts der App.
+GLES fragte schon immer die Grenze des Treibers (`GxRenderer::Limits`). Jetzt `GxRenderer::MaxAnisotropy()` (GL:
+`Limits`, Vulkan: `maxSamplerAnisotropy`, wenn `samplerAnisotropy` an ist), `Anisotropy()` bleibt die Stufe in Gebrauch.
+Gespeichert wird keine Grenze (die Profile `perfCustom.`/`perfApplied.` hatten 16; die Wahl des Spielers bleibt seine): mit
+dem neuen Kern bietet das Menü beim nächsten Start wieder bis 16 an. MSAA: mit Vulkan fest 4, mit GLES `Limits`, nicht
+betroffen; andere Optionen haben kein „of N“.
+- **Geprüft (WSL):** `gx_gl_check` neu `TestMaxAnisotropy` für GL (Mesa) und Vulkan (lavapipe): mit gewählten Stufen 16, 2,
+  1, 4 bleibt die Grenze 16, die Stufe in Gebrauch die gewählte; 0 Fehler. **Nicht geprüft:** auf dem Gerät des Nutzers.
+- Der „hang: no game frame for 8 s“ im selben Bericht (14:18, Spiel-Thread in PADRead) ist eine andere Sache, siehe Bericht.
+
+### 3. Cheat „Gegenstände stapeln“ für Verbrauchsgegenstände (Projektinhaber, 25.11.2026, Patch 0257)
+
+Vorher „Munition stapeln“ (nur Munition seit 86e70cf2). Jetzt auch Granaten (Hand-, Brand-, Blendgranate 0x01, 0x02,
+0x0E; Typ 3 enthält auch die Raketenwerfer, die bleiben), alle Heilmittel des Typs 6 (Kräuter und Mischungen,
+Erste-Hilfe-Spray, drei Eier, zwei Fische); nicht Waffen, Schätze, Schlüssel. Texte (Wahlfeld und Hilfe, Name in der
+Hilfe von „Munition auffüllen“) in 11 Sprachen; „Munition auffüllen“ bleibt nur Munition.
+- Patch 0257: `itemInfo` fragt `cheats.cpp re4_stack_kind`; der Koffer (`ss_pzzl.cpp`) zeigt die Zahl wie das Spiel, auf
+  Granaten und Kräutern nur ab 2 (`re4_item_game_max`: die Grenze des Spiels).
+- Mischen eines Krauts von einem Stapel (`cItemMgr::combine`, Typ 6): das Spiel nimmt je eins und bekam die Mischung als
+  neuen Platz ohne Ort im Koffer. Die zwei Kombinier-Stellen des Koffers (Befehl Kombinieren, `PieceCombine`; Stück in
+  der Hand auf ein anderes, `pzlPlayer::cmbPiece`, auch das Ziehen von 1.1.2) öffnen ein `Re4StackCase`;
+  `re4_stack_combined` legt die Mischung auf einen Stapel derselben Mischung mit Platz, sonst auf einen freien Platz im
+  Koffer (aufrecht, dann gedreht, wie `PutInCase`); kein Platz: rückgängig (nichts gemischt, nichts verloren). Ein
+  einzelnes Kraut wie im Spiel.
+- Älterer Fehler behoben (seit 1.1.0, auch Munition): mit ausgeschaltetem oder kleinerem Wert setzte `PutInCase` einen
+  größeren Stapel auf die Grenze zurück (der Rest war weg; Platz als `max - num`, negativ bzw. u16-Überlauf). Jetzt hat
+  so ein Stapel keinen Platz und behält seine Zahl; `combine` (Munition/Granaten auf so einen Stapel) nimmt nichts.
+- Geprüft im Code: Aufheben (`PutInCase` auf Stapel mit Platz), Benutzen (`use`: eins), Werfen (`trigger`/`dump`: eins),
+  Verkaufen (`ss_shop`: Anzahl über alle Plätze, `minimumSearch`/`dump`), Speichern (16 bit).
+- Testschalter `RE4_TEST_CASE_PUT="free+N:ID*NUM,..."` (nur PC).
+- **Geprüft (WSL, i686):** Kern 0 Fehler, `core-test stack-items` (Grenzen aller Gegenstände), neuer
+  `runtime-test stack-combine` (Mischung von Stapeln auf freien Platz, auf vorhandenen Stapel, voller Koffer, einzelnes
+  Kraut, übergroße Stapel bei Kombinieren und Aufheben). PC-Läufe mit Debug-Disc r100 (`113-case.sh`): Koffer mit 999er
+  Stapeln, Ei 1×1 mit „999“, einzelne Blendgranate ohne Zahl, HUD „999“ bei ausgerüsteten Handgranaten, Mischen per
+  Ziehen (Bilder `builds/workthread-1.1.3/stack/`). **Nicht geprüft:** auf einem Gerät; Verkaufen und Speichern/Laden in
+  einem Spiellauf (nur im Code).
+
+### 2. „Leon mit Maus / Blickfeld drehen“: Drehgeschwindigkeit und die Maus-Kamera bei schnellen Mäusen (Nutzerwunsch, 25.11.2026)
+
+„Auf manchen Geräten sehr langsam“. Ursache gefunden: Android reicht die Bewegungen einer gefangenen Maus
+(`SOURCE_MOUSE_RELATIVE`) einzeln weiter, nicht je Bild gebündelt wie Finger. Die Kamera (in dieser Option hoch und
+runter, ohne sie auch seitwärts) nahm die Zählschritte jedes einzelnen Ereignisses als Stick-Ausschlag: eine Maus mit
+1000 Meldungen je Sekunde gab ein Achtel der Schritte je Ereignis einer üblichen 125-Hz-Maus, die Kamera lief ein Achtel
+so schnell, langsame Bewegungen blieben in der Totzone des Spiels. Leons Drehung selbst (und das Zielen) zählt alle
+Schritte zusammen und war nie langsamer.
+- `MouseLookRate.java`: die Schritte der letzten 32 ms je Ereignis mit seiner eigenen Zeit (auch die gebündelten), als
+  Schritte je 8 ms (eine 125-Hz-Meldung): eine übliche Maus wie bisher, eine schnellere genauso schnell; am Anfang einer
+  Bewegung eine Meldung, nach 60 ms Ruhe neu. `CoreInput.mouseMoved` nimmt die Kamera daraus.
+- Regler „Drehgeschwindigkeit“ / „Turn speed“ neben dem Schalter (0,25×–4×, Standard 1× = wie bisher; `INPUT_PREFS`
+  `bodyTurnSpeed`): auf die Maus-Empfindlichkeit (Maus) und die Zielgeschwindigkeit (Touch-Blickfeld) obendrauf. „Sanftere
+  QTEs“ in eine eigene Reihe darunter. Hilfe in 11 Sprachen um einen Satz ergänzt. DPI meldet Android nicht: der Standard
+  bleibt 1×, der Regler deckt Unterschiede ab.
+- **Geprüft:** `MouseLookRateTest` (125/250/500/1000/8000 Hz gleich schnell, Anfang, Ruhe), Menü-Tests, Bilder
+  `builds/workthread-1.1.3/turn-speed-*.png` (DE/EN). **Nicht geprüft:** auf einem Gerät mit echter Maus.
+
+### 1. Absturz auf Android 7.0 (NVIDIA Shield Tablet, Nutzerbericht, Logcat `builds/workthread-1.1.3/user-shield-tablet-android7-logcat.txt`)
+
+- Ursache: `CoreActivity.cutoutInsets` (die Zeile „camera cutout“ im Fehlerprotokoll, nach jedem Einsatz der Fensterränder)
+  las `WindowManager.LayoutParams.layoutInDisplayCutoutMode` (API 28) ohne Prüfung: `NoSuchFieldError` auf Android 7.0
+  bis 8.1 gleich nach dem Start. Jetzt `Cutout.windowMode` (−1 vor Android 9); `Cutout.extend` prüft API 28 selbst.
+- Durchsicht der ganzen App mit Lint (`lintCoreDebug`, `lintSideloadDebug`, `lintCarDebug`, NewApi): drei weitere echte
+  Abstürze behoben: `CoreActivity.systemKey` rief `KeyEvent.isMediaSessionKey` (API 31) mit „Force controller detection“
+  bei jeder Taste eines externen Geräts auf Android 7–11 (jetzt dieselben Medientasten als eigene Liste);
+  Controller-Vibration auf Android 12/12L rief `VibrationAttributes.createForUsage` (API 33; `NoSuchMethodError`, kein
+  `RuntimeException`, also nicht abgefangen; jetzt `vibrate(CombinedVibration)` ohne Attribute vor 13);
+  `GyroAim.setController` und `cancelBoth` jetzt ausdrücklich geprüft (waren durch null-Werte geschützt). Die Lambdas von
+  `View.OnCapturedPointerListener` (API 26, CoreActivity) und `PowerManager.OnThermalStatusChangedListener` (API 29,
+  ThermalWatch) liegen in eigenen Klassen (`CoreActivity.Api26`, `ThermalWatch.Api29`): Android 7 lehnte sie beim
+  Prüfen der Klassen ab („Rejecting re-init“, harmlos, aber die ganzen Klassen liefen dann langsamer). Zwei
+  Byte-Order-Marks in `PlayerBackup.java` als `﻿` geschrieben (Lint-Fehler). Lint jetzt ohne Fehler für alle drei
+  Varianten. Native Teile: Vulkan und ADPF werden zur Laufzeit gesucht, nichts zu tun.
+- Test `Android7Test` (Robolectric, Android 7.0 = API 24; Testabhängigkeit `org.khronos:opengl-api`, weil Robolectrics
+  API-24-Rahmen die GL-Klassen von GLSurfaceView nicht hat): das Spielfenster (onCreate mit „gestartetem“ Kern),
+  Fensterränder und die Fehlerprotokollzeile, alle 7 Seiten des App-Menüs, ThermalWatch, Gyro, Systemtasten. Mit der
+  alten Zeile scheitert er mit genau dem `NoSuchFieldError` des Shield.
+- **Geprüft im Emulator** (Android 7.0, `system-images;android-24;google_apis_playstore;x86`, AVD `CubeEvil4_Phone24`,
+  x86-Testbau der Hülle ohne Kern, Platzhalter-Discs ohne Spieldaten): Start → Spielfenster, Zeile „camera cutout: …
+  window has none (before Android 9)“, keine „Rejecting“-Zeilen der App; danach scheitert `eglChooseConfig`, weil das
+  API-24-Abbild nur OpenGL ES 2.0 bietet (das Spiel braucht ES 3; das Shield hat ES 3.1). **Nicht geprüft:** das Spiel
+  selbst auf Android 7 (kein Gerät, im Emulator kein ES 3 und kein x86-Kern).
+
+## 1.1.2 (ab 23.11.2026, auf 1.1.1 = 4e13b97b; Punkt 39 = 24a32a8d)
+
+Version 1.1.2 (versionCode 126), Branch `workthread-112` (Worktree `RE4-wt112`), Releasetext
+`port/android-decomp/docs/releases/v1.1.2.md`. Release und Tag macht der Projektinhaber auf GitHub.
+
+### 45. Koffer: Gegenstand mit dem Finger ziehen (Projektinhaber, 24.11.2026)
+
+Lange auf einen Gegenstand im Koffer drücken nimmt ihn auf, er folgt dem Finger, Loslassen legt ihn ab; liegt dort schon
+etwas, tauscht er wie mit dem Controller. Nur Tasten des Spiels, keine eigene Kofferlogik:
+- `runtime/menu_touch.cpp re4_touch_case_drag` (aus `re4_touch_sscrn`, Patch 0106, jedes Bild des Untermenüs): ein
+  Finger 450 ms still auf einem Gegenstand (PieceSelect Zustand 0, nichts in der Hand) setzt den Cursor auf seine Zelle
+  und gibt X (das Aufnehmen des Spiels); danach je Bild ein Druck des Steuerkreuzes zur Zelle des Fingers (der Finger
+  behält die Zelle, an der er den Gegenstand hält; der ganze Gegenstand bleibt im Brett; ein Druck, der nichts bewegt,
+  wird nicht wiederholt; zum Ersatzbrett über die Seite, wie das Spiel es tut); beim Loslassen X (Ablegen, Kombinieren
+  oder Tauschen in `PzzlThinking::move`; ein Platz, den das Spiel ablehnt, lässt ihn in der Hand). Ein Gegenstand, der
+  schon in der Hand ist (auch im Ablageschirm beim Aufheben), folgt einem Finger sofort. Nie B oder Y; Drehen und
+  Spiegeln bleiben; Steuerkreuz, Stick und C-Stick des Spielers zählen während des Ziehens nicht. Tap und Wischen dieses
+  Fingers werden geschluckt (bis 700 ms nach dem Ende), ein kurzer Tap und Wischen ohne Ziehen wie bisher.
+- App: `CoreActivity.watchTap` meldet den Finger neben den Touch-Tasten (`CoreBridge.drag`: unten, bewegt, oben,
+  abgebrochen; derselbe Finger auch, wenn ein zweiter eine Taste drückt), `core_mode.cpp` gibt ihn als u + 4 + 2·Phase
+  (10 = abgebrochen) an `re4_core_touch`. RetroTouch unverändert.
+- Testschalter `RE4_TEST_CASE_TOUCH="d3,1@4 m8,4@30 u@44 t6,1@195"` (nur PC): Finger auf Kofferzellen, Bilder ab dem
+  ersten Bild mit Koffer-Cursor; die Uhr der Berührung läuft dann mit den Bildern (33 ms).
+- **Geprüft (WSL):** Laufzeittest `menutouch` (i686 und x86_64): langes Drücken → X und Cursor, Ziehen → Kreuz bis zur
+  Zelle, Loslassen auf frei → abgelegt, auf die Pistole → getauscht, Gegenstand in der Hand folgt sofort, Pistole über
+  Munition und Spray (vom Spiel abgelehnt) → bleibt in der Hand, Ablageschirm (`open_flag` PZZL) → abgelegt, nie B/Y,
+  kurzer Tap und Wischen danach wie bisher (der Test-Koffer hat dafür zusätzlich Munition 0x20). PC-Lauf mit Debug-Disc r100 (`112-drag.sh`): Spray aufgenommen, nach (8 4)
+  gezogen und abgelegt, Pistole aufs Spray → getauscht, Spray in der Hand weitergezogen und abgelegt, Tap danach setzt
+  den Cursor; Bilder `builds/workthread-1.1.2/drag-case-steps.jpg`. **Nicht geprüft:** auf einem Gerät (echter Finger,
+  Ablageschirm beim Aufheben mit Disc-Daten, Ersatzbrett, Drehen mit dem zweiten Finger).
+
+### 44. Berserker: größeres Blut bei Treffern (Projektinhaber, 24.11.2026, Patch 0256)
+
+„größere Blutfontäne und größere Blutlache bei Treffern, rund 1.5x“; Entscheidungen: keine zusätzlichen Spritzer, keine
+größeren oder längeren Lachen unter Toten, nur mit Berserker. Abgenommen am 24.11.2026 („Ja“, Bilder `blood-*`).
+- Patch 0256: `em_sub.cpp` (`EmDmBloodSet`, `EmDmBloodSet2`, `EmDmBloodSet3`) und `em10.cpp` (`em10BloodSet`,
+  `em1cBloodSet`) öffnen einen `Re4BloodScope` (ohne neue Zeilen vor den Stellen von `byte_views.json` und
+  `lp64_int_casts.json`: Deklaration an die Prototypzeile gehängt, Scope auf der Zeile der öffnenden Klammer);
+  `est.cpp` (`EstSet` mit 10 Argumenten: ohne eigenen Steuerblock der von `re4_berserker_blood_ctl`), `esp_sub.cpp`
+  (`EspEstSetSelect` gibt ihn als 9. Argument weiter; `EspSeqSet` wendet ihn nur an, wenn
+  `re4_berserker_blood_rec` ja sagt).
+- `runtime/berserker.cpp`: innerhalb eines Blut-Helfers für einen Gegner, dessen Schaden Berserker skaliert (Ids
+  0x10..0x3F ohne die Tiere 0x21, 0x23, 0x24, 0x26–0x29; nicht Ashley, Luis, Türen, Fässer …), bekommen die Effekte
+  den eigenen Steuerblock des Spiels (`ESPSEQ_CONTROL`, `Mul_flg` Bit 1 = Größe, 1,5; Markierung `pad` 0xB5), der in
+  die Sequenz kopiert und an ihre Untereffekte weitergegeben wird (so auch das Bodenblut der Tropfen). Angewandt nur
+  auf die Blut-Sprites (Ids 0x00, 0x01, 0x0B, 0x10), nicht auf Brechungs- oder Blitz-Einträge eines Treffers. Nichts
+  wird zusätzlich gezeichnet, keine Zufallszahl mehr gezogen.
+  Testschalter `RE4_TEST_BLOOD_OFF=1` (Berserker mit dem Blut des Spiels, zum Vergleich); `RE4_TEST_BERSERKER=1` nimmt
+  jetzt den festen Seed 0x4242 (gleiche Gegnerkopien in jedem Lauf).
+- **Geprüft (WSL, i686, Debug-Disc):** Läufe mit und ohne (`112-blood.sh`, Leon schießt mit Lock-on): gleiche Treffer
+  (Pistole 78, Schrotflinte 55), gleiche Zeichenaufrufe mit der Pistole, mit der Schrotflinte in einigen Bildern 1–3
+  mehr (größere Bodenflecken); dieselben 46 Shader-Schlüssel; GLES und Vulkan gezeichnet; Bilder
+  `builds/workthread-1.1.2/blood-*`. x86_64 und die Android-Kerne bauen. **Nicht geprüft:** auf einem Gerät; Gewehr (keine
+  Treffer im Lauf), Treppen.
+
+### 43. Shader-Vorbereitung: Leiste braun statt cyan (Projektinhaber, 24.11.2026)
+
+„nicht Cyan sondern auch in dem Braunton wie im Spiel die Touchbuttons“. `ShaderPrepScreen`: die Leiste (auch die noch
+unbestimmte und die Spur) im Braun des Rings der Touch-Buttons des RE-Skins (`TouchStyle.BORDER` 0xFFB58B55) statt der
+Akzentfarbe des Material-Themes; Texte unverändert. Gleicher Bildschirm für GLES und Vulkan. **Geprüft:**
+`ShaderPrepShotTest` (Robolectric, Farben; mit `RE4_PREP_SHOTS` Bilder vorher/nachher, 640×360 dp), Bilder
+`builds/workthread-1.1.2/shader-prep-*.png` vom Projektinhaber abgenommen. Kein Releasetext. **Nicht geprüft:** auf einem
+Gerät.
+
+### 42. Krauser als Stellvertreter: Zielen + X ist sein Arm (Nutzerwunsch, Projektinhaber 24.11.2026)
+
+Nutzerbericht: mit Ashley ging Krausers Arm nicht mehr, X gab ihr Befehle (Patch 0197: ein Stellvertreter befiehlt
+Ashley mit X, Krausers `checkXbutton` fragte das zuerst). Entscheidung des Projektinhabers: „Zielen + X“, keine eigene
+Taste. `runtime/cheats.cpp re4_story_char_xbutton`: Krauser mit gehaltener Zieltaste (`joyKamae`) behält X für seinen
+Arm, auch wenn Ashley folgt (Logzeile „Krauser aims: X is his arm“); X allein gibt Ashley weiter Befehle, ohne Ashley ist
+X allein wie bisher der Arm. Leon, Ada, HUNK, Wesker unverändert. Hilfe der Figurenwahl in 11 Sprachen um einen Satz
+ergänzt.
+- **Geprüft (WSL, i686, Debug-Start):** r203 mit Ashley: X, X → „wait“, „follow“; Zielen + X → Arm; A schlägt; X, X →
+  wieder „wait“, „follow“. r208 mit Ashley: Zielen + X → Arm (Bild: verwandelter Arm). Ada und Wesker in r203: alle X
+  (auch mit Zielen) geben Ashley Befehle wie bisher. **Nicht geprüft:** auf einem Gerät, Touch.
+
+### 41. Schwierigkeit „Berserker“ (Projektinhaber, 24.11.2026, Patch 0255)
+
+„sollte automatisch +40% mehr Gegner haben und sie sollen auch rund 25% schwerer zu töten sein“; Entscheidungen
+24.11.2026: eine 4. Zeile BERSERKER über Professional im eigenen Schwierigkeitsmenü des Spiels (frei mit Professional),
+Tiere nicht zäher, Wellen unverändert, mit den japanischen Discs nicht, kein App-Schalter.
+- Berserker ist Professional (`game_mode` 6 bleibt: alles, was Spiel und Port für Professional tun, Rang fest 10,
+  Bild in der Spielstandliste) plus Markierung im Spielstand: die drei Bytes nach `game_mode` (GLOBAL_WK 0x8355..0x8357,
+  Füllbytes vor `SaveKind`, im gespeicherten Block): 0xB5 und ein 16-bit-Seed. Kein Code des Debug-Builds und der
+  EU/US/JP-Veröffentlichungen liest oder schreibt sie (alle Lade-/Speicherbefehle auf diese Abstände in main.dol und
+  den RELs geprüft, Retail-Layout +0xC). Ältere Versionen, Dolphin und der GameCube laden so einen Spielstand als
+  Professional (geprüft: älterer Kern 504e728f lädt ihn, Rang 10).
+- `runtime/berserker.cpp`: „Mehr Gegner“ (`enemy_random.cpp moreNow`) immer an, Seed aus dem Spielstand (mit dem
+  App-Schalter zusammen bleibt es einmal +40 %); Gegner nehmen 0,8 des Schadens (`LifeDownSet2` nach dem Rangfaktor des
+  Spiels, Professional 0,85; aufgerundet, mindestens 1), nur die Ids, die das Spiel dort selbst skaliert (Ganados,
+  Bosse, Plaga-Hunde 0x22, Parasiten 0x25 …), ohne Tiere (0x21, 0x23, 0x24, 0x26, 0x28, 0x29). Leon, Ashley, Luis wie
+  Professional; One-Hit-Kill gewinnt weiter. Nicht in Adas Spiel und Mercenaries.
+- Patch 0255: `title.cpp` (Zeile BERSERKER: Kopie der zwei Professional-Einheiten eine Zeile höher, Textur aus
+  `runtime/berserker_word.inc`, eigene Textur-Id, die der Titel nicht benutzt; Cursor-Zeile 0 = Berserker, Start auf
+  Normal; Debug-/US-Menü und EU-Menü von Patch 0139), `game.cpp` (Markierung beim neuen Spiel setzen/löschen, ohne
+  neue Zeilen vor 1069 wegen `byte_views.json`; `clearGlobalSaveData` behält sie), `em_sub.cpp` (Schaden),
+  `id_tex.cpp`/`id_sys.cpp` (die Wort-Textur für `IdTexSet`, keine Texturanimation). Wortbild: DejaVu Serif Bold
+  (`port/tools/berserker_word.py`, IA8 120×14; nach den Gerätetests des Projektinhabers 24.11.2026 Texel für Texel an die
+  Wörter des Spiels angeglichen, gemessen an deren Texturen (nur am PC ausgelesen, nichts davon im Repository): 14
+  Texel hoch, helle Zeilen 3..10 mit halbhellen Serifenzeilen 2 und 11, Hauptstämme auf Texelkanten, Stämme etwa 2
+  Texel, Buchstaben 9–12 Texel breit und 3 Texel auseinander, schwarze deckende Fläche Zeilen 1..12 (wie das Spiel,
+  das die Wörter auf einer dunklen Fläche hat); im Maßstab des Professional-Worts gezeichnet; Bilder `font4-*.png`; nach
+  dem Gerätetest „links nicht bündig“: der erste Stamm des B auf Texelspalte 4 wie bei den Wörtern des Spiels, Serife 2,
+  hell ab 3, Bilder `font5-*`; nach dem Gerätetest „seitlich gestreckt“: Serifen und Ausläufer reichten je Buchstabe
+  etwa 1 Texel weiter als beim Spiel (mit halbhellem Rand E 11 statt 9–10, R 13 statt 10–11), jetzt 1,12 statt 1,22
+  verbreitert: E 9, R 11, S 9, B 10 (P 10), Lücken 2–3 Texel, 120×14; und die App schärfte mit „Sharper menu text“ (Standard an)
+  nur die Wörter des Spiels, die sie am Texel-Hash erkennt (`tex_pack_words.h`): BERSERKER und BSK stehen jetzt mit
+  in der Liste (`berserker_word.py` trägt ihre Hashes selbst ein), so werden sie genauso geschärft; Bilder `font6-*`), Platz in
+  MEM1 `RE4_MEM1_CHEAT_ADDR + 0x4F0000` (BSK + 0x4F8000).
+  Testschalter `RE4_TEST_BERSERKER=1` (neues Spiel ist Berserker), `RE4_BERSERKER_LOG=1` (eine Zeile je Treffer).
+- Spielstandliste (Wunsch des Projektinhabers 24.11.2026, „Eigenes Zeichen BZK“, nach dem Gerätetest „von BZK auf
+  BSK“): ein Berserker-Spielstand zeigt in der Spalte „Mode“ BSK statt PRO. Merker im Kopf des Spielstands: Byte 0x3F = GLOBAL_WK `pad_4F8B` (Füllbyte, von keinem
+  Code der vier Veröffentlichungen gelesen oder geschrieben), 0xB5, gesetzt beim Spielstart (`re4_berserker_game_init`).
+  `card.cpp dispSaveInfo` (Patch 0255) ruft `re4_berserker_list_mark`: Kopie der Einheit 0x18 (PRO, 38×21 Texel,
+  gezeichnet 38×23) mit eigenem Bild BSK (DejaVu Serif Bold, `berserker_word.inc` `kMark`, gleicher Maßstab; wie die PRO-Textur:
+  Großbuchstaben 11 Texel ab Zeile 1, Stämme 2 Texel, weicher Schatten rechts unten; nach dem Gerätetest „bei PRO ist
+  zwischen den Buchstaben mehr Platz“: B–S und S–K je 1 Texel weiter, an den Stämmen 2 Texel frei wie P–R, 44 Texel breit
+  mit dem ersten Stamm auf Spalte 4, so liegt die Mitte der Schrift auf dem Bildschirm genau dort, wo die von PRO liegt
+  (die Einheit ist mittig verankert; 1x x 610,5, 2,5x x 1528); Bilder `font5-save-list-*`).
+  Ältere Versionen zeigen PRO (geprüft mit Kern 504e728f: Bilder `berserker-save-list*.png`).
+- Hilfe unter „Mehr Gegner“ in 11 Sprachen um einen Satz ergänzt.
+- **Geprüft (WSL, i686):** Laufzeittest `berserker` (die echte `LifeDownSet2`): Treffer bis zum Tod Professional →
+  Berserker: Ganado 400/100 5 → 6, Plaga-Hund 600/100 8 → 9, Del Lago 30000/1000 36 → 45, Kuh 4 → 4, One-Hit-Kill 1.
+  Rundgang 126 Räume (`112-bztour.sh`, Professional / Berserker / Normal mit „Mehr Gegner“, Leon schießt mit
+  Lock-on): Berserker in allen 126 Läufen an; Kopien in denselben 26 Räumen mit denselben Zahlen wie der Schalter
+  (164 → 228 Ganados, +39 %); Schaden 0,80 statt 1,00, auch an Bossen (r21d, r228, r332). 14 Abstürze in Läufen ohne
+  Berserker (r208, r400–r409 mit Debug-Start und Dauerfeuer, `TaskExec_hook`): mit dem älteren Kern genauso,
+  Altbefund. Speichern/Laden: neues Berserker-Spiel auf Karte gespeichert, neu gestartet, geladen: gleicher Seed.
+  Menü-Bilder mit Debug-, US- und EU-Discs (`builds/workthread-1.1.2/berserker-*.png`). x86_64 (LP64) und die
+  Android-Kerne armeabi-v7a/arm64-v8a bauen; LP64-Laufzeittest `berserker` und Menü geprüft. **Nicht geprüft:** auf
+  einem Gerät.
+- **Offener Befund** (nicht verfolgt, Koordinator 24.11.2026): Absturz in `TaskExec_hook` (Adresse 0x34) in r208 und
+  r400–r409 beim Debug-Start mit Dauerfeuer (Zielen + A alle 15 Bilder, Lock-on), auch ohne Berserker und im Kern
+  504e728f.
+
+### 40. Shaderlisten aufgefrischt (GLES und Vulkan, Projektinhaber, 23.11.2026)
+
+- Neue Raum-Rundgänge am PC mit dem Stand von 1.1.2 (126 Räume je Rundgang, alle exit 0): Debug-Disc, EU-Disc mit
+  Cheats und Spezialkostüm, die vier anderen Spielfiguren (Ada, HUNK, Krauser, Wesker), mehr und zufällige Gegner mit
+  Leon-Jacke und Schattenmarken, Söldner-Modus (4 Räume × 5 Figuren); jeweils mit Lebensbalken. Skripte
+  `112-keytour.sh`/`112-alltours.sh` im Notizordner der Sitzungen. Je Raum: Kern-Dumps, dann `gx_chunk_render` mit
+  GLES und Vulkan (ohne und mit gebündelten Draws) in einen leeren Cache.
+- `gx-programs.keys` (GLES): 9 174 → 11 287 Schlüssel. Alle alten bleiben (das Schlüssel-Layout ist seit 15.10.2026
+  gleich, nichts ist unmöglich geworden); dazu 1 829 neue der Rundgänge und 284 Schlüssel aus Fehlerberichten, die auf
+  mindestens 6 verschiedenen Geräten vorkamen (alle Berichte zusammen wären 22 669, zu viel für die Grenze von etwa
+  11 000; Berichtschlüssel von weniger Geräten bleiben draußen).
+- `gx-vkpipes.keys` (Vulkan): 2 822 → 4 872 Pipelines (743 davon gebündelte Draws), 126 Räume; alle Berichte und
+  alle Rundgänge; größter Raum r203 mit 522 (Grenze 3 000).
+- Die 1.1-Nachbearbeitung (CRT, Bloom, FXAA, Schärfen, SGSR/FSR, TV-Filter, Tiefenschärfe, Lichtreflexe) und die
+  RT-Schatten sind feste Shader, nicht in den Listen; Alpha-to-Coverage ändert nur den Quelltext, nicht den Schlüssel.
+  Neu in den Listen sind vor allem Lebensbalken, Kostüme, Ersatzfiguren und zufällige Gegner.
+- `gx_chunk_render`: neue Umgebungsvariable `RE4_GX_WARM_LIST=<gx-programs.keys>` (mit `RE4_GX_PROGRAM_CACHE`) lässt
+  vorher `WarmProgramCache` über die ganze Liste laufen, wie die App beim Start (`RE4_GX_SAMPLES` > 1 für MSAA).
+- **Geprüft (WSL, Mesa/lavapipe):** GLES-Vorbereitung über die ganze neue Liste ohne und mit MSAA 4: 11 287
+  Schlüssel, 9 280 Programme gelinkt, 0 Fehler (107 s / 69 s); `vk_shader_check` über die neue GLES-Liste: 33 861
+  Shader, 0 Fehler; Vulkan-Vorbereitung (`RE4_GX_AHEAD_WAIT=1`, Validierung an) ohne Bündeln 4 129 von 4 872 (743
+  gebündelte ausgelassen), mit Bündeln 4 872 von 4 872, 0 Fehler, 0 Validierungsmeldungen, danach r100 gezeichnet.
+- Erwartete Dauer des ersten Vorbereitens: GLES etwa ein Viertel länger als mit der 1.1.1-Liste (auf dem langsamsten
+  gemessenen Handy grob 0,26 s je Programm); Vulkan etwa 1,5- bis 1,7-mal so lang (Retroid vorher 68 s, jetzt grob
+  1,5 bis 2 Minuten). Danach wie bisher nur Sekunden. Nicht auf einem Gerät geprüft.
+
+### 39. Technische Notiz: Google-Play-Signaturschlüssel (Projektinhaber, 23.11.2026)
+
+- Die Auto-App (AAOS, `com.ast.re4decomp`) aus Google Play zeigte die Warnung für inoffizielle Builds: Play signiert
+  sie mit seinem eigenen App-Signaturschlüssel. Der Schlüssel (SHA-256 `c453588f…e456ec74`, aus der Play Console des
+  Projektinhabers) steht jetzt als zweiter in `OfficialBuild.RELEASE_CERTS`; `OfficialBuildTest` prüft ihn.
+  Nicht im Releasetext, README oder Wiki erwähnen (Regel des Projektinhabers). Nicht auf dem Gerät geprüft.
+
+## 1.1.1 (ab 22.11.2026, auf 1.1.0 = f0cd8d0e)
+
+Version 1.1.1 (versionCode 125) auf Wunsch des Projektinhabers (23.11.2026: „mach bitte gleich 1.1.1 draus“): Punkte
+35–38, Releasetext `port/android-decomp/docs/releases/v1.1.1.md`. Release und Tag macht der Projektinhaber auf GitHub.
+
+### 38. Ruckeln vivo V2426, zweiter Log: Kerne alle paar Sekunden zurückgesetzt (Nutzerbericht 23.11.2026)
+
+- **Bericht:** `reports/workthread-1.1.1/user-stutter-20261122/x-1899b51c` (1.1.0, 60 FPS, Leistungskerne an,
+  Texturfilter aus, Gleichmäßige Bildfolge aus, HD-Paket, 6 Minuten). Nutzer: „smoother … helped a lot but not
+  completely“.
+- **Log:** Bildfolge viel besser als im ersten Log (je 10 s im Mittel 2,5 % der Bilder mehr als 2 ms daneben statt
+  15–25 %; die meisten Fenster 0–2 %, beim Spielen schlimmstens 8 % mit 44 Bildern zu 2 Vsyncs; 17 % kurz nach dem
+  Start, 22 % im Pausenmenü). Render-Lauf 12,6 ms je Bild
+  (max 33), 922 von 992 Programmen aus dem Cache, keine Wärme, HD-Texturen ohne Aussetzer, Mipmaps 1000 Texturen in
+  531 ms (bei Raumwechseln). **Aber:** der Render-Thread kam auf Kern 7, stand bei 5 von 6 Minutenzeilen wieder auf
+  allen Kernen (meist Kern 4); „put back“ in den ersten 6 s schon 4-mal (Render) und 4-mal (Spiel), danach nicht mehr
+  geloggt (Grenze 4). Android/vivo setzt die Kerne der Threads alle 0,5–3 s zurück, wir prüften nur einmal je Sekunde.
+- **Änderung:** `re4cpu::KeepOnWantedCores` (nur `sched_getaffinity`-Vergleich, bei Abweichung zurück): Render-Thread
+  jedes Bild (`core_mode.cpp`), Spiel-Thread jeden Chunk (`gx_decode.cpp`); die Wahl nach Takt (RenderCoresNow) und
+  die Vertex-Threads bleiben beim Sekunden-Takt. Die Minutenzeile zählt jetzt „put back on its cores N times in the
+  last minute“, der Spiel-Thread loggt jedes 100. Zurücksetzen. e1ea7ec2 (Hint bei „Standard“) bleibt für Nutzer
+  ohne Leistungskerne. **Nicht auf dem Gerät geprüft** (am PC nur gebaut und die Kern-Tests).
+
+### 37. MSAA mit OpenGL ES: Alpha-getestete Teile fehlen (nubia NX709S, Adreno 730; Nutzerbericht 22.11.2026)
+
+- **Bericht:** `reports/workthread-1.1.1/user-msaa-broken` (1.1.0, GLES, 60 FPS, Dynamisch): mit MSAA 2×/4× fehlen
+  Gras, Haare (dunkel), Rockmuster, Fackelfeuer und das HUD; aus: normal. Im Log keine Shader-Fehler.
+- **Ursache (sehr wahrscheinlich):** der weiche Alpha-Test von 1.1.0 (0f0a13fb) setzt mit MSAA `gl_SampleMask` in jedem
+  Programm mit Alpha-Test; auf Adrenos gekacheltem MSAA (`EXT_multisampled_render_to_texture`) verwirft der Treiber
+  damit offenbar die ganzen Fragmente. Am PC (Mesa) nicht nachstellbar: dort alles da.
+- **Änderung:** `GxSetSoftAlpha` (gx_gl_shader): der OpenGL-ES-Renderer schaltet den weichen Test aus (harter Test wie
+  1.0.0), Vulkan an. Test `TestSoftAlpha` (GL mit 4 Proben harte Kante, Vulkan weiche), Bild
+  `builds/workthread-1.1.1-msaa-gles-pc.png` (GLES 1 / GLES 4 / Vulkan 4, Wald). **Nicht auf dem Gerät geprüft.**
+
+### 36. Ruckeln bei 60 FPS auf vivo V2426 (Dimensity 9200, Mali-G715, GLES; Nutzerbericht 22.11.2026)
+
+- **Bericht:** `reports/workthread-1.1.1/user-stutter-20261122` (1.1.0, 60 FPS, Stufe 4, Gleichmäßige Bildfolge an,
+  Leistungskerne „Standard“, HD-Paket). Frühere Berichte desselben Geräts (0.98.3/0.98.5, Lichtfehler) ohne Ruckeln.
+- **Log:** kein Drosseln (Wärme „none“); Render-Thread 10–11 ms Prozessorzeit je Bild, 86–94 % auf den mittleren
+  Kernen bei 900–1500 MHz (von 3000), nie verlegt (Leistungskerne aus); „screen pacing“: 15–25 % der Bilder mehr als
+  2 ms daneben, je 10 s 75–340 Bilder 2 Vsyncs und 8–18 Bilder 3 Vsyncs lang (bei 60 FPS sollte jedes 1 sein).
+- **Einordnung:** Die 1.1.0-Änderungen am Render-Thread (Kernwechsel, Hint 16,7 ms) gelten nur mit „Leistungskerne“;
+  „Gleichmäßige Bildfolge“ gab es schon (0.99.12/0.99.13), 1.1.0 brachte nur den Schalter; der 60-Hz-Wunsch an den
+  Bildschirm besteht seit 0.9x (1.1.0 wiederholt ihn). Neu für ihn in 1.1.0: die erzeugten Mipmaps (mit Anisotropie 16
+  bei Stufe 4 mehr Arbeit für den Grafikchip) – im Log nicht messbar (GPU nicht gemessen).
+- **Änderung:** Leistungs-Hinweis (ADPF) für den Render-Thread auch bei „Standard“ (Kerne bleiben Androids Wahl;
+  `core_mode.cpp`). Für eine Messung braucht es einen längeren Log des Nutzers (Schritte im Bericht).
+  **Nicht auf einem Gerät geprüft.**
+
+### 35. Touch-Steuerung „Unterdrücken“ auf dem Chromebook (Projektinhaber, 22.11.2026: „Auf einem Chromebook mit Touchscreen wird die Touchsteuerung nicht mit 'Unterdrücken' ausgeblendet“)
+
+- **Ursache:** „Unterdrücken“ blendet nur aus, solange ein **Gamepad** verbunden ist (`TouchShowRule`; ohne Gamepad
+  bleiben die Knöpfe als Absicherung sichtbar). Ein Chromebook hat Tastatur und Touchpad, meist kein Gamepad.
+- **Änderung:** Mit „Unterdrücken“ zählen auch eine Tastatur (mit Buchstaben), eine Maus oder ein Touchpad und ein
+  PC/Chromebook (`android.hardware.type.pc`, `org.chromium.arc`) als Controller (`TouchShowRule.counts`,
+  `TouchControls.keyboardMouseDevices`, `TouchControls.pcDevice`). Ein Tippen zeigt die Knöpfe weiter, bis die erste
+  Taste benutzt wurde (Tastatur-Tasten zählen schon als Benutzung). „Auto“ und „Erzwingen“ unverändert (Handys mit
+  Bluetooth-Tastatur wie bisher). Hilfetext in 11 Sprachen.
+- **Geprüft am PC:** `tests/TouchShowRuleTests.java` (64 Prüfungen, neu: was zählt, Chromebook-Ablauf),
+  `TouchChromebookTest` (Erkennung über Android-Features), App-Tests 235. **Nicht auf einem Chromebook geprüft.**
 
 ### 34. Update über 1.0.0, Frame-Skip „Auto“ in Stufen, Hochskalierer mit OpenGL ES (Nutzerberichte, 22.11.2026)
 

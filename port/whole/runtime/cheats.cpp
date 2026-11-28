@@ -32,7 +32,8 @@
 //                       does not take it back; the next save writes it to the card (system file)
 // Three buttons (decision 1: they change what the next save holds), Leon only, outside sub screens:
 //   1 Killer7 with the highest levels 3/1/3/3 (item 0x2A, stored as level - 1), magazine full
-//   2 attache case L (item 0x7E; the case grows when it is opened next, as after buying it)
+//   2 attache case XL (item 0x7F, the largest; 1.1.6, the project owner: before, L; the smaller cases 0x7C..0x7E go;
+//     the case grows when it is opened next, as after buying it, its items keep their places)
 //   3 +1 000 000 pesetas (addMoney: at most 99 999 999; decision 2)
 //   5..9 more weapons at their highest levels (wish of the project owner, 01.11.2026; kGifts): Handcannon,
 //     Chicago Typewriter, the endless rocket launcher, the Mine Thrower with its scope, Matilda
@@ -164,7 +165,7 @@ const char* actionName(int what)
     }
     switch (what) {
     case 2:
-        return "attache case L";
+        return "attache case XL";
     case 3:
         return "+1000000 pesetas";
     case 4:
@@ -1371,19 +1372,20 @@ int re4CheatPerform(int what)
         break;
     }
     case 2:
-        if (ItemMgr.search(0x7E) || ItemMgr.search(0x7F)) {
-            re4_log("cheat: %s: the case is L or XL already", actionName(what));
+        if (ItemMgr.search(0x7F)) {
+            re4_log("cheat: %s: the case is XL already", actionName(what));
             return 2;
         }
         ItemMgr.dump(0x7C);
         ItemMgr.dump(0x7D);
-        if (!ItemMgr.get(0x7E, 0)) {
+        ItemMgr.dump(0x7E);
+        if (!ItemMgr.get(0x7F, 0)) {
             re4_log("cheat: %s: no free slot in the inventory", actionName(what));
             return -1;
         }
-        // as after buying it (ss_shop.cpp buyItem): the case grows when it is opened next
-        SubScreenWk.board_next = 2;
-        re4_log("cheat: %s added (case size %d, grows to 2 when opened)", actionName(what), SubScreenWk.board_size);
+        // as after buying it (ss_shop.cpp buyItem, 0x7F: board_next 3): the case grows to XL when it is opened next
+        SubScreenWk.board_next = 3;
+        re4_log("cheat: %s added (case size %d, grows to 3 when opened)", actionName(what), SubScreenWk.board_size);
         break;
     case 3:
         addMoney(1000000);
@@ -1424,27 +1426,215 @@ int re4_invisible(void)
     return wanted != -1 && (wanted & kInvisible) ? 1 : 0;
 }
 
-// Patch 0254 (item.cpp itemInfo, ss_item.cpp): the cheat "Stack items" (1.1.0, the project owner, 21.11.2026: "Gegenstaende
-// stapeln"): ammo, grenades and recovery items up to 250, 500 or 999 a slot (the arrow selector of 21.11.2026: Standard,
-// 250, 500, 999). The app's step comes in bits 21..22 of the aim bits (runtime/aim_options.cpp re4_aim_set, not a cheat
-// bit: those are all taken); any thread. re4_stack_items: the most a slot, 0 for Standard (the game's own limits).
+// Patch 0254 (item.cpp itemInfo and combine, puzzle.cpp, ss_pzzl.cpp, ss_item.cpp): the cheat "Stack items" (1.1.0, the
+// project owner, 21.11.2026: "Gegenstaende stapeln"; ammo only from 21.11.2026 on; 1.1.3, the project owner: also
+// grenades of all kinds, herbs of all kinds and mixes, first aid sprays, fish and eggs, not weapons, treasures or key
+// items) up to 250, 500 or 999 a slot (the arrow selector of 21.11.2026: Standard, 250, 500, 999). The app's step comes in
+// bits 21..22 of the aim bits (runtime/aim_options.cpp re4_aim_set, not a cheat bit: those are all taken); any thread.
+// re4_stack_items: the most a slot, 0 for Standard (the game's own limits).
 static std::atomic<int> gStackItems(0);
+static thread_local int gStackPlain;  // > 0: itemInfo gives the game's own limits (re4_item_game_max)
 void re4_stack_items_set(int step)
 {
     static const int kMost[4] = {0, 250, 500, 999};
     const int most = kMost[step & 3];
     if (gStackItems.exchange(most) != most) {
         if (most) {
-            re4_log("cheat: stack items up to %d a slot (ammo, grenades and recovery items)", most);
+            re4_log("cheat: stack items up to %d a slot (ammo, grenades, herbs, sprays, fish and eggs)", most);
         } else {
             re4_log("cheat: stack items Standard (the game's limits; larger stacks stay and are used up)");
         }
     }
 }
 
+// Patch 0259 (merchant.cpp Merchant::Merchant): the cheats "All weapons at the merchant" (bit 0) and "All tune-ups at the
+// merchant" (bit 1) (1.1.3, the project owner: "Ja bitte die beiden Cheat Buttons einbauen"), from bits 6 and 7 of the
+// app's aim bits (runtime/aim_options.cpp); read when a shop opens. Any thread.
+static std::atomic<int> gMerchantAll(0);
+void re4_merchant_all_set(int bits)
+{
+    bits &= 3;
+    if (gMerchantAll.exchange(bits) != bits) {
+        re4_log("cheat: merchant: all weapons %s, all tune-ups %s (from the next shop visit)", bits & 1 ? "on" : "off",
+                bits & 2 ? "on" : "off");
+    }
+}
+
+int re4_merchant_all(void)
+{
+    return gMerchantAll.load(std::memory_order_relaxed);
+}
+
 int re4_stack_items(void)
 {
-    return gStackItems.load(std::memory_order_relaxed);
+    return gStackPlain ? 0 : gStackItems.load(std::memory_order_relaxed);
+}
+
+// Patch 0254 (itemInfo): the items the cheat stacks: the ammo (type 2), the recovery items (type 6: herbs and their mixes,
+// first aid spray, the eggs, the fish) and the three grenades (hand 0x01, incendiary 0x02, flash 0x0E; type 3 also holds
+// the rocket launchers 0x17, 0x35, 0x6D and 0x38, which stay one a slot).
+int re4_stack_kind(int id, int type)
+{
+    return type == 2 || type == 6 || id == 0x01 || id == 0x02 || id == 0x0E;
+}
+
+// Patch 0254 (ss_pzzl.cpp): the most a slot as in the game, without the cheat: the case shows a count where the game
+// does (more than one fits a slot) and for a stack of an item the game keeps one a slot, not a "1" on a single grenade.
+int re4_item_game_max(int id)
+{
+    gStackPlain++;
+    const int most = itemMaxNum((ITEM_ID) id);
+    gStackPlain--;
+    return most;
+}
+
+}  // extern "C"
+
+// Patch 0254 (puzzle.cpp pzlPlayer::cmbPiece, ss_pzzl.cpp PieceCombine): the open case while two of its items are
+// combined (the game's own combine knows only the inventory). Mixing a herb taken from a stack leaves the rest of the
+// stack where it is: the mix is a new slot (cItemMgr::combine gets it), which re4_stack_combined puts into the case.
+struct Re4StackCase {
+    Re4StackCase(pzlPlayer* pl);
+    ~Re4StackCase();
+};
+static pzlPlayer* gStackCase;
+static pzlPiece* gStackPlaced;
+Re4StackCase::Re4StackCase(pzlPlayer* pl)
+{
+    gStackCase = pl;
+    gStackPlaced = 0;
+}
+Re4StackCase::~Re4StackCase()
+{
+    gStackCase = 0;
+}
+
+extern "C" {
+
+// Patch 0254 (cItemMgr::combine): `a` (still more than one after the combine took one) was mixed into `item`, the new
+// slot the game got for the mix (0: none was free). A recovery item in the open case: the mix goes onto a stack of that
+// mix with room (the new slot freed again), else into a free place of the case (as a found item goes in, PutInCase: each place upright, then turned); 0 when there is none (the combine is
+// undone: nothing mixed, nothing lost). Anything else (the treasures of the item screen) as the game: 1.
+int re4_stack_combined(cItem* a, cItem* item)
+{
+    if (itemType(a->id) != 6) {
+        return 1;
+    }
+    if (!item) {
+        re4_log("cheat: stack items: no free inventory slot for the mix, not mixed");
+        return 0;
+    }
+    pzlPlayer* pl = gStackCase;
+    if (!pl) {
+        return 1;
+    }
+    // a stack of the same mix with room takes it (as a found item goes onto a stack)
+    const int most = itemMaxNum(item->id);
+    cItem* s = ItemMgr.m_pItem;
+    for (int i = 0; s && i < ItemMgr.m_array_num; i++, s++) {
+        if (s != item && s->isAlive(pG->pl_type == 1) && s->id == item->id && s->num < most) {
+            s->num++;
+            ItemMgr.erase(item);
+            re4_log("cheat: stack items: mix 0x%02x from a stack of 0x%02x (%u left) onto its stack, now %u",
+                    (unsigned) s->id, (unsigned) a->id, (unsigned) a->num, (unsigned) s->num);
+            return 1;
+        }
+    }
+    pieceData* d = searchItemPieceData(item->id, piece_info);
+    pzlPiece* q = 0;
+    for (int i = 0; d && i < pl->pieceMax(); i++) {
+        if (pl->pieceAt(i)->isEmpty()) {
+            q = pl->pieceAt(i);
+            break;
+        }
+    }
+    if (!q) {
+        re4_log("cheat: stack items: no piece for the mix 0x%02x, not mixed", (unsigned) item->id);
+        return 0;
+    }
+    q->init(d);
+    q->item = item;
+    pzlBoard* b = pl->boardPtr();
+    for (int turn = 0; turn < 2; turn++) {
+        q->orientation(turn);
+        for (int y = 0; y < b->size_y(); y++) {
+            for (int x = 0; x < b->size_x(); x++) {
+                q->set_ver0_x((f32) x);
+                q->set_ver0_y((f32) y);
+                if (b->putPiece(q)) {
+                    gStackPlaced = q;
+                    re4_log("cheat: stack items: mix 0x%02x from a stack of 0x%02x (%u left) put at %d,%d%s",
+                            (unsigned) item->id, (unsigned) a->id, (unsigned) a->num, x, y, turn ? " turned" : "");
+                    return 1;
+                }
+            }
+        }
+    }
+    q->clear();
+    re4_log("cheat: stack items: no room in the case for the mix 0x%02x, not mixed", (unsigned) item->id);
+    return 0;
+}
+
+// Patch 0254 (ss_pzzl.cpp): the piece re4_stack_combined put into the case, once (the screen builds its model).
+pzlPiece* re4_stack_case_placed(void)
+{
+    pzlPiece* p = gStackPlaced;
+    gStackPlaced = 0;
+    return p;
+}
+
+// Patch 0260 (cItemMgr::combine, its type 6 arm): two slots of one recovery item that the mixing table does not mix
+// with each other (a mixed herb, the red or the yellow herb, the spray, the eggs, the fish): `b` goes onto `a` up to the
+// slot's limit, as the ammo does; the rest stays in `b` (combine erases `b` when it is empty). 0: no room (the cheat
+// off: the limit is 1), or not such a pair; then nothing happens, as in the game.
+// Both must be slots of the inventory: the piece being bought at the merchant holds a slot of its own (the shop's
+// _new_item) that the game only gets into the inventory when the purchase ends (buyItem, after the placing). Put onto a
+// stack of its kind while being placed, the merge emptied it unpaid, the screen then forgot the piece
+// (giveupExtraPiece), the end of the placing asked "no room" without one, and No or B crashed in
+// pzlBoard::rmPiece (null piece; 1.1.5 test builds, 26.11.2026). Now it does not stack there (the game swaps the two
+// pieces, as without the cheat); once bought it stacks in the case.
+static bool re4InInventory(const cItem* p)
+{
+    return ItemMgr.m_pItem && p >= ItemMgr.m_pItem && p < ItemMgr.m_pItem + ItemMgr.m_array_num;
+}
+
+int re4_stack_merge(cItem* a, cItem* b)
+{
+    if (!a || !b || a == b || a->id != b->id || itemType(a->id) != 6 || b->num == 0) {
+        return 0;
+    }
+    if (!re4InInventory(a) || !re4InInventory(b)) {
+        re4_log("cheat: stack items: 0x%02x not stacked, one of the two is not in the inventory yet (the merchant's "
+                "piece being bought)", (unsigned) a->id);
+        return 0;
+    }
+    const int room = itemMaxNum(a->id) - (int) a->num;
+    if (room <= 0) {
+        return 0;
+    }
+    const int moved = (int) b->num < room ? (int) b->num : room;
+    a->num = (u16) (a->num + moved);
+    b->num = (u16) (b->num - moved);
+    re4_log("cheat: stack items: 0x%02x stacked, %d moved, now %u (%u left in the other slot)", (unsigned) a->id, moved,
+            (unsigned) a->num, (unsigned) b->num);
+    return 1;
+}
+
+// Patch 0260 (ss_pzzl.cpp, the case's command type): Combine for a recovery item the mixing table has no mix for (G+G+G,
+// G+R+Y) when the cheat stacks it and the inventory holds a second slot of it (re4_stack_merge then has a pair).
+int re4_stack_merge_offer(int id)
+{
+    if (itemType((ITEM_ID) id) != 6 || itemMaxNum((ITEM_ID) id) <= 1) {
+        return 0;
+    }
+    int slots = 0;
+    cItem* s = ItemMgr.m_pItem;
+    for (int i = 0; s && i < ItemMgr.m_array_num; i++, s++) {
+        if (s->isAlive(pG->pl_type == 1) && s->id == id) {
+            slots++;
+        }
+    }
+    return slots >= 2;
 }
 
 // Patch 0233 (pl_wep.cpp, cam_extra.cpp): the cheat "Steady aim" (any thread; the game frames read it).
@@ -1884,9 +2074,17 @@ void* re4_arc_stand_in(const void* arc, unsigned int no, unsigned int v)
 // most; the command flag on (the button's hint). Leon's call (SE 0x36 / 0x37 of the player's sound block) is
 // left out: that block holds the character's own sounds. -1 without a stand-in or without Ashley (Krauser's
 // arm attack keeps the button then), else 1 when a command was given.
+// 1.1.2 (a user's wish, the project owner's choice of 24.11.2026: "Aim + X"): Krauser aiming (the aim key held,
+// joyKamae) keeps his arm on X while Ashley follows too (-1); X alone commands her as before.
 int re4_story_char_xbutton(cPlayer* pl)
 {
     if (!pG || !standIn() || pSUB == 0 || pSUB->id != 3) {
+        return -1;
+    }
+    if (pG->pl_type == 4 && joyKamae()) {
+        if (Key.trg & 0x200) {
+            re4_log("cheat: Krauser aims: X is his arm (Ashley follows, aim + X)");
+        }
         return -1;
     }
     if (pl->m_CmdTimer) {

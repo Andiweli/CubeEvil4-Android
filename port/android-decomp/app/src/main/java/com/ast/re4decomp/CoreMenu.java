@@ -41,6 +41,8 @@ import java.util.Locale;
  * The original game captures/restores the separate instant slot on its own thread, via a worker.
  */
 final class CoreMenu extends Dialog {
+  /** The minimap's "Treasures and items" (1.1.6, graphics settings): 0 off, 1 on, 2 with the hidden ones. */
+  static final String MINIMAP_PICKUPS = "minimapPickups";
   interface Host {
     /** Picture options changed (the preferences hold them). */
     void graphicsChanged();
@@ -98,6 +100,10 @@ final class CoreMenu extends Dialog {
     void latchBChanged(boolean on);
     /** The choice "Touch Aiming": CoreInput.AIM_MOVE_STICK, AIM_LOOK or AIM_C_STICK (the preferences hold it). */
     void touchAimChanged(int mode);
+    /** "Controller aim with" (1.1.5): CoreInput.CONTROLLER_AIM_LEFT or CONTROLLER_AIM_RIGHT (the preferences hold it). */
+    void controllerAimChanged(int mode);
+    /** "Move and aim" (1.1.5): the left stick walks Leon while he aims (the preferences hold it). */
+    void moveAimChanged(boolean on);
     /** The slider of gyro aiming: the turn rates times `value` (the preferences hold it). */
     void gyroSensitivityChanged(float value);
     /** The switches "Invert vertical" (`vertical`) and "Invert horizontal" of gyro aiming (the preferences hold them). */
@@ -119,18 +125,39 @@ final class CoreMenu extends Dialog {
     void alwaysRunChanged(boolean on);
     /** "Turn Leon with mouse / look area" (1.0): the movement sideways turns Leon himself (CoreInput.setBodyTurn). */
     void bodyTurnChanged(boolean on);
+    /** "Turn speed" beside "Turn Leon with mouse / look area" (1.1.3; CoreActivity.BODY_TURN_SPEED holds it). */
+    void bodyTurnSpeedChanged(float value);
     /** "Reload without aiming" (1.1.0, keyboard; CoreActivity.QUICK_RELOAD holds it). */
     void quickReloadChanged(boolean on);
     /** "Gentler QTEs" (0.99.15): Professional's quick-time events as Normal's (CoreBridge.setGentleQte). */
     void gentleQteChanged(boolean on);
+    /** "Rapid fire" (1.1.6, Assists; CoreActivity.RAPID_FIRE holds it): the guns fire twice as fast. */
+    void rapidFireChanged(boolean on);
+    /** "Quick weapon switch" (1.1.7) and its "Grenades in the cycle". */
+    default void quickWeaponChanged(boolean on) { }
+    default void quickWeaponGrenadesChanged(boolean on) { }
     /** The cheat "Costumes · Leon's jacket" (1.0): Leon keeps his brown jacket (CoreBridge.setLeonJacket). */
     void leonJacketChanged(boolean on);
     /** The European discs are imported: the home page offers "Game language". */
     boolean gameLanguages();
     /** The debug build's discs are imported: SELECT held opens the game's debug menu (the button mapping says so). */
     boolean debugMenu();
-    /** The game's language of a "Game language" choice (2..6; 0 the device's). */
+    /** The game's language of a "Game language" choice (2..6; 0 the device's; the language pack's choice
+     *  LanguagePacks.CHOICE its language with 0x100). */
     int gameLanguageOf(int choice);
+    /** The player's language pack (LanguagePacks, port/docs/sprachpakete.md), null when none is imported. */
+    default LanguagePacks.Info languagePack() { return null; }
+    /** The game plays with the language pack now. */
+    default boolean languagePackInUse() { return false; }
+    /** "Import language pack" (Cheats & Mods): the folder picker (folder) or the file picker (a ZIP), then the import on
+     *  a thread of its own; `listener` hears its progress and its end on the main thread. */
+    default void importLanguagePack(boolean folder, LanguagePacks.Listener listener) { }
+    /** The menu shown again while an import runs: `listener` hears the rest of it. */
+    default void languageListener(LanguagePacks.Listener listener) { }
+    /** Stops a running import (nothing of it stays, the pack before stays). */
+    default void cancelLanguagePackImport() { }
+    /** Before the pack in use is replaced or deleted: the game restarts in the device's language, then `then` runs. */
+    default void leaveLanguagePack(Runnable then) { then.run(); }
     /** The benchmark (Display -> GRAPHICS, below "Dynamic"): the menu closes and the game measures. */
     void startBenchmark();
     /** The choice "Game language": 0 the device's, 2..6 (CoreActivity.GAME_LANGUAGE holds it); the
@@ -146,6 +173,11 @@ final class CoreMenu extends Dialog {
     void stackItemsChanged(int max);
     /** "Enemy health bars" (1.1.0, ENEMIES AND WORLD; CoreActivity.HEALTH_BARS holds it). */
     void healthBarsChanged(boolean on);
+    /** The cheats "All weapons at the merchant" (`weapons`) and "All tune-ups at the merchant" (1.1.3; CoreActivity
+     *  MERCHANT_WEAPONS / MERCHANT_TUNES hold them). */
+    void merchantChanged(boolean weapons, boolean on);
+    /** The cheat "Bloody mode" (1.1.3, ENEMIES AND WORLD; CoreActivity.BLOODY holds it). */
+    void bloodyChanged(boolean on);
     /** "More enemies" (1.1.0, ENEMIES AND WORLD): a new seed each time it goes on, 0 off (CoreActivity.MORE_ENEMIES). */
     void moreEnemiesChanged(int seed);
     /** "Photo mode" switched on and photo mode not on yet: the header's button starts it (1.1.0, the way on touch). */
@@ -236,6 +268,9 @@ final class CoreMenu extends Dialog {
   // Cheats & Mods, HD textures (mods()): the pack's line, the import button (Cancel while it runs)
   private TextView hdStatus;
   private Button hdImport;
+  // the language pack's line and its Import button on the Cheats & Mods page (languagePack)
+  private TextView langStatus;
+  private Button langImport;
   private boolean updateAsked;  // the question after an update (PerfProfile.FIRST_ASK) shown in this menu
   private TextView versionLabel;  // "v0.99.18-rc" left of the update button (0.99.18); null without a versionName
   private int cheatBits;  // the cheat switches as the page sent them last (CoreActivity.CHEATS)
@@ -1039,8 +1074,12 @@ final class CoreMenu extends Dialog {
    *  project owner, 27.10.2026). */
   private void gameLanguage() {
     heading(R.string.ingame_game_language);
-    final String[] labels = {s(R.string.ingame_language_device), "English", "Deutsch", "Français", "Español", "Italiano"};
-    final int[] values = {0, 2, 3, 4, 5, 6};
+    // the player's language pack (port/docs/sprachpakete.md) as a choice of its own, under the name it got at its import
+    final LanguagePacks.Info pack = host.languagePack();
+    final String[] labels = pack == null
+        ? new String[] {s(R.string.ingame_language_device), "English", "Deutsch", "Français", "Español", "Italiano"}
+        : new String[] {s(R.string.ingame_language_device), "English", "Deutsch", "Français", "Español", "Italiano", pack.name};
+    final int[] values = pack == null ? new int[] {0, 2, 3, 4, 5, 6} : new int[] {0, 2, 3, 4, 5, 6, LanguagePacks.CHOICE};
     final int[] current = {getContext().getSharedPreferences(CoreActivity.GAME_PREFS, Context.MODE_PRIVATE)
         .getInt(CoreActivity.GAME_LANGUAGE, 0)};
     final Button[][] buttons = new Button[1][];
@@ -1065,6 +1104,30 @@ final class CoreMenu extends Dialog {
     });
     if (buttons[0].length == 1 && buttons[0][0] instanceof ArrowSelector) ((ArrowSelector) buttons[0][0]).setConfirm(true);
     help(R.string.ingame_language_help);
+    if (pack != null) helpText(getContext().getString(R.string.ingame_lang_choice_help, pack.name, languageName(pack.language)));
+  }
+
+  /** A help line of text made at run time (help takes a resource). */
+  private void helpText(String text) {
+    if (sideLabels()) {
+      indentedHelp(text);
+      return;
+    }
+    TextView t = text(text, 15, false);
+    t.setPadding(dp(MenuLayout.GAP), dp(4), dp(MenuLayout.GAP), dp(8));
+    body.addView(t);
+  }
+
+  /** A game language (2..6) in its own language, as the "Game language" row names it. */
+  static String languageName(int language) {
+    switch (language) {
+      case 2: return "English";
+      case 3: return "Deutsch";
+      case 4: return "Français";
+      case 5: return "Español";
+      case 6: return "Italiano";
+      default: return "?";
+    }
   }
   private Button nav(MenuLayout.Buttons parent, int title, int summary, int target) {
     SpannableStringBuilder label = new SpannableStringBuilder(s(title) + "   ›\n");
@@ -1224,12 +1287,23 @@ final class CoreMenu extends Dialog {
     // (the fourth menu round) the side label "Features", the heading "Optional"
     LinearLayout features = labelledOptions(R.string.ingame_side_features);
     MenuLayout.Buttons topRow = buttonsRow(features);
+    final ArrowSelector[] pickups = new ArrowSelector[1];
     toggle(topRow, R.string.ingame_minimap, graphics.getBoolean("minimap", false), on -> {
       graphics.edit().putBoolean("minimap", on).apply(); CoreBridge.setMinimap(on);
+      if (pickups[0] != null) pickups[0].setEnabled(on);
     });
+    // the minimap's "Treasures and items" beside it (1.1.6, wish of the project owner: treasures gold, items blue; the
+    // project owner's layout: minimap | treasures and items, photo mode wide under them): Off, On, With hidden (closed
+    // chests, crates, enemies); only with the minimap on
+    int pickNow = Math.max(0, Math.min(2, graphics.getInt(MINIMAP_PICKUPS, 0)));
+    pickups[0] = selector(topRow, R.string.ingame_minimap_pickups, new String[] {s(R.string.ingame_off),
+        s(R.string.ingame_on), s(R.string.ingame_minimap_pickups_hidden)}, pickNow, 0, mode -> {
+          graphics.edit().putInt(MINIMAP_PICKUPS, mode).apply(); CoreBridge.setMinimapPickups(mode);
+        });
+    pickups[0].setEnabled(graphics.getBoolean("minimap", false));
     // "Photo mode" (1.1.0, wish of the project owner, 19.11.2026): L3, the keyboard's P or this menu's button freeze the
-    // game and free the camera (PhotoMode)
-    toggle(topRow, R.string.ingame_photo_mode,
+    // game and free the camera (PhotoMode); since 1.1.6 the wide button under the minimap's row
+    toggle(buttonsRow(features), R.string.ingame_photo_mode,
         graphics.getBoolean(CoreActivity.PHOTO_MODE, false), on -> graphics.edit().putBoolean(CoreActivity.PHOTO_MODE, on).apply());
     // the Information HUD (0.99.11, wish of the project owner, 12.11.2026; before the FPS display, here since
     // 04.11.2026): each press moves it on (wish of the project owner, 05.11.2026: it covered the minimap): off, bottom
@@ -1261,6 +1335,7 @@ final class CoreMenu extends Dialog {
     hud.addView(hudHelp);
     parts.setVisibility(fpsNow != 0 ? View.VISIBLE : View.GONE);
     hudHelp.setVisibility(fpsNow != 0 ? View.VISIBLE : View.GONE);
+    help(R.string.ingame_minimap_pickups_help);
     help(R.string.ingame_skip_intro_help);
     help(R.string.ingame_photo_mode_help);
   }
@@ -1365,6 +1440,7 @@ final class CoreMenu extends Dialog {
     invert[1] = toggle(directions, R.string.ingame_gyro_invert_h, input.getBoolean(CoreActivity.GYRO_INVERT_H, false),
         value -> host.gyroInvertChanged(false, value));
     for (Button b : invert) b.setEnabled(gyroOn);
+    help(R.string.ingame_gyro_sensitivity_help);
     help(R.string.ingame_gyro_source_help);
     heading(R.string.ingame_comfort);
     // (the fourth menu round, 21.11.2026) "Control type": the four rows; "Assists": Turn Leon | gentler QTEs
@@ -1388,26 +1464,96 @@ final class CoreMenu extends Dialog {
         CoreActivity.clampAimSpeed(input.getFloat(CoreActivity.AIM_SPEED, 1f)), value -> host.aimSpeedChanged(value));
     // "Turn Leon with mouse / look area" (1.0, a player's wish the project owner took, 16.11.2026): off by default, under
     // aiming; since the project owner's third menu round (1.1.0) beside "Gentler QTEs"
-    MenuLayout.Buttons lastRow = buttonsRow(labelledOptions(R.string.ingame_side_assists));
-    toggle(lastRow, R.string.ingame_body_turn, input.getBoolean(CoreActivity.BODY_TURN, false),
-        on -> host.bodyTurnChanged(on));
+    // 1.1.3 (a player's wish: very slow on some devices): its "Turn speed" beside it, "Gentler QTEs" in the row below
+    LinearLayout assists = labelledOptions(R.string.ingame_side_assists);
+    into = buttonsRow(assists);
+    switchWithSlider(R.string.ingame_body_turn, input.getBoolean(CoreActivity.BODY_TURN, false),
+        on -> host.bodyTurnChanged(on), R.string.ingame_body_turn_speed, CoreActivity.BODY_TURN_MIN,
+        CoreActivity.BODY_TURN_MAX, CoreActivity.BODY_TURN_STEP,
+        CoreActivity.clampBodyTurn(input.getFloat(CoreActivity.BODY_TURN_SPEED, 1f)),
+        value -> host.bodyTurnSpeedChanged(value));
+    MenuLayout.Buttons lastRow = buttonsRow(assists);
     // "Gentler QTEs" (wish of the project owner, 14.11.2026: Professional's quick-time events "not to be done by touch,
     // just about with a controller"): on by default, at the comfort controls' end
     toggle(lastRow, R.string.ingame_gentle_qte,
         input.getBoolean(CoreActivity.GENTLE_QTE, CoreActivity.GENTLE_QTE_DEFAULT), on -> host.gentleQteChanged(on));
+    // "Rapid fire" beside it (1.1.6, wish of the project owner: every playable character's guns twice as fast), off
+    toggle(lastRow, R.string.ingame_rapid_fire, input.getBoolean(CoreActivity.RAPID_FIRE, false),
+        on -> host.rapidFireChanged(on));
+    // "Quick weapon switch" (1.1.7, wish of the project owner, 28.11.2026): the case's weapons without the case (D-pad
+    // left / right, the mapped keys, 1..9, the wheel, a finger on the life gauge), off; "Grenades in the cycle" beside it
+    MenuLayout.Buttons quickRow = buttonsRow(assists);
+    toggle(quickRow, R.string.ingame_quick_weapon, input.getBoolean(CoreActivity.QUICK_WEAPON, false),
+        on -> host.quickWeaponChanged(on));
+    toggle(quickRow, R.string.ingame_quick_weapon_grenades,
+        input.getBoolean(CoreActivity.QUICK_WEAPON_GRENADES, false), on -> host.quickWeaponGrenadesChanged(on));
     help(R.string.ingame_alternate_help); help(R.string.ingame_latch_help); help(R.string.ingame_auto_aim_help);
-    help(R.string.ingame_always_run_help); help(R.string.ingame_gentle_qte_help); help(R.string.ingame_aim_help);
+    help(R.string.ingame_always_run_help); help(R.string.ingame_gentle_qte_help); help(R.string.ingame_rapid_fire_help);
+    help(R.string.ingame_quick_weapon_help);
+    help(R.string.ingame_aim_help);
     help(R.string.ingame_body_turn_help);
     help(R.string.ingame_knife_swipe_help);
     // touch aiming (wish of the project owner, 28.10.2026): what aims while L or R is held; since 05.11.2026 a section
     // of its own, a third of the row each
-    heading(R.string.ingame_touch_aim);
+    // 1.1.5 (wish of the project owner, 26.11.2026): the section "Aiming" (it was "Touch Aiming"), the touch row's side
+    // label "Touch aim with", under it "Controller aim with": the left stick (as before) or the right stick
+    heading(R.string.ingame_aiming_section);
+    final int[] aimWith = {input.getInt(CoreActivity.TOUCH_AIM, CoreInput.AIM_MOVE_STICK),
+        input.getInt(CoreActivity.CONTROLLER_AIM, CoreInput.CONTROLLER_AIM_LEFT)};
     into = buttonsRow(labelledOptions(R.string.ingame_side_aim_with));  // (the fourth menu round: "Aim with")
-    rowChoices(new String[] {s(R.string.ingame_aim_move_stick), s(R.string.ingame_aim_touch_area),
+    touchAimSelector = rowChoices(new String[] {s(R.string.ingame_aim_move_stick), s(R.string.ingame_aim_touch_area),
         s(R.string.ingame_aim_c_stick)}, new int[] {CoreInput.AIM_MOVE_STICK, CoreInput.AIM_LOOK, CoreInput.AIM_C_STICK},
-        input.getInt(CoreActivity.TOUCH_AIM, CoreInput.AIM_MOVE_STICK), 3, mode -> host.touchAimChanged(mode));
+        aimWith[0], 3, mode -> {
+          aimWith[0] = mode; host.touchAimChanged(mode);
+        })[0];
+    final int[] controllerAims = {CoreInput.CONTROLLER_AIM_LEFT, CoreInput.CONTROLLER_AIM_RIGHT};
+    controllerAimSelector = selector(buttonsRow(labelledOptions(R.string.ingame_side_controller_aim)), 0,
+        new String[] {s(R.string.ingame_aim_left_stick), s(R.string.ingame_aim_right_stick)},
+        stepOf(controllerAims, aimWith[1]), 0, i -> {
+          aimWith[1] = controllerAims[i]; host.controllerAimChanged(controllerAims[i]);
+        });
     help(R.string.ingame_touch_aim_help);
+    help(R.string.ingame_controller_aim_help);
     help(R.string.ingame_touch_zoom_help);  // (0.99.15, GitHub #247)
+    // the controller configuration (wish of the project owner, 27.10.2026): at the bottom, only with a controller;
+    // since 30.10.2026 under a heading of its own; since 1.1.5 right after AIMING, PLAYER VIEW below it (the project owner)
+    heading(R.string.ingame_controller_section);
+    // the controller sticks' dead zone and range (wish of the project owner, 07.11.2026, GitHub issue #168: a left stick
+    // that stuttered while walking) and where the game's vibration goes (07.11.2026: a Bluetooth controller's
+    // motors instead of the phone's)
+    final int[] shape = {CoreInput.clampDeadZone(input.getInt(CoreActivity.STICK_DEAD_ZONE, 0)),
+        CoreInput.clampRange(input.getInt(CoreActivity.STICK_RANGE, 100))};
+    // the dead zone and the range side by side (the project owner, 21.11.2026)
+    // (the fourth menu round, 21.11.2026) "Stick options": dead zone | range, the vibration under them
+    LinearLayout stickGroup = labelledOptions(R.string.ingame_side_stick);
+    MenuLayout.Buttons sticks = buttonsRow(stickGroup);
+    percentSlider(sticks, R.string.ingame_stick_dead_zone, 0, CoreInput.DEAD_ZONE_MAX, shape[0], value -> {
+      shape[0] = value; host.stickShapeChanged(shape[0], shape[1]);
+    });
+    percentSlider(sticks, R.string.ingame_stick_range, CoreInput.RANGE_MIN, 100, shape[1], value -> {
+      shape[1] = value; host.stickShapeChanged(shape[0], shape[1]);
+    });
+    // "Move and aim" (1.1.5, wish of the project owner, 26.11.2026): off by default; in one row with the vibration, Move
+    // and aim on the left (the project owner, 26.11.2026)
+    MenuLayout.Buttons moveRow = buttonsRow(stickGroup);
+    // (1.1.6, the project owner) always to switch; on, it puts the aiming where no left stick aims and locks both
+    // "aim with" choices, off gives them back (CoreActivity.moveAimSources)
+    toggle(moveRow, R.string.ingame_move_aim, input.getBoolean(CoreActivity.MOVE_AIM, false), on -> {
+      host.moveAimChanged(on);
+      aimWith[0] = input.getInt(CoreActivity.TOUCH_AIM, CoreInput.AIM_MOVE_STICK);
+      aimWith[1] = input.getInt(CoreActivity.CONTROLLER_AIM, CoreInput.CONTROLLER_AIM_LEFT);
+      aimLocked(on, aimWith);
+    });
+    aimLocked(input.getBoolean(CoreActivity.MOVE_AIM, false), aimWith);
+    into = moveRow;
+    choices(R.string.ingame_vibration, new String[] {s(R.string.ingame_touch_auto), s(R.string.ingame_vibration_device),
+        s(R.string.ingame_vibration_controller), s(R.string.ingame_off)}, new int[] {RumbleTarget.AUTO,
+        RumbleTarget.DEVICE, RumbleTarget.CONTROLLER, RumbleTarget.OFF},
+        RumbleTarget.clampMode(input.getInt(CoreActivity.VIBRATION, RumbleTarget.AUTO)), Integer.MAX_VALUE, 4,
+        mode -> host.vibrationChanged(mode));
+    help(R.string.ingame_stick_help);
+    help(R.string.ingame_vibration_help);
+    help(R.string.ingame_move_aim_help);
     // PLAYER VIEW above the laser sight (wish of the project owner, 05.11.2026): the far camera (a user's wish,
     // 01.11.2026; patch 0171) in the left half, the field of view (patch 0205) as a slider in the right half
     heading(R.string.ingame_player_view);
@@ -1430,32 +1576,6 @@ final class CoreMenu extends Dialog {
           CoreBridge.setLaserColour(colour);
         });
     help(R.string.ingame_far_camera_help); help(R.string.ingame_fov_help);
-    // the controller configuration (wish of the project owner, 27.10.2026): at the bottom, only with a controller;
-    // since 30.10.2026 under a heading of its own
-    heading(R.string.ingame_controller_section);
-    // the controller sticks' dead zone and range (wish of the project owner, 07.11.2026, GitHub issue #168: a left stick
-    // that stuttered while walking) and where the game's vibration goes (07.11.2026: a Bluetooth controller's
-    // motors instead of the phone's)
-    final int[] shape = {CoreInput.clampDeadZone(input.getInt(CoreActivity.STICK_DEAD_ZONE, 0)),
-        CoreInput.clampRange(input.getInt(CoreActivity.STICK_RANGE, 100))};
-    // the dead zone and the range side by side (the project owner, 21.11.2026)
-    // (the fourth menu round, 21.11.2026) "Stick options": dead zone | range, the vibration under them
-    LinearLayout stickGroup = labelledOptions(R.string.ingame_side_stick);
-    MenuLayout.Buttons sticks = buttonsRow(stickGroup);
-    percentSlider(sticks, R.string.ingame_stick_dead_zone, 0, CoreInput.DEAD_ZONE_MAX, shape[0], value -> {
-      shape[0] = value; host.stickShapeChanged(shape[0], shape[1]);
-    });
-    percentSlider(sticks, R.string.ingame_stick_range, CoreInput.RANGE_MIN, 100, shape[1], value -> {
-      shape[1] = value; host.stickShapeChanged(shape[0], shape[1]);
-    });
-    into = buttonsRow(stickGroup);
-    choices(R.string.ingame_vibration, new String[] {s(R.string.ingame_touch_auto), s(R.string.ingame_vibration_device),
-        s(R.string.ingame_vibration_controller), s(R.string.ingame_off)}, new int[] {RumbleTarget.AUTO,
-        RumbleTarget.DEVICE, RumbleTarget.CONTROLLER, RumbleTarget.OFF},
-        RumbleTarget.clampMode(input.getInt(CoreActivity.VIBRATION, RumbleTarget.AUTO)), Integer.MAX_VALUE, 4,
-        mode -> host.vibrationChanged(mode));
-    help(R.string.ingame_stick_help);
-    help(R.string.ingame_vibration_help);
     // the button mapping in a section of its own (the fourth menu round): "Map buttons and keys", the side label "Assign"
     heading(R.string.ingame_mapping_section);
     controllerButton = cellAction(buttonsRow(labelledOptions(R.string.ingame_side_assign)),
@@ -1465,6 +1585,25 @@ final class CoreMenu extends Dialog {
     help(R.string.ingame_controller_config_help);
     // 1.1.0: holding Ashley's key for 2 seconds puts her behind Leon (runtime/ashley_catchup.cpp)
     help(R.string.ingame_ashley_hold_help);
+  }
+
+  /** The two "aim with" choices of AIMING (1.1.6: locked while "Move and aim" is on, aimLocked). */
+  private View touchAimSelector;
+  private ArrowSelector controllerAimSelector;
+
+  /** "Move and aim" on: both "aim with" choices show the aiming in force and cannot be changed; off: free again.
+   *  aimWith: {touch, controller}. */
+  private void aimLocked(boolean on, int[] aimWith) {
+    final int[] touchModes = {CoreInput.AIM_MOVE_STICK, CoreInput.AIM_LOOK, CoreInput.AIM_C_STICK};
+    final int[] controllerAims = {CoreInput.CONTROLLER_AIM_LEFT, CoreInput.CONTROLLER_AIM_RIGHT};
+    if (touchAimSelector instanceof ArrowSelector) {
+      ((ArrowSelector) touchAimSelector).setIndex(stepOf(touchModes, aimWith[0]));
+      touchAimSelector.setEnabled(!on);
+    }
+    if (controllerAimSelector != null) {
+      controllerAimSelector.setIndex(stepOf(controllerAims, aimWith[1]));
+      controllerAimSelector.setEnabled(!on);
+    }
   }
 
   /**
@@ -1497,7 +1636,8 @@ final class CoreMenu extends Dialog {
       R.string.ingame_act_aim, R.string.ingame_act_fire, R.string.ingame_act_reload, R.string.ingame_act_knife,
       R.string.ingame_act_slash, R.string.ingame_act_ashley, R.string.ingame_act_inventory, R.string.ingame_act_map,
       R.string.ingame_act_options, R.string.ingame_act_menu, R.string.ingame_act_c_up, R.string.ingame_act_c_down,
-      R.string.ingame_act_c_left, R.string.ingame_act_c_right};
+      R.string.ingame_act_c_left, R.string.ingame_act_c_right, R.string.ingame_act_next_weapon,
+      R.string.ingame_act_prev_weapon};
 
   /** An action's name; the app menu's says "held: debug menu" only with the debug build's discs (the retail discs
    *  have none, 06.11.2026). */
@@ -1574,10 +1714,13 @@ final class CoreMenu extends Dialog {
     // controller detection" (1.1.0, the project owner, 20.11.2026: "Die Position bei 3 passt"; the idea from a fork),
     // with the keyboard "Reload without aiming" (the project owner, 20.11.2026: "nur zu sehen sein wenn 'Controller'
     // ... aktiviert ist. Hingegen sollte 'Nachladen ohne Zielen' oben sein wenn 'Tastatur & Maus' aktiviert ist")
-    MenuLayout.Buttons under = underDevice();
+    // (1.1.3, the project owner: "Nachladen ohne Zielen" under "Controller", "Maus-Empfindlichkeit" beside it under
+    // "Tastatur & Maus", one row; the help texts under it)
+    MenuLayout.Buttons under = underDevice(keyboard ? 2 : 1);
     if (keyboard) {
       toggle(under, R.string.ingame_quick_reload, input.getBoolean(CoreActivity.QUICK_RELOAD, false),
           on -> host.quickReloadChanged(on));
+      mouseSlider(under);
       help(R.string.ingame_quick_reload_help);
     } else {
       toggle(under, R.string.ingame_force_controller, input.getBoolean(CoreActivity.FORCE_CONTROLLER, false), on -> {
@@ -1589,7 +1732,10 @@ final class CoreMenu extends Dialog {
     }
     if (!keyboard && input.getBoolean(CoreActivity.ALT_CONTROLS, false)) help(R.string.ingame_controller_alternate_note);
     help(keyboard ? R.string.ingame_map_fixed_keyboard : R.string.ingame_map_fixed_controller);
-    if (keyboard) mouseSlider();
+    if (keyboard) {
+      help(R.string.ingame_mouse_help);
+      help(R.string.ingame_keyboard_c_help);  // (0.99.15, GitHub #247: the knife by the mouse, the C stick's keys)
+    }
     ActionMap def = ActionMap.defaults(mapKind), m = host == null ? null : host.mapping(mapKind);
     if (m == null) m = def;
     bindingButtons = new Button[ActionMap.ACTIONS];
@@ -1622,27 +1768,24 @@ final class CoreMenu extends Dialog {
     help(R.string.ingame_controller_help);
   }
 
-  /** The mouse's sensitivity (wish of the project owner, 29.10.2026), as the gyro's slider; its label in the
-   *  device row's quarter, the slider under the device's buttons (1.1.0, the project owner, 20.11.2026: "Der Regler
-   *  von 'Maus-Empfindlichkeit' beginnt zu weit links. Dadurch bricht 'Maus-Empfindlichkeit' um."). */
-  private void mouseSlider() {
+  /** The mouse's sensitivity (wish of the project owner, 29.10.2026), as the gyro's slider; since 1.1.3 the right cell
+   *  of the row under "Device", beside "Reload without aiming" (the project owner's wish after testing 1.1.3). */
+  private void mouseSlider(MenuLayout.Buttons row) {
     float min = CoreActivity.MOUSE_MIN, step = CoreActivity.MOUSE_STEP;
     float now = host == null ? 1f : host.mouseSensitivity();
-    sliderCell(buttonsRow(body), R.string.ingame_mouse_sensitivity, Math.round((CoreActivity.MOUSE_MAX - min) / step),
+    sliderCell(row, R.string.ingame_mouse_sensitivity, Math.round((CoreActivity.MOUSE_MAX - min) / step),
         Math.round((now - min) / step), p -> times(min + p * step), p -> {
           if (host != null) host.mouseSensitivityChanged(min + p * step);
         });
-    help(R.string.ingame_mouse_help);
-    help(R.string.ingame_keyboard_c_help);  // (0.99.15, GitHub #247: the knife by the mouse, the C stick's keys)
   }
 
   /** A row right under "Device" as wide as its two buttons (the project owner, 20.11.2026: "nur so breit sein wie die
    *  beiden Buttons darüber, also links eingerückt"): the device row's quarters, the label's quarter left empty. */
-  private MenuLayout.Buttons underDevice() {
+  private MenuLayout.Buttons underDevice(int columns) {
     MenuLayout.Columns under = new MenuLayout.Columns(getContext(), 0, 640, true);
     under.setWeights(1, 3);
     under.addView(new View(getContext()));
-    MenuLayout.Buttons box = new MenuLayout.Buttons(getContext(), 1);
+    MenuLayout.Buttons box = new MenuLayout.Buttons(getContext(), columns);
     under.addView(box);
     body.addView(under);
     return box;
@@ -2184,6 +2327,13 @@ final class CoreMenu extends Dialog {
     cheatButton(ammo, 10, R.string.ingame_cheat_refill);
     help(R.string.ingame_cheat_stack_help);
     help(R.string.ingame_cheat_refill_help);
+    // "Merchant" (1.1.3, the project owner: "Ja bitte die beiden Cheat Buttons einbauen"): all weapons | all tune-ups
+    MenuLayout.Buttons merchant = cheatRow(labelledOptions(R.string.ingame_side_merchant));
+    toggle(merchant, R.string.ingame_cheat_merchant_weapons, game.getBoolean(CoreActivity.MERCHANT_WEAPONS, false),
+        on -> host.merchantChanged(true, on));
+    toggle(merchant, R.string.ingame_cheat_merchant_tunes, game.getBoolean(CoreActivity.MERCHANT_TUNES, false),
+        on -> host.merchantChanged(false, on));
+    help(R.string.ingame_cheat_merchant_help);
     cheatStatus = text("", 15, false); cheatStatus.setPadding(dp(MenuLayout.GAP), dp(6), dp(MenuLayout.GAP), dp(2));
     cheatStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE); cheatStatus.setVisibility(View.GONE);
     indentedView(cheatStatus);
@@ -2203,16 +2353,22 @@ final class CoreMenu extends Dialog {
       game.edit().putInt(CoreActivity.ENEMY_SEED, seed).apply();
       host.enemyRandomChanged(seed);
     });
-    MenuLayout.Buttons world = cheatRow(labelledOptions(R.string.ingame_side_advanced));
+    LinearLayout advanced = labelledOptions(R.string.ingame_side_advanced);
+    MenuLayout.Buttons world = cheatRow(advanced);
     toggle(world, R.string.ingame_health_bars, game.getBoolean(CoreActivity.HEALTH_BARS, false),
         on -> host.healthBarsChanged(on));
     // "More enemies" beside it (1.1.0, wish of the project owner, 19.11.2026): a seed of its own, a new one each time
     toggle(world, R.string.ingame_more_enemies, game.getInt(CoreActivity.MORE_ENEMIES, 0) != 0, on ->
         host.moreEnemiesChanged(on ? 1 + new java.util.Random().nextInt((1 << 20) - 1) : 0));
+    // "Bloody mode" in the row under them (1.1.3, the project owner: the floor's blood pools stay)
+    MenuLayout.Buttons blood = cheatRow(advanced);
+    toggle(blood, R.string.ingame_cheat_bloody, game.getBoolean(CoreActivity.BLOODY, false),
+        on -> host.bloodyChanged(on));
     help(R.string.ingame_cheat_random_items_help);
     help(R.string.ingame_cheat_random_enemies_help);
     help(R.string.ingame_health_bars_help);
     help(R.string.ingame_more_enemies_help);
+    help(R.string.ingame_cheat_bloody_help);
     help(R.string.ingame_cheats_help);
     playerCharacter();
     mods();
@@ -2269,6 +2425,158 @@ final class CoreMenu extends Dialog {
     if (TexturePacks.importing && host != null) host.textureListener(textureListener);
     help(R.string.ingame_hd_help);
     help(R.string.ingame_hd_groups_help);
+    if (host != null && host.gameLanguages()) languagePack();
+  }
+
+  /** "Language pack" on the Cheats & Mods page (wish of the project owner, 26.11.2026; port/docs/sprachpakete.md):
+   *  a fan translation of the European discs, imported from a folder or a ZIP (LanguagePacks); a line with the pack
+   *  (or the import's progress, or why it was refused), then Import (Cancel while it runs) and Delete. It is chosen
+   *  under "Game language". Only with the European discs. */
+  private void languagePack() {
+    heading(R.string.ingame_lang_pack);
+    final LanguagePacks.Info info = host.languagePack();
+    langStatus = text(langLine(info), 15, false);
+    langStatus.setPadding(dp(MenuLayout.GAP), dp(6), dp(MenuLayout.GAP), dp(6));
+    langStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+    indentedView(langStatus);
+    MenuLayout.Buttons row = cheatRow(labelledOptions(R.string.ingame_side_manage));
+    langImport = cellAction(row, s(LanguagePacks.importing ? R.string.ingame_hd_cancel : R.string.ingame_lang_import), v -> {
+      if (LanguagePacks.importing) host.cancelLanguagePackImport();
+      else askLanguageSource(info);
+    });
+    Button delete = quietRed(cellAction(row, s(R.string.ingame_lang_delete), v -> askDeleteLanguagePack(info)));
+    delete.setEnabled(info != null && !LanguagePacks.importing);
+    if (LanguagePacks.importing) host.languageListener(languageListener);
+    help(R.string.ingame_lang_help);
+  }
+
+  /** The language pack's line: the import's progress, the pack, or none. */
+  private String langLine(LanguagePacks.Info info) {
+    if (LanguagePacks.importing)
+      return getContext().getString(R.string.ingame_lang_importing, size(LanguagePacks.importDone), size(LanguagePacks.importTotal));
+    if (info == null) return s(R.string.ingame_lang_none);
+    String line = getContext().getString(R.string.ingame_lang_info, info.name, languageName(info.language),
+        java.text.NumberFormat.getIntegerInstance().format(info.replaced), size(info.bytes), info.imported);
+    if (host != null && host.languagePackInUse()) line += "\n" + s(R.string.ingame_lang_in_use);
+    return line;
+  }
+
+  // the import's progress and end (CoreActivity.importLanguage, main thread)
+  private final LanguagePacks.Listener languageListener = new LanguagePacks.Listener() {
+    @Override public void progress(long done, long total) {
+      if (langStatus != null && isShowing() && page == CHEATS)
+        langStatus.setText(getContext().getString(R.string.ingame_lang_importing, size(done), size(total)));
+      if (langImport != null) langImport.setText(s(R.string.ingame_hd_cancel));
+    }
+    @Override public void done(LanguagePacks.Info info, LanguagePacks.PackException failure) {
+      if (isShowing() && page == CHEATS) showPage(CHEATS, false);
+      if (failure != null) {
+        if (langStatus != null) langStatus.setText(languageProblem(getContext(), failure));
+        return;
+      }
+      if (info != null) askLanguageName(info);
+    }
+  };
+
+  /** Where the pack is: a folder (as unpacked) or a ZIP file. With a pack there, the new one replaces it. */
+  private void askLanguageSource(LanguagePacks.Info before) {
+    AlertDialog dialog = new AlertDialog.Builder(getContext())
+        .setTitle(R.string.ingame_lang_import)
+        .setMessage(before == null ? s(R.string.ingame_lang_from)
+            : s(R.string.ingame_lang_from) + "\n\n" + getContext().getString(R.string.ingame_lang_replace_text, before.name)
+              + (host.languagePackInUse() ? "\n" + s(R.string.ingame_lang_leave_text) : ""))
+        .setNeutralButton(R.string.ingame_cancel, null)
+        .setNegativeButton(R.string.ingame_lang_zip, (d, w) -> host.leaveLanguagePack(() -> host.importLanguagePack(false, languageListener)))
+        .setPositiveButton(R.string.ingame_lang_folder, (d, w) -> host.leaveLanguagePack(() -> host.importLanguagePack(true, languageListener)))
+        .create();
+    dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).requestFocus());
+    Immersive.show(dialog);
+  }
+
+  /** After the import: its name under "Game language" (the folder's or the ZIP's at first); "Play now" chooses it. */
+  private void askLanguageName(LanguagePacks.Info info) {
+    final android.widget.EditText name = new android.widget.EditText(getContext());
+    name.setSingleLine(true);
+    name.setText(info.name);
+    name.setSelectAllOnFocus(true);
+    android.widget.FrameLayout box = new android.widget.FrameLayout(getContext());
+    box.setPadding(dp(20), dp(4), dp(20), 0);
+    box.addView(name);
+    Runnable keep = () -> {
+      String n = name.getText().toString().trim();
+      if (n.isEmpty()) return;
+      try {
+        LanguagePacks.rename(getContext(), n);
+      } catch (java.io.IOException e) {
+        android.util.Log.w("RE4Language", "rename: " + e);
+      }
+    };
+    AlertDialog dialog = new AlertDialog.Builder(getContext())
+        .setTitle(R.string.ingame_lang_imported_title)
+        .setMessage(getContext().getString(R.string.ingame_lang_imported_text,
+            java.text.NumberFormat.getIntegerInstance().format(info.replaced), languageName(info.language)))
+        .setView(box)
+        .setNegativeButton(R.string.ingame_lang_later, (d, w) -> { keep.run(); refreshLanguage(); })
+        .setPositiveButton(R.string.ingame_lang_play, (d, w) -> {
+          keep.run();
+          host.gameLanguageChanged(LanguagePacks.CHOICE);
+          close();
+        }).create();
+    dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).requestFocus());
+    Immersive.show(dialog);
+  }
+
+  private void refreshLanguage() {
+    if (isShowing() && page == CHEATS) showPage(CHEATS, false);
+  }
+
+  /** "Delete language pack" (the menu asks first): only the language folder; discs, saves and cards stay. A pack in
+   *  use: the game goes back to the device's language first. */
+  private void askDeleteLanguagePack(LanguagePacks.Info info) {
+    if (info == null) return;
+    AlertDialog dialog = new AlertDialog.Builder(getContext())
+        .setTitle(R.string.ingame_lang_delete)
+        .setMessage(getContext().getString(R.string.ingame_lang_delete_text, info.name)
+            + (host.languagePackInUse() ? "\n" + s(R.string.ingame_lang_leave_text) : ""))
+        .setNegativeButton(R.string.ingame_cancel, null)
+        .setPositiveButton(R.string.ingame_hd_delete_yes, (d, w) -> {
+          final Context app = getContext().getApplicationContext();
+          host.leaveLanguagePack(() -> new Thread(() -> {
+            LanguagePacks.delete(app);
+            main.post(() -> {
+              if (app.getSharedPreferences(CoreActivity.GAME_PREFS, Context.MODE_PRIVATE)
+                  .getInt(CoreActivity.GAME_LANGUAGE, 0) == LanguagePacks.CHOICE)
+                app.getSharedPreferences(CoreActivity.GAME_PREFS, Context.MODE_PRIVATE).edit()
+                    .putInt(CoreActivity.GAME_LANGUAGE, 0).apply();
+              refreshLanguage();
+              if (langStatus != null) langStatus.setText(R.string.ingame_lang_deleted);
+            });
+          }, "language-delete").start());
+        }).create();
+    dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_NEGATIVE).requestFocus());
+    Immersive.show(dialog);
+  }
+
+  /** Why an import was refused, for the player. */
+  static String languageProblem(Context c, LanguagePacks.PackException e) {
+    String file = e.file.isEmpty() ? "" : e.file.substring(e.file.lastIndexOf('/') + 1);
+    switch (e.reason) {
+      case LanguagePacks.NO_DISCS: return c.getString(R.string.ingame_lang_no_discs);
+      case LanguagePacks.NOT_EUROPEAN: return c.getString(R.string.ingame_lang_not_european);
+      case LanguagePacks.PROGRAM_FILE: return c.getString(R.string.ingame_lang_program_file, file);
+      case LanguagePacks.NOT_TEXT: return c.getString(R.string.ingame_lang_not_text, file);
+      case LanguagePacks.MORE_THAN_TEXT: return c.getString(R.string.ingame_lang_more_than_text, file);
+      case LanguagePacks.NOT_ON_DISC: return c.getString(R.string.ingame_lang_not_on_disc, file);
+      case LanguagePacks.DAMAGED: return c.getString(R.string.ingame_lang_damaged, file);
+      case LanguagePacks.NO_CHANGES: return c.getString(R.string.ingame_lang_no_changes);
+      case LanguagePacks.NO_SPACE: return c.getString(R.string.ingame_lang_no_space);
+      case LanguagePacks.NOT_PACK: return c.getString(R.string.ingame_lang_not_pack);
+      case LanguagePacks.CANCELLED: return c.getString(R.string.ingame_lang_cancelled);
+      case LanguagePacks.TWO_COPIES: return c.getString(R.string.ingame_lang_two_copies, file);
+      case LanguagePacks.NO_LANGUAGE: return c.getString(R.string.ingame_lang_no_language);
+      case LanguagePacks.BAD_ZIP: return c.getString(R.string.ingame_lang_bad_zip);
+      default: return c.getString(R.string.ingame_lang_read_failed, String.valueOf(e.getMessage()));
+    }
   }
 
   /** "Costumes" / "Weapons" on the Mods page: "Texture pack" (true, the default) or "Original", sent at once. */

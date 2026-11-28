@@ -787,6 +787,33 @@ std::vector<std::uint8_t> XfbPixel(re4gx::GxRenderer &r, int x, int y, unsigned 
   return {rgba[at], rgba[at + 1], rgba[at + 2], rgba[at + 3]};
 }
 
+// The menu's "of N" (1.1.3, a user's report: with Vulkan the texture filter could not go above the level chosen last):
+// MaxAnisotropy is the device's strongest filtering whatever level is chosen, Anisotropy the level in use (at most it).
+void TestMaxAnisotropy(re4gx::GxApi api, const char *name) {
+  float most = 0.0f;
+  for (float want : {16.0f, 2.0f, 1.0f, 4.0f}) {
+    re4gx::GxRenderer r(api);
+    re4gx::GxOptions o;
+    o.anisotropy = want;
+    r.SetOptions(o);
+    std::string error;
+    Require(r.Init(1, &error), error.c_str());
+    const std::string at = std::string(name) + " anisotropy " + std::to_string(static_cast<int>(want));
+    if (most == 0.0f) most = r.MaxAnisotropy();
+    Check(r.MaxAnisotropy() == most, (at + ": the device's strongest stays the same").c_str());
+    Check(r.Anisotropy() == std::max(1.0f, std::min(want, most)), (at + ": the level in use").c_str());
+    if (api == re4gx::GxApi::kGl) {
+      int samples = 1;
+      float limit = 1.0f;
+      re4gx::GxRenderer::Limits(&samples, &limit);
+      Check(r.MaxAnisotropy() == std::max(1.0f, limit), (at + ": GL's limit").c_str());
+    }
+    r.Release();
+  }
+  std::fprintf(stderr, "%s: strongest anisotropy %.0f\n", name, most);
+  Check(most >= 2.0f, (std::string(name) + ": anisotropic filtering there (lavapipe and Mesa: 16)").c_str());
+}
+
 bool VulkanStarts() {
   re4gx::GxRenderer probe(re4gx::GxApi::kVulkan);
   std::string error = "not in this build";
@@ -2191,6 +2218,7 @@ void TestSoftAlpha(re4gx::GxApi api, const char *tag) {
   re4gx::ShaderKey k{};
   k.numStages = 1;
   k.alphaTest = 6u | 7u << 3;  // >= ref0 AND always
+  re4gx::GxSetSoftAlpha(true);  // (the texts as Vulkan's renderer makes them; OpenGL ES's has it off since 1.1.1)
   const std::string one = re4gx::GxFragmentShader(k);
   k.centroid = 1;
   const std::string four = re4gx::GxFragmentShader(k);
@@ -2204,6 +2232,11 @@ void TestSoftAlpha(re4gx::GxApi api, const char *tag) {
             game.find("gl_SampleMask") != std::string::npos && game.find("max(") != std::string::npos &&
             equal.find("gl_SampleMask") == std::string::npos && exclusive.find("gl_SampleMask") == std::string::npos,
         "soft alpha test: only in MSAA's programs, for the ordering compares with AND / OR");
+  re4gx::GxSetSoftAlpha(false);
+  k.alphaTest = 4u | 4u << 3 | 1u << 6;
+  Check(re4gx::GxFragmentShader(k).find("gl_SampleMask") == std::string::npos,
+        "soft alpha test: off, the hard test in MSAA's programs too (OpenGL ES since 1.1.1)");
+  re4gx::GxSetSoftAlpha(true);
   for (int samples : {1, 4}) {
     re4gx::GxRenderer r(api);
     re4gx::GxOptions o;
@@ -2252,7 +2285,8 @@ void TestSoftAlpha(re4gx::GxApi api, const char *tag) {
         if (g > 0 && g < 240)
           partial++;
       }
-    const bool msaa = r.Samples() > 1;
+    // (1.1.1) the soft edges with Vulkan only: OpenGL ES keeps the hard test with MSAA (GxSetSoftAlpha)
+    const bool msaa = r.Samples() > 1 && api == re4gx::GxApi::kVulkan;
     std::fprintf(stderr, "  soft alpha test (%s, %d samples): the edge at x %d, %d pixels partly covered\n", tag,
                  r.Samples(), firstLit, partial);
     if (msaa)
@@ -2260,7 +2294,7 @@ void TestSoftAlpha(re4gx::GxApi api, const char *tag) {
             (std::string("soft alpha test (") + tag + "): with MSAA the edge's pixels partly covered, in place").c_str());
     else
       Check(partial == 0 && firstLit > 220 && firstLit < 240,
-            (std::string("soft alpha test (") + tag + "): with 1 sample the hard edge as before").c_str());
+            (std::string("soft alpha test (") + tag + "): with 1 sample (and OpenGL ES) the hard edge").c_str());
     r.Release();
   }
 }
@@ -6200,10 +6234,12 @@ int main() {
   TestMipFunctions();
   TestWideLines();
   TestMadeMips(re4gx::GxApi::kGl, "GL");
+  TestMaxAnisotropy(re4gx::GxApi::kGl, "GL");
   TestSoftAlpha(re4gx::GxApi::kGl, "GL");
 #ifdef RE4_GX_VULKAN
   if (VulkanStarts()) {
     TestMadeMips(re4gx::GxApi::kVulkan, "Vulkan");
+    TestMaxAnisotropy(re4gx::GxApi::kVulkan, "Vulkan");
     TestSoftAlpha(re4gx::GxApi::kVulkan, "Vulkan");
   }
 #endif

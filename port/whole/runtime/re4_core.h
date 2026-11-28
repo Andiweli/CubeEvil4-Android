@@ -335,6 +335,17 @@ int re4_core_cheat_action(int what);
  * `out` (x0, z0, x1, z1, height); info[0] rises with every new outline, info[1] is its room. Returns the
  * edges (0 before the first). The first call makes the game build it (anew when the room changes). */
 int re4_core_room_outline(float* out, int maxEdges, unsigned* info);
+/* The minimap's pickups (cores since 1.1.6, runtime/minimap.cpp): the current room's items, treasures and blue
+ * medallions, up to `max` of 4 floats into `out` (x, z, height, kind: kind & 7 1 item, 2 treasure, 3 medallion;
+ * | 8 hidden in a closed chest, a crate or (| 16) an enemy); info[0] rises with every new list (every 5th frame),
+ * info[1] is its room. Returns the count. The first call makes the game list them. */
+int re4_core_room_pickups(float* out, int max, unsigned* info);
+/* "Quick weapon switch" (cores since 1.1.7, runtime/quick_weapon.cpp): how 0x40000000 | on | grenades << 1 the menu's
+ * switches; +1 / -1 the next / previous weapon of the case, 101..109 its 1st..9th; 0 asks only. Returns the switches done
+ * so far; the last one's English weapon name into `name` (`size` bytes) and info[0] its place, info[1] the count of
+ * the case's weapons, info[2] / info[3] the life gauge's left end across the picture x 10000 / lowest row of the 448
+ * x 10 (-1 without the app's layout; the label goes to its left); `info` holds 4. The D-pad, the wheel and a finger on the life gauge go in the core. Any thread. */
+int re4_core_quick_weapon(int how, char* name, int size, int* info);
 /* The laser sight's colour (cores since 04.11.2026, patch 0198, runtime/laser_colour.cpp): 0 the game's red,
  * 1 blue, 2 green, 3 yellow; the beam and the dot. Any thread. */
 void re4_core_set_laser_colour(int colour);
@@ -380,6 +391,10 @@ void re4_core_aim_turn(float yaw, float pitch);
  * frame and added to Leon's yaw there while he stands, walks or runs (not while he aims, nor on a ladder, in an
  * event ...). Any thread. */
 void re4_core_body_turn(float yaw);
+
+// "Move and aim" (1.1.5, runtime/move_aim.cpp): the left stick while L or R is held with the option on, x right and
+// y forward (-1 .. 1), when it changes (0, 0 when it rests); it walks Leon while he aims. Any thread.
+void re4_core_move_aim(float x, float y);
 /* The cheat "Leon's jacket" (1.0, runtime/cheats.cpp, patch 0235): 1 Leon keeps the brown jacket of chapter 1 for
  * the whole story (the cheat page's "Costumes"; the special costume is the cheats' bit 256). Any thread. */
 void re4_core_set_leon_jacket(int on);

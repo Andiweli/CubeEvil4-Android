@@ -15,6 +15,7 @@
 // file stays the same. RE4_CORE_PROCESS=1 asks for that on any 32-bit device
 // (tests).
 #include "core_scene.h"
+#include "language_pack_files.h"
 #include "gx_auto_level.h"
 #include "gx_bench_steps.h"
 #include "gx_core.h"
@@ -113,6 +114,7 @@ struct CoreApi {
   void (*setCheats)(int){};      // optional (cores since 27.10.2026): the cheat menu's switches
   int (*cheatAction)(int){};     // optional (cores since 27.10.2026): a cheat menu button
   int (*roomOutline)(float *, int, unsigned *){};  // optional (cores since 04.11.2026): the minimap's room outline
+  int (*roomPickups)(float *, int, unsigned *){};  // optional (cores since 1.1.6): the minimap's items and treasures
   void (*setLaserColour)(int){};  // optional (cores since 04.11.2026, patch 0198): the laser sight's colour
   void (*setViewDistance)(int){};  // optional (cores since 09.11.2026, patch 0223): the view distance in percent
   void (*setCpuSkip)(int){};       // optional (cores since 10.11.2026, patch 0227): "Aggressive frame skip"
@@ -120,6 +122,7 @@ struct CoreApi {
   void (*setHudLayout)(int, int, int){};  // optional (cores since 07.11.2026, patch 0215): the life gauge's corner
   void (*touch)(float, float){};  // optional (cores since 22.10.2026): a tap on the picture
   void (*aimTurn)(float, float){};  // optional (cores since 29.10.2026): swipe aiming
+  void (*moveAim)(float, float){};  // optional (cores since 1.1.5): "Move and aim"
   void (*bodyTurn)(float){};  // optional (cores since 16.11.2026, 1.0): "Turn Leon with mouse / look area"
   void (*zoom)(int){};            // optional (cores since 12.11.2026, 0.99.12): the mouse wheel zooms
   void (*setEnemyRandom)(int){};  // optional (cores since 12.11.2026, 0.99.12): the cheat "Random enemies"
@@ -128,6 +131,7 @@ struct CoreApi {
   void (*setLeonJacket)(int){};   // optional (cores since 17.11.2026, 1.0): the cheat "Leon's jacket"
   void (*mouseMenu)(float, float, int){};  // optional (cores since 1.1.0): the mouse in the game's menus
   void (*quickReload)(void){};    // optional (cores since 1.1.0): one reload without the aim
+  int (*quickWeapon)(int, char *, int, int *){};  // optional (cores since 1.1.7): "Quick weapon switch"
   void (*photoMode)(int, int){};  // optional (cores since 1.1.0): photo mode
   void (*photoInput)(int, int, int){};
   int (*rtShadows)(void){};       // optional (cores since 16.11.2026): the real-time shadows the core knows
@@ -474,6 +478,7 @@ void loadCore(JNIEnv *env) {
   api.setCheats = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_cheats"));
   api.cheatAction = reinterpret_cast<int (*)(int)>(dlsym(api.main, "re4_core_cheat_action"));
   api.roomOutline = reinterpret_cast<int (*)(float *, int, unsigned *)>(dlsym(api.main, "re4_core_room_outline"));
+  api.roomPickups = reinterpret_cast<int (*)(float *, int, unsigned *)>(dlsym(api.main, "re4_core_room_pickups"));
   api.setLaserColour = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_laser_colour"));
   api.setViewDistance = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_view_distance"));
   api.setCpuSkip = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_cpu_skip"));
@@ -482,6 +487,7 @@ void loadCore(JNIEnv *env) {
   api.touch = reinterpret_cast<void (*)(float, float)>(dlsym(api.main, "re4_core_touch"));
   api.aimTurn = reinterpret_cast<void (*)(float, float)>(dlsym(api.main, "re4_core_aim_turn"));
   api.bodyTurn = reinterpret_cast<void (*)(float)>(dlsym(api.main, "re4_core_body_turn"));
+  api.moveAim = reinterpret_cast<void (*)(float, float)>(dlsym(api.main, "re4_core_move_aim"));
   api.zoom = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_zoom"));
   api.setEnemyRandom = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_enemy_random"));
   api.setMoreEnemies = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_more_enemies"));
@@ -489,6 +495,7 @@ void loadCore(JNIEnv *env) {
   api.setLeonJacket = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_leon_jacket"));
   api.mouseMenu = reinterpret_cast<void (*)(float, float, int)>(dlsym(api.main, "re4_core_mouse_menu"));
   api.quickReload = reinterpret_cast<void (*)(void)>(dlsym(api.main, "re4_core_quick_reload"));
+  api.quickWeapon = reinterpret_cast<int (*)(int, char *, int, int *)>(dlsym(api.main, "re4_core_quick_weapon"));
   api.photoMode = reinterpret_cast<void (*)(int, int)>(dlsym(api.main, "re4_core_photo_mode"));
   api.photoInput = reinterpret_cast<void (*)(int, int, int)>(dlsym(api.main, "re4_core_photo_input"));
   api.rtShadows = reinterpret_cast<int (*)(void)>(dlsym(api.main, "re4_core_rt_shadows"));
@@ -736,6 +743,8 @@ std::atomic<int> optUpscaler{0};  // the menu's upscaler (CoreBridge.setUpscaler
 std::atomic<int> optSharperText{1};  // "Sharper menu text" (CoreBridge.setSharperText; on by default)
 std::atomic<int> optLaserColour{0};  // the menu's laser sight colour (CoreBridge.setLaserColour), sent at the start
 std::atomic<int> optMinimap{0};   // the menu's minimap (CoreBridge.setMinimap)
+// 1.1.6: the minimap's "Treasures and items" (CoreBridge.setMinimapPickups): 0 off, 1 shown, 2 hidden ones too
+std::atomic<int> optMinimapPickups{0};
 std::atomic<int> optFlares{0};    // the menu's lens flares: 0 off, 1 lens flares, 2 halos + lens flares (CoreBridge.setFlares; or RE4_GX_FLARES=1)
 std::atomic<int> optCrt{0};       // the menu's CRT (CoreBridge.setCrt: 0 off, 1 light, 2 strong; or RE4_GX_CRT)
 std::atomic<int> optShadows{0};  // real-time shadows (CoreBridge.setShadows, RealtimeShadows.java)
@@ -1155,6 +1164,13 @@ std::atomic<int> optHealthBars{0};
 // the cheat "Stack items" (CoreBridge.setStackItems, 1.1.0): its step in bits 21..22 of the aim bits (0 Standard, 1 250,
 // 2 500, 3 999; runtime/cheats.cpp, patch 0254)
 std::atomic<int> optStackItems{0};
+// the cheat "Bloody mode" (CoreBridge.setBloody, 1.1.3): bit 23 of the aim bits (runtime/bloody.cpp, patch 0258)
+std::atomic<int> optBloody{0};
+// "Rapid fire" (CoreBridge.setRapidFire, 1.1.6, Controls): bit 30 of the aim bits (runtime/rapid_fire.cpp, patch 0263)
+std::atomic<int> optRapidFire{0};
+// the cheats "All weapons" / "All tune-ups at the merchant" (CoreBridge.setMerchantAll, 1.1.3): bits 6/7 of the aim bits
+// (runtime/cheats.cpp re4_merchant_all, patch 0259)
+std::atomic<int> optMerchant{0};
 // the menu's "Field of view" (CoreBridge.setFov, -15 .. +15 degrees, patch 0205): bits 24..29 of the aim bits as
 // degrees + 32 (0: as the game; the core's runtime/aim_options.cpp)
 std::atomic<int> optFov{0};
@@ -1794,6 +1810,10 @@ struct MinimapState {
   unsigned serial = ~0u, room = 0xFFFF, askedRoom = 0xFFFF;
   float radius = 10000.0f;  // world units to the map's edge (re4mm::RoomRadius)
   std::chrono::steady_clock::time_point asked;
+  // 1.1.6: the room's pickups (x z height kind), asked five times a second while "Treasures and items" is on
+  std::vector<float> picks;
+  unsigned pickRoom = 0xFFFF;
+  std::chrono::steady_clock::time_point pickAsked;
   bool logged = false;
   long long placeLogged = -1;  // the place last logged (minimapDraw)
 } minimap;
@@ -1908,6 +1928,24 @@ bool minimapBuild(int format, unsigned xh, bool wide, re4gx::GxOverlay *out) {
   put(0.0f, -0.04f, 1.0f, 0.78f, 0.25f, 0.95f);
   put(0.08f, -0.09f, 1.0f, 0.78f, 0.25f, 0.95f);
   const int triVerts = static_cast<int>(v.size() / 6);
+  // 1.1.6: the treasures and items (re4mm::PickupDots), asked again five times a second (they fall, are taken)
+  const int pickMode = optMinimapPickups.load();
+  static std::vector<float> dotTris, dotLines;
+  dotTris.clear();
+  dotLines.clear();
+  if (pickMode > 0 && api.roomPickups) {
+    if (now - minimap.pickAsked > std::chrono::milliseconds(200) || minimap.pickRoom != frame.room) {
+      minimap.pickAsked = now;
+      static std::vector<float> got(160 * 4);
+      unsigned info[2] = {0, 0xFFFF};
+      const int n = api.roomPickups(got.data(), 160, info);
+      minimap.picks.assign(got.begin(), got.begin() + std::max(0, n) * 4);
+      minimap.pickRoom = info[1];
+    }
+    if (minimap.pickRoom == frame.room)
+      re4mm::PickupDots(minimap.picks.data(), static_cast<int>(minimap.picks.size() / 4), pose, minimap.radius,
+                        pickMode, dotTris, dotLines);
+  }
   for (size_t i = 0; i + 4 < minimap.lines.size(); i += 5) {
     const float a = 0.85f * minimap.lines[i + 4];
     put(minimap.lines[i], minimap.lines[i + 1], 0.86f, 0.92f, 0.86f, a);
@@ -1919,13 +1957,22 @@ bool minimapBuild(int format, unsigned xh, bool wide, re4gx::GxOverlay *out) {
     put(std::cos(a1) * 0.99f, std::sin(a1) * 0.99f, 0.86f, 0.92f, 0.86f, 0.5f);
   }
   const int lineVerts = static_cast<int>(v.size() / 6) - triVerts;
+  const int dotFirst = static_cast<int>(v.size() / 6);
+  v.insert(v.end(), dotTris.begin(), dotTris.end());
+  const int dotLineFirst = static_cast<int>(v.size() / 6);
+  v.insert(v.end(), dotLines.begin(), dotLines.end());
+  const int dotTriVerts = dotLineFirst - dotFirst, dotLineVerts = static_cast<int>(v.size() / 6) - dotLineFirst;
   // its square at the bottom left of the game's HUD, mirroring the gauge at the bottom right in every format
   re4mm::Rect hud, pic;
   re4mm::PictureRects(format, width, height, static_cast<int>(xh), &hud, &pic, wide);
   const re4mm::Rect at = re4mm::Place(hud, re4mm::Shown(format, hud, pic));
   const int size = at.w;
   out->verts = v;
-  out->parts = {{false, 0, discVerts}, {true, triVerts, lineVerts}, {false, discVerts, triVerts - discVerts}};
+  // the disc, the outline and the ring, the dots and their rings (1.1.6), the arrow on top
+  out->parts = {{false, 0, discVerts}, {true, triVerts, lineVerts}};
+  if (dotTriVerts > 0) out->parts.push_back({false, dotFirst, dotTriVerts});
+  if (dotLineVerts > 0) out->parts.push_back({true, dotLineFirst, dotLineVerts});
+  out->parts.push_back({false, discVerts, triVerts - discVerts});
   out->x = at.x;
   out->y = at.y;
   out->size = size;
@@ -1952,7 +1999,6 @@ void minimapDraw(int format, unsigned xh, bool wide) {
     return;
   }
   const std::vector<float> &v = o.verts;
-  const int discVerts = o.parts[0].count, triVerts = o.parts[1].first, lineVerts = o.parts[1].count;
   const int size = o.size;
   const re4mm::Rect at{o.x, o.y, o.size, o.size};
   glViewport(at.x, at.y, size, size);
@@ -1964,16 +2010,39 @@ void minimapDraw(int format, unsigned xh, bool wide) {
   glBindVertexArray(minimap.vao);
   glBindBuffer(GL_ARRAY_BUFFER, minimap.vbo);
   glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(v.size() * sizeof(float)), v.data(), GL_STREAM_DRAW);
-  glDrawArrays(GL_TRIANGLES, 0, discVerts);
+  // the parts in their order (minimapBuild: disc, outline, dots, the dots' rings, arrow)
   glLineWidth(std::max(1.0f, static_cast<float>(size) / 160.0f));
-  glDrawArrays(GL_LINES, triVerts, lineVerts);
-  glDrawArrays(GL_TRIANGLES, discVerts, triVerts - discVerts);
+  for (const re4gx::GxOverlay::Part &part : o.parts)
+    glDrawArrays(part.lines ? GL_LINES : GL_TRIANGLES, part.first, part.count);
   glLineWidth(1.0f);
   glBindVertexArray(0);
   glBindBuffer(GL_ARRAY_BUFFER, 0);
   glUseProgram(0);
   glDisable(GL_BLEND);
   glViewport(0, 0, width, height);
+}
+
+// 1.1.6 (a user's Poco F5 with drops in fights since 1.1.5): one line for a long Run of the renderer (over 25 ms while
+// playing, the first 40, then every 25th): its draws, the textures decoded in it and their time (mipmaps, HD), the
+// programs or pipelines made, the EFB copies, the render thread's processor time beside the wall time (much less:
+// it waited, for the GPU or the driver; about the same: it computed), the GPU's time when the driver measures it, and
+// its core's clock now and the clock it may reach. Which of them grows with the run says what to look at next.
+void longRunLine(double ms, long long cpuNs, const re4gx::GxStats &a, const re4gx::GxStats &b) {
+  static unsigned count = 0;
+  count++;
+  if (count > 40 && count % 25 != 0) return;
+  const int cpu = sched_getcpu();
+  const unsigned now = cpu >= 0 ? re4cpu::CurrentKHz(cpu) / 1000 : 0, allowed = cpu >= 0 ? re4cpu::AllowedKHz(cpu) / 1000 : 0;
+  char gpu[40] = "not measured";
+  if (b.gpuTimed > a.gpuTimed)
+    std::snprintf(gpu, sizeof(gpu), "%.1f ms", (b.gpuMicros - a.gpuMicros) / 1000.0 / (b.gpuTimed - a.gpuTimed));
+  LOG("GX long run %u: %.1f ms (the render thread computed %.1f ms of it) in r%03x, %u draws, %u textures decoded "
+      "(mipmaps %.1f ms, HD %.1f ms), %u programs made (%u from the cache), %.1f ms loading, %u EFB copies, GPU %s; "
+      "core %d at %u of %u MHz",
+      count, ms, cpuNs / 1e6, frame.room, b.draws - a.draws, b.textures - a.textures, (b.mipUs - a.mipUs) / 1000.0,
+      (b.hdUploadUs + b.hdReadUs + b.hdKeyUs - a.hdUploadUs - a.hdReadUs - a.hdKeyUs) / 1000.0, b.programs - a.programs,
+      b.programsLoaded - a.programsLoaded, (b.loadUs - a.loadUs) / 1000.0, b.textureCopies - a.textureCopies, gpu, cpu,
+      now, allowed);
 }
 
 // Runs the chunks the core has finished and shows the latest display copy.
@@ -2388,7 +2457,9 @@ bool drawGx() {
     float maxAnisotropy = 1.0f;
     if (vulkan) {
       maxSamples = 4;  // every Vulkan device draws and samples 4 (the renderer takes fewer where it must)
-      maxAnisotropy = gx->Anisotropy();
+      // the device's strongest filtering (1.1.3: until 1.1.2 the level in use, so the menu offered nothing above the
+      // level chosen last; a user's nubia with Adreno 730 went from 16 down to 4 and stayed there after restarts)
+      maxAnisotropy = gx->MaxAnisotropy();
     } else
       re4gx::GxRenderer::Limits(&maxSamples, &maxAnisotropy);
     LOG("GX renderer: %s", gx->ApiInfo().c_str());
@@ -2430,6 +2501,8 @@ bool drawGx() {
   // instead of skipping pictures)
   const auto now = std::chrono::steady_clock::now();
   const long long cpuNow = re4cpu::ThreadNs();
+  // 1.1.6: the renderer's counters before this chunk, for the line of a long Run (longRunLine)
+  const re4gx::GxStats statsBefore = gx ? gx->Stats() : re4gx::GxStats{};
   if (gxSince.time_since_epoch().count() == 0) gxSince = now;
   gxFrames++;
   // diagnosis (RE4_GX_DUMP_DIR, RE4_GX_DUMP_EVERY seconds, at most 6): the
@@ -2514,10 +2587,11 @@ bool drawGx() {
     gx->SetTexturePack(texPack, texPackLevel, texPackBudget);
   }
   if (gx->TakeTexturesDropped()) {
-    // another pack, level or the PSone demake: the textures went, the game core sends them all again
+    // another pack, level or the PSone demake (1.1.7: or the GL driver out of memory, gx_gl.cpp WatchErrors): the
+    // textures went, the game core sends them all again
     smoothDrop();
     api.gxDetach();
-    LOG("HD textures: the game's textures are sent again");
+    LOG("GX: the game's textures are sent again");
   }
   {
     const re4gx::GxStats &st = gx->Stats();
@@ -2849,6 +2923,9 @@ bool drawGx() {
                     | (vibration < 0 ? 0 : vibration ? 0x30 : 0x20)  // bits 4/5 the game's vibration (1.1.0)
                     | (optHealthBars.load() ? 1 << 20 : 0)            // bit 20 the enemy health bars (1.1.0)
                     | (optStackItems.load() & 3) << 21                 // bits 21..22 the cheat "Stack items" (1.1.0)
+                    | (optBloody.load() ? 1 << 23 : 0)                 // bit 23 the cheat "Bloody mode" (1.1.3)
+                    | (optRapidFire.load() ? 1 << 30 : 0)              // bit 30 "Rapid fire" (1.1.6)
+                    | (optMerchant.load() & 3) << 6                    // bits 6/7 the merchant cheats (1.1.3)
                     | (optFov.load() + 32) << 24;                     // bits 24.. "Field of view" (patch 0205)
     if (api.setAim && aim != aimSent) {
       api.setAim(aim);
@@ -2875,12 +2952,24 @@ bool drawGx() {
       } else {
         renderHint.Close();
         if (!first) re4cpu::ReleaseCores();
-        LOG("cores: the render thread left to Android (Force Performance: Default)");
+        // (1.1.1, a user's vivo with a Dimensity 9200, 60 FPS, "Standard": "jitter and stuttering", the render thread
+        // on the middle cores at 900-1500 MHz of their 3000, 11 ms of processor time a picture, 20-60 % of the pictures
+        // two or three vsyncs long, no heat) the cores stay Android's, but Android hears the picture's deadline and how
+        // long each took (the performance hint, as with "Performance cores"): it may then raise the clock it chose
+        const int tid = re4cpu::ThreadId();
+        const char *why = "";
+        renderHintTarget = renderTargetFor(smoothOn);
+        renderHint.Open(&tid, 1, renderHintTarget, &why);
+        LOG("cores: the render thread left to Android (Force Performance: Default); performance hint: %s (%.1f ms a "
+            "picture)", why, renderHintTarget / 1e6);
       }
     }
     // about once a second: back on the fast cores if Android moved the thread off them, and (1.1.0) on other cores
     // when the maker holds its cores back far below others (re4_cpu_info.h RenderPick)
-    static unsigned coreChecks, coreMoves;
+    static unsigned coreChecks, coreMoves, coreKept;
+    // (1.1.1) every picture: back on its cores at once when the system gave it others (KeepOnWantedCores)
+    if (fast && re4cpu::KeepOnWantedCores())
+      coreKept++;
     if (fast && ++coreChecks % 30 == 0) {
       const unsigned picks = re4cpu::TheRenderPick().moves;
       const bool moved = re4cpu::KeepOnFastCores();
@@ -2905,8 +2994,9 @@ bool drawGx() {
         char clocks[512], cores[96];
         re4cpu::DescribeAllClocks(re4cpu::GetLayout(), clocks, sizeof(clocks));
         re4cpu::AffinityText(cores, sizeof(cores));
-        LOG("cores: %s; the render thread on %s, now on core %d (moved for the clocks %u times)", clocks, cores,
-            sched_getcpu(), re4cpu::TheRenderPick().moves);
+        LOG("cores: %s; the render thread on %s, now on core %d (moved for the clocks %u times; put back on its cores "
+            "%u times in the last minute)", clocks, cores, sched_getcpu(), re4cpu::TheRenderPick().moves, coreKept);
+        coreKept = 0;
       }
     }
     gxRunMs += ms;
@@ -2969,6 +3059,10 @@ bool drawGx() {
     if (ms + 1.0 < kPrewarmMenuMs && gameMenuNow()) gx->Prewarm(kPrewarmMenuMs - ms);
     const long long cpuNs = re4cpu::ThreadNs() - cpuNow;
     gxRunCpuNs += cpuNs;
+    // 1.1.6 (a user's Poco F5, 1.1.5: drops in fights; the summary every 300 chunks showed runs of 30 to 40 ms between
+    // 6 ms ones, no new programs): a Run over 25 ms while playing gets a line of its own with what was in it
+    if (ms > 25.0 && ms <= 250.0 && !gameMenuNow() && !benchForcing() && !chunkStill)
+      longRunLine(ms, cpuNs, statsBefore, gx->Stats());
     if (cpuNow)  // (0: no thread clock on this device, no waiting known)
       gxRunWaitMs += std::max(0.0, ms - cpuNs / 1e6);
     gxRunOnKind[re4cpu::GetLayout().Kind(sched_getcpu())]++;
@@ -3412,6 +3506,7 @@ void useCoreProcess(const std::string &why) {
   api.setCheats = re4ipc_set_cheats;
   api.cheatAction = re4ipc_cheat_action;
   api.roomOutline = re4ipc_room_outline;
+  api.roomPickups = re4ipc_room_pickups;
   api.setLaserColour = re4ipc_set_laser_colour;
   api.setViewDistance = re4ipc_set_view_distance;
   api.setCpuSkip = re4ipc_set_cpu_skip;
@@ -3420,6 +3515,7 @@ void useCoreProcess(const std::string &why) {
   api.touch = re4ipc_touch;
   api.aimTurn = re4ipc_aim_turn;
   api.bodyTurn = re4ipc_body_turn;
+  api.moveAim = re4ipc_move_aim;
   api.zoom = re4ipc_zoom;
   api.setEnemyRandom = re4ipc_set_enemy_random;
   api.setMoreEnemies = re4ipc_set_more_enemies;
@@ -3427,6 +3523,7 @@ void useCoreProcess(const std::string &why) {
   api.setLeonJacket = re4ipc_set_leon_jacket;
   api.mouseMenu = re4ipc_mouse_menu;
   api.quickReload = re4ipc_quick_reload;
+  api.quickWeapon = re4ipc_quick_weapon;
   api.photoMode = re4ipc_photo_mode;
   api.photoInput = re4ipc_photo_input;
   api.rtShadows = re4ipc_rt_shadows;
@@ -3566,6 +3663,20 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setThermal(J
                                                                              jfloat headroom) {
   thermalStatus.store(status);
   thermalHeadroom.store(headroom == headroom && headroom >= 0.f ? static_cast<int>(headroom * 100.f + 0.5f) : -1);
+}
+
+// The finger beside the touch controls as it moves (CoreActivity.watchTap, 1.1.2: dragging an item of the attache case):
+// phase 0 down, 1 moved, 2 lifted, 3 cancelled, as u + 4 + 2 * phase (10 for a cancel) to the core's touch, which an older
+// core ignores (runtime/menu_touch.cpp re4_core_touch); the place clamped to the game's picture
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_drag(JNIEnv *, jclass, jint phase, jfloat x,
+                                                                       jfloat y) {
+  const int w = picW.load(), h = picH.load();
+  if (!api.touch || w <= 0 || h <= 0 || phase < 0 || phase > 3) return;
+  float u = (x - static_cast<float>(picX.load())) / static_cast<float>(w);
+  float inBox = (y - static_cast<float>(picY.load())) / static_cast<float>(h);
+  u = u < 0.f ? 0.f : u > 0.999f ? 0.999f : u;
+  inBox = inBox < 0.f ? 0.f : inBox > 1.f ? 1.f : inBox;
+  api.touch(phase == 3 ? 10.f : u + 4.f + 2.f * static_cast<float>(phase), picTop.load() + inBox * picRows.load());
 }
 
 // A finger touching down beside the touch controls (CoreActivity.watchTap, 0.99.15): a quick-time prompt's press at
@@ -3935,6 +4046,34 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_quickReload(
   if (api.quickReload) api.quickReload();
 }
 
+// "Quick weapon switch" (1.1.7, runtime/quick_weapon.cpp): how 0x40000000 | on | grenades << 1 the menu's switches,
+// +1 / -1 the next / previous weapon of the case, 101..109 its 1st..9th (the keyboard's 1..9)
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_quickWeapon(JNIEnv *, jclass, jint how) {
+  if (api.quickWeapon) api.quickWeapon(how, nullptr, 0, nullptr);
+}
+
+// The quick weapon switch's state for the app's label (CoreActivity): out[0] the switches done, out[1] the last one's
+// place, out[2] the count; out[3..6] the picture's box on the surface (x, y down, width, height, buffer pixels);
+// out[7], out[8] the life gauge's left end and its lowest line on the surface (the label goes to its left on that
+// line; -1 when the core does not know it). Returns the last weapon's name, null with a core without it.
+extern "C" JNIEXPORT jstring JNICALL Java_com_ast_re4decomp_CoreBridge_quickWeaponState(JNIEnv *env, jclass,
+                                                                                      jintArray out) {
+  if (!api.quickWeapon || !out || env->GetArrayLength(out) < 9) return nullptr;
+  char name[48] = {};
+  int info[4] = {0, 0, -1, -1};
+  const int serial = api.quickWeapon(0, name, sizeof(name), info);
+  const int x = picX.load(), y = picY.load(), w = picW.load(), h = picH.load();
+  const float top = picTop.load(), rows = picRows.load();
+  int gaugeLeft = -1, gaugeBottom = -1;
+  if (info[2] >= 0 && info[3] >= 0 && w > 0 && h > 0 && rows > 0.f) {
+    gaugeLeft = x + static_cast<int>(static_cast<float>(info[2]) / 10000.f * static_cast<float>(w) + 0.5f);
+    gaugeBottom = y + static_cast<int>((static_cast<float>(info[3]) / 4480.f - top) / rows * static_cast<float>(h) + 0.5f);
+  }
+  const jint state[9] = {serial, info[0], info[1], x, y, w, h, gaugeLeft, gaugeBottom};
+  env->SetIntArrayRegion(out, 0, 9, state);
+  return env->NewStringUTF(name);
+}
+
 // Photo mode (1.1.0, runtime/photo_mode.cpp): op 1 on with the mask, 0 off, 2 the mask; false: a core without it.
 extern "C" JNIEXPORT jboolean JNICALL Java_com_ast_re4decomp_CoreBridge_photoMode(JNIEnv *, jclass, jint op, jint mask) {
   if (!api.photoMode) return JNI_FALSE;
@@ -3976,6 +4115,32 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setStackItem
   if (optStackItems.exchange(want) != want) LOG("stack items: step %d (the menu, %d a slot)", want, (int) max);
 }
 
+// The cheats "All weapons" / "All tune-ups at the merchant" (1.1.3): drawGx tells the core (bits 6/7, patch 0259).
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setMerchantAll(JNIEnv *, jclass, jint bits) {
+  const int want = bits & 3;
+  if (optMerchant.exchange(want) != want) LOG("merchant cheats: weapons %s, tune-ups %s (the menu)", want & 1 ? "on" : "off",
+                                              want & 2 ? "on" : "off");
+}
+
+// The cheat "Bloody mode" (1.1.3, Cheats & Mods): drawGx tells the core (bit 23 of the aim bits, patch 0258).
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setBloody(JNIEnv *, jclass, jboolean on) {
+  const int want = on == JNI_TRUE ? 1 : 0;
+  if (optBloody.exchange(want) != want) LOG("bloody mode: %s (the menu)", want ? "on" : "off");
+}
+
+// The minimap's "Treasures and items" (1.1.6, Display): 0 off, 1 shown, 2 the hidden ones too (re4mm::PickupDots).
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setMinimapPickups(JNIEnv *, jclass, jint mode) {
+  const int want = mode < 0 || mode > 2 ? 0 : static_cast<int>(mode);
+  if (optMinimapPickups.exchange(want) != want)
+    LOG("minimap: treasures and items %s (the menu)", want == 0 ? "off" : want == 1 ? "shown" : "shown, hidden ones too");
+}
+
+// "Rapid fire" (1.1.6, Controls): drawGx tells the core (bit 30 of the aim bits, patch 0263).
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setRapidFire(JNIEnv *, jclass, jboolean on) {
+  const int want = on == JNI_TRUE ? 1 : 0;
+  if (optRapidFire.exchange(want) != want) LOG("rapid fire: %s (the menu)", want ? "on" : "off");
+}
+
 // 1.1.0: "vibration" changed in the game's own options since the last call (-1: no; with the core in its own
 // process always -1).
 extern "C" JNIEXPORT jint JNICALL Java_com_ast_re4decomp_CoreBridge_vibrationFromGame(JNIEnv *, jclass) {
@@ -4001,6 +4166,14 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setSoundVolu
 extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_restartGame(JNIEnv *, jclass, jint language) {
   LOG("game language %d: restart", static_cast<int>(language));
   if (api.restartGame) api.restartGame(language);
+}
+
+// The language pack in use for the app's own readers of disc files (save artwork, start-up pictures; the core reads
+// the pack itself: RE4_LANGUAGE_PACK, port/docs/sprachpakete.md); "" none.
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setLanguagePack(JNIEnv *env, jclass, jstring dir) {
+  const auto pack = text(env, dir);
+  LOG("language pack for the app's readers: %s", pack.empty() ? "none" : pack.c_str());
+  re4lang::SetActivePack(pack);
 }
 
 // The first disc file the game could not read: "<disc>\t<path>\t<why>", "" while all went well.
@@ -4297,6 +4470,10 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_aimTurn(JNIE
 
 // "Turn Leon with mouse / look area" (CoreActivity, 1.0): the movement sideways as Leon's turn in radians, positive
 // left (cores since 16.11.2026; older ones: nothing).
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_moveAim(JNIEnv *, jclass, jfloat x, jfloat y) {
+  if (api.moveAim) api.moveAim(x, y);
+}
+
 extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_bodyTurn(JNIEnv *, jclass, jfloat yaw) {
   if (api.bodyTurn) api.bodyTurn(yaw);
 }

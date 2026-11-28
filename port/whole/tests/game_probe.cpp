@@ -8,6 +8,7 @@
 #include "types.h"
 #include "math_sub.h"
 #include "em.h"
+#include "em_sub.h"
 #include "dolphin/gx/GXStruct.h"
 #include "dolphin/gx/GXFifo.h"
 #include "global.h"
@@ -49,6 +50,8 @@
 #include <new>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
+#include <math.h>
 
 // The SDK casts GXFifoObj (a byte array) to a struct of words (patch 0038).
 static_assert(__alignof__(GXFifoObj) >= 4, "GXFifoObj must be word aligned for ARM");
@@ -769,6 +772,76 @@ extern "C" int re4probe_partner_damage(void)
     return gPartnerDamageArg == (cEm*) sub ? 0 : 1;
 }
 
+// Patch 0255 (Berserker, runtime/berserker.cpp): the game's own LifeDownSet2 on Professional (rank 10: the game takes
+// 0.85 of an enemy's damage) and Berserker (that and 0.8): the hits an enemy of `id` with `hp` life needs against a
+// weapon's `dm` per hit (no random spread). Rows: a Ganado and the handgun (Ganado life 400 here, dm 100), a Plaga dog,
+// a boss (Del Lago 0x2F) and the rifle, a cow (an animal: as Professional), one-hit kill. Returns the bits of the failed
+// checks; `out` the line of numbers.
+extern "C" int re4_berserker_on(void);
+extern "C" int re4probe_berserker(char* out, int size)
+{
+    struct Row {
+        u8 id;
+        int hp, dm, pro, bz;
+    } rows[] = {{0x10, 400, 100, 5, 6}, {0x22, 600, 100, 8, 9}, {0x2F, 30000, 1000, 36, 45}, {0x26, 300, 100, 4, 4}};
+    if (pLog == 0) {
+        LogInit();
+    }
+    alignas(16) static unsigned char mem[sizeof(cEm)];
+    cEm* em = (cEm*) mem;
+    const u8 keepMode = pG->game_mode, keepLevel = pG->Game_level;
+    u8 keepMark[3];
+    memcpy(keepMark, pG->pad_8355, 3);
+    const u32 keepSys = pG->System_flg;
+    const s32 keepPoint = pG->point;
+    pG->game_mode = 6;
+    pG->Game_level = 10;
+    SysFlagOff(pG, SYS_OMAKE_ADA_GAME);
+    SysFlagOff(pG, SYS_OMAKE_ETC_GAME);
+    int bad = 0, len = 0;
+    for (int bz = 0; bz < 2; bz++) {
+        pG->pad_8355[0] = bz ? 0xB5 : 0;
+        pG->pad_8355[1] = 0x12;
+        pG->pad_8355[2] = 0x34;
+        if (re4_berserker_on() != bz) {
+            bad |= 1;
+        }
+        for (unsigned r = 0; r < sizeof(rows) / sizeof(rows[0]); r++) {
+            memset(mem, 0, sizeof(mem));
+            em->id = rows[r].id;
+            em->hp = rows[r].hp;
+            int hits = 0;
+            while (em->hp > 0 && hits < 1000) {
+                LifeDownSet2(em, rows[r].dm, 0, 0);
+                pG->Game_level = 10;  // GameAddPoint keeps it at 10 on Professional anyway
+                hits++;
+            }
+            if (hits != (bz ? rows[r].bz : rows[r].pro)) {
+                bad |= 2 << r;
+            }
+            len += snprintf(out + len, size - len, "%s0x%02x %d/%d: %d", r ? ", " : (bz ? "; berserker " : "professional "),
+                            rows[r].id, rows[r].hp, rows[r].dm, hits);
+        }
+    }
+    // one-hit kill still wins
+    DbgFlagOn(pG, DBG_EM_WEAK);
+    memset(mem, 0, sizeof(mem));
+    em->id = 0x2F;
+    em->hp = 30000;
+    LifeDownSet2(em, 10, 0, 0);
+    if (em->hp != 0) {
+        bad |= 0x40;
+    }
+    DbgFlagOff(pG, DBG_EM_WEAK);
+    snprintf(out + len, size - len, "; one-hit kill: %d left", (int) em->hp);
+    pG->game_mode = keepMode;
+    pG->Game_level = keepLevel;
+    memcpy(pG->pad_8355, keepMark, 3);
+    pG->System_flg = keepSys;
+    pG->point = keepPoint;
+    return bad;
+}
+
 // Patch 0100: items whose saved place in the case is taken or outside the case get the first free
 // place (pzlPlayer::init). A small case with the handgun and a spray where a new game puts them,
 // a Killer7 saved on the handgun's place and handgun ammo saved outside the case (as the debug
@@ -843,6 +916,8 @@ extern "C" int re4_touch_unit_hit(const ID_UNIT* unit, f32 u, f32 v);
 extern "C" void re4_touch_sscrn(SUB_SCREEN* wk, Widget<SUB_SCREEN>* cur, SsPzzlMain* pzzl, SsItemMain* item,
                                 SsMapMain* map, SsFileMain* file);
 extern "C" void re4_core_touch(float u, float v);
+extern "C" int re4_log_tail(char* out, int size);
+extern "C" int re4_touch_case_swallow(void);
 extern "C" void re4_core_swipe(int dir);
 extern "C" void re4_touch_item_keys(int curCol, int col, int n, int combine, u64* keys, int* count);
 extern "C" void re4_touch_file_keys(int mode, int cursor, int target, u64* keys, int* count);
@@ -886,6 +961,14 @@ f32 unitU(f32 x) { return 0.5f + x / 640.0f; }
 f32 unitV(f32 y) { return 0.5f - y / 480.0f; }
 
 // one tap, one frame of the sub screen task: Key.trg afterwards
+const u64 kCrossKeys = 0x0F000000ull;
+char gMenuTouchTail[64 * 160];
+
+unsigned itemId(pzlPiece* p)
+{
+    return p && p->item ? p->item->id : 0;
+}
+
 u64 tapFrame(SsPzzlMain* main, f32 u, f32 v)
 {
     Key.trg = 0;
@@ -896,10 +979,17 @@ u64 tapFrame(SsPzzlMain* main, f32 u, f32 v)
 
 } // namespace
 
+// the log of the taps and swipes, kept before the drag tests
+extern "C" const char* re4probe_menu_touch_tail(void)
+{
+    return gMenuTouchTail;
+}
+
 extern "C" int re4probe_menu_touch(void)
 {
     const u64 kA = 0x80000000ull, kB = 0x40000000ull, kLeft = 0x08000000ull;
-    static cItem items[2];
+    // (1.1.2: the ammo too, a third item for the drag's place over two items)
+    static cItem items[3];
     memset(items, 0, sizeof(items));
     items[0].id = 0x23;
     items[0].x = 2;
@@ -907,7 +997,8 @@ extern "C" int re4probe_menu_touch(void)
     items[1].id = 0x05;
     items[1].x = 6;
     items[1].y = 3;
-    for (int i = 0; i < 2; i++) {
+    items[2].id = 0x20;
+    for (int i = 0; i < 3; i++) {
         items[i].num = 1;
         items[i].flags = 1;
         items[i].board = 1;
@@ -923,7 +1014,7 @@ extern "C" int re4probe_menu_touch(void)
     const int keepSeStop = DbgFlagChk(pG, DBG_SE_STOP) != 0;
     DbgFlagOn(pG, DBG_SE_STOP);  // no sound system here: SndCall returns at once
     ItemMgr.m_pItem = items;
-    ItemMgr.m_array_num = 2;
+    ItemMgr.m_array_num = 3;
     pG->pl_type = 0;
     if (pLog == 0) {
         LogInit();
@@ -1227,6 +1318,482 @@ extern "C" int re4probe_menu_touch(void)
             re4_touch_file_keys(1, 3, 1, keys, &n);  // the list: 2 up, A
             ok = ok && n == 3 && keys[0] == 0x01000000ull && keys[1] == 0x01000000ull && keys[2] == kA;
             bad |= ok ? 0 : 0x1000000;
+        }
+        // 1.1.2: an item dragged with a finger (runtime/menu_touch.cpp re4_touch_case_drag). The case's widgets never
+        // run here (their code is in the Sscrn module): the game's answers are done by hand: X in PieceSelect picks the
+        // item up (getPiece, PzzlThinking), the cross moves it (movePiece reads Key.rep), X in PzzlThinking puts it
+        // down, combines or swaps (putPiece / cmbPiece / chgPiece, as PzzlThinking::move)
+        {
+            // the log of the taps and swipes above for runtime_tests.cpp (the log keeps only its last lines)
+            re4_log_tail(gMenuTouchTail, (int) sizeof(gMenuTouchTail));
+            alignas(16) static unsigned char thinkMem[sizeof(PzzlThinking)];
+            memset(thinkMem, 0, sizeof(thinkMem));
+            main->thinking = (PzzlThinking*) thinkMem;
+            Widget<SUB_SCREEN>* thinkW = (Widget<SUB_SCREEN>*) thinkMem;
+            const u64 kX = 0x00020000ull, kY = 0x00100000ull;
+            u64 seen = 0;  // every key the drag gave
+            u32 joyNext = 0;  // 1.1.4: the player's R / L / C stick (Joy trg) in the next frame
+            u64 keyNext = 0;  // ... and his keys (Key trg, rep)
+            auto cellUv = [&](int cx, int cy, f32* cu, f32* cv) {
+                worldUv(-500.0f + 100.0f * cx + 50.0f, 300.0f - 100.0f * cy - 50.0f, cu, cv);
+            };
+            auto finger = [&](int phase, f32 fu, f32 fv) {
+                re4_core_touch(phase == 3 ? 10.0f : fu + 4.0f + 2.0f * (f32) phase, fv);
+            };
+            // one frame of the sub screen and the game's answer to its keys
+            auto gameFrame = [&]() -> u64 {
+                Key.trg = Key.on = Key.rep = keyNext;
+                Joy[0].trg = joyNext;
+                keyNext = 0;
+                joyNext = 0;
+                re4_touch_sscrn(wk, main, main, 0, 0, 0);
+                const u64 k = Key.trg | Key.rep;
+                seen |= k;
+                if (main->cur == sel && (k & kX) && pl->ptrPiece()) {
+                    pl->getPiece();
+                    main->cur = thinkW;
+                } else if (main->cur == thinkW && (k & kX)) {
+                    if (pl->putPiece()) {
+                        main->cur = sel;
+                    } else if (pl->cmbPiece(pl->m_p_active_board)) {
+                        pl->rehash();
+                        if (!pl->pieceInHand()) {
+                            main->cur = sel;
+                        }
+                    } else {
+                        pl->chgPiece(pl->m_p_active_board);
+                    }
+                } else if (main->cur == thinkW && ((k & kCrossKeys) || (Joy[0].trg & 0x00F00060u))) {
+                    pl->movePiece();
+                }
+                return k;
+            };
+            auto sleepMs = [](int ms) {
+                timespec t = {0, ms * 1000000L};
+                nanosleep(&t, 0);
+            };
+            wk->open_flag = SS_OPEN_NORMAL;
+            main->state = 0;
+            main->cur = sel;
+            sel->state = 0;
+            pl->m_p_active_board = b;
+            b->m_cur_x = 0;
+            b->m_cur_y = 0;
+            for (int i = 0; i < 91; i++) {
+                gameFrame();  // the swipes' and taps' leftovers of the tests above
+            }
+            sleepMs(800);
+            // a long press on the spray: nothing until the time is up, then the cursor on it and X
+            f32 fu, fv;
+            cellUv(sx, sy, &fu, &fv);
+            finger(0, fu, fv);
+            u64 k = gameFrame();
+            bool held = false;
+            if (k != 0) {
+                bad |= 0x10000000;
+            }
+            for (int i = 0; i < 60 && !held; i++) {
+                sleepMs(20);
+                k = gameFrame();
+                held = pl->pieceInHand() != 0;
+            }
+            if (!held || b->m_cur_x != sx || b->m_cur_y != sy || itemId(pl->pieceInHand()) != 0x05) {
+                re4_log("  menutouch: drag: long press, held %d, cursor (%d %d)", held ? 1 : 0, (int) b->m_cur_x,
+                        (int) b->m_cur_y);
+                bad |= 0x10000000;
+            }
+            // the finger moves to (0 5): the item follows, one press a frame
+            int tx = 0, ty = 5;
+            cellUv(tx, ty, &fu, &fv);
+            finger(1, fu, fv);
+            for (int i = 0; i < 30; i++) {
+                gameFrame();
+            }
+            pzlPiece* sp = pl->pieceInHand();
+            int x0 = -1, y0 = -1, x1 = -1, y1 = -1;
+            if (sp) {
+                const int vx = (int) floorf(sp->ver0_x() + 0.01f), vy = (int) floorf(sp->ver0_y() + 0.01f);
+                x0 = sp->size_x() > 0 ? vx : vx + sp->size_x() + 1;
+                y0 = sp->size_y() > 0 ? vy : vy + sp->size_y() + 1;
+                x1 = sp->size_x() > 0 ? vx + sp->size_x() : vx + 1;
+                y1 = sp->size_y() > 0 ? vy + sp->size_y() : vy + 1;
+            }
+            if (!sp || !(tx >= x0 && tx < x1 && ty >= y0 && ty < y1)) {
+                re4_log("  menutouch: drag: the spray covers (%d..%d %d..%d), want (%d %d)", x0, x1 - 1, y0, y1 - 1, tx, ty);
+                bad |= 0x20000000;
+            }
+            // lifted on an empty place: X puts it down there
+            finger(2, fu, fv);
+            for (int i = 0; i < 6; i++) {
+                gameFrame();
+            }
+            if (pl->pieceInHand() || main->cur != sel || itemId(b->getPiece(tx, ty)) != 0x05) {
+                re4_log("  menutouch: drag: after the drop in hand 0x%02x, (%d %d) holds 0x%02x", itemId(pl->pieceInHand()),
+                        tx, ty, itemId(b->getPiece(tx, ty)));
+                bad |= 0x40000000;
+            }
+            {
+                static char tail[24 * 130];
+                re4_log_tail(tail, (int) sizeof(tail));
+                const char* want[] = {"touch: case: long press on item 0x05 at (", "): X picks it up",
+                                      "touch: case: finger lifted on (0 5) of the case: X puts item 0x05 down",
+                                      "touch: case: item placed"};
+                for (const char* w : want) {
+                    if (!strstr(tail, w)) {
+                        re4_log("  menutouch: drag: missing \"%s\"", w);
+                        bad |= 0x40000000;
+                    }
+                }
+            }
+            // the handgun long-pressed and dropped onto the spray: swapped as with a controller (the spray in hand)
+            int hx = -1, hy = -1;
+            for (int cy = 0; cy < b->size_y() && hx < 0; cy++) {
+                for (int cx = 0; cx < b->size_x() && hx < 0; cx++) {
+                    if (itemId(b->getPiece(cx, cy)) == 0x23) {
+                        hx = cx;
+                        hy = cy;
+                    }
+                }
+            }
+            sleepMs(800);
+            cellUv(hx, hy, &fu, &fv);
+            finger(0, fu, fv);
+            held = false;
+            for (int i = 0; i < 60 && !held; i++) {
+                sleepMs(20);
+                gameFrame();
+                held = pl->pieceInHand() != 0;
+            }
+            cellUv(tx, ty, &fu, &fv);
+            finger(1, fu, fv);
+            for (int i = 0; i < 30; i++) {
+                gameFrame();
+            }
+            finger(2, fu, fv);
+            for (int i = 0; i < 6; i++) {
+                gameFrame();
+            }
+            const bool swapped = held && itemId(pl->pieceInHand()) == 0x05;
+            if (!swapped) {
+                re4_log("  menutouch: drag: swap, held %d, in hand 0x%02x", held ? 1 : 0, itemId(pl->pieceInHand()));
+                bad |= 0x80000000;
+            }
+            // the spray in hand (as after the swap): a finger on it drags it at once (no long press), to the far
+            // corner (8 6): a place it does not fit there stays in hand, nothing forced
+            sleepMs(800);
+            if (pl->pieceInHand()) {
+                int ix0, iy0, ix1, iy1;
+                pzlPiece* ip = pl->pieceInHand();
+                const int vx = (int) floorf(ip->ver0_x() + 0.01f), vy = (int) floorf(ip->ver0_y() + 0.01f);
+                ix0 = ip->size_x() > 0 ? vx : vx + ip->size_x() + 1;
+                iy0 = ip->size_y() > 0 ? vy : vy + ip->size_y() + 1;
+                (void) ix1;
+                (void) iy1;
+                cellUv(ix0, iy0, &fu, &fv);
+                finger(0, fu, fv);
+                const u64 first = gameFrame();
+                cellUv(b->size_x() - 1, b->size_y() - 1, &fu, &fv);
+                finger(1, fu, fv);
+                u64 moved = first;
+                for (int i = 0; i < 30; i++) {
+                    moved |= gameFrame();
+                }
+                finger(2, fu, fv);
+                for (int i = 0; i < 6; i++) {
+                    gameFrame();
+                }
+                if (!(moved & kCrossKeys)) {
+                    re4_log("  menutouch: drag: the item in hand did not move at once");
+                    bad |= 0x08000000;
+                }
+            }
+            // the cells of an item: [x0, x1) x [y0, y1)
+            auto boxOf = [](pzlPiece* ip, int* x0, int* y0, int* x1, int* y1) {
+                const int vx = (int) floorf(ip->ver0_x() + 0.01f), vy = (int) floorf(ip->ver0_y() + 0.01f);
+                *x0 = ip->size_x() > 0 ? vx : vx + ip->size_x() + 1;
+                *x1 = ip->size_x() > 0 ? vx + ip->size_x() : vx + 1;
+                *y0 = ip->size_y() > 0 ? vy : vy + ip->size_y() + 1;
+                *y1 = ip->size_y() > 0 ? vy + ip->size_y() : vy + 1;
+            };
+            // a finger from (fx fy) to (tx2 ty2), held and lifted: frames until it is done
+            auto fingerDrag = [&](int fx, int fy, int tx2, int ty2, bool longPress) {
+                sleepMs(800);
+                for (int i = 0; i < 3; i++) {
+                    gameFrame();
+                }
+                cellUv(fx, fy, &fu, &fv);
+                finger(0, fu, fv);
+                gameFrame();
+                for (int i = 0; longPress && i < 60 && !pl->pieceInHand(); i++) {
+                    sleepMs(20);
+                    gameFrame();
+                }
+                cellUv(tx2, ty2, &fu, &fv);
+                finger(1, fu, fv);
+                for (int i = 0; i < 30; i++) {
+                    gameFrame();
+                }
+                finger(2, fu, fv);
+                for (int i = 0; i < 50; i++) {
+                    gameFrame();
+                }
+            };
+            // a place the game refuses (the handgun over the ammo and the spray): it stays in hand, nothing forced
+            auto findItem = [&](unsigned id) -> pzlPiece* {
+                for (int cy = 0; cy < b->size_y(); cy++) {
+                    for (int cx = 0; cx < b->size_x(); cx++) {
+                        if (itemId(b->getPiece(cx, cy)) == id) {
+                            return b->getPiece(cx, cy);
+                        }
+                    }
+                }
+                return 0;
+            };
+            {
+                pzlPiece* ammo = findItem(0x20);
+                pzlPiece* spray = findItem(0x05);
+                pzlPiece* gun = findItem(0x23);
+                if (!ammo || !spray || !gun) {
+                    re4_log("  menutouch: drag: ammo %d spray %d handgun %d", ammo ? 1 : 0, spray ? 1 : 0, gun ? 1 : 0);
+                    bad |= 0x02000000;
+                } else {
+                    int ax0, ay0, ax1, ay1, x0, y0, x1, y1;
+                    boxOf(ammo, &ax0, &ay0, &ax1, &ay1);
+                    // the spray (upright, two high) under the ammo's left cell first: a place the game takes
+                    boxOf(spray, &x0, &y0, &x1, &y1);
+                    const int sy = ay1 + 2 <= b->size_y() ? ay1 : ay0 - 2;
+                    fingerDrag(x0, y0, ax0, sy, true);
+                    if (itemId(b->getPiece(ax0, sy)) != 0x05 || pl->pieceInHand()) {
+                        re4_log("  menutouch: drag: the spray not under the ammo at (%d %d)", ax0, sy);
+                        bad |= 0x02000000;
+                    }
+                    // the handgun (three by two) over both, held by its top left cell
+                    boxOf(gun, &x0, &y0, &x1, &y1);
+                    const int gw = x1 - x0, gh = y1 - y0;
+                    int gx = ax0 + gw > b->size_x() ? b->size_x() - gw : ax0;
+                    int gy = sy < ay0 ? sy : ay0;
+                    gy = gy + gh > b->size_y() ? b->size_y() - gh : gy;
+                    fingerDrag(x0, y0, gx, gy, true);
+                    if (itemId(pl->pieceInHand()) != 0x23 || main->cur != thinkW) {
+                        re4_log("  menutouch: drag: handgun over (%d %d) (ammo at (%d %d), spray at (%d %d)): in hand 0x%02x, "
+                                "want the handgun still held", gx, gy, ax0, ay0, ax0, sy, itemId(pl->pieceInHand()));
+                        bad |= 0x02000000;
+                    }
+                }
+            }
+            // the placement screen (an item just picked up, open_flag PZZL): the item in hand follows the finger and
+            // goes down with X; never B or Y (they would leave it lying), never let go of
+            if (pl->pieceInHand()) {
+                wk->open_flag = SS_OPEN_PZZL;
+                const u64 seenBefore = seen;
+                seen = 0;
+                int x0, y0, x1, y1;
+                boxOf(pl->pieceInHand(), &x0, &y0, &x1, &y1);
+                const unsigned held = itemId(pl->pieceInHand());
+                int ex = -1, ey = -1;  // an empty place of the item's size
+                for (int cy = 0; cy + (y1 - y0) <= b->size_y() && ex < 0; cy++) {
+                    for (int cx = 0; cx + (x1 - x0) <= b->size_x() && ex < 0; cx++) {
+                        bool empty = true;
+                        for (int yy = cy; yy < cy + (y1 - y0); yy++) {
+                            for (int xx = cx; xx < cx + (x1 - x0); xx++) {
+                                empty = empty && !b->getPiece(xx, yy);
+                            }
+                        }
+                        if (empty) {
+                            ex = cx;
+                            ey = cy;
+                        }
+                    }
+                }
+                fingerDrag(x0, y0, ex, ey, false);
+                pzlPiece* there = b->getPiece(ex, ey);
+                if ((seen & (kB | kY)) || itemId(there) != held || pl->pieceInHand()) {
+                    re4_log("  menutouch: drag: placement screen: keys 0x%llx, (%d %d) holds 0x%02x, in hand 0x%02x",
+                            (unsigned long long) seen, ex, ey, itemId(there), itemId(pl->pieceInHand()));
+                    bad |= 0x01000000;
+                }
+                seen |= seenBefore;
+                wk->open_flag = SS_OPEN_NORMAL;
+            } else {
+                re4_log("  menutouch: drag: placement screen: nothing in hand to test with");
+                bad |= 0x01000000;
+            }
+            // 1.1.4 (a user's report: dragging with a finger and pressing L at once): the handgun (three by two, its
+            // centre moves half a cell when it turns) long-pressed and held
+            for (int i = 0; i < 4 && pl->pieceInHand(); i++) {
+                pl->relPiece();
+            }
+            if (pzlPiece* gun = findItem(0x23)) {
+                int x0, y0, x1, y1;
+                boxOf(gun, &x0, &y0, &x1, &y1);
+                sleepMs(800);
+                for (int i = 0; i < 3; i++) {
+                    gameFrame();
+                }
+                cellUv(x0, y0, &fu, &fv);
+                finger(0, fu, fv);
+                gameFrame();
+                for (int i = 0; i < 60 && !pl->pieceInHand(); i++) {
+                    sleepMs(20);
+                    gameFrame();
+                }
+                for (int i = 0; i < 5; i++) {
+                    gameFrame();
+                }
+                pzlPiece* g = pl->pieceInHand();
+                if (itemId(g) != 0x23) {
+                    re4_log("  menutouch: turn: the handgun not in hand (0x%02x)", itemId(g));
+                    bad |= 0x00800000;
+                } else {
+                    // a. R with the finger still, the handgun at the case's corner: the item turns once; the game's grid
+                    // and the case's edge may want it back by up to a cell (half a cell when its width and height swap),
+                    // then it stays: never to and fro (before: left, right, left ... every frame), inside the case
+                    const int o0 = g->m_orientation;
+                    joyNext = 0x20;
+                    u64 k = gameFrame();
+                    const f32 px = g->m_pos_x, py = g->m_pos_y;
+                    u64 last = 0, settle = 0;
+                    int presses = 0, flips = 0;
+                    for (int i = 0; i < 10; i++) {
+                        const u64 fk = gameFrame() & kCrossKeys;
+                        presses += fk ? 1 : 0;
+                        flips += ((fk | last) & 0x0C000000ull) == 0x0C000000ull ||
+                                         ((fk | last) & 0x03000000ull) == 0x03000000ull
+                                     ? 1
+                                     : 0;
+                        if (i >= 3) {
+                            settle |= fk;
+                        }
+                        last = fk;
+                    }
+                    int a0, b0, a1, b1;
+                    boxOf(g, &a0, &b0, &a1, &b1);
+                    const bool inside = a0 >= 0 && b0 >= 0 && a1 <= b->size_x() && b1 <= b->size_y();
+                    if (g->m_orientation == o0 || (k & kCrossKeys) || presses > 2 || flips || settle || !inside ||
+                        fabsf(g->m_pos_x - px) > 1.0f || fabsf(g->m_pos_y - py) > 1.0f) {
+                        re4_log("  menutouch: turn: still finger: orientation %d -> %d, keys 0x%llx, %d presses, %d to and "
+                                "fro, after frame 3 0x%llx, centre (%.1f %.1f) -> (%.1f %.1f), cells (%d..%d %d..%d)", o0,
+                                g->m_orientation, (unsigned long long) k, presses, flips, (unsigned long long) settle,
+                                (double) px, (double) py, (double) g->m_pos_x, (double) g->m_pos_y, a0, a1 - 1, b0, b1 - 1);
+                        bad |= 0x00800000;
+                    }
+                    // b. the finger a cell on and L in the same frame: the turn is not lost, then the item follows
+                    int fx = -1, fy = -1;
+                    {
+                        boxOf(g, &a0, &b0, &a1, &b1);
+                        fx = a1 < b->size_x() ? a1 : a0 - 1;
+                        fy = b0;
+                    }
+                    const int o1 = g->m_orientation;
+                    cellUv(fx, fy, &fu, &fv);
+                    finger(1, fu, fv);
+                    joyNext = 0x40;
+                    gameFrame();
+                    const int o2 = g->m_orientation;
+                    for (int i = 0; i < 30; i++) {
+                        gameFrame();
+                    }
+                    boxOf(g, &a0, &b0, &a1, &b1);
+                    if (o2 == o1 || !(fx >= a0 && fx < a1 && fy >= b0 && fy < b1)) {
+                        re4_log("  menutouch: turn: with a move: orientation %d -> %d, item (%d..%d %d..%d), finger (%d %d)",
+                                o1, o2, a0, a1 - 1, b0, b1 - 1, fx, fy);
+                        bad |= 0x00800000;
+                    }
+                    // c. the C stick (the look zone under the finger) while it drags: no mirror, no C stick press
+                    const int o3 = g->m_orientation;
+                    seen = 0;
+                    for (int i = 0; i < 4; i++) {
+                        joyNext = 0x00C00000u;
+                        keyNext = 0x00400000ull;
+                        gameFrame();
+                    }
+                    if (g->m_orientation != o3 || (seen & 0x00F00000ull)) {
+                        re4_log("  menutouch: turn: C stick while dragged: orientation %d -> %d, keys 0x%llx", o3,
+                                g->m_orientation, (unsigned long long) seen);
+                        bad |= 0x00800000;
+                    }
+                    // d. lifted, R right after: no turn before the X (the item goes down as it was, or stays in hand
+                    // unturned)
+                    const int o4 = g->m_orientation;
+                    finger(2, fu, fv);
+                    pzlPiece* down = g;
+                    for (int i = 0; i < 6; i++) {
+                        joyNext = 0x20;
+                        keyNext = 0x00400000ull;
+                        gameFrame();
+                    }
+                    if (down->m_orientation != o4) {
+                        re4_log("  menutouch: turn: R after the lift: orientation %d -> %d", o4, down->m_orientation);
+                        bad |= 0x00800000;
+                    }
+                    static char tail[24 * 130];
+                    re4_log_tail(tail, (int) sizeof(tail));
+                    if (!strstr(tail, "touch: case: item 0x23 turned while dragged")) {
+                        re4_log("  menutouch: turn: missing \"item 0x23 turned while dragged\"");
+                        bad |= 0x00800000;
+                    }
+                }
+            } else {
+                re4_log("  menutouch: turn: no handgun in the case");
+                bad |= 0x00800000;
+            }
+            // never B or Y
+            if (seen & (kB | kY)) {
+                re4_log("  menutouch: drag: B or Y given (keys 0x%llx)", (unsigned long long) seen);
+                bad |= 0x08000000;
+            }
+            // a short tap still the old tap (the cursor moves), and a swipe still changes the tab
+            // the item in hand back into the case (the controller's B), or else put down on the first place it fits
+            for (int i = 0; i < 4 && pl->pieceInHand(); i++) {
+                pl->relPiece();
+            }
+            for (int cy = 0; cy < b->size_y() && pl->pieceInHand(); cy++) {
+                for (int cx = 0; cx < b->size_x() && pl->pieceInHand(); cx++) {
+                    pzlPiece* ip = pl->pieceInHand();
+                    ip->m_pos_x = cx + 0.5f * (f32) (ip->size_x() < 0 ? -ip->size_x() : ip->size_x());
+                    ip->m_pos_y = cy + 0.5f * (f32) (ip->size_y() < 0 ? -ip->size_y() : ip->size_y());
+                    pl->putPiece();
+                }
+            }
+            if (pl->pieceInHand()) {
+                re4_log("  menutouch: drag: item 0x%02x still in hand at the end", itemId(pl->pieceInHand()));
+                bad |= 0x04000000;
+                main->thinking = 0;
+                pl->quit();
+                return bad;
+            }
+            main->cur = sel;
+            sleepMs(800);
+            for (int i = 0; i < 5; i++) {
+                gameFrame();
+            }
+            // an empty cell away from the cursor: the finger's down and lift there, then its tap
+            int ex = -1, ey = -1;
+            for (int cy = b->size_y() - 1; cy >= 0 && ex < 0; cy--) {
+                for (int cx = 0; cx < b->size_x() && ex < 0; cx++) {
+                    if (!b->getPiece(cx, cy) && (cx != b->m_cur_x || cy != b->m_cur_y)) {
+                        ex = cx;
+                        ey = cy;
+                    }
+                }
+            }
+            cellUv(ex, ey, &fu, &fv);
+            finger(0, fu, fv);
+            finger(2, fu, fv);
+            if (re4_touch_case_swallow() || tapFrame(main, fu + 2.0f, fv) != 0 || b->m_cur_x != ex || b->m_cur_y != ey) {
+                re4_log("  menutouch: drag: the short tap did not move the cursor to (%d %d): (%d %d)", ex, ey,
+                        (int) b->m_cur_x, (int) b->m_cur_y);
+                bad |= 0x04000000;
+            }
+            re4_core_swipe(1);
+            if (gameFrame() != kB) {
+                re4_log("  menutouch: drag: the swipe gave no B");
+                bad |= 0x04000000;
+            }
+            for (int i = 0; i < 91; i++) {
+                gameFrame();
+            }
+            main->thinking = 0;
         }
         pl->quit();
     }
@@ -2081,6 +2648,220 @@ extern EspTransFunc EspTransTbl[0xFF];
 // 500 and 999 for the ammo, the grenades and the recovery items; weapons and treasures as they are. 0: all as expected.
 extern "C" int re4_stack_items(void);
 extern "C" void re4_stack_items_set(int step);
+extern "C" int re4_item_game_max(int id);
+extern "C" pzlPiece* re4_stack_case_placed(void);
+extern "C" int re4_stack_merge_offer(int id);  // runtime/cheats.cpp (patch 0260)
+struct Re4StackCase {  // runtime/cheats.cpp (patch 0254)
+    Re4StackCase(pzlPlayer* pl);
+    ~Re4StackCase();
+};
+
+// 1.1.3, patch 0257: herbs mixed from stacks in an open case (the mix into a free place, none: not mixed), a single herb
+// mixed as the game, a stack above the limit takes nothing (combine) and keeps its count (PutInCase). Bits: failed checks.
+extern "C" void re4_stack_items_set(int step);
+extern "C" int re4_stack_items(void);
+extern "C" int re4probe_stack_combine(void)
+{
+    const int keepMost = re4_stack_items();
+    re4_stack_items_set(3);
+    static cItem items[12];
+    static ITEM_ORDER order[12];
+    cItem* keepItems = ItemMgr.m_pItem;
+    s32 keepNum = ItemMgr.m_array_num;
+    ITEM_ORDER* keepOrder = ItemMgr.m_p_order_tbl;
+    u8 keepType = pG->pl_type;
+    if (pLog == 0) {
+        LogInit();
+    }
+    alignas(16) static unsigned char mem[sizeof(pzlPlayer)];
+    pzlPlayer* pl = (pzlPlayer*) mem;
+    int bad = 0;
+    auto setUp = [&](const u16 (*set)[4], int n) {
+        memset(items, 0, sizeof(items));
+        for (int i = 0; i < n; i++) {
+            items[i].id = set[i][0];
+            items[i].num = set[i][1];
+            items[i].flags = 1;
+            items[i].x = (s8) set[i][2];
+            items[i].y = (s8) set[i][3];
+            items[i].board = 1;
+        }
+        memset(mem, 0, sizeof(mem));
+        return pl->init(0);
+    };
+    ItemMgr.m_pItem = items;
+    ItemMgr.m_array_num = 12;
+    ItemMgr.m_p_order_tbl = order;
+    pG->pl_type = 0;
+    // (half cells) five green herbs at (0 0), three red at (2 0)
+    static const u16 herbs[][4] = {{0x06, 5, 0, 0}, {0x19, 3, 2, 0}};
+    if (!setUp(herbs, 2)) {
+        bad |= 1;
+    } else {
+        int ok;
+        {
+            Re4StackCase stack(pl);
+            ok = ItemMgr.combine(&items[0], &items[1], 0);
+        }
+        pzlPiece* mix = re4_stack_case_placed();
+        cItem* gr = ItemMgr.search(0x14);
+        if (!ok || items[0].num != 4 || items[1].num != 2 || !gr || gr->num != 1 || !mix || mix->item != gr ||
+            !mix->isOnBoard()) {
+            re4_log("  stack items: mix from stacks: ok %d, G %u, R %u, G+R %s, piece %s", ok, items[0].num,
+                    items[1].num, gr ? "yes" : "no", mix ? "yes" : "no");
+            bad |= 2;
+        }
+        // again: the mix goes onto the stack of that mix now there (no new slot, no new piece)
+        {
+            Re4StackCase stack(pl);
+            ok = ItemMgr.combine(&items[0], &items[1], 0);
+        }
+        if (!ok || items[0].num != 3 || items[1].num != 1 || !gr || gr->num != 2 || ItemMgr.num(0x14) != 2 ||
+            re4_stack_case_placed()) {
+            re4_log("  stack items: onto the mix's stack: ok %d, G %u, R %u, G+R %u", ok, items[0].num, items[1].num,
+                    ItemMgr.num(0x14));
+            bad |= 0x80;
+        }
+        items[1].num = 2;
+        // a single green herb on the stack of red ones: the herb becomes the mix (as the game), no new slot
+        items[0].num = 1;
+        if (gr) gr->flags = 0;
+        {
+            Re4StackCase stack(pl);
+            ok = ItemMgr.combine(&items[0], &items[1], 0);
+        }
+        if (!ok || items[0].id != 0x14 || items[0].num != 1 || items[1].num != 1 || ItemMgr.num(0x14) != 1 ||
+            re4_stack_case_placed()) {
+            bad |= 4;
+        }
+        pl->quit();
+    }
+    // a full case (6 x 10 cells): no place for the mix, nothing mixed, nothing lost
+    {
+        static const u16 full[][4] = {{0x06, 5, 0, 0}, {0x19, 3, 2, 0}};
+        if (!setUp(full, 2)) {
+            bad |= 1;
+        } else {
+            pzlBoard* b = pl->boardPtr();
+            for (int y = 0; y < b->size_y(); y++) {
+                for (int x = 0; x < b->size_x(); x++) {
+                    *b->cell(x, y) |= 1;
+                }
+            }
+            int ok;
+            {
+                Re4StackCase stack(pl);
+                ok = ItemMgr.combine(&items[0], &items[1], 0);
+            }
+            if (ok || items[0].num != 5 || items[1].num != 3 || ItemMgr.num(0x14) != 0 || re4_stack_case_placed()) {
+                re4_log("  stack items: full case: ok %d, G %u, R %u, G+R %u", ok, items[0].num, items[1].num,
+                        ItemMgr.num(0x14));
+                bad |= 8;
+            }
+            pl->quit();
+        }
+    }
+    // 1.1.5 (patch 0260): two slots of one mix stack (the table has no mix of the two); the Combine command is offered
+    // for G+R+Y then; green + green still mixes; at the limit the rest stays; a treasure pair as the game
+    {
+        static const u16 mixes[][4] = {{0x15, 3, 0, 0}, {0x15, 2, 2, 0}, {0x13, 998, 4, 0}, {0x13, 5, 0, 4},
+                                       {0x19, 2, 2, 4}, {0x19, 1, 4, 4}};
+        if (!setUp(mixes, 6)) {
+            bad |= 1;
+        } else {
+            const int offered = re4_stack_merge_offer(0x15);
+            int ok;
+            {
+                Re4StackCase stack(pl);
+                ok = ItemMgr.combine(&items[0], &items[1], 0);
+            }
+            if (!ok || !offered || items[0].id != 0x15 || items[0].num != 5 || ItemMgr.num(0x15) != 5 ||
+                re4_stack_merge_offer(0x15) || re4_stack_case_placed()) {
+                re4_log("  stack items: G+R+Y onto G+R+Y: ok %d, offered %d, %u, all %u, offered after %d", ok, offered,
+                        items[0].num, ItemMgr.num(0x15), re4_stack_merge_offer(0x15));
+                bad |= 0x100;
+            }
+            {
+                Re4StackCase stack(pl);
+                ok = ItemMgr.combine(&items[2], &items[3], 0);
+            }
+            if (!ok || items[2].num != 999 || items[3].num != 4 || ItemMgr.num(0x13) != 1003) {
+                re4_log("  stack items: G+G+G at the limit: ok %d, %u + %u", ok, items[2].num, items[3].num);
+                bad |= 0x200;
+            }
+            {
+                Re4StackCase stack(pl);
+                ok = ItemMgr.combine(&items[4], &items[5], 0);
+            }
+            if (!ok || items[4].num != 3 || ItemMgr.num(0x19) != 3) {
+                bad |= 0x400;
+            }
+            pl->quit();
+        }
+        // green + green: mixed as the game (one of each into a G+G), never stacked
+        static const u16 greens[][4] = {{0x06, 4, 0, 0}, {0x06, 2, 2, 0}};
+        if (!setUp(greens, 2)) {
+            bad |= 1;
+        } else {
+            int ok;
+            {
+                Re4StackCase stack(pl);
+                ok = ItemMgr.combine(&items[0], &items[1], 0);
+            }
+            if (!ok || items[0].num != 3 || items[1].num != 1 || ItemMgr.num(0x06) != 4 || ItemMgr.num(0x12) != 1) {
+                re4_log("  stack items: G onto G: ok %d, G %u + %u, G+G %u", ok, items[0].num, items[1].num,
+                        ItemMgr.num(0x12));
+                bad |= 0x800;
+            }
+            re4_stack_case_placed();
+            pl->quit();
+        }
+        // two treasures of one kind (type 12): as the game (not this arm)
+        static const u16 gems[][4] = {{0x56, 1, 0, 0}, {0x56, 1, 2, 0}};
+        setUp(gems, 2);
+        pl->quit();
+        if (ItemMgr.combine(&items[0], &items[1], 0) || items[0].num != 1 || items[1].num != 1) {
+            bad |= 0x1000;
+        }
+        // the cheat off: two single G+R+Y stay two (no room), no Combine offered
+        re4_stack_items_set(0);
+        static const u16 two[][4] = {{0x15, 1, 0, 0}, {0x15, 1, 2, 0}};
+        setUp(two, 2);
+        pl->quit();
+        if (re4_stack_merge_offer(0x15) || ItemMgr.combine(&items[0], &items[1], 0) || items[0].num != 1 ||
+            items[1].num != 1) {
+            bad |= 0x2000;
+        }
+        re4_stack_items_set(3);
+    }
+    // the cheat switched off with larger stacks: two handgun ammo stacks above 50 take nothing from each other; a
+    // pick-up keeps the 999 and goes into a new slot
+    re4_stack_items_set(0);
+    static const u16 ammo[][4] = {{0x04, 999, 0, 0}, {0x04, 120, 4, 0}};
+    setUp(ammo, 2);
+    pl->quit();
+    if (ItemMgr.combine(&items[0], &items[1], 0) || items[0].num != 999 || items[1].num != 120) {
+        bad |= 0x10;
+    }
+    if (PutInCase(0x04, 10, 0) != 1 || items[0].num != 999 || items[1].num != 120 || ItemMgr.num(0x04) != 999 + 120 + 10) {
+        re4_log("  stack items: pick-up with larger stacks: %u, %u, all %u", items[0].num, items[1].num, ItemMgr.num(0x04));
+        bad |= 0x20;
+    }
+    // ... and below the limit the pick-up fills it as the game does
+    static const u16 some[][4] = {{0x04, 45, 0, 0}};
+    setUp(some, 1);
+    pl->quit();
+    if (PutInCase(0x04, 10, 0) != 1 || items[0].num != 50 || ItemMgr.num(0x04) != 55) {
+        bad |= 0x40;
+    }
+    ItemMgr.m_pItem = keepItems;
+    ItemMgr.m_array_num = keepNum;
+    ItemMgr.m_p_order_tbl = keepOrder;
+    pG->pl_type = keepType;
+    re4_stack_items_set(keepMost >= 999 ? 3 : keepMost >= 500 ? 2 : keepMost >= 250 ? 1 : 0);
+    return bad;
+}
+
 extern "C" int re4probe_stack_items(void)
 {
     int bad = 0;
@@ -2093,19 +2874,28 @@ extern "C" int re4probe_stack_items(void)
     bad |= itemMaxNum(0x06) != 1 ? 0x8 : 0;     // green herb
     bad |= itemMaxNum(0x05) != 1 ? 0x10 : 0;    // first aid spray
     re4_stack_items_set(1);  // 250
-    // (only the ammo since the project owner's "Nur Munition", 21.11.2026: grenades and herbs one a slot as the game)
-    bad |= itemMaxNum(0x04) != 250 || itemMaxNum(0x20) != 250 || itemMaxNum(0x01) != 1 ? 0x2000 : 0;
+    bad |= itemMaxNum(0x04) != 250 || itemMaxNum(0x20) != 250 || itemMaxNum(0x01) != 250 ? 0x2000 : 0;
     re4_stack_items_set(2);  // 500
-    bad |= itemMaxNum(0x18) != 500 || itemMaxNum(0x06) != 1 ? 0x4000 : 0;
+    bad |= itemMaxNum(0x18) != 500 || itemMaxNum(0x06) != 500 ? 0x4000 : 0;
     re4_stack_items_set(3);  // 999
     bad |= itemMaxNum(0x04) != 999 ? 0x20 : 0;
     bad |= itemMaxNum(0x18) != 999 ? 0x40 : 0;
-    bad |= itemMaxNum(0x01) != 1 ? 0x80 : 0;    // hand grenade: as the game
-    bad |= itemMaxNum(0x06) != 1 ? 0x100 : 0;   // green herb: as the game
-    bad |= itemMaxNum(0x05) != 1 ? 0x200 : 0;   // first aid spray: as the game
+    // 1.1.3 (the project owner): the grenades, herbs and mixes, the spray, the eggs and the fish too
+    static const u16 kStack[] = {0x01, 0x02, 0x0E, 0x05, 0x06, 0x19, 0x1C, 0x12, 0x13, 0x14, 0x15, 0x16, 0xA8,
+                                 0x08, 0x09, 0x0A, 0x95, 0x97};
+    for (u16 id : kStack) {
+        if (itemMaxNum(id) != 999 || re4_item_game_max(id) != 1) {
+            re4_log("  stack items: 0x%02x most %d, game %d", id, itemMaxNum(id), re4_item_game_max(id));
+            bad |= 0x80;
+        }
+    }
+    // the rocket launchers (type 3 like the grenades), weapons, key items and treasures as the game
+    bad |= itemMaxNum(0x17) != 1 || itemMaxNum(0x35) != 1 || itemMaxNum(0x6D) != 1 || itemMaxNum(0x38) != 1 ? 0x100 : 0;
+    bad |= itemMaxNum(0x54) != 1 ? 0x200 : 0;   // a key item (type 11)
     bad |= itemMaxNum(0x03) != 0 ? 0x400 : 0;   // a weapon (type 1) stays
     bad |= itemMaxNum(0x56) != 999 ? 0x800 : 0; // a treasure (type 12) as before
     bad |= itemType(0x04) != 2 || itemType(0x01) != 3 || itemType(0x06) != 6 ? 0x1000 : 0;
+    bad |= re4_item_game_max(0x04) != 50 || re4_stack_items() != 999 ? 0x8000 : 0;
     re4_stack_items_set(keep);
     return bad;
 }

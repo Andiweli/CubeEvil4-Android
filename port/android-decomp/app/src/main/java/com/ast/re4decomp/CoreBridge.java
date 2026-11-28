@@ -143,11 +143,28 @@ public final class CoreBridge {
   /** The cheat "Stack items" (1.1.0, Cheats & Mods): ammo, grenades and recovery items up to `max` a slot (0 Standard,
    *  250, 500, 999; patch 0254). */
   public static native void setStackItems(int max);
+  /** The cheat "Bloody mode" (1.1.3, Cheats & Mods): blood pools on the floor stay until the room changes (patch 0258,
+   *  runtime/bloody.cpp). */
+  public static native void setBloody(boolean on);
+  /** "Rapid fire" (1.1.6, Controls): the guns of every playable character fire twice as fast (patch 0263,
+   *  runtime/rapid_fire.cpp). */
+  public static native void setRapidFire(boolean on);
+  /** The cheats "All weapons at the merchant" (bit 0) and "All tune-ups at the merchant" (bit 1) (1.1.3, Cheats & Mods;
+   *  patch 0259): the merchant offers them from the next shop visit, never saved with the game. */
+  public static native void setMerchantAll(int bits);
   /** The mouse in the game's title and options menus (1.1.0): the app's own pointer (u, v 0..1 over the game's
    *  picture) at each move, `click` for a left click (runtime/mouse_menu.cpp). */
   public static native void mouseMenu(float u, float v, boolean click);
   /** "Reload without aiming" (1.1.0, keyboard): one reload through the game's own direct reload (patch 0241). */
   public static native void quickReload();
+  /** "Quick weapon switch" (1.1.7, runtime/quick_weapon.cpp): `how` 0x40000000 | on | grenades << 1 the menu's
+   *  switches, +1 / -1 the next / previous weapon of the case, 101..109 its 1st..9th (the keyboard's 1..9). */
+  public static native void quickWeapon(int how);
+  /** The quick weapon switch's state (QuickWeaponLabel): out[0] the switches done, out[1] the last one's place, out[2]
+   *  the case's count, out[3..6] the picture's box on the surface (x, y, width, height in its buffer's pixels),
+   *  out[7], out[8] the life gauge's left end and lowest line there (-1: not known); `out` holds 9. Returns the last
+   *  weapon's name, null with a core without it. */
+  public static native String quickWeaponState(int[] out);
   /** Photo mode (1.1.0): op 1 on with the mask (1 HUD, 2 Leon, 4 the partner, 8 the enemies hidden), 0 off, 2 the
    *  mask alone; false with a core without it (runtime/photo_mode.cpp). */
   public static native boolean photoMode(int op, int mask);
@@ -228,9 +245,13 @@ public final class CoreBridge {
    * The menu's "Game language" with the European discs: 2 English, 3 German, 4 French, 5 Spanish,
    * 6 Italian. The core takes it and restarts the game (its own soft reset); the start setting
    * RE4_GAME_LANGUAGE holds the one at the start. 0: a restart with the language as it is (the cheat
-   * menu's extra games).
+   * menu's extra games). Bit 0x200: the player's language pack is on (bit 0x100) or off from the restart on
+   * (port/docs/sprachpakete.md); without it the pack stays as it is.
    */
   public static native void restartGame(int language);
+
+  /** The language pack in use for the app's own readers of disc files ("" none; the core has RE4_LANGUAGE_PACK). */
+  public static native void setLanguagePack(String dir);
   /**
    * The cheat menu's switches (port/docs/cheat-menu-plan.md): 1 infinite health, 2 infinite ammo,
    * 4 one-hit kill, 8 automatic QTEs, 16 the extra games kept unlocked; the game sets them in every
@@ -294,6 +315,9 @@ public final class CoreBridge {
   public static native void setViewDistance(int percent);
   /** The minimap: the current room's outline at the bottom left, turning with the player (off by default). */
   public static native void setMinimap(boolean on);
+  /** The minimap's "Treasures and items" (1.1.6, Display): 0 off, 1 the room's treasures (gold), items (blue) and blue
+   *  medallions, 2 also those hidden in closed chests, crates and enemies (rings; runtime/minimap.cpp). */
+  public static native void setMinimapPickups(int mode);
   /** The laser sight's colour (CONTROLS, LASER SIGHT): 0 the game's red, 1 blue, 2 green, 3 yellow. */
   public static native void setLaserColour(int colour);
   /** Vertex ring (experimental, for Mali): a new renderer takes it. */
@@ -386,6 +410,10 @@ public final class CoreBridge {
    * drops it while he aims, climbs, in an event and so on. Cores before 16.11.2026 ignore it.
    */
   public static native void bodyTurn(float yaw);
+
+  /** "Move and aim" (1.1.5): the left stick while L or R is held (x right, y forward, -1 .. 1); it walks Leon while
+   *  he aims (the core, runtime/move_aim.cpp). */
+  public static native void moveAim(float x, float y);
   /**
    * The mouse wheel (CoreActivity, 0.99.12): whole notches, up positive. While the scope or the binoculars are up
    * the core zooms by them (an eighth of the zoom a notch, up zooms in, as the C stick does); elsewhere it drops
@@ -411,6 +439,9 @@ public final class CoreBridge {
   /** A finger touching down beside the touch controls (0.99.15): a quick-time prompt's press at once (the tap at the
    *  finger's lift then only goes to the sub screens). */
   public static native void touchDown();
+  /** The finger beside the touch controls as it moves (1.1.2: dragging an item of the attache case, runtime/menu_touch.cpp):
+   *  phase 0 down, 1 moved, 2 lifted, 3 cancelled, at (x, y) pixels of the surface; older cores ignore it. */
+  public static native void drag(int phase, float x, float y);
   /** Android's thermal status (-1 unknown) and headroom (NaN unknown) for the lines of Dynamic (ThermalWatch, 0.99.15). */
   public static native void setThermal(int status, float headroom);
   /** A swipe across the picture: 1 to the left (the next tab of the game's sub screen), -1 to the right. */

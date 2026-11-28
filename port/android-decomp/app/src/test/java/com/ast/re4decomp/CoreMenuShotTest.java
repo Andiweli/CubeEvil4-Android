@@ -49,6 +49,9 @@ public class CoreMenuShotTest {
         config.setLocale(Locale.forLanguageTag(language));
         activity.getResources().updateConfiguration(config, activity.getResources().getDisplayMetrics());
         CoreMenuLayoutTest.setVersion(activity, "0.99.18-rc-core");
+        // RE4_MENU_SHOTS_MINIMAP=1 (1.1.6): the minimap on, so its "Treasures and items" shows lit
+        activity.getSharedPreferences(CoreActivity.GRAPHICS_PREFS, android.content.Context.MODE_PRIVATE).edit()
+            .putBoolean("minimap", "1".equals(System.getenv("RE4_MENU_SHOTS_MINIMAP"))).commit();
         CoreMenu menu = new CoreMenu(activity, host, false, 1920, 1080);
         Field rootField = CoreMenu.class.getDeclaredField("root"); rootField.setAccessible(true);
         Field bodyField = CoreMenu.class.getDeclaredField("body"); bodyField.setAccessible(true);
@@ -125,6 +128,28 @@ public class CoreMenuShotTest {
           }
         }
         graphics.edit().remove(CoreBridge.VIEW_DISTANCE).apply();
+        // the Controls page with "Move and aim" on (1.1.5; 1.1.6: the switch puts the aiming on the touch area and the
+        // right stick and locks both "aim with" choices; the pages above: the defaults, the switch off)
+        android.content.SharedPreferences inputPrefs = activity.getSharedPreferences(CoreActivity.INPUT_PREFS,
+            android.content.Context.MODE_PRIVATE);
+        inputPrefs.edit().putInt(CoreActivity.TOUCH_AIM, CoreInput.AIM_LOOK)
+            .putInt(CoreActivity.CONTROLLER_AIM, CoreInput.CONTROLLER_AIM_RIGHT).putBoolean(CoreActivity.MOVE_AIM, true).apply();
+        show.invoke(menu, 3, false);
+        {
+          int width = 900;
+          body.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+              View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+          body.layout(0, 0, width, body.getMeasuredHeight());
+          Bitmap page = Bitmap.createBitmap(width, body.getMeasuredHeight(), Bitmap.Config.ARGB_8888);
+          Canvas canvas = new Canvas(page);
+          canvas.drawColor(0xff191f1c);
+          body.draw(canvas);
+          try (FileOutputStream out = new FileOutputStream(new File(folder, language + "-controls-move-aim.png"))) {
+            page.compress(Bitmap.CompressFormat.PNG, 100, out);
+          }
+        }
+        inputPrefs.edit().remove(CoreActivity.TOUCH_AIM).remove(CoreActivity.CONTROLLER_AIM).remove(CoreActivity.MOVE_AIM)
+            .apply();
         // the Cheats & Mods page (1.0.0, the project owner's new order): a phone upright (360 px) and a handheld on
         // its side (960 px)
         show.invoke(menu, 5, false);
