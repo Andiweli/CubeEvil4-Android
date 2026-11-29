@@ -1038,6 +1038,18 @@ versionName 1.2.1, versionCode 134, Releasetext `port/android-decomp/docs/releas
   0x26 Typ 2, 0x32 Typ 2, 0x6B Typ 1; Bild: Leon hält das Gewehr mit Zielfernrohr
   (`builds\workthread-1.2.1\quick-weapon\parts\`). Laden eines Spielstands nicht eigens am PC gespielt (folgt aus
   `pG->weapon_type`, siehe oben). Nicht auf einem Gerät geprüft.
+- **Schnell-Waffenwechsel in vier Stufen** (Wunsch des Projektinhabers, 29.11.2026: „Aus > Nur DPAD > Nur Swipe > DPAD
+  und Swipe > Aus“; Spieler wechselten beim Drehen von Leon versehentlich per Wischen über der Lebensanzeige die Waffe;
+  Bilder abgenommen: „Ja, passt so“): Im Ingame-Menü (Steuerung → Hilfen) ist „Quick weapon switch“ ein Pfeil-Wähler wie
+  „Rapid fire“ (`CoreActivity.QUICK_WEAPON_MODE`, Bit 0 Steuerkreuz, Bit 1 Tippen/Wischen auf der Lebensanzeige; das
+  frühere „An“ = beides). Der Kern bekommt in `re4_core_quick_weapon` zwei neue Bits (4 ohne Steuerkreuz, 8 ohne
+  Lebensanzeige; ältere Kerne lesen sie nicht), `dpadFilter` und `re4_quick_weapon_touch` richten sich danach. Zugewiesene
+  Tasten, Tastatur 1–9 und Mausrad wechseln in jeder Stufe außer Aus (Projektinhaber: „passt so“). PC-Testhilfe
+  `RE4_QUICK_WEAPON=1,G,M` (M = Stufe). Hilfetext um einen Satz ergänzt, alle 11 Sprachen. Geprüft am PC (r100): je Stufe
+  ein Steuerkreuz-Druck und ein Wischen – nur Steuerkreuz: nur der Druck wechselt; nur Wischen: der Druck geht ans Spiel,
+  das Wischen wechselt; beides: beide (`builds\workthread-1.2.1\quick-weapon\modes-pc-run.txt`); App-Test
+  `quickWeaponSelectorWithItsFourSteps`; Menübilder `builds\workthread-1.2.1\quick-weapon\menu\`. Nicht auf einem Gerät
+  geprüft.
 - **Geprüft hier:** volle Prüfungen auf dem Versions-Commit (siehe Bericht). **Nicht auf einem Gerät geprüft.**
 
 ## 1.2.0 (ab 28.11.2026, auf 1.1.7 = 9ccb28e7; bis 29.11.2026 „1.1.8“)

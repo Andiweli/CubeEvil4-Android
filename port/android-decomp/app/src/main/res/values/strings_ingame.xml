@@ -679,7 +679,10 @@
     <string name="ingame_lang_read_failed">The pack could not be read: %1$s</string>
     <string name="ingame_quick_weapon">Quick weapon switch</string>
     <string name="ingame_quick_weapon_grenades">Grenades in the cycle</string>
-    <string name="ingame_quick_weapon_help">Quick weapon switch: change the weapon without opening the case, in the case\'s order (top left to bottom right); the knife keeps its own button. Controller: D-pad left and right (not while aiming; the stick still walks and turns) or the keys you map to \"Next Weapon\" and \"Previous Weapon\". Keyboard: 1 to 9 pick a weapon, the mouse wheel goes through them (outside the scope). Touch: a tap on the round life gauge picks the next weapon, a swipe on it to the left the next, to the right the previous. Grenades in the cycle: the grenades too.</string>
+    <string name="ingame_quick_dpad">D-pad only</string>
+    <string name="ingame_quick_swipe">Swipe only</string>
+    <string name="ingame_quick_both">D-pad and swipe</string>
+    <string name="ingame_quick_weapon_help">Quick weapon switch: change the weapon without opening the case, in the case\'s order (top left to bottom right); the knife keeps its own button. Controller: D-pad left and right (not while aiming; the stick still walks and turns) or the keys you map to \"Next Weapon\" and \"Previous Weapon\". Keyboard: 1 to 9 pick a weapon, the mouse wheel goes through them (outside the scope). Touch: a tap on the round life gauge picks the next weapon, a swipe on it to the left the next, to the right the previous. D-pad only, Swipe only, D-pad and swipe: which of the two switches (Swipe: the tap and the swipe on the life gauge); the mapped keys, the keyboard and the mouse wheel switch whenever it is not Off. Grenades in the cycle: the grenades too.</string>
     <string name="ingame_act_next_weapon">Next Weapon</string>
     <string name="ingame_act_prev_weapon">Previous Weapon</string>
 </resources>

@@ -187,8 +187,19 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
    *  swing parries it; off. */
   static final String KNIFE_PARRY = "knifeParry";
   /** "Quick weapon switch" (1.1.7, INPUT_PREFS; CoreBridge.quickWeapon, runtime/quick_weapon.cpp) and its "Grenades in
-   *  the cycle"; both off. */
+   *  the cycle"; both off. Until 1.2.0 the switch (true: on); since 1.2.1 QUICK_WEAPON_MODE. */
   static final String QUICK_WEAPON = "quickWeapon", QUICK_WEAPON_GRENADES = "quickWeaponGrenades";
+  /** "Quick weapon switch" since 1.2.1 (the project owner, 29.11.2026: Off › D-pad only › Swipe only › D-pad and swipe;
+   *  players turning Leon switched weapons by a swipe over the life gauge now and then): bit 0 the D-pad's left and
+   *  right, bit 1 a finger on the life gauge (tap, swipe); 0 off. The mapped keys, the keyboard's 1..9 and the mouse
+   *  wheel switch whenever it is not off. */
+  static final String QUICK_WEAPON_MODE = "quickWeaponMode";
+  static final int QUICK_DPAD = 1, QUICK_SWIPE = 2;
+  /** The saved "Quick weapon switch": QUICK_WEAPON_MODE, or the switch of before (on: "D-pad and swipe", as it was). */
+  static int quickWeaponMode(android.content.SharedPreferences p) {
+    if (p.contains(QUICK_WEAPON_MODE)) return Math.max(0, Math.min(3, p.getInt(QUICK_WEAPON_MODE, 0)));
+    return p.getBoolean(QUICK_WEAPON, false) ? QUICK_DPAD | QUICK_SWIPE : 0;
+  }
   /** "Turn Leon with mouse / look area" (1.0): the movement sideways turns Leon himself (CoreInput.setBodyTurn); off. */
   static final String BODY_TURN = "bodyTurn";
   // "Reload without aiming" (1.1.0, keyboard; INPUT_PREFS): the reload key alone reloads (CoreBridge.quickReload)
@@ -1506,10 +1517,12 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       Log.i(TAG, "gentler QTEs " + (on ? "on: Professional's quick-time events as Normal's" : "off"));
     }
 
-    @Override public void quickWeaponChanged(boolean on) {
-      getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).edit().putBoolean(QUICK_WEAPON, on).apply();
+    @Override public void quickWeaponModeChanged(int mode) {
+      getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).edit().putInt(QUICK_WEAPON_MODE, mode).remove(QUICK_WEAPON)
+          .apply();
       quickWeaponSend();
-      Log.i(TAG, "quick weapon switch " + (on ? "on" : "off"));
+      Log.i(TAG, "quick weapon switch " + (mode == 0 ? "off" : mode == QUICK_DPAD ? "with the D-pad only"
+          : mode == QUICK_SWIPE ? "with a swipe on the life gauge only" : "with the D-pad and a swipe on the life gauge"));
     }
 
     @Override public void quickWeaponGrenadesChanged(boolean on) {
@@ -3444,12 +3457,20 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
   /** The menu's switches to the core, and the label's watch on or off. */
   private void quickWeaponSend() {
     SharedPreferences p = getSharedPreferences(INPUT_PREFS, MODE_PRIVATE);
-    quickWeapon = p.getBoolean(QUICK_WEAPON, false);
+    int mode = quickWeaponMode(p);
+    quickWeapon = mode != 0;
     boolean grenades = p.getBoolean(QUICK_WEAPON_GRENADES, false);
-    CoreBridge.quickWeapon(0x40000000 | (quickWeapon ? 1 : 0) | (grenades ? 2 : 0));
+    CoreBridge.quickWeapon(quickWeaponHow(mode, grenades));
     main.removeCallbacks(quickWatch);
     if (quickLabel != null) quickLabel.reset();
     if (quickWeapon) main.postDelayed(quickWatch, QuickWeaponLabel.POLL_MS);
+  }
+
+  /** The core's word for the menu's switches (re4_core_quick_weapon): 0x40000000 | on | grenades << 1, since 1.2.1
+   *  | 4 without the D-pad | 8 without a finger on the life gauge (cores before 1.2.1 read on and grenades only). */
+  static int quickWeaponHow(int mode, boolean grenades) {
+    return 0x40000000 | (mode != 0 ? 1 : 0) | (grenades ? 2 : 0) | ((mode & QUICK_DPAD) == 0 ? 4 : 0)
+        | ((mode & QUICK_SWIPE) == 0 ? 8 : 0);
   }
 
   /** Every 100 ms while the switch is on: a new switch shows its weapon next to the life gauge. */

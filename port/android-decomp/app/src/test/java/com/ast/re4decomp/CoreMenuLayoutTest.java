@@ -1251,6 +1251,57 @@ public class CoreMenuLayoutTest {
     }
   }
 
+  /** "Quick weapon switch" (1.2.1, the project owner, 29.11.2026): a selector Off › D-pad only › Swipe only › D-pad and
+   *  swipe under Controls → Assists, beside "Grenades in the cycle"; a saved "On" of before is "D-pad and swipe"; each
+   *  step goes to the host; the core's word leaves out the D-pad or the life gauge. */
+  @Test public void quickWeaponSelectorWithItsFourSteps() throws Exception {
+    try (var controller = Robolectric.buildActivity(Activity.class).create()) {
+      Activity activity = controller.get();
+      android.content.SharedPreferences input = activity.getSharedPreferences(CoreActivity.INPUT_PREFS, 0);
+      input.edit().clear().putBoolean(CoreActivity.QUICK_WEAPON, true).apply();
+      assertEquals("On of 1.2.0: both", 3, CoreActivity.quickWeaponMode(input));
+      final int[] sent = {-1};
+      CoreMenu.Host host = (CoreMenu.Host) java.lang.reflect.Proxy.newProxyInstance(CoreMenu.Host.class.getClassLoader(),
+          new Class<?>[] {CoreMenu.Host.class}, (proxy, method, args) -> {
+            if (method.getName().equals("quickWeaponModeChanged")) sent[0] = (Integer) args[0];
+            return method.getReturnType() == boolean.class ? Boolean.TRUE
+                : method.getReturnType() == float.class ? (Object) 1f : method.getReturnType() == int.class ? (Object) 0
+                : method.getReturnType() == double.class ? (Object) 60.0 : null;
+          });
+      CoreMenu menu = new CoreMenu(activity, host, false, 1920, 1080);
+      Method show = CoreMenu.class.getDeclaredMethod("showPage", int.class, boolean.class); show.setAccessible(true);
+      show.invoke(menu, 3, false);  // CONTROLS
+      View root = (View) field(menu, "root");
+      ArrowSelector quick = selectorNamed(root, activity.getString(R.string.ingame_quick_weapon));
+      Button grenades = findButton(root, activity.getString(R.string.ingame_quick_weapon_grenades));
+      assertNotNull(quick);
+      assertNotNull(grenades);
+      assertSame("beside the grenades", grenades.getParent(), quick.getParent());
+      assertEquals(4, quick.count());
+      assertTrue(quick.getText().toString().contains(activity.getString(R.string.ingame_quick_both)));
+      assertTrue(quick.step(1));
+      assertEquals(0, sent[0]);
+      assertTrue(quick.getText().toString().contains(activity.getString(R.string.ingame_off)));
+      assertTrue(quick.step(1));
+      assertEquals(CoreActivity.QUICK_DPAD, sent[0]);
+      assertTrue(quick.getText().toString().contains(activity.getString(R.string.ingame_quick_dpad)));
+      assertTrue(quick.step(1));
+      assertEquals(CoreActivity.QUICK_SWIPE, sent[0]);
+      assertTrue(quick.getText().toString().contains(activity.getString(R.string.ingame_quick_swipe)));
+      assertTrue(hasText(root, activity.getString(R.string.ingame_quick_weapon_help)));
+      // the new setting wins over the switch of before; off without either
+      input.edit().putInt(CoreActivity.QUICK_WEAPON_MODE, CoreActivity.QUICK_SWIPE).apply();
+      assertEquals(CoreActivity.QUICK_SWIPE, CoreActivity.quickWeaponMode(input));
+      input.edit().clear().apply();
+      assertEquals(0, CoreActivity.quickWeaponMode(input));
+      // the core's word (re4_core_quick_weapon): on | grenades << 1 | 4 without the D-pad | 8 without the life gauge
+      assertEquals(0x40000000 | 4 | 8, CoreActivity.quickWeaponHow(0, false));
+      assertEquals(0x40000000 | 1 | 8, CoreActivity.quickWeaponHow(CoreActivity.QUICK_DPAD, false));
+      assertEquals(0x40000000 | 1 | 2 | 4, CoreActivity.quickWeaponHow(CoreActivity.QUICK_SWIPE, true));
+      assertEquals(0x40000000 | 1, CoreActivity.quickWeaponHow(3, false));
+    }
+  }
+
   /** The depth of field's focus (1.1.8, wish of the project owner, 28.11.2026): a button beside "Depth of field",
    *  Dynamic by default, a press Static and back (sent to the renderer), lit only while the depth of field is on; its
    *  help line under the effects. */

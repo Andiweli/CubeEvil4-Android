@@ -157,6 +157,14 @@ public class CoreMenuShotTest {
           picture(body, 900, new File(folder, language + "-controls-rapid-" + mode + ".png"));
         }
         inputPrefs.edit().remove(CoreActivity.RAPID_MODE).apply();
+        // "Quick weapon switch" (1.2.1): the Controls page with each of its steps (0 Off, 1 D-pad only, 2 Swipe only, 3 D-pad
+        // and swipe)
+        for (int mode = 0; mode <= 3; mode++) {
+          inputPrefs.edit().putInt(CoreActivity.QUICK_WEAPON_MODE, mode).apply();
+          show.invoke(menu, 3, false);
+          picture(body, 900, new File(folder, language + "-controls-quick-weapon-" + mode + ".png"));
+        }
+        inputPrefs.edit().remove(CoreActivity.QUICK_WEAPON_MODE).apply();
         // the Cheats & Mods page (1.0.0, the project owner's new order): a phone upright (360 px) and a handheld on
         // its side (960 px)
         show.invoke(menu, 5, false);
