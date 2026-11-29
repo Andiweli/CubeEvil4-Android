@@ -1311,6 +1311,7 @@ int re4probe_arc(void);
 int re4probe_arc_table(void);
 int re4probe_partner_damage(void);
 int re4probe_case_free_place(void);
+int re4probe_quick_weapon_parts(void);
 int re4probe_stack_combine(void);
 int re4probe_berserker(char* out, int size);
 int re4probe_menu_touch(void);
@@ -2041,6 +2042,16 @@ static void testBerserker()
 static void testPartnerDamage()
 {
     report("partnerdmg", re4probe_partner_damage() == 0);
+}
+
+// Quick weapon switch (1.2.1; game_probe.cpp re4probe_quick_weapon_parts): the weapon it arms keeps its stock or scope
+static void testQuickWeaponParts()
+{
+    const int bad = re4probe_quick_weapon_parts();
+    if (bad) {
+        re4_log("  quickparts: failed checks 0x%x", bad);
+    }
+    report("quickparts", bad == 0);
 }
 
 // Items without a place in the case get the first free one (patch 0100, game_probe.cpp): the moves
@@ -2893,6 +2904,7 @@ int re4_runtime_tests()
     testPartnerDamage();
     testBerserker();
     testCaseFreePlace();
+    testQuickWeaponParts();
     testStackCombine();
     testMenuTouch();
     testLetterbox();

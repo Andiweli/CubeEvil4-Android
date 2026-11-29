@@ -83,6 +83,8 @@ const Weapon* weaponOf(u16 id)
 }
 
 int gOn, gGrenades;            // the menu's switches (re4_core_quick_weapon 0x40000000 | on | grenades << 1)
+int gNoDpad, gNoTouch;         // (1.2.1) the menu's "D-pad only" / "Swipe only": | 4 without the D-pad, | 8 without
+                               // a finger on the life gauge
 volatile int gWant;            // a request: +1 / -1, 100 + n (the case's n-th), 0 none
 volatile int gBusy;            // the switch task runs
 cItem* gTarget;                // its weapon
@@ -205,6 +207,21 @@ int caseWeapons(Slot* out, int max)
     return n;
 }
 
+} // namespace
+
+// (1.2.1) The case's weapon armed, and the weapon id the game loads for it: with the parts on it (a stock, a scope:
+// cItemMgr::weaponId, the item's own id combined with every part whose cItem::bullet names its slot), as SubScreenExit
+// reads ItemMgr.weaponId() after the case. 1.1.7 .. 1.2.0 loaded the item's own id, the bare weapon: the Red9's or the
+// TMP's stock and the rifles' scopes were gone after a quick switch (a user's report through the project owner,
+// 29.11.2026) until the case was opened and closed again. The core tests (game_probe.cpp) call it as well.
+extern "C" unsigned short re4_quick_weapon_arm(cItem* p)
+{
+    ItemMgr.arm(p);
+    return ItemMgr.weaponId();
+}
+
+namespace {
+
 // The switch, the game's own steps after the case (sscrn.cpp SubScreenExit step 4), as a task: weaponLoad waits
 void switchTask()
 {
@@ -212,8 +229,8 @@ void switchTask()
     cItem* p = gTarget;
     const Weapon* w = p ? weaponOf(p->id) : 0;
     if (pl && p && w) {
-        const int no = WeaponId2WeaponNo((ITEM_ID) p->id), type = WeaponId2WeaponType((ITEM_ID) p->id);
-        ItemMgr.arm(p);
+        const ITEM_ID id = (ITEM_ID) re4_quick_weapon_arm(p);
+        const int no = WeaponId2WeaponNo(id), type = WeaponId2WeaponType(id);
         SndBlkStop(2);
         pl->weaponRelease();
         pl->weaponLoad(no, type);
@@ -230,9 +247,9 @@ void switchTask()
         pthread_mutex_unlock(&gLock);
         int boxLeft = -1, boxBottom = -1;
         re4_hud_gauge_box(&boxLeft, &boxBottom);
-        re4_log("quick weapon: %s (item 0x%02x, weapon %d type %d), %d of %d in the case at frame %u (the gauge from "
-                "%d/10000 across, its lowest row %d/10)", w->name, (unsigned) p->id, no, type, gTargetIndex,
-                gTargetCount, (unsigned) pG->Frame_cnt, boxLeft, boxBottom);
+        re4_log("quick weapon: %s (item 0x%02x, with its parts 0x%02x, weapon %d type %d), %d of %d in the case at "
+                "frame %u (the gauge from %d/10000 across, its lowest row %d/10)", w->name, (unsigned) p->id,
+                (unsigned) id, no, type, gTargetIndex, gTargetCount, (unsigned) pG->Frame_cnt, boxLeft, boxBottom);
     }
     gTarget = 0;
     gBusy = 0;
@@ -289,7 +306,8 @@ void serve(int want)
 }
 
 // PC tests: RE4_TEST_QUICK_WEAPON="free+N:H[;free+M:H...]" (H +1, -1 or nK for the case's K-th; frames after the
-// player is free), RE4_QUICK_WEAPON="1[,1]" the switch (and the grenades) on from the start;
+// player is free), RE4_QUICK_WEAPON="1[,1[,M]]" the switch (and the grenades; M the menu's mode, 1 D-pad only, 2 Swipe
+// only, 3 both) on from the start;
 // RE4_TEST_QUICK_TOUCH="free+N:G[;...]" a finger on the gauge (G tap, left, right), as the app's drag events
 struct Test {
     long at;
@@ -338,7 +356,7 @@ unsigned short dpadFilter(unsigned short buttons)
     const unsigned short pressed = lr & ~last;
     last = lr;
     const char* why = "";
-    const bool take = gOn && allowed(&why);
+    const bool take = gOn && !gNoDpad && allowed(&why);
     // RE4_TRACE_QUICK_DPAD=1 (PC): a line for each press of left or right, whether the game got it or the switch took it
     static int trace = -1;
     if (trace < 0) {
@@ -347,7 +365,7 @@ unsigned short dpadFilter(unsigned short buttons)
     }
     if (trace && pressed && pG) {
         re4_log("quick weapon: D-pad %s at frame %u: %s (%s)", pressed & 1 ? "left" : "right", (unsigned) pG->Frame_cnt,
-                take ? "taken: switch" : "to the game", take ? "in play" : gOn ? why : "the switch is off");
+                take ? "taken: switch" : "to the game", take ? "in play" : !gOn ? "the switch is off" : gNoDpad ? "the switch leaves the D-pad (Swipe only)" : why);
     }
     if (!take) {
         return buttons;
@@ -386,8 +404,14 @@ struct Init {
             gOn = atoi(on) != 0;
             const char* c = strchr(on, ',');
             gGrenades = c && atoi(c + 1) != 0;
+            // (1.2.1) a third value: the app's mode, 1 the D-pad only, 2 a finger on the life gauge only, 3 both (the default)
+            const char* m = c ? strchr(c + 1, ',') : 0;
+            const int mode = m ? atoi(m + 1) : 3;
+            gNoDpad = !(mode & 1);
+            gNoTouch = !(mode & 2);
             ensureHook();
-            re4_log("quick weapon: %s%s (RE4_QUICK_WEAPON)", gOn ? "on" : "off", gGrenades ? ", grenades too" : "");
+            re4_log("quick weapon: %s%s%s (RE4_QUICK_WEAPON)", gOn ? "on" : "off", gGrenades ? ", grenades too" : "",
+                    !gOn ? "" : gNoDpad ? ", Swipe only" : gNoTouch ? ", D-pad only" : "");
         }
         for (int k = 0; k < 2; k++) {
             const char* t = getenv(k ? "RE4_TEST_QUICK_TOUCH" : "RE4_TEST_QUICK_WEAPON");
@@ -424,7 +448,8 @@ struct Init {
 
 extern "C" {
 
-// The app: how 0x40000000 | on | grenades << 1 the menu's switches; +1 / -1 the next / previous weapon; 100 + n the
+// The app: how 0x40000000 | on | grenades << 1 (since 1.2.1 | 4 without the D-pad, | 8 without a finger on the life
+// gauge: the menu's "D-pad only" / "Swipe only"; the mapped keys, 1..9 and the wheel whenever on) the menu's switches; +1 / -1 the next / previous weapon; 100 + n the
 // case's n-th (the keyboard's 1..9); 0 asks only. The reply: the switches done so far (the app's label shows a new
 // one), the last one's weapon name into `name` (`size` bytes) and info[0] its place, info[1] the case's count; info[2]
 // and info[3] where the life gauge lies for the label to its left (its left end across the picture x 10000, its lowest
@@ -432,12 +457,17 @@ extern "C" {
 int re4_core_quick_weapon(int how, char* name, int size, int* info)
 {
     if (how & 0x40000000) {
-        const int on = how & 1, grenades = (how >> 1) & 1;
-        if (on != gOn || grenades != gGrenades) {
-            re4_log("quick weapon: %s%s (the menu)", on ? "on" : "off", on && grenades ? ", grenades too" : "");
+        const int on = how & 1, grenades = (how >> 1) & 1, noDpad = (how >> 2) & 1, noTouch = (how >> 3) & 1;
+        if (on != gOn || grenades != gGrenades || noDpad != gNoDpad || noTouch != gNoTouch) {
+            re4_log("quick weapon: %s%s%s (the menu)", on ? "on" : "off",
+                    !on ? "" : noDpad && noTouch ? ", neither the D-pad nor the life gauge" : noDpad
+                    ? ", a finger on the life gauge (Swipe only)" : noTouch ? ", the D-pad (D-pad only)"
+                    : ", the D-pad and the life gauge", on && grenades ? ", grenades too" : "");
         }
         gOn = on;
         gGrenades = grenades;
+        gNoDpad = noDpad;
+        gNoTouch = noTouch;
         if (on) {
             ensureHook();
         }
@@ -481,7 +511,7 @@ int re4_quick_weapon_wheel(int notches)
 void re4_quick_weapon_touch(int phase, float u, float v)
 {
     GLOBAL_WK* g = pG;
-    if (!gOn || !g || g->Rno0 != 3 || StaFlagChk(g, STA_SUB_SCRN)) {
+    if (!gOn || gNoTouch || !g || g->Rno0 != 3 || StaFlagChk(g, STA_SUB_SCRN)) {
         gFinger = 0;
         return;
     }

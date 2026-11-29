@@ -136,8 +136,9 @@ final class CoreMenu extends Dialog {
     void rapidFireChanged(int mode);
     /** "Knife parry" (1.1.8, Assists; CoreActivity.KNIFE_PARRY holds it): a knife slash just before a Ganado's swing. */
     default void knifeParryChanged(boolean on) { }
-    /** "Quick weapon switch" (1.1.7) and its "Grenades in the cycle". */
-    default void quickWeaponChanged(boolean on) { }
+    /** "Quick weapon switch" (1.1.7; since 1.2.1 CoreActivity.QUICK_WEAPON_MODE: 0 off, 1 the D-pad only, 2 a swipe on
+     *  the life gauge only, 3 both) and its "Grenades in the cycle". */
+    default void quickWeaponModeChanged(int mode) { }
     default void quickWeaponGrenadesChanged(boolean on) { }
     /** The cheat "Costumes · Leon's jacket" (1.0): Leon keeps his brown jacket (CoreBridge.setLeonJacket). */
     void leonJacketChanged(boolean on);
@@ -1528,10 +1529,13 @@ final class CoreMenu extends Dialog {
         R.string.ingame_rapid_knife, R.string.ingame_rapid_both}), CoreActivity.rapidMode(input), 0,
         next -> host.rapidFireChanged(next));
     // "Quick weapon switch" (1.1.7, wish of the project owner, 28.11.2026): the case's weapons without the case (D-pad
-    // left / right, the mapped keys, 1..9, the wheel, a finger on the life gauge), off; "Grenades in the cycle" beside it
+    // left / right, the mapped keys, 1..9, the wheel, a finger on the life gauge), off; "Grenades in the cycle" beside it.
+    // Since 1.2.1 (the project owner, 29.11.2026) a selector: Off › D-pad only › Swipe only › D-pad and swipe; "On" of
+    // before is "D-pad and swipe"
     MenuLayout.Buttons quickRow = buttonsRow(assists);
-    toggle(quickRow, R.string.ingame_quick_weapon, input.getBoolean(CoreActivity.QUICK_WEAPON, false),
-        on -> host.quickWeaponChanged(on));
+    selector(quickRow, R.string.ingame_quick_weapon, texts(new int[] {R.string.ingame_off, R.string.ingame_quick_dpad,
+        R.string.ingame_quick_swipe, R.string.ingame_quick_both}), CoreActivity.quickWeaponMode(input), 0,
+        next -> host.quickWeaponModeChanged(next));
     toggle(quickRow, R.string.ingame_quick_weapon_grenades,
         input.getBoolean(CoreActivity.QUICK_WEAPON_GRENADES, false), on -> host.quickWeaponGrenadesChanged(on));
     // "Gentler QTEs" (wish of the project owner, 14.11.2026: Professional's quick-time events "not to be done by touch,

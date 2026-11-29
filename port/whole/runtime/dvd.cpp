@@ -129,6 +129,7 @@ char gPackRoot[1024];
 char gPackDir[1024];
 int gPackRead;               // the variables were read
 volatile int gPackOn;        // the pack in use (what loadDisc applies)
+volatile int gPackRtl;       // the pack in use is written right to left (overlay.tsv "R\t1": Arabic)
 volatile int gPackWanted = -1;  // the restart's choice, -1 none
 volatile int gPackLanguage = -1;  // the game language (2..6, 0 Japanese) the restart or RE4_GAME_LANGUAGE asks for
 
@@ -356,6 +357,7 @@ s32 lookup(const Disc& d, const char* path);
 void applyPack(Disc& d, int no)
 {
     packSetUp();
+    gPackRtl = 0;
     if (!gPackOn || !gPackDir[0]) {
         return;
     }
@@ -395,6 +397,10 @@ void applyPack(Disc& d, int no)
                 break;
             }
             use = true;
+            continue;
+        }
+        if (use && line[0] == 'R' && line[1] == '\t') {  // written right to left (Arabic): patch 0267
+            gPackRtl = atoi(line + 2) == 1;
             continue;
         }
         if (!use || line[0] != 'F' || line[1] != '\t') {
@@ -860,6 +866,12 @@ void re4_language_pack_want(int on, int language, int id)
         gPackWantedId = id;
     }
     gPackWanted = on ? 1 : 0;
+}
+
+// The language pack in use is written right to left (Arabic, overlay.tsv "R\t1"): runtime/text_rtl.cpp, patch 0267
+int re4_language_pack_rtl(void)
+{
+    return gPackOn && gPackRtl;
 }
 
 // A language pack for the Japanese slot is on (or turned on by the restart now running): the game may play in its

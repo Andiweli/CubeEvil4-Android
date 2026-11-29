@@ -2992,3 +2992,66 @@ extern "C" int re4probe_potato(void)
     re4_potato_set(keepMask < 0 ? 0 : keepMask);
     return bad;
 }
+
+extern "C" unsigned short re4_quick_weapon_arm(cItem* p);
+
+// Quick weapon switch (1.2.1, runtime/quick_weapon.cpp re4_quick_weapon_arm): the weapon it loads keeps the parts the
+// case put on it, as the case's own equip (cItemMgr::weaponId): the Red9's and the TMP's stock, the rifle's and the
+// semi-auto rifle's scope, the rifle's infrared scope; a second Red9 without a stock and a stock that lies loose in the
+// case stay bare; switching back and forth keeps them. Bits: each failed case.
+extern "C" int re4probe_quick_weapon_parts(void)
+{
+    static cItem items[12];
+    // id, the slot the part is attached to (-1: a weapon, -2: a part attached to none)
+    const struct {
+        u16 id;
+        s16 on;
+    } set[] = {{0x25, -1}, {0x42, 0}, {0x30, -1}, {0x43, 2},  {0x2E, -1}, {0x44, 4},
+               {0x2F, -1}, {0x45, 6}, {0x25, -1}, {0x42, -2}, {0x2E, -1}, {0xC5, 10}};
+    memset(items, 0, sizeof(items));
+    for (int i = 0; i < 12; i++) {
+        items[i].id = set[i].id;
+        items[i].num = 1;
+        items[i].flags = 1;
+        items[i].board = 1;
+        items[i].x = (s8) (i * 2);
+        if (set[i].on != -1) {
+            items[i].lv = set[i].on >= 0 ? 1 : 0;
+            items[i].bullet = set[i].on >= 0 ? (u16) set[i].on : 0xFFFF;
+        }
+    }
+    cItem* keepItems = ItemMgr.m_pItem;
+    s32 keepNum = ItemMgr.m_array_num;
+    cItem* keepWep = ItemMgr.weapon();
+    const u8 keepType = pG->pl_type, keepLv[4] = {pG->weapon_lv_power, pG->weapon_lv_speed, pG->weapon_lv_reload,
+                                                  pG->weapon_lv_blt};
+    ItemMgr.m_pItem = items;
+    ItemMgr.m_array_num = 12;
+    pG->pl_type = 0;
+    // weapon slot, the id with its parts, the weapon number and type the game loads for it
+    const struct {
+        int slot;
+        u16 id;
+        u8 no, type;
+    } want[] = {{0, 0x26, 0x03, 2}, {2, 0x32, 0x0B, 2}, {4, 0x6B, 0x09, 1}, {6, 0x6C, 0x0A, 1}, {8, 0x25, 0x03, 0},
+                {10, 0x99, 0x09, 2}, {0, 0x26, 0x03, 2}, {2, 0x32, 0x0B, 2}, {0, 0x26, 0x03, 2}};
+    int bad = 0;
+    for (int k = 0; k < (int) (sizeof want / sizeof want[0]); k++) {
+        const u16 id = re4_quick_weapon_arm(&items[want[k].slot]);
+        const u8 no = WeaponId2WeaponNo((ITEM_ID) id), type = WeaponId2WeaponType((ITEM_ID) id);
+        if (id != want[k].id || no != want[k].no || type != want[k].type || ItemMgr.weapon() != &items[want[k].slot]) {
+            re4_log("  quickparts: item 0x%02x in slot %d armed as 0x%02x (weapon %d type %d), want 0x%02x (%d %d)",
+                    items[want[k].slot].id, want[k].slot, id, no, type, want[k].id, want[k].no, want[k].type);
+            bad |= 1 << k;
+        }
+    }
+    ItemMgr.m_pItem = keepItems;
+    ItemMgr.m_array_num = keepNum;
+    ItemMgr.arm(keepWep);
+    pG->pl_type = keepType;
+    pG->weapon_lv_power = keepLv[0];
+    pG->weapon_lv_speed = keepLv[1];
+    pG->weapon_lv_reload = keepLv[2];
+    pG->weapon_lv_blt = keepLv[3];
+    return bad;
+}

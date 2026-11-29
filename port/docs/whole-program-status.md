@@ -1014,6 +1014,91 @@ englischen Wortbildern, Koffer mit russischen Gegenstandsnamen, Dateiliste, Kapi
 Speicherkarte englisch. KR- und PT-BR-Import danach unverändert (319/266 Dateien gleich).
 Nicht geprüft: Gerät, Kaufliste des Händlers, Karte/Optionen, Disc 2.
 
+Berserker im japanischen Modus (Nutzerbericht 29.11.2026 zu 1.2.0, Branch `lang-berserker` auf 255ad478): mit dem
+JP- oder KR-Paket stand über PROFESSIONAL ein zweites PROFESSIONAL statt BERSERKER. Ursache: die `title.dat` der
+japanischen Fassung (kommt mit den Paketen) hat in der Schwierigkeitstabelle zwei Einheiten mehr (Marken 7 und 8:
+Professionals Wort noch einmal, eine Zeile darüber, sichtbar), die der Menücode nie benutzt; sie lagen über der Zeile
+BERSERKER und zeigten bei gesperrtem Professional ein einzelnes PROFESSIONAL, das man nicht wählen kann.
+`runtime/berserker.cpp hideJapaneseRow` blendet sie bei jedem Aufbau des Menüs mit EU-Discs aus (EU-, US- und
+Debug-`title.dat` haben sie nicht). BERSERKER bleibt das eigene Wortbild in lateinischen Buchstaben wie die anderen
+Wörter des Menüs im japanischen Modus. PC-Prüfung 29.11.2026 (i686, EU-Discs): Menü Englisch/JP/KR mit BERSERKER,
+gesperrt EU/JP ohne Zusatzzeile, Berserker in JP gewählt → „berserker: on“, Spiel startet in r100. Bilder
+`builds/languages/berserker-title/` (außerhalb des Repos). Nicht geprüft: Gerät, JP-Discs (dort ist Berserker aus).
+
+### Arabisch (ab 29.11.2026, Branch `lang-arabic` auf 2c2acddc; Projektinhaber: „Ja soll gebaut werden“)
+
+Sprachpaket von rechts nach links, Regeln und Format in `sprachpakete.md` („Arabisch“). Quelle: Majid Al-Otaibis
+Übersetzung für die PC-Fassung (HD Project 1.1, Download mit Ja des Projektinhabers in dieser Sitzung, nur in WSL).
+- **Patch 0267** (`mes.cpp`, mit `runtime/text_rtl.cpp`): eine Textseite mit Zellen 0xC0–0x13F eines Pakets mit
+  `direction=rtl` (`overlay.tsv` „R“, `dvd.cpp re4_language_pack_rtl`) wird von rechts gezeichnet: `WidthCk` merkt
+  sich je Zeile den rechten Rand (zentriert/rechtsbündig wie sie sind, linksbündige Kästen an der breitesten Zeile),
+  `code00`/`code03` setzen den Stift dorthin, `QueSet` und Leerzeichen gehen nach links, `code0a` zeichnet Zahlen
+  links nach rechts (Stift erst an ihr linkes Ende). Seiten ohne diese Zellen wie bisher; keine Liste der Bytezugriffe
+  betroffen.
+- Import: `pack.properties` „direction=rtl“ → `overlay.tsv` „R\t1“.
+- Werkzeug: `build-pc --arabic`, `tools/langpack_lfs.cpp` (RDLX/LZX der PC-Fassung), `tools/langpack_arabic.py` →
+  `langpack_arabic.bin` (128 Zellen DejaVu Sans Bold), `tools/langpack_arabic_cells.inc` (ihre Zellen → Buchstaben),
+  Schrift-Patch auf 1024×320 (passt in den Speicher, den das Spiel für `common_j.fnt` reserviert).
+- Paket (29.11.2026, aus HD Project 1.1 `MainData.kdata` direkt): 0,17 MB, 491 PC-Dateien, 337 Tabellen, 4 042
+  arabische Zeilen, 428 englisch (von der Übersetzung französisch gelassen oder nicht vorhanden: u. a. r102s00,
+  6 Zeilen in `core.das` d0p24, die Filmuntertitel `movie.das` d0p0), 152 Menüdateien auf englischen Wortbildern;
+  einige Knopfbilder der PC-Fassung in Menüzeilen fallen weg. Windows-Werkzeug und WSL bytegleich (31 s).
+- PC-Prüfung (i686, EU-Discs): Filmsequenz r104 arabisch von rechts getippt, Händlergespräch, Kaufliste mit Preisen,
+  Beschreibung (arabischer Name, englische Zeile links nach rechts), Koffer mit Gegenstandsnamen, Dateiliste,
+  Kapitelende „حفظ؟ نعم / لا“; Bilder `builds/languages/arabic/` (außerhalb des Repos). Russisches Händlerbild
+  pixelgleich wie vorher. Die Speicherkarten-Frage beim Start bleibt englisch (wie beim Russischen). Nicht
+  geprüft: Gerät, Disc 2, Ada/Söldner-Texte, Android-Import der ZIP.
+
+## 1.2.1 (ab 29.11.2026, auf 1.2.0 = 255ad478)
+
+versionName 1.2.1, versionCode 134, Releasetext `port/android-decomp/docs/releases/v1.2.1.md`. 1.2.0 ist veröffentlicht
+(Tag 1.2.0, durch den Projektinhaber); Push und Tag nur auf sein Wort.
+
+- **Sprachpakete JP/KR: Berserker-Zeile im Titelmenü** (Sprachpakete-Sitzung, fa81d487, dort geprüft): `berserker.cpp`
+  blendet die ungenutzte Schwierigkeitszeile der japanischen `title.dat` aus; mit JP/KR-Paket steht BERSERKER statt eines
+  zweiten PROFESSIONAL, und kein einzelnes PROFESSIONAL, solange es gesperrt ist.
+- **Tasten der Pakete bleiben mit „Sharper menu text“** (Meldung eines Spielers zu 1.2.0 mit eigenem 512er-Paket,
+  Entscheidung des Projektinhabers 29.11.2026: „Ja in 1.2.1“; Branch `textures-buttons2`): Auf dem Gerät laden das Paket
+  und die geschärfte Menüschrift im Hintergrund. Bei den 7 englischen Hilfezeilen mit Tasten (`kButtonWords`) kam erst
+  das Paketbild, ein paar Bilder später legte 1.2.0 die geschärfte Spielzeile wieder darüber (`GxCore::PutWord` sah nicht
+  nach dem Paketbild); am PC laden die Prüfungen beides sofort (`RE4_TEX_PACK_SYNC`, `RE4_WORD_SHARPEN_SYNC`), deshalb
+  war es dort richtig. Jetzt fragt ein Menüwort, dessen Paketbild gerade gelesen wird, kein geschärftes Wort an, und
+  `PutWord` legt nie ein geschärftes Wort über ein Paketbild (da oder unterwegs); ohne Paket unverändert. Das Paket des
+  Spielers war in Ordnung (5 der 7 englischen Zeilen, Schlüssel wie 1.2.0 sie sucht; keine anderen Sprachen). Neu:
+  `TestHdButtonWord` (GL und Vulkan, beide Lader im Hintergrund, Testhaken `AddTestMenuWord(..., button)`),
+  `gx_chunk_render` mit `RE4_GX_AGAIN=<ms>` (dasselbe Bild noch zweimal, wie die nächsten Bilder der App). Geprüft am PC
+  (auf 255ad478): `gx_gl_check` Regeln und voll GLES + Vulkan 0 Fehler (Gegenprobe mit dem `gx_core.cpp` von 1.2.0:
+  7 Fehler), Android beide ABIs, App-Tests 260/260 je Variante, Lint 0 Fehler, Kern i686 + x86_64 0 Fehler; Bilder wie
+  auf dem Gerät (Laden im Hintergrund) `builds\textures\map-buttons\user-pack\`: 1.2.0 und Korrektur unterscheiden sich
+  nur in der Hilfezeile, deutsche Karte gleich. Nicht auf einem Gerät geprüft.
+- **Schnell-Waffenwechsel behält Schaft und Zielfernrohr** (Meldung eines Spielers über den Projektinhaber, 29.11.2026:
+  „Red9 stock, TMP stock, rifle scope … disappear“): `runtime/quick_weapon.cpp` lud die Waffe mit der Nummer und Art des
+  nackten Gegenstands (`p->id`), der Koffer des Spiels dagegen mit `ItemMgr.weaponId()` nach `arm` (`cItemMgr::weaponId`:
+  die Kennung samt der angesetzten Teile, Typ 9 mit `lv` 1 und `bullet` = Platz der Waffe; Red9 0x25+0x42 → 0x26,
+  TMP 0x30+0x43 → 0x32, Gewehr 0x2E+0x44 → 0x6B, +0xC5 → 0x99, halbautomatisches Gewehr 0x2F+0x45 → 0x6C). Weil
+  `weaponLoad` `pG->weapon_no`/`weapon_type` setzt und Leon nach Laden und Raumwechsel daraus gebaut wird
+  (`pl_leon.cpp`), fehlte das Teil auch danach, bis der Koffer wieder geöffnet und geschlossen wurde. Jetzt
+  `re4_quick_weapon_arm` (arm + `weaponId()`, wie `SubScreenExit`). Neu: Kern-Test `quickparts`
+  (`game_probe.cpp re4probe_quick_weapon_parts`: alle fünf Teile, eine zweite Red9 ohne Schaft, ein loser Schaft, hin und
+  zurück) und die Testhilfe `RE4_TEST_CASE_ATTACH=1` (lose Teile nach `RE4_TEST_CASE_PUT` auf die passende Waffe,
+  `partsCombine`). Geprüft am PC (r100, Debug-Disc): 7 Wechsel Red9 → TMP → Gewehr → Handfeuerwaffe → Red9 → … laden
+  0x26 Typ 2, 0x32 Typ 2, 0x6B Typ 1; Bild: Leon hält das Gewehr mit Zielfernrohr
+  (`builds\workthread-1.2.1\quick-weapon\parts\`). Laden eines Spielstands nicht eigens am PC gespielt (folgt aus
+  `pG->weapon_type`, siehe oben). Nicht auf einem Gerät geprüft.
+- **Schnell-Waffenwechsel in vier Stufen** (Wunsch des Projektinhabers, 29.11.2026: „Aus > Nur DPAD > Nur Swipe > DPAD
+  und Swipe > Aus“; Spieler wechselten beim Drehen von Leon versehentlich per Wischen über der Lebensanzeige die Waffe;
+  Bilder abgenommen: „Ja, passt so“): Im Ingame-Menü (Steuerung → Hilfen) ist „Quick weapon switch“ ein Pfeil-Wähler wie
+  „Rapid fire“ (`CoreActivity.QUICK_WEAPON_MODE`, Bit 0 Steuerkreuz, Bit 1 Tippen/Wischen auf der Lebensanzeige; das
+  frühere „An“ = beides). Der Kern bekommt in `re4_core_quick_weapon` zwei neue Bits (4 ohne Steuerkreuz, 8 ohne
+  Lebensanzeige; ältere Kerne lesen sie nicht), `dpadFilter` und `re4_quick_weapon_touch` richten sich danach. Zugewiesene
+  Tasten, Tastatur 1–9 und Mausrad wechseln in jeder Stufe außer Aus (Projektinhaber: „passt so“). PC-Testhilfe
+  `RE4_QUICK_WEAPON=1,G,M` (M = Stufe). Hilfetext um einen Satz ergänzt, alle 11 Sprachen. Geprüft am PC (r100): je Stufe
+  ein Steuerkreuz-Druck und ein Wischen – nur Steuerkreuz: nur der Druck wechselt; nur Wischen: der Druck geht ans Spiel,
+  das Wischen wechselt; beides: beide (`builds\workthread-1.2.1\quick-weapon\modes-pc-run.txt`); App-Test
+  `quickWeaponSelectorWithItsFourSteps`; Menübilder `builds\workthread-1.2.1\quick-weapon\menu\`. Nicht auf einem Gerät
+  geprüft.
+- **Geprüft hier:** volle Prüfungen auf dem Versions-Commit (siehe Bericht). **Nicht auf einem Gerät geprüft.**
+
 ## 1.2.0 (ab 28.11.2026, auf 1.1.7 = 9ccb28e7; bis 29.11.2026 „1.1.8“)
 
 Entscheidung des Projektinhabers (28.11.2026): „Und mach daraus gleich 1.2.0 wenn alles fertig ist.“ Die lokale 1.1.8

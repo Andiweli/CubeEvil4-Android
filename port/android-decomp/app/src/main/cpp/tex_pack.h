@@ -47,8 +47,9 @@ enum TextureGroup : unsigned { kGroupCostumes = 1, kGroupWeapons = 2 };
 unsigned TextureGroups(const TexKey &key);
 // gx_gl_check only: one more texture of a group, as if tex_pack_groups.h listed it
 void AddTestGroupTexture(std::uint64_t tex, unsigned width, unsigned height, unsigned format, unsigned groups);
-// gx_gl_check only: one more word, as if tex_pack_words.h listed it (KeepsGameTexture and MaybeMenuWord see it)
-void AddTestMenuWord(std::uint64_t tex, unsigned width, unsigned height, unsigned format);
+// gx_gl_check only: one more word, as if tex_pack_words.h listed it (KeepsGameTexture and MaybeMenuWord see it);
+// `button`: also as if kButtonWords listed it (a menu word a pack may replace)
+void AddTestMenuWord(std::uint64_t tex, unsigned width, unsigned height, unsigned format, bool button = false);
 bool IsTestMenuWordSize(unsigned format, unsigned width, unsigned height);
 
 class TexPack {

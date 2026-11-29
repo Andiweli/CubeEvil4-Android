@@ -1,0 +1,192 @@
+# Port patch (1.2.x, the Arabic language pack; wish of the project owner, 29.11.2026: "Ja soll gebaut werden"): text
+# written right to left. A language pack with "direction=rtl" (pack.properties; the import writes "R\t1" into its
+# overlay.tsv, runtime/dvd.cpp re4_language_pack_rtl) stores its lines in reading order with the letters already
+# joined (the pack tool shapes them) and draws them from Arabic cells after the Western font's 192 (0xC0..0x13F).
+# WidthCk marks each line of a page that holds such a cell (runtime/text_rtl.cpp) and keeps where each line starts:
+# a right-to-left line at its right edge (centred and right-aligned lines where they are, a left-aligned box's lines
+# against the widest one), another line of that page (an English line of the pack) at its left end so that it ends
+# at the same edge. code00 and code03 start the pen there; in a right-to-left line QueSet puts each glyph left of the
+# pen and moves it leftwards, a space too (move), so the game types the line from the right. A number (code 0A) reads
+# left to right: the pen jumps to its left end, the digits follow as before, the pen leaves at the number's left end.
+# Pages without such cells (every other language, the Japanese mode) are drawn as the game does. Message::init
+# forgets a slot's last page; a message without a page start (item names) that holds such cells is measured before
+# its first glyph.
+--- a/src/game/mes.cpp
++++ b/src/game/mes.cpp
+@@ -22,6 +22,14 @@
+ #include "snd.h"
+ #include "ref_access.h"
+ #include <stdio.h>
++/* port (patch 0267): right-to-left text of a language pack written that way (runtime/text_rtl.cpp) */
++extern "C" int re4_text_rtl_cell(int cell);
++extern "C" void re4_text_rtl_page(const void* msg, unsigned lines, const unsigned short* shift);
++extern "C" int re4_text_rtl_line(const void* msg, int line);
++extern "C" int re4_text_rtl_shift(const void* msg, int line);
++extern "C" int re4_text_rtl_number(const void* msg, int width);
++extern "C" void re4_text_rtl_reset(const void* msg);
++extern "C" int re4_text_rtl_fresh(const void* msg, const unsigned short* mes);
+ 
+ u16 getCharCode(u16 code);
+ int isCtrlCode(u16 code);
+@@ -748,6 +756,7 @@
+     }
+     m_ot_type = 0x15;
+     m_ot_no = 1;
++    re4_text_rtl_reset(this);  /* port (patch 0267): a new message, measured again */
+ }
+ 
+ // Per-frame text engine: A/B speeds the text up; executes control codes (CommandExec: 2 = wait
+@@ -765,6 +774,13 @@
+     if (Key.trg & 0xC0000000) {
+         m_spd_flag = 1;
+     }
++    /* port (patch 0267): a message without a page start (item names) with the right-to-left pack's cells: measured
++       now (WidthCk), its pen at its line's right edge */
++    if (re4_text_rtl_fresh(this, m_pMes)) {
++        WidthCk();
++        m_lines = 0;
++        m_pos_x = m_pos0_x[0] + re4_text_rtl_shift(this, 0);
++    }
+     for (;;) {
+         if (isCtrlCode(*m_pMes)) {
+             ret = CommandExec();
+@@ -784,7 +800,11 @@
+             code = getCharCode(*m_pMes);
+             asm("" : : "r"(code));  // COMPILER-DIFF: candidate (combine: the original keeps the call-result copy and `cmpwi` apart, ours fuses them into `mr.`)
+             if (code == 0) {
++                if (re4_text_rtl_line(this, m_lines)) {  /* port (patch 0267): right to left */
++                    m_pos_x -= (s16) ((f32) MesData.getSpaceWidth() * m_scale_w);
++                } else {
+                 m_pos_x += (s16) ((f32) MesData.getSpaceWidth() * m_scale_w);
++                }
+             } else {
+                 QueSet(code, NULL);
+             }
+@@ -805,6 +825,7 @@
+     s8 l, r;
+     u16* save;
+     u16 code;
++    unsigned rtl = 0;  /* port (patch 0267): the lines with the right-to-left pack's cells */
+ 
+     m_pMque = m_queue;
+     m_pos_y = m_pos0_y;
+@@ -873,6 +894,9 @@
+                 s16 w = m_pFont->getSize(code, &l, &r);
+                 int a = (s16) ((f32) w * m_scale_w) + m_char_gap;
+                 m_width[n] += a;
++                if (n < 16 && re4_text_rtl_cell(code)) {  /* port (patch 0267): one of the right-to-left pack's cells */
++                    rtl |= 1u << n;
++                }
+             } else {
+                 m_width[n] += (s16) ((f32) MesData.getSpaceWidth() * m_scale_w);
+             }
+@@ -907,6 +931,27 @@
+     if (m_attr & 0x10000) {
+         m_pos_y = (0x180 - n * (s16) m_line_gap) >> 1;
+     }
++    /* port (patch 0267): a page with the right-to-left pack's cells is drawn from the right (runtime/text_rtl.cpp):
++       each line starts at its right edge (centred and right-aligned lines where they are, the lines of a
++       left-aligned box against the widest one) and the pen goes leftwards */
++    {
++        unsigned short shift[16];
++        int k;
++        int widest = 0;
++        for (k = 0; k <= n && k < 16; k++) {  /* with a last line no end code closed (item names) */
++            if ((s16) m_width[k] > widest) {
++                widest = (s16) m_width[k];
++            }
++        }
++        for (k = 0; k < 16; k++) {
++            int width = k <= n ? (s16) m_width[k] : 0;
++            int right = (m_attr & 0x20000) && !(m_attr & 0x40000) ? widest : width;
++            /* a right-to-left line starts at its right edge, a line without such cells (an English one of the
++               pack) at its left end, so that it ends at the same edge */
++            shift[k] = (u16) (rtl & (1u << k) ? right : rtl ? right - width : 0);
++        }
++        re4_text_rtl_page(this, rtl, shift);
++    }
+     m_pMes = save;
+     m_pMque = m_queue;
+     m_jump_idx = 0;
+@@ -924,6 +969,10 @@
+     }
+     w = (s16) ((f32) p_font->getSize(code, &l, &r) * m_scale_w);
+     h = (s16) ((f32) (int) p_font->m_char_h * m_scale_h);
++    int rtl = re4_text_rtl_line(this, m_lines);  /* port (patch 0267): right to left: the glyph left of the pen */
++    if (rtl) {
++        m_pos_x -= w;
++    }
+     if (!(m_state & 8)) {
+         if (m_pMque != NULL) {
+             m_pMque->px = m_pos_x;
+@@ -946,7 +995,11 @@
+             messageTrans(&q);
+         }
+     }
++    if (rtl) {  /* port (patch 0267) */
++        m_pos_x -= (s16) m_char_gap;
++    } else {
+     m_pos_x += w + (s16) m_char_gap;
++    }
+ }
+ 
+ // Sets the number shown by control code 0x0A (`digits` 0 = as many as needed).
+@@ -1206,7 +1259,7 @@
+         m_pMque = NULL;
+     }
+     WidthCk();
+-    m_pos_x = m_pos0_x[0];
++    m_pos_x = m_pos0_x[0] + re4_text_rtl_shift(this, 0);  /* port (patch 0267): right to left from the right edge */
+     m_lines = 0;
+     m_spd_cnt = 0;
+     m_wait_cnt = 0;
+@@ -1276,7 +1329,7 @@
+ {
+     m_pos_y += m_line_gap;
+     m_lines++;
+-    m_pos_x = m_pos0_x[m_lines];
++    m_pos_x = m_pos0_x[m_lines] + re4_text_rtl_shift(this, m_lines);  /* port (patch 0267) */
+     return 0;
+ }
+ 
+@@ -1472,6 +1525,27 @@
+     if (m_pMque >= m_queue + 0x100) {
+         return 2;
+     }
++    /* port (patch 0267): in a right-to-left page a number reads left to right: the pen goes to its left end first
++       (the width of all its digits, as QueSet advances), the digits follow from there */
++    if (digit != 0 && digit == digitSave && m_number == numberSave && re4_text_rtl_line(this, m_lines)) {
++        u32 rest = numberSave;
++        u32 p;
++        int all = 0;
++        for (p = digitSave; p != 0; p /= 10) {
++            u32 dd = rest / p;
++            if (dd > 9) {
++                dd = 0;
++            }
++            all += (s16) ((f32) m_pFont->getSize((s16) (dd + 3), &l, &r) * m_scale_w) + (s16) m_char_gap;
++            rest -= dd * p;
++        }
++        if (attrCk(0x10000000)) {
++            all += (s16) ((f32) m_pFont->getSize(0xAC, &l, &r) * m_scale_w) + (s16) m_char_gap;
++        }
++        if (all > 0 && re4_text_rtl_number(this, all)) {
++            m_pos_x -= all;
++        }
++    }
+     d = digit != 0 ? m_number / digit : 0;  /* port (patch 0248): no number set (digit 0) traps on the PC */
+     if (d > 9) {
+         d = 0;
+@@ -1511,6 +1585,12 @@
+             m_number_width += a;
+             QueSet(code, fnt);
+         }
++        {
++            int all = re4_text_rtl_number(this, 0);  /* port (patch 0267): the pen back to the number's left end */
++            if (all) {
++                m_pos_x -= all;
++            }
++        }
+         return 2;
+     }
+     m_pMes--;

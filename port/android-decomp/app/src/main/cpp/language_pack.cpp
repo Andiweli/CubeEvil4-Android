@@ -1322,6 +1322,7 @@ bool Importer::add(const std::string& path, const std::vector<uint8_t>& data, Re
       if (line.compare(0, 5, "name=") == 0) deltaName_ = line.substr(5);
       if (line.compare(0, 9, "language=") == 0) deltaLanguage_ = atoi(line.c_str() + 9);
       if (line.compare(0, 7, "format=") == 0) delta_ = line.compare(7, 5, "delta") == 0;
+      if (line == "direction=rtl") deltaRtl_ = true;  // right-to-left text (Arabic): the core's pen goes leftwards
     }
     return true;
   }
@@ -1717,6 +1718,7 @@ bool Importer::finish(const std::string& givenName, const std::string& source, R
   }
   r.language = language;
   std::string overlay = "V\t1\nL\t" + std::to_string(language) + "\n";
+  if (delta_ && deltaRtl_) overlay += "R\t1\n";  // right-to-left text (runtime/text_rtl.cpp, patch 0267)
   for (const auto& f : files_) {
     size_t tab = f.first.find('\t');
     overlay += "F\t" + f.first.substr(0, tab) + "\t" + f.first.substr(tab + 1) + "\t" +
@@ -1729,6 +1731,7 @@ bool Importer::finish(const std::string& givenName, const std::string& source, R
   props += "name=" + propertyValue(name) + "\n";
   props += "source=" + propertyValue(source) + "\n";
   props += "language=" + std::to_string(language) + "\n";
+  if (delta_ && deltaRtl_) props += "direction=rtl\n";
   props += "release=G4BP08\n";
   props += "replaced=" + std::to_string(r.replaced) + "\n";
   props += "files=" + std::to_string(r.kept) + "\n";

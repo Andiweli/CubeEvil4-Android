@@ -33,6 +33,10 @@
 #endif
 #include <vector>
 
+namespace langpack {
+bool DecodeLfs(const std::vector<uint8_t>& in, std::vector<uint8_t>& out, std::string& why);  // langpack_lfs.cpp
+}
+
 namespace langbuild {
 
 using re4lang::Bytes;
@@ -47,8 +51,9 @@ std::string tempFolder() {
   return ec || t.empty() ? std::string(".") : t;
 }
 
-// langpack_cyrillic.bin: next to the program (the Windows tool's folder), else in tools/ (the repository)
-std::string lettersFile() {
+// the letters of a font (langpack_cyrillic.bin, langpack_arabic.bin): next to the program (the Windows tool's folder),
+// else in tools/ (the repository)
+std::string lettersFile(const char* name = "langpack_cyrillic.bin") {
   std::error_code ec;
 #ifdef _WIN32
   wchar_t self[MAX_PATH] = {};
@@ -57,9 +62,9 @@ std::string lettersFile() {
 #else
   std::filesystem::path exe = std::filesystem::read_symlink("/proc/self/exe", ec);
 #endif
-  std::filesystem::path beside = exe.parent_path() / "langpack_cyrillic.bin";
+  std::filesystem::path beside = exe.parent_path() / name;
   if (!ec && std::filesystem::exists(beside, ec)) return beside.generic_u8string();
-  return "tools/langpack_cyrillic.bin";
+  return std::string("tools/") + name;
 }
 
 std::string lower(std::string s) {
@@ -986,18 +991,757 @@ int buildPc(const std::string& name, const std::string& out, const std::vector<s
   return 0;
 }
 
+// ---- build-pc --arabic: the Arabic translation of the PC version (UHD and its HD Project) for the French slot --------
+// The project owner's wish of 29.11.2026 ("Ja soll gebaut werden"). The translation comes as the PC version's own files
+// (BIO4/..., most of them ".lfs": langpack_lfs.cpp), whole room archives, cutscenes and menus, and as re4_tweaks'
+// sideloaded tables (Bin32/re4_tweaks/sideload/event/<room>/<scene>/etc/*.mdt, which the PC reads in place of a
+// cutscene's own, and op/unpacked/opNN_PP.MDT); given as a folder or as the ZIP the mod keeps them in
+// (MainData.kdata). Its tables hold its own font's cells in the order they are seen (left to right). The pack stores
+// every line in reading order for the core's right-to-left pen (patch 0267, runtime/text_rtl.cpp): the line reversed
+// (colours stay with their letters; a line with choices keeps their order, each choice reversed by itself, its cursor
+// first), every word joined anew from its letters for the cells of langpack_arabic.bin (0xC0..0x13F). A line the
+// translation left in French (the same as the European disc's French line, or with the letter e in more than 6 % of
+// its glyphs) becomes the English one.
+namespace arabic {
+
+// the translation's font cells: the letters they show (U+0621..U+064A; a lam-alef as two letters), read from its font
+// picture (HD Project 1.1: 4096x1536, 128-pixel cells; the Ultimate HD mod: 2048x768, the same layout), each checked
+// by its dots and by reading decoded lines (29.11.2026)
+const struct {
+  uint16_t cell, a, b;
+} kCells[] = {
+#include "langpack_arabic_cells.inc"
+};
+
+// the translation's other cells that become ours: its full stop, comma, question mark, quotes
+const struct {
+  uint16_t cell, ours;
+} kMarks[] = {{0x45, 0x15}, {0xA3, 0x1D}, {0xAD, 0x1D}, {0xA8, 0x22}, {0xA9, 0x21}};
+const uint16_t kComma = 0x060C, kQuestion = 0x061F;  // its Latin "," and "?" and its own comma (0xA5) in Arabic lines
+
+const int kFirst = 0xC0;  // langpack_arabic.bin: U+FE80..U+FEFC from cell 0xC0, then U+060C U+061B U+061F
+int cellOf(uint16_t form) {
+  if (form >= 0xFE80 && form <= 0xFEFC) return kFirst + (form - 0xFE80);
+  if (form == 0x060C) return kFirst + 125;
+  if (form == 0x061B) return kFirst + 126;
+  if (form == 0x061F) return kFirst + 127;
+  return -1;
+}
+
+// the letters U+0621..U+064A with their presentation forms (from U+FE80: isolated, final, initial, medial)
+struct Forms {
+  uint16_t first = 0;
+  int count = 0;
+};
+Forms formsOf(uint16_t c) {
+  static const int counts[] = {1, 2, 2, 2, 2, 4, 2, 4, 2, 4, 4, 4, 4, 4, 2, 2, 2, 2, 4, 4, 4, 4, 4, 4, 4, 4,  // 0621..063A
+                               4, 4, 4, 4, 4, 4, 4, 2, 2, 4};                                                 // 0641..064A
+  uint16_t pf = 0xFE80;
+  for (int i = 0; i < 36; i++) {
+    uint16_t letter = uint16_t(i < 26 ? 0x0621 + i : 0x0641 + (i - 26));
+    if (letter == c) return Forms{pf, counts[i]};
+    pf = uint16_t(pf + counts[i]);
+  }
+  return Forms();
+}
+bool letter(uint16_t c) { return formsOf(c).count > 0; }
+bool dual(uint16_t c) { return formsOf(c).count == 4; }
+bool joinsBefore(uint16_t c) { return letter(c) && c != 0x0621; }
+
+// one item of a line in reading order: a letter (Unicode), a mark to draw (our cell) or a control code
+struct Item {
+  int kind = 0;  // 0 letter, 1 cell, 2 code
+  uint16_t value = 0;
+  std::vector<uint16_t> words;  // a code with its arguments
+};
+
+// the letters in their joined forms -> our cells (reading order: the one before is to the right)
+std::vector<uint16_t> shaped(const std::vector<Item>& items) {
+  std::vector<uint16_t> out;
+  auto letterAt = [&items](size_t i) -> uint16_t { return i < items.size() && items[i].kind == 0 ? items[i].value : 0; };
+  for (size_t i = 0; i < items.size(); i++) {
+    const Item& it = items[i];
+    if (it.kind == 2) {
+      out.insert(out.end(), it.words.begin(), it.words.end());
+      continue;
+    }
+    if (it.kind == 1) {
+      out.push_back(uint16_t(it.value + 0x80));
+      continue;
+    }
+    uint16_t c = it.value, before = i > 0 ? letterAt(i - 1) : 0;
+    bool joinPrev = before && dual(before) && joinsBefore(c);
+    int cell = -1;
+    if (!letter(c)) {
+      cell = cellOf(c);
+    } else if (c == 0x0644 && i + 1 < items.size() && letterAt(i + 1) &&
+               (letterAt(i + 1) == 0x0622 || letterAt(i + 1) == 0x0623 || letterAt(i + 1) == 0x0625 ||
+                letterAt(i + 1) == 0x0627)) {
+      uint16_t alef = letterAt(i + 1);
+      uint16_t lig = alef == 0x0622 ? 0xFEF5 : alef == 0x0623 ? 0xFEF7 : alef == 0x0625 ? 0xFEF9 : 0xFEFB;
+      cell = cellOf(uint16_t(lig + (joinPrev ? 1 : 0)));
+      i++;
+    } else {
+      uint16_t next = letterAt(i + 1);
+      bool joinNext = dual(c) && next && joinsBefore(next);
+      Forms f = formsOf(c);
+      int k = joinPrev && joinNext ? 3 : joinPrev ? 1 : joinNext ? 2 : 0;
+      if (k >= f.count) k = k == 3 ? 1 : 0;
+      cell = cellOf(uint16_t(f.first + k));
+    }
+    if (cell >= 0) out.push_back(uint16_t(cell + 0x80));
+  }
+  return out;
+}
+
+const int kArgs[19] = {0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1};  // mes.cpp CommandArg
+bool lineEnd(uint16_t c) { return c == 0 || c == 1 || c == 3 || c == 4 || c == 8 || c == 9 || c == 0xE || c == 0xF; }
+
+struct Token {
+  bool code = false;
+  uint16_t value = 0;            // the code, or the translation's cell
+  std::vector<uint16_t> words;   // a code with its arguments
+  int colour = -1;               // the colour its letters have (-1: the message's own)
+};
+
+struct Stats {
+  int letters = 0, marks = 0, unknown = 0;
+  std::map<uint16_t, int> unknownCells;
+};
+
+class Converter {
+ public:
+  std::map<uint16_t, uint16_t> icons;  // the translation's other cells -> the GameCube's (from the English lines)
+  Stats stats;
+
+  // one of the translation's messages (the GameCube's byte order) in reading order for our cells
+  Bytes message(const Bytes& m) {
+    std::vector<Token> toks;
+    for (size_t i = 0; i + 1 < m.size();) {
+      Token t;
+      uint16_t c = uint16_t(m[i] << 8 | m[i + 1]);
+      if (c < 19) {
+        t.code = true;
+        t.value = c;
+        for (int k = 0; k <= kArgs[c] && i + 1 < m.size(); k++, i += 2) t.words.push_back(uint16_t(m[i] << 8 | m[i + 1]));
+      } else if (c >= 0xFF00) {  // not a glyph (0xFFFF): as it is
+        t.code = true;
+        t.value = 0xFFFF;
+        t.words = {c};
+        i += 2;
+      } else {
+        t.value = uint16_t(c - 0x80);
+        i += 2;
+      }
+      toks.push_back(t);
+      if (t.code && t.value == 1) break;
+    }
+    std::vector<uint16_t> out;
+    std::vector<Token> line;
+    int colour = -1;
+    for (const Token& t : toks) {
+      if (t.code && lineEnd(t.value)) {
+        flush(line, colour, out);
+        out.insert(out.end(), t.words.begin(), t.words.end());
+      } else {
+        line.push_back(t);
+      }
+    }
+    flush(line, colour, out);
+    Bytes b;
+    for (uint16_t w : out) {
+      b.push_back(uint8_t(w >> 8));
+      b.push_back(uint8_t(w));
+    }
+    return b;
+  }
+
+ private:
+  // the translation's cell -> letters (reading order) or one of our cells
+  void items(uint16_t cell, std::vector<Item>& out) {
+    for (const auto& c : kCells) {
+      if (c.cell == cell) {
+        Item a;
+        a.value = c.a;
+        out.push_back(a);
+        if (c.b) {
+          Item b;
+          b.value = c.b;
+          out.push_back(b);
+        }
+        stats.letters++;
+        return;
+      }
+    }
+    Item it;
+    it.kind = 1;
+    stats.marks++;
+    if (cell == 0x14 || cell == 0xA5) {
+      it.kind = 0, it.value = kComma;
+    } else if (cell == 0x1B) {
+      it.kind = 0, it.value = kQuestion;
+    } else if (cell < 0x23) {
+      it.value = cell;  // space, digits, signs: the same cells as the GameCube's
+    } else {
+      bool found = false;
+      for (const auto& k : kMarks) {
+        if (k.cell == cell) it.value = k.ours, found = true;
+      }
+      auto ic = icons.find(cell);
+      if (!found && ic != icons.end()) it.value = ic->second, found = true;
+      if (!found) {
+        stats.unknown++;
+        stats.unknownCells[cell]++;
+        return;  // a picture the GameCube's font does not have: left out
+      }
+    }
+    out.push_back(it);
+  }
+
+  // a run of tokens (letters and codes inside a line) in reading order; colours stay with their letters
+  void reversed(const std::vector<Token>& run, int& colour, std::vector<Item>& out) {
+    std::vector<Token> marked;
+    int c = colour;
+    for (const Token& t : run) {
+      if (t.code && t.value == 6) {
+        c = t.words.size() > 1 ? t.words[1] : 0;
+        continue;
+      }
+      Token m = t;
+      m.colour = c;
+      marked.push_back(m);
+    }
+    int now = colour, end = c;
+    for (size_t k = marked.size(); k-- > 0;) {
+      const Token& t = marked[k];
+      if (t.colour != now) {
+        Item col;
+        col.kind = 2;
+        col.words = {6, uint16_t(t.colour < 0 ? 0 : t.colour)};
+        out.push_back(col);
+        now = t.colour;
+      }
+      if (t.code) {
+        Item code;
+        code.kind = 2;
+        code.words = t.words;
+        out.push_back(code);
+      } else {
+        std::vector<Item> its;
+        items(t.value, its);
+        out.insert(out.end(), its.begin(), its.end());
+      }
+    }
+    if (now != end) {
+      Item col;
+      col.kind = 2;
+      col.words = {6, uint16_t(end < 0 ? 0 : end)};
+      out.push_back(col);
+    }
+    colour = end;
+  }
+
+  void flush(std::vector<Token>& line, int& colour, std::vector<uint16_t>& out) {
+    if (line.empty()) return;
+    std::vector<Item> items;
+    bool choices = false;
+    for (const Token& t : line) choices = choices || (t.code && t.value == 7);
+    if (!choices) {
+      reversed(line, colour, items);
+    } else {
+      // each choice by itself, in the game's order (its cursor first, at the right of its words)
+      std::vector<Token> run;
+      for (const Token& t : line) {
+        if (t.code && t.value == 7) {
+          reversed(run, colour, items);
+          run.clear();
+          Item c;
+          c.kind = 2;
+          c.words = t.words;
+          items.push_back(c);
+        } else {
+          run.push_back(t);
+        }
+      }
+      reversed(run, colour, items);
+    }
+    std::vector<uint16_t> s = shaped(items);
+    out.insert(out.end(), s.begin(), s.end());
+    line.clear();
+  }
+};
+
+// the share of the letter e (cell 0x45) among a message's glyphs: French left untranslated
+bool frenchLeft(const Bytes& m) {
+  int glyphs = 0, e = 0;
+  for (size_t i = 0; i + 1 < m.size();) {
+    uint16_t c = uint16_t(m[i] << 8 | m[i + 1]);
+    if (c < 19) {
+      i += 2 + 2 * size_t(kArgs[c]);
+      continue;
+    }
+    if (c != 0x80) glyphs++;
+    if (c == 0xC5) e++;
+    i += 2;
+  }
+  return glyphs >= 6 && e * 100 > glyphs * 6;
+}
+
+}  // namespace arabic
+
+// The player's font (font/common_p.fnt) with the rows of langpack_arabic.bin added below its cells: the sheet as tall
+// as the highest cell needs, the width table after it (the game reserves the font's memory at the size of
+// common_j.fnt, which holds such a sheet).
+bool arabicFont(const Bytes& font, const Bytes& letters, Bytes& out) {
+  auto be16 = [](const Bytes& b, size_t o) { return uint32_t(b[o]) << 8 | b[o + 1]; };
+  if (letters.size() < 6 || memcmp(letters.data(), "C4AR", 4) != 0 || font.size() < 0x100) return false;
+  uint32_t tpl = be32(font.data()), wid = be32(font.data() + 4);
+  uint32_t tab = be32(font.data() + tpl + 8), img = be32(font.data() + tpl + tab);
+  uint32_t h = be16(font, tpl + img), w = be16(font, tpl + img + 2), fmt = be32(font.data() + tpl + img + 4);
+  uint32_t data = tpl + be32(font.data() + tpl + img + 8);
+  if (fmt != 8 || w % 32 || h % 32 || data + w * h / 2 != wid || wid + 2 * (w / 32) * (h / 32) > font.size()) return false;
+  uint32_t count = be16(letters, 4), top = 0;
+  for (uint32_t n = 0, at = 6; n < count; n++, at += 4 + 512) {
+    if (at + 516 > letters.size()) return false;
+    top = std::max(top, be16(letters, at) + 1);
+  }
+  uint32_t cols = w / 32, rows = std::max(h / 32, (top + cols - 1) / cols), nh = rows * 32;
+  // the image with its new rows (C4 tiles of 8x8 pixels, row by row: new rows go at the end), then the widths
+  out.assign(font.begin(), font.begin() + data + w * h / 2);
+  out.resize(data + w * nh / 2, 0);
+  Bytes widths(font.begin() + wid, font.begin() + wid + 2 * cols * (h / 32));
+  widths.resize(2 * cols * rows, 0);
+  for (uint32_t n = 0, at = 6; n < count; n++, at += 4 + 512) {
+    uint32_t cell = be16(letters, at), left = letters[at + 2], right = letters[at + 3];
+    uint32_t cx = cell % cols * 32, cy = cell / cols * 32;
+    for (uint32_t y = 0; y < 32; y++) {
+      for (uint32_t x = 0; x < 32; x++) {
+        uint8_t v = letters[at + 4 + (y * 32 + x) / 2];
+        uint8_t idx = x % 2 ? v & 15 : v >> 4;
+        uint32_t px = cx + x, py = cy + y;
+        size_t t = (py / 8) * (w / 8) + px / 8, byte = data + t * 32 + (py % 8) * 4 + (px % 8) / 2;
+        out[byte] = uint8_t(px % 2 ? (out[byte] & 0xF0) | idx : (out[byte] & 0x0F) | idx << 4);
+      }
+    }
+    widths[2 * cell] = uint8_t(left);
+    widths[2 * cell + 1] = uint8_t(right);
+  }
+  uint32_t newWid = uint32_t(out.size());
+  out.insert(out.end(), widths.begin(), widths.end());
+  while (out.size() % 32) out.push_back(0);
+  out[4] = uint8_t(newWid >> 24), out[5] = uint8_t(newWid >> 16), out[6] = uint8_t(newWid >> 8), out[7] = uint8_t(newWid);
+  out[tpl + img] = uint8_t(nh >> 8), out[tpl + img + 1] = uint8_t(nh);
+  return true;
+}
+
+// The PC translation's files: a folder, or a ZIP of them (the mod's MainData.kdata is one)
+class PcSource {
+ public:
+  ~PcSource() {
+    if (zip_) fclose(zip_);
+  }
+  bool open(const std::string& path, std::string& why) {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    fs::path p = fs::u8path(path);
+    if (fs::is_directory(p, ec)) {
+      root_ = path;
+      for (const auto& e : fs::recursive_directory_iterator(p, ec)) {
+        if (e.is_regular_file()) names_.push_back(fs::relative(e.path(), p).generic_u8string());
+      }
+      return true;
+    }
+#ifdef _WIN32
+    zip_ = _wfopen(p.wstring().c_str(), L"rb");
+#else
+    zip_ = fopen(path.c_str(), "rb");
+#endif
+    if (!zip_) return why = "cannot read " + path, false;
+    fseeko(zip_, 0, SEEK_END);
+    zipSize_ = uint64_t(ftello(zip_));
+    if (!re4lang::ZipList(reader(), zipSize_, entries_, why)) return why = path + ": " + why, false;
+    for (size_t i = 0; i < entries_.size(); i++) {
+      if (!entries_[i].name.empty() && entries_[i].name.back() != '/') {
+        names_.push_back(entries_[i].name);
+        index_[entries_[i].name] = i;
+      }
+    }
+    return true;
+  }
+  const std::vector<std::string>& names() const { return names_; }
+  bool read(const std::string& name, Bytes& out, std::string& why) {
+    if (!zip_) {
+      out.clear();
+      FILE* f = fopen((std::filesystem::u8path(root_) / std::filesystem::u8path(name)).string().c_str(), "rb");
+      if (!f) return why = "cannot read " + name, false;
+      uint8_t buf[65536];
+      for (size_t n; (n = fread(buf, 1, sizeof(buf), f)) > 0;) out.insert(out.end(), buf, buf + n);
+      fclose(f);
+      return true;
+    }
+    auto it = index_.find(name);
+    return it != index_.end() && re4lang::ZipExtract(reader(), entries_[it->second], out, why);
+  }
+
+ private:
+  re4lang::ZipRead reader() {
+    return [this](uint64_t at, void* buf, size_t n) {
+      return fseeko(zip_, (long long) at, SEEK_SET) == 0 && fread(buf, 1, n, zip_) == n;
+    };
+  }
+  std::string root_;
+  FILE* zip_ = nullptr;
+  uint64_t zipSize_ = 0;
+  std::vector<re4lang::ZipEntry> entries_;
+  std::map<std::string, size_t> index_;
+  std::vector<std::string> names_;
+};
+
+uint32_t le32At(const Bytes& b, size_t o) {
+  return o + 4 <= b.size() ? uint32_t(b[o]) | uint32_t(b[o + 1]) << 8 | uint32_t(b[o + 2]) << 16 | uint32_t(b[o + 3]) << 24
+                           : 0xFFFFFFFFu;
+}
+
+// The message tables of one of the PC's files by place, as the GameCube's names them: "d<b>p<p>" in an archive
+// (.udas/.das: records at 0x20, the parts of each block), "p<p>" in a menu file (.dat), "evd" in a cutscene
+void pcPlaces(const Bytes& f, const std::string& kind, std::map<std::string, Bytes>& out) {
+  auto parts = [&out](const Bytes& b, size_t base, size_t end, const std::string& prefix) {
+    uint32_t n = le32At(b, base);
+    if (n == 0 || n > 4096 || base + 0x10 + size_t(n) * 8 > end) return;
+    std::vector<size_t> starts{end};
+    for (uint32_t i = 0; i < n; i++) {
+      uint32_t o = le32At(b, base + 0x10 + i * 4);
+      if (o && base + o < end) starts.push_back(base + o);
+    }
+    std::sort(starts.begin(), starts.end());
+    for (uint32_t i = 0; i < n; i++) {
+      size_t tag = base + 0x10 + size_t(n) * 4 + i * 4;
+      uint32_t o = le32At(b, base + 0x10 + i * 4);
+      if (memcmp(&b[tag], "MDT", 3) != 0 || !o || base + o >= end) continue;
+      size_t s = base + o, e = *std::upper_bound(starts.begin(), starts.end(), s);
+      out[prefix + "p" + std::to_string(i)] = Bytes(b.begin() + long(s), b.begin() + long(e));
+    }
+  };
+  if (kind == "dat") {
+    parts(f, 0, f.size(), "");
+  } else if (kind == "das") {
+    int index = 0;
+    for (size_t o = 0x20; o + 0x20 <= 0x400 && o + 0x20 <= f.size(); o += 0x20) {
+      uint32_t t = le32At(f, o), size = le32At(f, o + 4), off = le32At(f, o + 12);
+      if (t == 0xFFFFFFFFu) break;
+      if (t == 0xFFFFFFFEu) continue;
+      if (t == 0 && off < f.size() && size <= f.size() - off) parts(f, off, off + size, "d" + std::to_string(index));
+      index++;
+    }
+  } else if (kind == "evd") {
+    uint32_t n = le32At(f, 0x48), bins = le32At(f, 0x4C);
+    if (n > 4096 || bins > f.size() || size_t(n) * 0x40 > f.size() - bins) return;
+    std::vector<size_t> starts{f.size()};
+    for (uint32_t i = 0; i < n; i++) starts.push_back(le32At(f, bins + i * 0x40 + 0x30));
+    std::sort(starts.begin(), starts.end());
+    for (uint32_t i = 0; i < n; i++) {
+      size_t e = bins + i * 0x40;
+      std::string name((const char*) f.data() + e, strnlen((const char*) f.data() + e, 0x30));
+      if (lower(name).find(".mdt") == std::string::npos) continue;
+      size_t o = le32At(f, e + 0x30);
+      if (o < f.size()) out["evd"] = Bytes(f.begin() + long(o), f.begin() + long(*std::upper_bound(starts.begin(), starts.end(), o)));
+      return;
+    }
+  }
+}
+
+int buildArabic(const std::string& name, const std::string& out, const std::vector<std::string>& euPaths,
+                const std::string& pcPath, const std::string& letters, const std::string& tempDir) {
+  const int kSlot = 2, kEnglish = 1;  // French (the Arabic's), English
+  std::string why;
+  std::vector<std::unique_ptr<Disc>> eu;
+  for (const auto& p : euPaths) {
+    auto d = std::make_unique<Disc>();
+    if (!d->open(p, tempDir, why)) {
+      fprintf(stderr, "%s\n", why.c_str());
+      return 1;
+    }
+    if (d->id() != "G4BP08") {
+      fprintf(stderr, "the European discs (G4BP08) are needed; %s is given\n", d->id().c_str());
+      return 1;
+    }
+    eu.push_back(std::move(d));
+  }
+  PcSource src;
+  if (!src.open(pcPath, why)) {
+    fprintf(stderr, "%s\n", why.c_str());
+    return 1;
+  }
+  // the PC tables by the GameCube file and place; the sideloaded cutscene tables win over the cutscenes' own
+  std::map<std::pair<std::string, std::string>, std::vector<std::vector<Bytes>>> pc;
+  std::set<std::pair<std::string, std::string>> sideloaded;
+  int files = 0, unreadable = 0;
+  for (const std::string& n : src.names()) {
+    std::string low = lower(n);
+    for (std::string bad : {"\\"}) {
+      for (size_t at; (at = low.find(bad)) != std::string::npos;) low.replace(at, 1, "/");
+    }
+    bool lfs = low.size() > 4 && low.compare(low.size() - 4, 4, ".lfs") == 0;
+    std::string plain = lfs ? low.substr(0, low.size() - 4) : low;
+    size_t b4 = plain.find("bio4/"), side = plain.find("re4_tweaks/sideload/");
+    std::string target, kind, file = plain.substr(plain.find_last_of('/') + 1);
+    std::string stem = file.substr(0, file.find('.'));
+    bool sl = false;
+    std::string where;
+    if (side != std::string::npos && plain.find("/event/") != std::string::npos && file.size() > 4 &&
+        file.compare(file.size() - 4, 4, ".mdt") == 0) {
+      target = "evd/" + stem + ".evd", where = "evd", sl = true;
+    } else if (side != std::string::npos && plain.find("/op/") != std::string::npos && file.size() > 4 &&
+               file.compare(file.size() - 4, 4, ".mdt") == 0 && stem.find('_') != std::string::npos) {
+      target = "op/" + stem.substr(0, stem.find('_')) + ".das";
+      where = "d0p" + std::to_string(atoi(stem.substr(stem.find('_') + 1).c_str())), sl = true;
+    } else if (b4 != std::string::npos) {
+      std::string rel = plain.substr(b4 + 5);
+      std::string dir = rel.substr(0, rel.find('/'));
+      if (dir.size() == 3 && dir.compare(0, 2, "st") == 0 && file.size() > 5 && file.find(".udas") != std::string::npos) {
+        target = dir + "/" + stem + ".das", kind = "das";
+      } else if ((dir == "etc" || dir == "op") && file.find(".udas") != std::string::npos) {
+        target = dir + "/" + stem + ".das", kind = "das";
+      } else if (dir == "evd" && file.size() > 4 && file.compare(file.size() - 4, 4, ".evd") == 0) {
+        target = "evd/" + file, kind = "evd";
+      } else if (rel.compare(0, 7, "ss/fra/") == 0 && file.size() > 4 && file.compare(file.size() - 4, 4, ".dat") == 0) {
+        target = "ss/fra/" + file, kind = "dat";
+      }
+    }
+    if (target.empty()) continue;
+    Bytes raw, f;
+    if (!src.read(n, raw, why)) {
+      fprintf(stderr, "%s: %s\n", n.c_str(), why.c_str());
+      unreadable++;
+      continue;
+    }
+    if (lfs) {
+      if (!langpack::DecodeLfs(raw, f, why)) {
+        fprintf(stderr, "%s: %s\n", n.c_str(), why.c_str());
+        unreadable++;
+        continue;
+      }
+    } else {
+      f.swap(raw);
+    }
+    files++;
+    std::map<std::string, Bytes> places;
+    if (sl) places[where] = f;
+    else pcPlaces(f, kind, places);
+    for (auto& pl : places) {
+      std::pair<std::string, std::string> key{target, pl.first};
+      if (!sl && sideloaded.count(key)) continue;
+      std::vector<std::vector<Bytes>> slots;
+      if (!pcTable(pl.second, slots) || (slots.size() < 3 && !((kind == "dat" || sl) && slots.size() == 1))) {
+        if (sl) {
+          unreadable++;
+          fprintf(stderr, "%s: not a message table of the PC version\n", n.c_str());
+        }
+        continue;
+      }
+      pc[key] = std::move(slots);
+      if (sl) sideloaded.insert(key);
+    }
+  }
+  Bytes glyphs;
+  {
+    FILE* f = fopen(letters.c_str(), "rb");
+    if (!f) {
+      fprintf(stderr, "cannot read %s\n", letters.c_str());
+      return 1;
+    }
+    uint8_t buf[65536];
+    for (size_t n; (n = fread(buf, 1, sizeof(buf), f)) > 0;) glyphs.insert(glyphs.end(), buf, buf + n);
+    fclose(f);
+  }
+  // the PC's other cells (buttons, signs) as the GameCube's: the same English lines side by side, cell by cell
+  arabic::Converter conv;
+  {
+    std::map<uint16_t, std::map<uint16_t, int>> seen;
+    for (auto& d : eu) {
+      for (const std::string& rel : d->list()) {
+        std::string low = lower(rel);
+        bool text = (low.compare(0, 2, "st") == 0 || low.compare(0, 4, "etc/") == 0 || low.compare(0, 3, "op/") == 0) &&
+                    low.find(".das") != std::string::npos;
+        if (!text && low.compare(0, 7, "ss/eng/") != 0) continue;
+        std::string place = low.compare(0, 7, "ss/eng/") == 0 ? "ss/fra/" + low.substr(7) : low;
+        Bytes file;
+        std::map<std::string, std::vector<re4lang::SlotTable>> gc;
+        if (!d->read(rel, file) || !re4lang::MessageTables(rel, file, gc)) continue;
+        for (auto& t : gc) {
+          auto it = pc.find({place, t.first});
+          if (it == pc.end() || t.second.size() != 6 || it->second.size() < 2) continue;
+          const auto& a = it->second[kEnglish];
+          const auto& g = t.second[kEnglish].msgs;
+          for (size_t k = 0; k < a.size() && k < g.size(); k++) {
+            Bytes x = trimmed(a[k]), y = trimmed(g[k]);
+            if (x.size() != y.size()) continue;
+            for (size_t i = 0; i + 1 < x.size(); i += 2) {
+              uint16_t p = uint16_t(x[i] << 8 | x[i + 1]), q = uint16_t(y[i] << 8 | y[i + 1]);
+              if (p != q && p >= 0x80 + 0x23 && q >= 0x80) seen[uint16_t(p - 0x80)][uint16_t(q - 0x80)]++;
+            }
+          }
+        }
+      }
+    }
+    for (const auto& s : seen) {
+      auto best = std::max_element(s.second.begin(), s.second.end(),
+                                   [](const std::pair<const uint16_t, int>& l, const std::pair<const uint16_t, int>& r) {
+                                     return l.second < r.second;
+                                   });
+      if (best->second >= 2) conv.icons[s.first] = best->first;
+    }
+  }
+  std::map<std::string, std::map<int, Bytes>> entries;
+  int tables = 0, lines = 0, english = 0, menus = 0, skipped = 0;
+  for (auto& d : eu) {
+    int n = d->number();
+    for (const std::string& rel : d->list()) {
+      std::string low = lower(rel);
+      bool menu = low.compare(0, 7, "ss/fra/") == 0;
+      bool text = (low.compare(0, 2, "st") == 0 && low.find(".das") != std::string::npos) ||
+                  low.compare(0, 4, "evd/") == 0 ||
+                  (low.compare(0, 4, "etc/") == 0 && low.find(".das") != std::string::npos) ||
+                  (low.compare(0, 3, "op/") == 0 && low.find(".das") != std::string::npos);
+      if (low == "font/common_p.fnt") {
+        Bytes f, made;
+        if (!d->read(rel, f) || !arabicFont(f, glyphs, made)) {
+          fprintf(stderr, "the font cannot take the letters\n");
+          return 1;
+        }
+        entries["patch/" + rel + "@file"][n] = re4lang::MakePatch(f, made);
+        continue;
+      }
+      if (!menu && !text) continue;
+      // menus: the English one of the same name is the base (its pictures); its tables get the Arabic lines
+      std::string source = rel;
+      if (menu) {
+        std::string eng = "ss/Eng/" + rel.substr(7);
+        if (!d->has(eng)) continue;
+        entries["base/" + rel][n] = Bytes(eng.begin(), eng.end());
+        menus++;
+        source = eng;
+      }
+      Bytes file, french;
+      if (!d->read(source, file)) continue;
+      std::map<std::string, std::vector<re4lang::SlotTable>> gc, fr;
+      if (!re4lang::MessageTables(source, file, gc)) continue;
+      if (menu && d->read(rel, french)) re4lang::MessageTables(rel, french, fr);
+      for (auto& t : gc) {
+        auto it = pc.find({low, t.first});
+        bool six = t.second.size() == 6;
+        const std::vector<Bytes>& own = six ? t.second[kSlot].msgs : t.second[0].msgs;
+        const std::vector<Bytes>* en = six ? &t.second[kEnglish].msgs : nullptr;
+        // the European disc's French lines (a menu's own file; else the same table's French slot)
+        const std::vector<Bytes>* frLines = six ? &t.second[kSlot].msgs : nullptr;
+        auto frt = fr.find(t.first);
+        if (menu && frt != fr.end()) frLines = frt->second.size() == 6 ? &frt->second[kSlot].msgs : &frt->second[0].msgs;
+        std::vector<Bytes> made;
+        std::vector<bool> theirs;
+        if (it != pc.end()) {
+          const auto& slots = it->second;
+          const std::vector<Bytes>& ar = slots.size() > 2 ? slots[kSlot] : slots[0];  // a menu file: its one language
+          const std::vector<Bytes>* pcEn = slots.size() > 2 ? &slots[kEnglish] : nullptr;
+          if (ar.size() == own.size()) {
+            made = ar;
+            theirs.assign(made.size(), true);
+          } else if (ar.size() > own.size() && !six) {
+            made.assign(ar.begin(), ar.begin() + long(own.size()));
+            theirs.assign(made.size(), true);
+          } else if (six && pcEn && pcEn->size() == ar.size() && en->size() == own.size()) {
+            std::vector<Bytes> a, b;
+            for (const auto& m : *pcEn) a.push_back(trimmed(m));
+            for (const auto& m : *en) b.push_back(trimmed(m));
+            std::vector<int> at = align(a, b);
+            made = *en;
+            theirs.assign(made.size(), false);
+            for (size_t k = 0; k < made.size(); k++) {
+              if (at[k] >= 0) made[k] = ar[size_t(at[k])], theirs[k] = true;
+            }
+          } else {
+            skipped++;
+            fprintf(stderr, "%s@%s: the PC table has %zu lines, the European one %zu: English\n", rel.c_str(),
+                    t.first.c_str(), ar.size(), own.size());
+          }
+        }
+        if (made.empty()) {
+          if (six && en->size() == own.size() && *en != own) {
+            made = *en;  // no Arabic table: the English lines (not French: its accented letters are other cells now)
+            theirs.assign(made.size(), false);
+          } else {
+            continue;
+          }
+        }
+        for (size_t k = 0; k < made.size(); k++) {
+          bool french = theirs[k] && (arabic::frenchLeft(made[k]) ||
+                                      (frLines && k < frLines->size() && trimmed(made[k]) == trimmed((*frLines)[k])));
+          if (theirs[k] && !french && !trimmed(made[k]).empty()) {
+            made[k] = conv.message(made[k]);
+            lines++;
+          } else {
+            made[k] = en && k < en->size() && !(*en)[k].empty() ? (*en)[k] : own[k];
+            english++;
+          }
+          if (made[k].empty()) made[k] = en && k < en->size() && !(*en)[k].empty() ? (*en)[k] : own[k];
+        }
+        re4lang::SlotTable slot = six ? t.second[kSlot] : t.second[0];
+        slot.msgs = made;
+        entries["text/" + rel + "@" + t.first][n] = re4lang::SlotBlock(slot);
+        tables++;
+      }
+    }
+  }
+  FILE* zf = fopen(out.c_str(), "wb");
+  if (!zf) {
+    fprintf(stderr, "cannot write %s\n", out.c_str());
+    return 1;
+  }
+  ZipWriter z(zf);
+  std::string props = "# CubeEvil4 language pack, language parts only (port/docs/sprachpakete.md)\nformat=delta 1\n";
+  props += "name=" + name + "\nlanguage=4\nbase=G4BP08\ndirection=rtl\n";  // the French slot, right to left
+  bool ok = z.add("pack.properties", Bytes(props.begin(), props.end()));
+  for (const auto& en : entries) {
+    size_t slash = en.first.find('/');
+    std::string kind = en.first.substr(0, slash), rest = en.first.substr(slash + 1);
+    const auto& discs = en.second;
+    bool both = discs.size() == 2 && discs.begin()->second == discs.rbegin()->second;
+    for (const auto& dd : discs) {
+      ok = ok && z.add(kind + "/" + std::to_string(both ? 0 : dd.first) + "/" + rest, dd.second);
+      if (both) break;
+    }
+  }
+  ok = ok && z.finish();
+  fclose(zf);
+  if (!ok) {
+    fprintf(stderr, "writing %s failed\n", out.c_str());
+    return 1;
+  }
+  std::string unknown;
+  for (const auto& u : conv.stats.unknownCells) {
+    char b[24];
+    snprintf(b, sizeof(b), " %x:%d", u.first, u.second);
+    unknown += b;
+  }
+  printf("%s: %.1f MB; %d PC files, %d tables (%d Arabic lines, %d English), %d menu files on English pictures, %d "
+         "tables not taken, %d PC files unreadable, %d button cells from the English lines; pictures left out:%s\n",
+         out.c_str(), z.size() / 1048576.0, files, tables, lines, english, menus, skipped, unreadable,
+         int(conv.icons.size()), unknown.empty() ? " none" : unknown.c_str());
+  return 0;
+}
+
 }  // namespace langbuild
 
-// langpack_tool build-pc --name NAME --out PACK.zip --eu DISC1 [DISC2] --pc FOLDER --letters FILE
+// langpack_tool build-pc [--arabic] --name NAME --out PACK.zip --eu DISC1 [DISC2] --pc SOURCE [--letters FILE]
 int BuildPc(int argc, char** argv) {
-  std::string name, out, pcRoot, letters = langbuild::lettersFile(), temp = langbuild::tempFolder();
+  std::string name, out, pcRoot, letters, temp = langbuild::tempFolder();
   std::vector<std::string> eu;
-  bool euList = false;
+  bool euList = false, arabic = false;
   for (int i = 0; i < argc; i++) {
     std::string a = argv[i];
     bool more = i + 1 < argc;
     if (a == "--name" && more) name = argv[++i], euList = false;
     else if (a == "--out" && more) out = argv[++i], euList = false;
+    else if (a == "--arabic") arabic = true, euList = false;
     else if (a == "--pc" && more) pcRoot = argv[++i], euList = false;
     else if (a == "--letters" && more) letters = argv[++i], euList = false;
     else if (a == "--temp" && more) temp = argv[++i], euList = false;
@@ -1010,12 +1754,20 @@ int BuildPc(int argc, char** argv) {
   }
   if (name.empty() || out.empty() || pcRoot.empty() || eu.empty()) {
     fprintf(stderr,
-            "usage: langpack_tool build-pc --name NAME --out PACK.zip --eu DISC1 [DISC2] --pc FOLDER [--letters FILE]\n"
-            "  FOLDER: the PC translation (resident-evil-4-hd-ru: PATCH/BIO4/..., ADD/Bin32/re4_tweaks/sideload/...)\n"
-            "  FILE: the letters for the font (default: langpack_cyrillic.bin next to this program, else tools/)\n");
+            "usage: langpack_tool build-pc [--arabic] --name NAME --out PACK.zip --eu DISC1 [DISC2] --pc SOURCE\n"
+            "                              [--letters FILE]\n"
+            "  SOURCE: the PC translation (Russian: the folder resident-evil-4-hd-ru with PATCH/BIO4/...,\n"
+            "          ADD/Bin32/re4_tweaks/sideload/...; Arabic, --arabic: the HD Project mod's MainData.kdata or a\n"
+            "          folder with its BIO4/ and Bin32/)\n"
+            "  FILE: the letters for the font (default: langpack_cyrillic.bin, with --arabic langpack_arabic.bin, next\n"
+            "        to this program, else tools/)\n");
     return 2;
   }
-  return langbuild::buildPc(name, out, eu, pcRoot, letters, temp);
+  if (arabic) {
+    return langbuild::buildArabic(name, out, eu, pcRoot,
+                                  letters.empty() ? langbuild::lettersFile("langpack_arabic.bin") : letters, temp);
+  }
+  return langbuild::buildPc(name, out, eu, pcRoot, letters.empty() ? langbuild::lettersFile() : letters, temp);
 }
 
 // langpack_tool build-patch --name NAME --out PACK.zip --eu-root FOLDER --pack FULLPACK (tools/langpack_tool.cpp)
