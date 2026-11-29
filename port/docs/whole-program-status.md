@@ -991,6 +991,17 @@ englischen Wortbildern, Koffer mit russischen Gegenstandsnamen, Dateiliste, Kapi
 Speicherkarte englisch. KR- und PT-BR-Import danach unverändert (319/266 Dateien gleich).
 Nicht geprüft: Gerät, Kaufliste des Händlers, Karte/Optionen, Disc 2.
 
+Berserker im japanischen Modus (Nutzerbericht 29.11.2026 zu 1.2.0, Branch `lang-berserker` auf 255ad478): mit dem
+JP- oder KR-Paket stand über PROFESSIONAL ein zweites PROFESSIONAL statt BERSERKER. Ursache: die `title.dat` der
+japanischen Fassung (kommt mit den Paketen) hat in der Schwierigkeitstabelle zwei Einheiten mehr (Marken 7 und 8:
+Professionals Wort noch einmal, eine Zeile darüber, sichtbar), die der Menücode nie benutzt; sie lagen über der Zeile
+BERSERKER und zeigten bei gesperrtem Professional ein einzelnes PROFESSIONAL, das man nicht wählen kann.
+`runtime/berserker.cpp hideJapaneseRow` blendet sie bei jedem Aufbau des Menüs mit EU-Discs aus (EU-, US- und
+Debug-`title.dat` haben sie nicht). BERSERKER bleibt das eigene Wortbild in lateinischen Buchstaben wie die anderen
+Wörter des Menüs im japanischen Modus. PC-Prüfung 29.11.2026 (i686, EU-Discs): Menü Englisch/JP/KR mit BERSERKER,
+gesperrt EU/JP ohne Zusatzzeile, Berserker in JP gewählt → „berserker: on“, Spiel startet in r100. Bilder
+`builds/languages/berserker-title/` (außerhalb des Repos). Nicht geprüft: Gerät, JP-Discs (dort ist Berserker aus).
+
 ## 1.2.0 (ab 28.11.2026, auf 1.1.7 = 9ccb28e7; bis 29.11.2026 „1.1.8“)
 
 Entscheidung des Projektinhabers (28.11.2026): „Und mach daraus gleich 1.2.0 wenn alles fertig ist.“ Die lokale 1.1.8

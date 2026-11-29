@@ -146,6 +146,36 @@ u8 picId(int which)
     return p.id;
 }
 
+// a unit of id class `cls` by its mark, 0 when there is none (unitPtr logs an error then)
+ID_UNIT* findUnit(IDSystem* sys, u8 mark, u8 cls)
+{
+    const int max = *(const s32*) sys;  // m_maxId (private, the first word)
+    for (int i = 0; i < max && sys->m_IdUnit; i++) {
+        ID_UNIT* u = &sys->m_IdUnit[i];
+        if (u->be_flag != 0xFF && u->classNo == cls && u->markNo == mark) {
+            return u;
+        }
+    }
+    return 0;
+}
+
+// The Japanese release's title.dat (the game's Japanese mode with a language pack on the European discs, 1.2.0) holds a
+// fourth row in the difficulty table that the menu code never uses: units 7 and 8, Professional's word again, one row
+// above Professional, visible. It stood over the row BERSERKER and, while Professional is locked, showed PROFESSIONAL
+// alone (user report, 29.11.2026): hidden. The European, American and debug title.dat have no units 7 and 8.
+void hideJapaneseRow()
+{
+    if (!re4_disc_retail_eu()) {
+        return;
+    }
+    for (u8 mark = 7; mark <= 8; mark++) {
+        ID_UNIT* u = findUnit(&IdSys, mark, (u8) IDC_TITLE_MENU);
+        if (u) {
+            u->be_flag &= ~8;
+        }
+    }
+}
+
 ID_UNIT* copyOf(IDSystem* sys, const ID_UNIT* from, u8 mark, u8 texId, int w, int h)
 {
     ID_UNIT* u = sys->unitPull();
@@ -205,12 +235,14 @@ int re4_berserker_damage(int id, int dm_val, int hp, const void* em)
     return out;
 }
 
-// Patch 0255 (title.cpp titleLevelInit): the BERSERKER row above Professional, while Professional shows. `menu`
+// Patch 0255 (title.cpp titleLevelInit, every time the difficulty menu is built): the Japanese title.dat's unused row
+// hidden (hideJapaneseRow); the BERSERKER row above Professional, while Professional shows. `menu`
 // holds the rows' cursor units from the top, `num` their count; returns the new count (the row first) or `num`.
 int re4_berserker_menu_init(ID_UNIT** menu, int num)
 {
     gChosen = 0;
     gRow[0] = gRow[1] = 0;
+    hideJapaneseRow();
     if (!pG || re4_disc_retail_jp() || !ExtFlagChk(pSys, EXT_HARD_MODE) || num < 2 || num > 4) {
         return num;
     }
