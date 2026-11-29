@@ -1026,6 +1026,13 @@ Sprachpaket von rechts nach links, Regeln und Format in `sprachpakete.md` („Ar
   pixelgleich wie vorher. Die Speicherkarten-Frage beim Start bleibt englisch (wie beim Russischen). Nicht
   geprüft: Gerät, Disc 2, Ada/Söldner-Texte, Android-Import der ZIP.
 
+## 1.2.2 (ab 29.11.2026, Branch `workthread-122` auf 1.2.1 = 06e4ec35)
+
+versionName 1.2.2, versionCode 135, Releasetext `port/android-decomp/docs/releases/v1.2.2.md`. Projektinhaber: „Übernimm
+für 1.2.2 (vorerst nur Lokal)“. Eigener Branch, weil der Projektinhaber 1.2.1 noch aus RE4-Fixed master = 06e4ec35
+bauen kann; RE4-Fixed master erst auf Wort des Koordinators. Ideen aus der Fork-Prüfung vom 29.11.2026
+(`reports/fork-checks/summary-2026-11-29.md`), selbst gebaut, kein Fork-Code.
+
 ## 1.2.1 (ab 29.11.2026, auf 1.2.0 = 255ad478)
 
 versionName 1.2.1, versionCode 134, Releasetext `port/android-decomp/docs/releases/v1.2.1.md`. 1.2.0 ist veröffentlicht
