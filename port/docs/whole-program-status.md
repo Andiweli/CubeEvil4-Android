@@ -1026,6 +1026,31 @@ Sprachpaket von rechts nach links, Regeln und Format in `sprachpakete.md` („Ar
   pixelgleich wie vorher. Die Speicherkarten-Frage beim Start bleibt englisch (wie beim Russischen). Nicht
   geprüft: Gerät, Disc 2, Ada/Söldner-Texte, Android-Import der ZIP.
 
+### Sprachpakete: Nutzerbericht zu 1.2.1 (29.11.2026, Branch `lang-fixes-122` auf 06e4ec35, für 1.2.2)
+
+Ein Tester (JP, KR, Arabisch): falsche Wörter in der Spalte „Mode“ der Schreibmaschinenliste (JP/KR), keine
+Untertitel im Vorfilm (JP/KR), französische im Vorfilm (Arabisch), leichtes Ruckeln im Vorfilm (JP/KR).
+- **Spalte „Mode“ (JP/KR):** Die Kartendatei der japanischen Fassung (im japanischen Modus geladen) hat PRO als
+  Einheit 0x23, immer sichtbar, und an 0x18 ein anderes Wort; `card.cpp dispSaveInfo` wählt im japanischen Modus nach
+  den game_mode-Werten der japanischen Fassung (1, 3, 5), das europäische Spiel speichert 3/5/6. Folge: jede Zeile ein
+  falsches Wort mit PRO darüber. `runtime/berserker.cpp japaneseModeUnits` (aus dem Haken von Patch 0255, nur EU-Discs
+  im japanischen Modus, nur wenn die Datei 0x23 hat): alle vier aus, dann EASY (0x22), NORMAL (0x17) oder PRO (0x23)
+  nach den europäischen Werten; das Berserker-Zeichen BSK kopiert dort 0x23. Geprüft am PC (Karte mit Leicht/Normal/
+  Profi/Berserker in den Dateien 1, 2, 4, 7; je Zeile die sichtbaren Einheiten im Protokoll): JP und KR je Zeile genau ein
+  Wort mit derselben Textur wie Englisch (EASY 78, NORMAL 2e, PRO 2f, BSK allein).
+- **Vorfilm JP/KR:** Der EU-`opening.sfd` hat keinen Untertitelkanal für Japanisch (Sprache 0); `etc/movie.das` hat
+  die japanischen Zeilen (bzw. die koreanischen des Pakets), dieselben elf. `runtime/movie_status.cpp`: ohne Kanal für
+  Sprache 0 die Zeiten des deutschen Kanals (3). Geprüft: JP „発端はアークレイ山地での猟奇殺人事件だった“, KR „발단은 아클레이
+  산지의 엽기 살인사건이었다“, gleichzeitig mit den französischen Zeilen.
+- **Vorfilm Arabisch:** Die Quelle hat keine Filmuntertitel, die EU-Discs keine englischen (Platz 1 leer). Das Werkzeug
+  (`buildArabic`) schreibt für sechssprachige Tabellen ohne arabische und ohne englische Zeilen leere Zeilen (nur die
+  Steuercodes) statt der französischen: `etc/movie.das` d0p0, dazu r102s00 und r11bs00. Arabisch-ZIP neu gebaut.
+- **Ruckeln:** am PC nicht nachvollziehbar (Vorfilm mit JP-Paket: keine Disc-Lesezugriffe, kein übersprungenes Bild,
+  Logik 1,3 ms statt 0,7 ms). Der japanische Modus lädt zu Raum- und Ereignisbeginn die japanischen Stage-/Ereignis-
+  Schriften (`*_j.fnt`) wie die japanische Fassung; ohne Geräteprotokoll nicht weiter eingrenzbar.
+- Nicht geprüft: Gerät. Bilder `builds/languages/fixes-122/` (die PC-Bilder schneiden die Spalte „Mode“ am Rand ab,
+  daher die Prüfung über das Protokoll).
+
 ## 1.2.1 (ab 29.11.2026, auf 1.2.0 = 255ad478)
 
 versionName 1.2.1, versionCode 134, Releasetext `port/android-decomp/docs/releases/v1.2.1.md`. 1.2.0 ist veröffentlicht

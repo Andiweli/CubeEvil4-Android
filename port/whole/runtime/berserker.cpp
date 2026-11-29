@@ -176,6 +176,37 @@ void hideJapaneseRow()
     }
 }
 
+// The Japanese release's card screen (the game's Japanese mode with a language pack on the European discs, 1.2.x):
+// its Mode column holds PRO as unit 0x23, always visible, and another word as 0x18, and card.cpp picks the units by the
+// Japanese release's game_mode values (1, 3, 5). The European game saves 3 Easy, 5 Normal, 6 Professional, so each row
+// showed a wrong word with PRO over it (user report, 29.11.2026). There: the four hidden, then EASY (0x22), NORMAL (0x17)
+// or PRO (0x23) by the European values; returns the PRO unit (the Berserker mark copies it), else 0 (the game's own
+// choice stays: the other discs and languages, whose files have no unit 0x23).
+ID_UNIT* japaneseModeUnits(IDSystem* id, int type, int mode)
+{
+    if (!re4_disc_retail_eu() || !pSys || pSys->language != 0) {
+        return 0;
+    }
+    ID_UNIT* pro = findUnit(id, 0x23, (u8) type);
+    if (!pro) {
+        return 0;
+    }
+    ID_UNIT* easy = findUnit(id, 0x22, (u8) type);
+    ID_UNIT* normal = findUnit(id, 0x17, (u8) type);
+    ID_UNIT* other = findUnit(id, 0x18, (u8) type);
+    ID_UNIT* all[4] = {easy, normal, other, pro};
+    for (ID_UNIT* u : all) {
+        if (u) {
+            u->be_flag &= ~8;
+        }
+    }
+    ID_UNIT* show = mode == 3 ? easy : mode == 6 ? pro : normal;
+    if (show) {
+        show->be_flag |= 8;
+    }
+    return pro;
+}
+
 ID_UNIT* copyOf(IDSystem* sys, const ID_UNIT* from, u8 mark, u8 texId, int w, int h)
 {
     ID_UNIT* u = sys->unitPull();
@@ -312,15 +343,8 @@ void re4_berserker_title_choice(int berserker)
 // berserker_word.inc; `broken` or another save: the copy hidden
 void re4_berserker_list_mark(IDSystem* id, int type, int mode, int mark, int broken)
 {
-    const int max = *(const s32*) id;  // m_maxId (private, the first word)
-    ID_UNIT* copy = 0;
-    for (int i = 0; i < max && id->m_IdUnit; i++) {
-        ID_UNIT* u = &id->m_IdUnit[i];
-        if (u->be_flag != 0xFF && u->classNo == (u8) type && u->markNo == 0x30) {
-            copy = u;
-            break;
-        }
-    }
+    ID_UNIT* japanesePro = japaneseModeUnits(id, type, mode);  // the Japanese card file's Mode units (1.2.x)
+    ID_UNIT* copy = findUnit(id, 0x30, (u8) type);
     const bool bz = mark == kMagic && mode == 6 && !broken;
     if (!bz) {
         if (copy) {
@@ -329,7 +353,7 @@ void re4_berserker_list_mark(IDSystem* id, int type, int mode, int mark, int bro
         return;
     }
     if (!copy) {
-        ID_UNIT* pro = id->unitPtr(0x18, (ID_CLASS) type);
+        ID_UNIT* pro = japanesePro ? japanesePro : id->unitPtr(0x18, (ID_CLASS) type);
         const u8 texId = picId(kPicMark);
         // the game draws its picture somewhat taller than its texels (PRO: 38x21 texels at 38x23): the same scale
         TEX_WK* wk = pro->texId != 0xFF ? IdGetTexWk(pro->texId, 1) : 0;
@@ -350,6 +374,9 @@ void re4_berserker_list_mark(IDSystem* id, int type, int mode, int mark, int bro
     id->unitPtr(0x17, (ID_CLASS) type)->be_flag &= ~8;
     id->unitPtr(0x18, (ID_CLASS) type)->be_flag &= ~8;
     id->unitPtr(0x22, (ID_CLASS) type)->be_flag &= ~8;
+    if (japanesePro) {
+        japanesePro->be_flag &= ~8;
+    }
     copy->be_flag |= 8;
 }
 
