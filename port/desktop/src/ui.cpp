@@ -7,6 +7,9 @@
 #include "re4_card_files.h"
 #include "re4_core.h"
 #include "re4_instant.h"
+#include "tex_pack.h"
+#include "langpacks.h"
+#include "language_pack.h"
 #include "settings.h"
 #include "text.h"
 
@@ -86,6 +89,8 @@ int setting(const Settings &s, const char *key) {
       {"special", 1},    {"particles", 0},  {"shadowsLight", 1}, {"psx", 0},           {"musicOn", 1},
       {"effectsOn", 1},  {"skipIntro", 0},
       {"frameSkip", 0},  {"smooth60", 0},
+      {"minimap", 0},    {"minimapPickups", 0}, {"photoMode", 0},
+      {"hdTextures", 1}, {"hdHalf", 0},     {"hdCostumes", 1},  {"hdWeapons", 1},
       {"fpsPlace", 0},   {"hudFps", 1},     {"hudHz", 1},       {"hudResolution", 1},  {"hudTime", 1},
   };
   auto it = defaults.find(key);
@@ -93,6 +98,22 @@ int setting(const Settings &s, const char *key) {
 }
 
 const int kViewPercent[] = {35, 50, 65, 100, 160};
+
+// the player's HD texture pack (the app's TexturePacks: one pack, copied into the data folder's textures\pack.c4tex)
+std::string gTexturePack;      // its file (Ui::Init)
+std::atomic<int> gTexturePackSerial{0};
+std::string gDataDir;  // the data folder (Ui::Init): the language packs  // +1 each time it was imported or deleted (ApplySettings opens it again)
+
+std::string sizeText(std::uint64_t bytes) {
+  char b[32];
+  if (bytes >= (1ull << 30))
+    std::snprintf(b, sizeof(b), "%.1f GB", bytes / 1073741824.0);
+  else if (bytes >= (1ull << 20))
+    std::snprintf(b, sizeof(b), "%.0f MB", bytes / 1048576.0);
+  else
+    std::snprintf(b, sizeof(b), "%.0f KB", bytes / 1024.0);
+  return b;
+}
 
 std::string decimal(double v) {
   // "1.5" / "1,5" as the language writes it
@@ -321,6 +342,12 @@ struct Ui::Impl {
   // asked from a thread of their own (the app's InstantSlot / Cheat threads), the answer taken in the next frame
   std::thread work;
   ~Impl() {
+    langCancel = true;
+    if (langWork.joinable())
+      langWork.join();
+    texCancel = true;
+    if (texWork.joinable())
+      texWork.join();
     if (work.joinable())
       work.join();
   }
@@ -335,6 +362,28 @@ struct Ui::Impl {
   std::string cheatNote;
   Id cheatLabel = ingame_cheats;
   void instantShow(int result, const Re4InstantInfo &info);
+  // the texture pack's import (a copy on a thread of its own, as the app's TexturePacks.importPack)
+  std::thread texWork;
+  std::atomic<int> texState{0};  // 0 idle, 1 copying, 2 done (texResult)
+  std::atomic<bool> texCancel{false};
+  std::atomic<std::uint64_t> texDone{0}, texTotal{0};
+  std::string texResult;  // the note after it
+  void texImport(const std::string &file);
+  // the player data's ZIP (the app's PlayerBackup): its export into a folder, its import with the .gci files
+  void exportZip(const std::string &folder);
+  void importZip(const std::string &file, int *imported, std::string *last);
+  // the language pack's import (the app's LanguagePacks.importFrom on a thread of its own)
+  std::thread langWork;
+  std::atomic<int> langState{0};  // 0 idle, 1 importing, 2 done
+  std::atomic<bool> langCancel{false};
+  std::atomic<std::uint64_t> langDone{0}, langTotal{0};
+  std::string langResult, langNote;
+  int langNew = 0;
+  void langImport(const std::string &source);
+  void langTake();
+  void chooseGameLanguage(int choice);
+  void texTake();
+  void pageMods(float w);
   void cheatButton(const char *id, int what, Id label, float width);
 
   // pages
@@ -379,6 +428,8 @@ bool Ui::Init(SDL_Window *window, re4gx::GxRenderer *gx, Settings *settings, Pat
   d_->scale = std::max(1.0f, SDL_GetWindowDisplayScale(window));
   text::SetLanguage(setting(*settings, "menuLanguage"));
   d_->folderChoice = paths->portable ? 1 : 0;
+  gTexturePack = paths->dataDir + "/textures/pack.c4tex";
+  gDataDir = paths->dataDir;
   d_->menuLanguageApplied = setting(*settings, "menuLanguage");
 
   IMGUI_CHECKVERSION();
@@ -623,6 +674,19 @@ void Ui::Begin() {
         d.importCards(c.paths);
       else if (c.slot == 6)
         d.exportCards(c.paths[0]);
+      else if (c.slot == 10)
+        d.exportZip(c.paths[0]);
+      else if (c.slot == 8 || c.slot == 9)
+        d.langImport(c.paths[0]);
+      else if (c.slot == 7) {
+        const std::string file = c.paths[0];
+        std::error_code ec;
+        if (std::filesystem::exists(std::filesystem::u8path(gTexturePack), ec))
+          d.question(T(ingame_hd_replace), F(ingame_hd_replace_text, {fileName(gTexturePack)}), T(ingame_replace),
+                     [&d, file]() { d.texImport(file); });
+        else
+          d.texImport(file);
+      }
     }
   }
   const int lang = setting(*d.settings, "menuLanguage");
@@ -703,6 +767,52 @@ void Ui::Hud(int place, const std::string &line) {
   const ImVec2 p1(p0.x + ts.x + pad * 2, p0.y + ts.y + pad * 2);
   dl->AddRectFilled(p0, p1, IM_COL32(0x10, 0x12, 0x11, 0xb0), d.S(4));
   dl->AddText(d.regular, fs, ImVec2(p0.x + pad, p0.y + pad), kText, s);
+}
+
+void Ui::Photo(float alpha, int mask, int effect, bool keyboard) {
+  Impl &d = *d_;
+  if (!d.frame || alpha <= 0 || optionsOpen_)
+    return;
+  const ImVec2 size = ImGui::GetIO().DisplaySize;
+  ImDrawList *dl = ImGui::GetForegroundDrawList();
+  const int a = static_cast<int>(alpha * 255.0f);
+  const ImU32 box = IM_COL32(0x10, 0x12, 0x11, static_cast<int>(alpha * 0xb0)), ink = IM_COL32(0xec, 0xea, 0xe4, a);
+  const float fs = ImGui::GetFontSize(), small = fs * 0.85f, pad = d.S(10), gap = d.S(8), chipH = d.S(30);
+  // the title, the four parts (green shown, grey hidden) and the camera effect (blue when not normal)
+  const Id names[4] = {ingame_photo_hud, ingame_photo_leon, ingame_photo_partner, ingame_photo_enemies};
+  const Id effects[6] = {ingame_photo_fx_normal, ingame_photo_fx_wide, ingame_photo_fx_tele, ingame_photo_fx_dolly,
+                         ingame_photo_fx_dutch, ingame_photo_fx_orbit};
+  std::string chips[5];
+  float widths[5];
+  const char *title = VT(ingame_photo_title);
+  float w = d.bold->CalcTextSizeA(fs, FLT_MAX, 0, title).x + 2 * pad;
+  for (int i = 0; i < 5; i++) {
+    chips[i] = i < 4 ? std::string((mask & (1 << i)) ? "\xE2\x97\x8B " : "\xE2\x97\x8F ") + T(names[i])
+                     : std::string("\xE2\x97\x86 ") + T(effects[std::max(0, std::min(5, effect))]);
+    widths[i] = d.regular->CalcTextSizeA(small, FLT_MAX, 0, V(chips[i])).x + 2 * pad;
+    w += widths[i] + gap;
+  }
+  const ImVec2 p0(d.S(16), d.S(16));
+  dl->AddRectFilled(p0, ImVec2(p0.x + w + gap, p0.y + chipH + 2 * gap), box, d.S(10));
+  dl->AddText(d.bold, fs, ImVec2(p0.x + pad, p0.y + gap + (chipH - fs) * 0.5f), ink, title);
+  float x = p0.x + pad + d.bold->CalcTextSizeA(fs, FLT_MAX, 0, title).x + pad + gap;
+  for (int i = 0; i < 5; i++) {
+    const bool hidden = i < 4 && (mask & (1 << i));
+    const ImU32 fill = i < 4 ? (hidden ? IM_COL32(0x55, 0x55, 0x55, static_cast<int>(alpha * 0xe0))
+                                       : IM_COL32(0x2e, 0x7d, 0x32, static_cast<int>(alpha * 0xe0)))
+                             : (effect == 0 ? IM_COL32(0x55, 0x55, 0x55, static_cast<int>(alpha * 0xe0))
+                                            : IM_COL32(0x1e, 0x5a, 0xa8, static_cast<int>(alpha * 0xe0)));
+    dl->AddRectFilled(ImVec2(x, p0.y + gap), ImVec2(x + widths[i], p0.y + gap + chipH), fill, chipH * 0.5f);
+    dl->AddText(d.regular, small, ImVec2(x + pad, p0.y + gap + (chipH - small) * 0.5f), ink, V(chips[i]));
+    x += widths[i] + gap;
+  }
+  // the hint at the bottom, centred, wrapped
+  const char *hint = VT(keyboard ? ingame_photo_hint_keys : ingame_photo_hint_pad);
+  const float lw = std::min(size.x - d.S(32), d.S(900));
+  const ImVec2 ts = d.regular->CalcTextSizeA(small, FLT_MAX, lw - 2 * pad, hint);
+  const ImVec2 b0((size.x - lw) * 0.5f, size.y - d.S(16) - ts.y - 2 * gap);
+  dl->AddRectFilled(b0, ImVec2(b0.x + lw, b0.y + ts.y + 2 * gap), box, d.S(10));
+  dl->AddText(d.regular, small, ImVec2(b0.x + (lw - ts.x) * 0.5f, b0.y + gap), ink, hint, nullptr, lw - 2 * pad);
 }
 
 // --- the cells of the pictures --------------------------------------------------------------------------------------
@@ -986,6 +1096,25 @@ unsigned Ui::Options() {
   if (!d.frame)
     return 0;
   d.takeWork();
+  // the PC checks: RE4_TEST_UI_ACTION does one action of the menus once they are open ("texpack:FILE",
+  // "langpack:FILE", "langchoose:ID", "exportzip:FOLDER", "wipe", "shaders")
+  static std::string testAction = std::getenv("RE4_TEST_UI_ACTION") ? std::getenv("RE4_TEST_UI_ACTION") : "";
+  if (!testAction.empty()) {
+    const std::string a = testAction;
+    testAction.clear();
+    const size_t colon = a.find(':');
+    const std::string what = a.substr(0, colon), arg = colon == std::string::npos ? "" : a.substr(colon + 1);
+    re4_desktop_log("ui", ("check: " + a).c_str());
+    if (what == "texpack") d.texImport(arg);
+    else if (what == "langpack") d.langImport(arg);
+    else if (what == "langchoose") d.chooseGameLanguage(100 + std::atoi(arg.c_str()));
+    else if (what == "exportzip") d.exportZip(arg);
+    else if (what == "wipe" || what == "shaders") {
+      d.settings->SetInt(what == "wipe" ? "wipeAtStart" : "clearShaders", 1);
+      d.settings->Save();
+      d.request |= kUiRestart;
+    }
+  }
   // the instant save's slot looked at each time its page shows (the app: refreshInstant)
   if (d.page == kInstant && d.lastPage != kInstant && coreRunning)
     d.startWork(1, RE4_INSTANT_STATUS);
@@ -1264,6 +1393,22 @@ void Ui::Impl::pageGraphics() {
   }
   sectionTitle(T(ingame_optional_features));
   {
+    // the minimap and its treasures and items (the app's Display page)
+    if (toggle("minimap", T(ingame_minimap), setting(s, "minimap") != 0, half()))
+      setInt("minimap", setting(s, "minimap") ? 0 : 1);
+    sameRow();
+    int picks = setting(s, "minimapPickups");
+    const std::vector<std::string> pickNames = {T(ingame_off), T(ingame_on), T(ingame_minimap_pickups_hidden)};
+    if (choice("picks", T(ingame_minimap_pickups), pickNames, &picks, half(), T(ingame_minimap_pickups_help),
+               setting(s, "minimap") != 0))
+      setInt("minimapPickups", picks);
+    // photo mode: the switch (P / L3 then ask for it) and a button that starts it from here
+    if (toggle("photo", T(ingame_photo_mode), setting(s, "photoMode") != 0, half(), T(ingame_photo_mode_help)))
+      setInt("photoMode", setting(s, "photoMode") ? 0 : 1);
+    sameRow();
+    if (button("photostart", T(ingame_photo_start), half(), false, setting(s, "photoMode") != 0 && ui->coreRunning,
+               S(56)))
+      request |= kUiPhoto;
     // the Information HUD: its place (off, bottom left, bottom centre, top left, top centre), then what it shows
     int place = setting(s, "fpsPlace");
     const std::vector<std::string> places = {T(ingame_off), T(ingame_fps_bottom_left), T(ingame_fps_bottom_centre),
@@ -1911,8 +2056,273 @@ void Ui::Impl::pageCheats() {
     paragraph(T(ingame_cheat_character_help), ImGui::GetContentRegionAvail().x);
   }
   paragraph(T(ingame_cheats_help), ImGui::GetContentRegionAvail().x);
+  pageMods(ImGui::GetContentRegionAvail().x);
+}
+
+void Ui::Impl::texImport(const std::string &file) {
+  if (texState.load() != 0)
+    return;
+  if (texWork.joinable())
+    texWork.join();
+  texCancel = false;
+  texDone = 0;
+  texTotal = 0;
+  texState = 1;
+  texWork = std::thread([this, file]() {
+    // copied as pack.c4tex.part, checked by opening it, then put in place of the old one
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    const fs::path target = fs::u8path(gTexturePack), part = fs::u8path(gTexturePack + ".part");
+    fs::create_directories(target.parent_path(), ec);
+    std::string result;
+    std::ifstream in(fs::u8path(file), std::ios::binary);
+    const std::uint64_t total = in ? static_cast<std::uint64_t>(fs::file_size(fs::u8path(file), ec)) : 0;
+    texTotal = total;
+    const fs::space_info space = fs::space(target.parent_path(), ec);
+    if (!in) {
+      result = F(ingame_hd_read_failed, {fileName(file)});
+    } else if (!ec && space.available < total + (100ull << 20)) {
+      result = F(ingame_hd_no_space, {sizeText(total), sizeText(space.available)});
+    } else {
+      std::ofstream out(part, std::ios::binary | std::ios::trunc);
+      std::vector<char> buffer(8 << 20);
+      std::uint64_t done = 0;
+      while (out && in && !texCancel) {
+        in.read(buffer.data(), static_cast<std::streamsize>(buffer.size()));
+        const std::streamsize n = in.gcount();
+        if (n <= 0)
+          break;
+        out.write(buffer.data(), n);
+        done += static_cast<std::uint64_t>(n);
+        texDone = done;
+      }
+      out.close();
+      std::string why;
+      std::size_t images = 0;
+      bool opened = false;
+      if (!texCancel && out && done == total) {
+        re4gx::TexPack check;  // (closed again before the rename)
+        opened = check.Open(part.u8string(), &why);
+        images = check.Count();
+      }
+      if (texCancel) {
+        result = T(ingame_hd_cancelled);
+      } else if (!out || done != total) {
+        result = T(ingame_hd_incomplete);
+      } else if (!opened) {
+        result = why.find("version") != std::string::npos ? T(ingame_hd_other_version) : T(ingame_hd_not_pack);
+        re4_desktop_log("textures", ("not a pack: " + why).c_str());
+      } else {
+        fs::remove(target, ec);
+        fs::rename(part, target, ec);
+        result = ec ? F(ingame_hd_read_failed, {ec.message()}) : F(ingame_hd_imported, {std::to_string(images)});
+        gTexturePackSerial++;
+      }
+      fs::remove(part, ec);
+    }
+    re4_desktop_log("textures", result.c_str());
+    texResult = result;
+    texState = 2;
+  });
+}
+
+void Ui::Impl::texTake() {
+  if (texState.load() != 2)
+    return;
+  if (texWork.joinable())
+    texWork.join();
+  texState = 0;
+  cheatNote = texResult;
+  request |= kUiApply;
+}
+
+void Ui::Impl::pageMods(float w) {
+  // MODS: the HD texture pack (the app's CoreMenu.mods): its line, Import (Cancel while it runs) and Delete, the
+  // switch, Sharpness, Costumes and Weapons
+  Settings &s = *settings;
+  texTake();
   sectionTitle(T(ingame_mods));
-  paragraph(T(desk_mods_later), ImGui::GetContentRegionAvail().x);
+  std::error_code ec;
+  const bool have = std::filesystem::exists(std::filesystem::u8path(gTexturePack), ec);
+  std::string line;
+  if (texState.load() == 1) {
+    line = F(ingame_hd_importing, {sizeText(texDone.load()), sizeText(texTotal.load())});
+  } else if (have) {
+    static int shownSerial = -1;
+    static std::string shown;
+    if (shownSerial != gTexturePackSerial.load()) {
+      shownSerial = gTexturePackSerial.load();
+      re4gx::TexPack pack;
+      std::string why;
+      if (pack.Open(gTexturePack, &why)) {
+        const std::string name = pack.Info("name").empty() ? fileName(gTexturePack) : pack.Info("name");
+        shown = F(ingame_hd_info, {name, std::to_string(pack.Count()),
+                                   sizeText(std::filesystem::file_size(std::filesystem::u8path(gTexturePack), ec)),
+                                   pack.Info("created")});
+      } else {
+        shown = T(ingame_hd_damaged);
+      }
+    }
+    line = shown;
+  } else {
+    line = T(ingame_hd_none);
+  }
+  paragraph(line.c_str(), w, kText);
+  if (texState.load() == 1) {
+    if (button("hdcancel", T(ingame_hd_cancel), half()))
+      texCancel = true;
+  } else if (button("hdimport", T(ingame_hd_import), half()))
+    openDialog(7);
+  sameRow();
+  if (button("hddelete", T(ingame_hd_delete), half(), false, have && texState.load() == 0))
+    question(T(ingame_hd_delete), T(ingame_hd_delete_text), T(ingame_hd_delete_yes), [this]() {
+      std::error_code e;
+      std::filesystem::remove(std::filesystem::u8path(gTexturePack), e);
+      gTexturePackSerial++;
+      cheatNote = T(ingame_hd_deleted);
+      request |= kUiApply;
+    });
+  if (toggle("hdon", T(ingame_hd_textures), setting(s, "hdTextures") != 0 && have, half(), T(ingame_hd_help)))
+    setInt("hdTextures", setting(s, "hdTextures") ? 0 : 1);
+  sameRow();
+  int half_ = setting(s, "hdHalf");
+  const std::vector<std::string> sharp = {T(ingame_hd_full), T(ingame_hd_half)};
+  if (choice("hdhalf", T(ingame_hd_sharpness), sharp, &half_, half(), T(ingame_hd_help), have))
+    setInt("hdHalf", half_);
+  const std::vector<std::string> groups = {T(ingame_hd_original), T(ingame_hd_pack)};
+  int costumes = setting(s, "hdCostumes");
+  if (choice("hdcostumes", T(ingame_hd_costumes), groups, &costumes, half(), T(ingame_hd_groups_help), have))
+    setInt("hdCostumes", costumes);
+  sameRow();
+  int weapons = setting(s, "hdWeapons");
+  if (choice("hdweapons", T(ingame_hd_weapons), groups, &weapons, half(), T(ingame_hd_groups_help), have))
+    setInt("hdWeapons", weapons);
+  paragraph(T(ingame_hd_help), w);
+
+  // LANGUAGE PACKS (the app's CoreMenu.languagePack): each pack's line with Delete, the import's progress, Import
+  langTake();
+  sectionTitle(T(ingame_lang_packs));
+  const std::vector<LangPack> packs = LangPacks(paths->dataDir);
+  const int inUse = ui->coreRunning ? LanguagePackChosen(s) : 0;
+  const char *names[7] = {"", "", "English", "Deutsch", "Fran\xC3\xA7" "ais", "Espa\xC3\xB1ol", "Italiano"};
+  for (const LangPack &p : packs) {
+    const std::string replaced = p.language == 0 ? T(ingame_lang_japanese_mode) : names[std::max(2, std::min(6, p.language))];
+    std::string info = F(ingame_lang_info, {p.name, replaced, std::to_string(p.replaced), sizeText(p.bytes), p.imported});
+    if (inUse == p.id)
+      info += " \xC2\xB7 " + std::string(T(ingame_lang_in_use));
+    paragraph(info.c_str(), w, kText);
+    const int id = p.id;
+    const std::string name = p.name;
+    if (button(("langdel" + std::to_string(id)).c_str(), T(ingame_lang_delete), half(), false, langState.load() == 0))
+      question(T(ingame_lang_delete), F(ingame_lang_delete_text, {name}), T(ingame_hd_delete_yes), [this, id]() {
+        // the pack in use: the game goes back to Windows' language first
+        if (LanguagePackChosen(*settings) == id)
+          chooseGameLanguage(0);
+        LangPackDelete(paths->dataDir, id);
+        langNote = T(ingame_lang_deleted);
+      });
+  }
+  if (langState.load() == 1)
+    paragraph(F(ingame_lang_importing, {sizeText(langDone.load()), sizeText(langTotal.load())}).c_str(), w, kGold);
+  else if (!langNote.empty())
+    paragraph(langNote.c_str(), w, kGold);
+  else if (packs.empty())
+    paragraph(T(ingame_lang_none), w, kText);
+  if (langState.load() == 1) {
+    if (button("langcancel", T(ingame_hd_cancel), half()))
+      langCancel = true;
+  } else {
+    if (button("langzip", (std::string(T(ingame_lang_import)) + " (" + T(ingame_lang_zip) + ")").c_str(), half()))
+      openDialog(8);
+    sameRow();
+    if (button("langfolder", (std::string(T(ingame_lang_import)) + " (" + T(ingame_lang_folder) + ")").c_str(), half()))
+      openDialog(9);
+  }
+  paragraph(T(ingame_lang_help), w);
+}
+
+void Ui::Impl::langImport(const std::string &source) {
+  if (langState.load() != 0)
+    return;
+  if (langWork.joinable())
+    langWork.join();
+  langCancel = false;
+  langDone = 0;
+  langTotal = 0;
+  langNote.clear();
+  langState = 1;
+  const std::string data = paths->dataDir;
+  langWork = std::thread([this, source, data]() {
+    int id = 0;
+    langResult = LangPackImport(data, source, &id, [this](std::uint64_t done, std::uint64_t total) {
+      langDone = done;
+      langTotal = total;
+    }, &langCancel);
+    langNew = langResult.empty() ? id : 0;
+    langState = 2;
+  });
+}
+
+void Ui::Impl::langTake() {
+  if (langState.load() != 2)
+    return;
+  if (langWork.joinable())
+    langWork.join();
+  langState = 0;
+  if (!langResult.empty()) {
+    // the refusal's text (CoreMenu.languageProblem): "reason\tfile\tdetail..."
+    const size_t t1 = langResult.find('\t');
+    const int reason = std::atoi(langResult.substr(0, t1).c_str());
+    std::string file = t1 == std::string::npos ? "" : langResult.substr(t1 + 1, langResult.find('\t', t1 + 1) - t1 - 1);
+    switch (reason) {
+    case 1: langNote = T(ingame_lang_no_discs); break;
+    case 2: langNote = T(ingame_lang_not_european); break;
+    case 3: langNote = F(ingame_lang_program_file, {file}); break;
+    case 4: langNote = F(ingame_lang_not_text, {file}); break;
+    case 5: langNote = F(ingame_lang_more_than_text, {file}); break;
+    case 6: langNote = F(ingame_lang_not_on_disc, {file}); break;
+    case 7: langNote = F(ingame_lang_damaged, {file}); break;
+    case 8: langNote = T(ingame_lang_no_changes); break;
+    case 9: langNote = T(ingame_lang_no_space); break;
+    case 11: langNote = T(ingame_lang_not_pack); break;
+    case 12: langNote = T(ingame_lang_cancelled); break;
+    case 13: langNote = F(ingame_lang_two_copies, {file}); break;
+    case 15: langNote = T(ingame_lang_no_language); break;
+    case 16: langNote = T(ingame_lang_bad_zip); break;
+    default: langNote = F(ingame_lang_read_failed, {file.empty() ? langResult : file}); break;
+    }
+    return;
+  }
+  LangPack pack;
+  if (!LangPackInfo(paths->dataDir, langNew, &pack))
+    return;
+  // a pack of the same name before it goes (the app: Info.replaces), unless it is in use
+  for (const LangPack &old : LangPacks(paths->dataDir))
+    if (old.id != pack.id && old.name == pack.name && LanguagePackChosen(*settings) != old.id)
+      LangPackDelete(paths->dataDir, old.id);
+  const char *names[7] = {"", "", "English", "Deutsch", "Fran\xC3\xA7" "ais", "Espa\xC3\xB1ol", "Italiano"};
+  const std::string replaced =
+      pack.language == 0 ? T(ingame_lang_japanese_mode) : names[std::max(2, std::min(6, pack.language))];
+  const std::string text = (pack.language == 0 ? F(ingame_lang_imported_text_japanese, {std::to_string(pack.replaced)})
+                                                : F(ingame_lang_imported_text, {std::to_string(pack.replaced), replaced})) +
+                           " " + pack.name;
+  const int id = pack.id;
+  const bool european = ui->release == "eu";
+  if (european && ui->coreRunning)
+    question(T(ingame_lang_imported_title), text, T(ingame_lang_play), [this, id]() { chooseGameLanguage(100 + id); },
+             false, nullptr, T(ingame_lang_later));
+  else
+    langNote = text;
+}
+
+void Ui::Impl::chooseGameLanguage(int choice) {
+  // the game language and the language pack (CoreActivity.changeGameLanguage): restarts the game with them
+  setInt("gameLanguage", choice);
+  if (!ui->coreRunning || ui->release != "eu")
+    return;
+  const int id = LanguagePackChosen(*settings);
+  re4_core_restart_game(GameLanguage(*settings) | 0x200 | (id != 0 ? 0x100 | id << 12 : 0));
+  closeAsked = true;
 }
 
 // --- the instant save (the app's main page: CoreMenu.home, instant, showInstant) ----------------------------------
@@ -2134,11 +2544,173 @@ void Ui::Impl::pageData() {
   if (toggle("again", T(desk_import_discs_pc), again, w, T(desk_restart_needed)))
     setInt("setup", again ? 0 : 1);
   sectionTitle(T(ingame_card));
-  if (button("import", T(desk_card_import), half()))
+  if (button("import", T(ingame_import), half()))
     openDialog(5);
   sameRow();
   if (button("export", T(desk_card_export), half()))
     openDialog(6);
+  if (button("exportzip", T(ingame_export_zip), half()))
+    openDialog(10);
+  sameRow();
+  if (button("wipe", T(ingame_wipe), half()))
+    question(T(ingame_wipe), T(ingame_wipe_text), T(ingame_wipe_yes), [this]() {
+      // the card's file and the instant save go at the next start, before the core opens them (PlayerWipe)
+      settings->SetInt("wipeAtStart", 1);
+      settings->Save();
+      request |= kUiRestart;
+    }, true, nullptr, T(ingame_wipe_cancel));
+  paragraph(T(desk_card_help), w);
+  sectionTitle(T(ingame_shader_cache));
+  if (button("shaders", T(ingame_shader_clear), half()))
+    question(T(ingame_shader_clear), T(ingame_shader_clear_text), T(ingame_restart), [this]() {
+      settings->SetInt("clearShaders", 1);
+      settings->Save();
+      request |= kUiRestart;
+    });
+  paragraph(T(ingame_shader_cache_help), w);
+}
+
+void Ui::Impl::exportZip(const std::string &folder) {
+  // CubeEvil4-backup-<time>.zip (PlayerBackup.fileName): the manifest, memory-card/<Dolphin's .gci names>, the
+  // instant save; no settings (the PC's are not the app's)
+  struct Entry {
+    std::string name;
+    std::vector<unsigned char> data;
+  };
+  std::vector<Entry> entries;
+  std::vector<std::string> cardNames;
+  Re4CardFile list[128];
+  const int n = re4_core_card_list(list, 128);
+  if (n < 0) {
+    ui->Note(n == RE4_CARD_BUSY ? T(ingame_card_busy) : T(ingame_card_none), 6.0f);
+    return;
+  }
+  for (int i = 0; i < n; i++) {
+    char name[160] = "";
+    if (re4_core_card_file_name(list[i].index, name, sizeof(name)) < 0)
+      continue;
+    std::vector<unsigned char> data(RE4_GCI_HEADER + list[i].blocks * RE4_CARD_BLOCK);
+    char note[256] = "";
+    const int size = re4_core_card_export(list[i].index, data.data(), static_cast<unsigned>(data.size()), note,
+                                          sizeof(note));
+    if (size <= 0)
+      continue;
+    data.resize(static_cast<size_t>(size));
+    entries.push_back({std::string("memory-card/") + name, data});
+    cardNames.push_back(name);
+  }
+  std::ifstream instant(std::filesystem::u8path(paths->dataDir + "/instant/slot-0.ce4save"), std::ios::binary);
+  std::vector<unsigned char> slot((std::istreambuf_iterator<char>(instant)), std::istreambuf_iterator<char>());
+  if (!slot.empty())
+    entries.push_back({"instant/slot-0.ce4save", slot});
+  char made[32];
+  const std::time_t now = std::time(nullptr);
+  std::strftime(made, sizeof(made), "%Y-%m-%dT%H:%M:%SZ", std::gmtime(&now));
+  std::string manifest = "{\n \"cubeevil4_backup\": 1,\n \"app\": \"CubeEvil4 " + version +
+                         " for Windows\",\n \"versionCode\": 0,\n \"device\": \"Windows PC\",\n \"made\": \"" + made +
+                         "\",\n \"memoryCard\": [";
+  for (size_t i = 0; i < cardNames.size(); i++)
+    manifest += std::string(i ? ", " : "") + "\"" + cardNames[i] + "\"";
+  manifest += std::string("],\n \"touchLayout\": false,\n \"instantSave\": ") + (slot.empty() ? "false" : "true") +
+              ",\n \"settings\": false\n}\n";
+  entries.insert(entries.begin(), {"CubeEvil4-backup.json", std::vector<unsigned char>(manifest.begin(), manifest.end())});
+  // a ZIP with stored entries (local headers, the central directory, its end)
+  std::vector<unsigned char> zip, central;
+  auto u16 = [](std::vector<unsigned char> &v, unsigned x) {
+    v.push_back(static_cast<unsigned char>(x));
+    v.push_back(static_cast<unsigned char>(x >> 8));
+  };
+  auto u32 = [&](std::vector<unsigned char> &v, std::uint32_t x) {
+    u16(v, x & 0xFFFF);
+    u16(v, x >> 16);
+  };
+  for (const Entry &e : entries) {
+    const std::uint32_t crc = re4lang::Crc32(e.data.data(), e.data.size());
+    const std::uint32_t at = static_cast<std::uint32_t>(zip.size());
+    u32(zip, 0x04034b50); u16(zip, 20); u16(zip, 0x0800); u16(zip, 0); u16(zip, 0); u16(zip, 0x21);
+    u32(zip, crc); u32(zip, static_cast<std::uint32_t>(e.data.size())); u32(zip, static_cast<std::uint32_t>(e.data.size()));
+    u16(zip, static_cast<unsigned>(e.name.size())); u16(zip, 0);
+    zip.insert(zip.end(), e.name.begin(), e.name.end());
+    zip.insert(zip.end(), e.data.begin(), e.data.end());
+    u32(central, 0x02014b50); u16(central, 20); u16(central, 20); u16(central, 0x0800); u16(central, 0); u16(central, 0);
+    u16(central, 0x21); u32(central, crc); u32(central, static_cast<std::uint32_t>(e.data.size()));
+    u32(central, static_cast<std::uint32_t>(e.data.size())); u16(central, static_cast<unsigned>(e.name.size()));
+    u16(central, 0); u16(central, 0); u16(central, 0); u16(central, 0); u32(central, 0); u32(central, at);
+    central.insert(central.end(), e.name.begin(), e.name.end());
+  }
+  const std::uint32_t dirAt = static_cast<std::uint32_t>(zip.size());
+  zip.insert(zip.end(), central.begin(), central.end());
+  u32(zip, 0x06054b50); u16(zip, 0); u16(zip, 0); u16(zip, static_cast<unsigned>(entries.size()));
+  u16(zip, static_cast<unsigned>(entries.size())); u32(zip, static_cast<std::uint32_t>(central.size())); u32(zip, dirAt);
+  u16(zip, 0);
+  char stamp[32];
+  std::strftime(stamp, sizeof(stamp), "%Y%m%d-%H%M%S", std::localtime(&now));
+  const std::string file = folder + "/CubeEvil4-backup-" + stamp + ".zip";
+  std::ofstream out(std::filesystem::u8path(file), std::ios::binary);
+  out.write(reinterpret_cast<const char *>(zip.data()), static_cast<std::streamsize>(zip.size()));
+  re4_desktop_log("card", ("player data: " + file + ", " + std::to_string(cardNames.size()) + " saves" +
+                           (slot.empty() ? "" : ", the instant save")).c_str());
+  ui->Note(out ? F(desk_card_exported, {std::to_string(cardNames.size())}) + " \xC2\xB7 " + fileName(file)
+               : F(ingame_failed, {fileName(file)}), 6.0f);
+}
+
+void Ui::Impl::importZip(const std::string &file, int *imported, std::string *last) {
+  // the app's player data (PlayerBackup) or any ZIP with .gci files: the saves onto the card, the instant save when
+  // there is none here (else asked)
+  std::ifstream in(std::filesystem::u8path(file), std::ios::binary);
+  std::error_code ec;
+  const std::uint64_t size = static_cast<std::uint64_t>(std::filesystem::file_size(std::filesystem::u8path(file), ec));
+  re4lang::ZipRead read = [&in](std::uint64_t at, void *buf, size_t n) {
+    in.clear();
+    in.seekg(static_cast<std::streamoff>(at));
+    in.read(static_cast<char *>(buf), static_cast<std::streamsize>(n));
+    return static_cast<size_t>(in.gcount()) == n;
+  };
+  std::vector<re4lang::ZipEntry> list;
+  std::string why;
+  if (!in || ec || !re4lang::ZipList(read, size, list, why)) {
+    *last = F(ingame_import_bad, {fileName(file), why});
+    return;
+  }
+  for (const re4lang::ZipEntry &e : list) {
+    std::string lower = e.name;
+    std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) { return std::tolower(c); });
+    re4lang::Bytes data;
+    if (lower.size() > 4 && lower.substr(lower.size() - 4) == ".gci") {
+      if (e.size > (8u << 20) || !re4lang::ZipExtract(read, e, data, why))
+        continue;
+      char note[256] = "";
+      const int r = re4_core_card_import(data.data(), static_cast<unsigned>(data.size()), 0, note, sizeof(note));
+      const std::string name = fileName(e.name);
+      if (r == RE4_CARD_OK) {
+        (*imported)++;
+        *last = F(ingame_imported, {name});
+      } else if (r == RE4_CARD_EXISTS) {
+        *last = F(ingame_import_exists, {name});
+      } else if (r == RE4_CARD_NOSPACE) {
+        *last = F(ingame_import_no_space, {name});
+      } else {
+        *last = F(ingame_import_bad, {name, note});
+      }
+    } else if (lower == "instant/slot-0.ce4save" && e.size < (1u << 20) && re4lang::ZipExtract(read, e, data, why)) {
+      const std::string target = paths->dataDir + "/instant/slot-0.ce4save";
+      auto write = [this, target, data]() {
+        MakeDirs(paths->dataDir + "/instant");
+        std::ofstream out(std::filesystem::u8path(target + ".import"), std::ios::binary);
+        out.write(reinterpret_cast<const char *>(data.data()), static_cast<std::streamsize>(data.size()));
+        out.close();
+        std::error_code e2;
+        std::filesystem::rename(std::filesystem::u8path(target + ".import"), std::filesystem::u8path(target), e2);
+        ui->Note(T(ingame_backup_instant_imported), 6.0f);
+        slotKnown = false;
+      };
+      if (std::filesystem::exists(std::filesystem::u8path(target), ec))
+        question(T(ingame_instant), T(ingame_backup_instant_exists), T(ingame_replace), write, false,
+                 [this]() { ui->Note(T(ingame_backup_instant_skipped), 6.0f); }, T(ingame_skip));
+      else
+        write();
+    }
+  }
 }
 
 void Ui::Impl::pageLanguage() {
@@ -2153,19 +2725,22 @@ void Ui::Impl::pageLanguage() {
   sameRow();
   // the game's own language (the European discs: English, German, French, Spanish, Italian)
   const bool european = ui->release == "eu";
-  const int codes[] = {0, 2, 3, 4, 5, 6};
-  const std::vector<std::string> games = {T(ingame_language_device), "English", "Deutsch", "Fran\xC3\xA7" "ais",
-                                          "Espa\xC3\xB1ol", "Italiano"};
+  std::vector<int> codes = {0, 2, 3, 4, 5, 6};
+  std::vector<std::string> games = {T(ingame_language_device), "English", "Deutsch", "Fran\xC3\xA7" "ais",
+                                    "Espa\xC3\xB1ol", "Italiano"};
+  // the language packs (100 + id), with the European discs
+  if (european)
+    for (const LangPack &p : LangPacks(paths->dataDir)) {
+      codes.push_back(100 + p.id);
+      games.push_back(p.name);
+    }
   int game = 0;
-  for (int i = 0; i < 6; i++)
+  for (size_t i = 0; i < codes.size(); i++)
     if (codes[i] == setting(s, "gameLanguage"))
-      game = i;
+      game = static_cast<int>(i);
   if (choice("game", T(ingame_game_language), games, &game, half(),
-             european ? T(ingame_language_help) : T(desk_game_language_eu), european)) {
-    setInt("gameLanguage", codes[game]);
-    if (ui->coreRunning)
-      re4_core_restart_game(GameLanguage(s));
-  }
+             european ? T(ingame_language_help) : T(desk_game_language_eu), european))
+    chooseGameLanguage(codes[game]);
 }
 
 void Ui::Impl::pageSource() {
@@ -2225,9 +2800,18 @@ void Ui::Impl::openDialog(int slot) {
   };
   auto *user = new std::pair<Impl *, int>(this, slot);
   dialogOpen = true;
-  if (slot == 3 || slot == 6) {
+  if (slot == 3 || slot == 6 || slot == 9 || slot == 10) {
     SDL_ShowOpenFolderDialog(callback, user, window, nullptr, false);
-  } else if (slot == 4 || slot == 5) {
+  } else if (slot == 8) {
+    static const SDL_DialogFileFilter zips[] = {{"ZIP (*.zip)", "zip"}, {"*", "*"}};
+    SDL_ShowOpenFileDialog(callback, user, window, zips, 2, nullptr, false);
+  } else if (slot == 7) {
+    static const SDL_DialogFileFilter packs[] = {{"CubeEvil4 texture packs (*.c4tex)", "c4tex"}, {"*", "*"}};
+    SDL_ShowOpenFileDialog(callback, user, window, packs, 2, nullptr, false);
+  } else if (slot == 5) {
+    static const SDL_DialogFileFilter saves[] = {{"Saves (*.gci, *.zip)", "gci;zip"}, {"*", "*"}};
+    SDL_ShowOpenFileDialog(callback, user, window, saves, 2, nullptr, true);
+  } else if (slot == 4) {
     static const SDL_DialogFileFilter gci[] = {{"GameCube saves (*.gci)", "gci"}};
     SDL_ShowOpenFileDialog(callback, user, window, gci, 1, nullptr, true);
   } else {
@@ -2241,6 +2825,12 @@ void Ui::Impl::importCards(const std::vector<std::string> &files) {
   int imported = 0;
   std::string last;
   for (const std::string &f : files) {
+    std::string ext = f.size() > 4 ? f.substr(f.size() - 4) : "";
+    std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return std::tolower(c); });
+    if (ext == ".zip") {
+      importZip(f, &imported, &last);
+      continue;
+    }
     std::ifstream in(std::filesystem::u8path(f), std::ios::binary);
     std::vector<unsigned char> data((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     char note[256] = "";
@@ -2626,8 +3216,20 @@ int GameLanguageOfWindows() {
 
 int GameLanguage(const Settings &s) {
   const int chosen = setting(s, "gameLanguage");
+  // a language pack (100 + its id): the language whose texts it replaces (its Japanese slot: 0)
+  LangPack pack;
+  if (chosen > 100 && LangPackInfo(gDataDir, chosen - 100, &pack))
+    return pack.language;
   return chosen >= 2 && chosen <= 6 ? chosen : GameLanguageOfWindows();
 }
+
+int LanguagePackChosen(const Settings &s) {
+  const int chosen = setting(s, "gameLanguage");
+  LangPack pack;
+  return chosen > 100 && LangPackInfo(gDataDir, chosen - 100, &pack) ? chosen - 100 : 0;
+}
+
+std::string LanguagePackFolder() { return LangPackRoot(gDataDir); }
 
 void ApplySettings(const Settings &s, re4gx::GxRenderer &gx, Input &input, bool coreRunning) {
   // each setter only when its value changed (some drop textures or programs)
@@ -2664,6 +3266,37 @@ void ApplySettings(const Settings &s, re4gx::GxRenderer &gx, Input &input, bool 
   if (changed("flares", flares)) {
     gx.SetFlares(flares > 0);
     gx.SetFlareHalos(flares == 2);
+  }
+  // the HD texture pack (the app's TexturePacks.apply: on, sharpness, a budget; the groups kept as the game's)
+  {
+    static std::shared_ptr<re4gx::TexPack> pack;
+    const int serial = gTexturePackSerial.load();
+    std::error_code ec;
+    const bool on = setting(s, "hdTextures") != 0 && !gTexturePack.empty() &&
+                    std::filesystem::exists(std::filesystem::u8path(gTexturePack), ec);
+    const int half = setting(s, "hdHalf") != 0 ? 1 : 0;
+    if (changed("hdPack", on ? 1 + half + serial * 4 : 0)) {
+      if (!on) {
+        pack.reset();
+      } else if (!pack || serial != sent["hdSerial"] || !pack->IsOpen()) {
+        auto opened = std::make_shared<re4gx::TexPack>();
+        std::string why;
+        if (opened->Open(gTexturePack, &why)) {
+          pack = opened;
+          re4_desktop_log("textures", ("on: " + opened->Info("name") + ", " + std::to_string(opened->Count()) +
+                                       " images").c_str());
+        } else {
+          pack.reset();
+          re4_desktop_log("textures", ("cannot be used: " + why).c_str());
+        }
+      }
+      sent["hdSerial"] = serial;
+      gx.SetTexturePack(pack, static_cast<unsigned>(half), static_cast<std::size_t>(2048) << 20);
+    }
+    const unsigned keep = (setting(s, "hdCostumes") ? 0u : re4gx::kGroupCostumes) |
+                          (setting(s, "hdWeapons") ? 0u : re4gx::kGroupWeapons);
+    if (changed("hdKeep", static_cast<int>(keep)))
+      gx.SetTexturePackKeep(keep);
   }
   const int dof = setting(s, "dof");
   if (changed("dofStrong", dof == 2)) gx.SetDofStrong(dof == 2);

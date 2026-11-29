@@ -67,6 +67,7 @@ public:
   // word of the frame before (re4_core_rumble: bit 4 a game menu, bit 6 the scope or the binoculars)
   Re4CorePad Pad(unsigned rumble);
   SDL_Gamepad *Gamepad() const { return pad_; }
+  bool Menu() const { return menu_; }  // a game menu is open (the pad's word)
   // the player's mapping (the options' button mapping page; the defaults: ActionMap::Defaults)
   ActionMap &KeyboardMap() { return keyboardMap_; }
   ActionMap &PadMap() { return padMap_; }

@@ -20,7 +20,9 @@
 #include "gx_core.h"
 #include "picture_cadence.h"
 #include "input.h"
+#include "minimap.h"
 #include "minimap_view.h"
+#include "photo.h"
 #include "re4_core.h"
 #include "re4_gx_frame.h"
 #include "settings.h"
@@ -121,6 +123,9 @@ struct PictureState {
   re4mm::HudLayout hud{-1, -1, -1, -1};
 };
 
+// the minimap (the options' Graphics page): drawn by the renderer over each picture (SetOverlay before Present)
+re4desk::Minimap gMinimap;
+
 void present(re4gx::GxRenderer &gx, PictureState &sent, int format, int width, int height, unsigned xh) {
   const bool xfbWide = gx.XfbWide();
   const re4mm::NativeView native = re4mm::Native(width, height, xfbWide);
@@ -146,6 +151,10 @@ void present(re4gx::GxRenderer &gx, PictureState &sent, int format, int width, i
   else
     gx.SetShownRows(crop ? 56 : 0, crop ? 392 : 1 << 16);
   gx.SetWiden(1.0f);
+  re4gx::GxOverlay map;
+  if (!gMinimap.Build(format, width, height, xh, xfbWide, &map))
+    map = re4gx::GxOverlay();
+  gx.SetOverlay(map);
   if (format == 5) {
     const unsigned top = xh * static_cast<unsigned>(native.top) / 448,
                    rows = xh * static_cast<unsigned>(native.rows) / 448;
@@ -370,6 +379,24 @@ int main(int argc, char **argv) {
   }
   // the shaders and pipelines of earlier runs (no stutter the second time), as the app's ShaderCache
   const std::string cache = paths.dataDir + "/shader-cache";
+  if (settings.Int("clearShaders", 0) != 0) {
+    std::error_code ec;
+    std::filesystem::remove_all(std::filesystem::u8path(cache), ec);
+    settings.Erase("clearShaders");
+    settings.Save();
+    re4_desktop_log("shell", "shader cache cleared as asked in the options");
+  }
+  if (settings.Int("wipeAtStart", 0) != 0) {
+    // the memory card's file and the instant save (with its unfinished copies), before the core opens them; the core
+    // makes a new, formatted card (the app's PlayerWipe)
+    std::error_code ec;
+    for (const char *f : {"/memcard/card-a.bin", "/instant/slot-0.ce4save", "/instant/slot-0.ce4save.tmp",
+                          "/instant/slot-0.ce4save.import"})
+      std::filesystem::remove(std::filesystem::u8path(paths.dataDir + f), ec);
+    settings.Erase("wipeAtStart");
+    settings.Save();
+    re4_desktop_log("shell", "delete all data as asked in the options: memory card and instant save deleted");
+  }
   re4desk::MakeDirs(cache);
   if (!gx.SetProgramCache(cache))
     re4_desktop_log("shell", "no shader cache");
@@ -384,6 +411,13 @@ int main(int argc, char **argv) {
   setDefault("RE4_ROOM_MENU", "0");
   setDefault("RE4_LOG_FILE", paths.configDir + "/CubeEvil4-core.log");
   setDefault("RE4_GAME_LANGUAGE", std::to_string(re4desk::GameLanguage(settings)));
+  // the language packs (the app: RE4_LANGUAGE_PACK, _ID, _ON with the European discs; a restart may choose another)
+  if (ui.release == "eu") {
+    const int pack = re4desk::LanguagePackChosen(settings);
+    setDefault("RE4_LANGUAGE_PACK", re4desk::LanguagePackFolder());
+    setDefault("RE4_LANGUAGE_PACK_ID", std::to_string(pack));
+    setDefault("RE4_LANGUAGE_PACK_ON", pack != 0 ? "1" : "0");
+  }
   // "Skip intro" (the options; the app: RE4_SKIP_INTRO at the start, runtime/title_skip.cpp)
   if (settings.Int("skipIntro", 0) != 0)
     setDefault("RE4_SKIP_INTRO", "1");
@@ -421,6 +455,11 @@ int main(int argc, char **argv) {
   unsigned xfbHeight = 448;
   bool running = true, havePicture = false, paused = false;
   unsigned frames = 0, cardTries = 0;
+  bool restartWanted = false;
+  // photo mode (the options' switch; P, L3 or the options' button)
+  re4desk::PhotoMode photo;
+  const float kPhotoRadians = 0.0025f;  // a mouse count (input.cpp kMouseAimRadians) times the sensitivity
+  auto photoAllowed = [&]() { return settings.Int("photoMode", 0) != 0 && !input.Menu() && !ui.OptionsOpen(); };
   // frame skip and 60 FPS (the options' Performance page)
   re4gx::ChunkRate chunkRate;
   re4gx::AutoSkip autoSkip;
@@ -501,6 +540,7 @@ int main(int argc, char **argv) {
   auto openOptions = [&]() {
     if (checks || ui.OptionsOpen())
       return;
+    photo.Leave();
     ui.OpenOptions();
     paused = re4_core_pause(1, 100) != 0;
     input.Clear();
@@ -541,7 +581,54 @@ int main(int argc, char **argv) {
         if (e.type == SDL_EVENT_GAMEPAD_ADDED && input.Gamepad())
           re4_desktop_log("shell", (std::string("controller: ") + SDL_GetGamepadName(input.Gamepad())).c_str());
         break;
+      case SDL_EVENT_KEY_UP:
+        if (photo.Busy()) {
+          photo.Key(static_cast<int>(e.key.scancode), false);
+          break;
+        }
+        if (ui.OptionsOpen())
+          ui.Event(e);
+        else
+          input.Event(e);
+        break;
+      case SDL_EVENT_MOUSE_MOTION:
+        if (photo.Busy() && !ui.OptionsOpen()) {
+          photo.Mouse(e.motion.xrel, e.motion.yrel, kPhotoRadians * input.mouseSensitivity);
+          break;
+        }
+        if (ui.OptionsOpen())
+          ui.Event(e);
+        else
+          input.Event(e);
+        break;
+      case SDL_EVENT_MOUSE_WHEEL:
+        if (photo.Busy() && !ui.OptionsOpen()) {
+          photo.Wheel(e.wheel.y > 0 ? 1 : e.wheel.y < 0 ? -1 : 0);
+          break;
+        }
+        if (ui.OptionsOpen())
+          ui.Event(e);
+        else
+          input.Event(e);
+        break;
       case SDL_EVENT_KEY_DOWN:
+        if (photo.Busy() && !ui.OptionsOpen() && e.key.key != SDLK_F1 && e.key.key != SDLK_F11) {
+          if (!e.key.repeat)
+            photo.Key(static_cast<int>(e.key.scancode), true);
+          break;
+        }
+        if (e.key.scancode == SDL_SCANCODE_P && !e.key.repeat && photoAllowed()) {
+          // P asks for photo mode, unless the button mapping uses it
+          bool used = false;
+          for (int a = 0; a < re4desk::kActions; a++)
+            for (int k : input.KeyboardMap().Keys(a))
+              used |= k == SDL_SCANCODE_P;
+          if (!used) {
+            input.Clear();
+            photo.Request();
+            break;
+          }
+        }
         if (e.key.key == SDLK_F11 || (e.key.key == SDLK_RETURN && (e.key.mod & SDL_KMOD_ALT))) {
           if (!e.key.repeat)
             setFullscreen(!fullscreen);
@@ -563,6 +650,18 @@ int main(int argc, char **argv) {
           input.Event(e);
         break;
       case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+        // L3: photo mode on (with the option) and off again
+        if (e.gbutton.button == SDL_GAMEPAD_BUTTON_LEFT_STICK && !ui.OptionsOpen()) {
+          if (photo.Busy()) {
+            photo.Leave();
+            break;
+          }
+          if (photoAllowed()) {
+            input.Clear();
+            photo.Request();
+            break;
+          }
+        }
         if (e.gbutton.button == SDL_GAMEPAD_BUTTON_BACK && !ui.Binding()) {
           // SELECT (BACK / VIEW / SHARE) as F1
           if (ui.OptionsOpen())
@@ -623,10 +722,23 @@ int main(int argc, char **argv) {
       ui.AfterPresent();
       if (r & re4desk::kUiCloseOptions)
         closeOptions();
+      if (r & re4desk::kUiRestart) {
+        // a new process with the same command line, this one ends as at Quit
+        restartWanted = true;
+        running = false;
+      }
+      if (r & re4desk::kUiPhoto) {
+        closeOptions();
+        photo.Request();
+      }
       continue;
     }
 
     Re4CorePad p = input.Pad(rumble);
+    if (photo.Busy()) {
+      photo.Tick(p);
+      p = Re4CorePad{};
+    }
     re4_core_pad(&p);
     rumble = re4_core_rumble();
     if (input.Gamepad()) {
@@ -637,6 +749,8 @@ int main(int argc, char **argv) {
     // the options' Performance page: frame skip Off / Normal / Aggressive / Auto and 60 FPS (one or the other; the
     // app's core_mode.cpp drawGx: CoreMenu.sendFrameSkip, SmoothPacer, AutoSkip)
     const bool smoothOn = settings.Int("smooth60", 0) != 0;
+    gMinimap.on = settings.Int("minimap", 0) != 0;
+    gMinimap.pickups = std::max(0, std::min(2, settings.Int("minimapPickups", 0)));
     const int skipMode = smoothOn ? 0 : std::max(0, std::min(3, settings.Int("frameSkip", 0)));
     if (smoothOn != recording) {
       gx.SetRecording(smoothOn);
@@ -679,6 +793,13 @@ int main(int argc, char **argv) {
       }
     }
     xfbHeight = chunk->xfbHeight ? chunk->xfbHeight : 448;
+    if (photo.Busy()) {
+      bool refused = false;
+      if (!photo.Picture(chunk->flags, &refused) && refused)
+        ui.Note(re4desk::text::T(re4str::ingame_photo_not_here), 4.0f);
+    }
+    gMinimap.photo = photo.Active();
+    gMinimap.photoMask = photo.mask;
     // 60 FPS: the picture between the last chunk and this one first (not while the game runs at 60 itself: movies,
     // the title), then this one; it is kept for the next in-between picture
     hudChunks++;
@@ -688,6 +809,7 @@ int main(int argc, char **argv) {
       ui.Begin();
       ui.Notes();
       ui.Hud(settings.Int("fpsPlace", 0), hudLine);
+      ui.Photo(photo.Alpha(), photo.mask, photo.effect, photo.keyboardShown);
       ui.End();
       present(gx, pictureSent, re4desk::PictureFormat(settings), pw, ph, xfbHeight);
       ui.AfterPresent();
@@ -703,6 +825,7 @@ int main(int argc, char **argv) {
     ui.Begin();
     ui.Notes();
     ui.Hud(settings.Int("fpsPlace", 0), hudLine);
+    ui.Photo(photo.Alpha(), photo.mask, photo.effect, photo.keyboardShown);
     ui.End();
     present(gx, pictureSent, re4desk::PictureFormat(settings), pw, ph, xfbHeight);
     ui.AfterPresent();
@@ -713,8 +836,15 @@ int main(int argc, char **argv) {
     }
     // the PC checks: the options open on page RE4_TEST_OPTIONS ("PAGE" or "PAGE@SECONDS" since the first picture;
     // 0 the instant save ...), once
-    static const char *testOptions = std::getenv("RE4_TEST_OPTIONS");
     static std::uint64_t firstPictureMs = SDL_GetTicks();
+    // the PC checks: photo mode asked RE4_TEST_PHOTO seconds after the first picture (with the option on)
+    static const char *testPhoto = std::getenv("RE4_TEST_PHOTO");
+    if (testPhoto && SDL_GetTicks() - firstPictureMs >= static_cast<std::uint64_t>(std::atof(testPhoto) * 1000.0)) {
+      testPhoto = nullptr;
+      if (photoAllowed())
+        photo.Request();
+    }
+    static const char *testOptions = std::getenv("RE4_TEST_OPTIONS");
     if (testOptions) {
       const char *at = std::strchr(testOptions, '@');
       const std::uint64_t ms = static_cast<std::uint64_t>((at ? std::atof(at + 1) : 15.0) * 1000.0);
@@ -760,5 +890,16 @@ int main(int argc, char **argv) {
   if (waiting)
     re4_core_gx_release(waiting);
   gx.Release();
+  if (restartWanted) {
+    std::wstring line = GetCommandLineW();
+    STARTUPINFOW si{};
+    si.cb = sizeof(si);
+    PROCESS_INFORMATION pi{};
+    if (CreateProcessW(nullptr, line.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si, &pi)) {
+      CloseHandle(pi.hThread);
+      CloseHandle(pi.hProcess);
+    }
+    re4_desktop_log("shell", "restarted as asked in the options");
+  }
   quit(0);
 }

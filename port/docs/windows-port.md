@@ -160,3 +160,17 @@ mute switches and the whole cheat page; the bugs above fixed. Checked on the PC 
 `RE4_PAD_SCRIPT`): instant save and load (the HUD's play time back to the saved 5:13), +1,000,000 PTAS done, 60 FPS
 ("30 FPS (Spiel) · 60 FPS (Bild)"). PC checks: `RE4_TEST_OPTIONS=PAGE@SECONDS`, `RE4_TEST_SCROLL`,
 `RE4_TEST_INSTANT_UI=save|load`, `RE4_TEST_CHEAT_UI=N`. Not checked: a controller, the mouse's turn, frame skip at work.
+
+Round 2 (30.11.2026, owner "Ja, passt" to the pictures): the minimap with treasures and items (`src/minimap.cpp`,
+the app's `minimap_view.h`, the renderer's overlay), photo mode (`src/photo.cpp`: P / L3 / the options' button, the
+app's keys and overlay), HD texture packs (one pack copied into `data\textures\pack.c4tex`, the app's `tex_pack.cpp`),
+language packs (`src/langpacks.cpp` with the app's `language_pack.cpp`/`language_pack_zip.cpp`: ZIP or folder into
+`data\language\packs\<id>`, chosen as a game language: `RE4_LANGUAGE_PACK*` at the start, `re4_core_restart_game`
+with 0x200 | 0x100 | id << 12), the player data ZIP in the app's PlayerBackup form (manifest, memory-card/*.gci, the
+instant save; no RetroTouch, no settings: `desk_card_help`), its import with the .gci files, Delete All Data and
+Clear shader cache (each at the next start, the program restarts itself). Checked on the PC: the minimap in r100,
+photo mode on with its overlay, the 256 texture pack imported and on, the PortugueseBR pack with the EU discs (the
+title "COMEÇAR / CARREGAR / OPÇÕES"), the ZIP export (valid, the system file and the instant save), Delete All Data
+(a new formatted card), Clear shader cache. PC checks: `RE4_TEST_PHOTO=SECONDS`,
+`RE4_TEST_UI_ACTION=texpack:FILE|langpack:FILE|langchoose:ID|exportzip:FOLDER|wipe|shaders`. Not checked: the ZIP
+import back, a language pack's refusal on screen, the free photo camera moving, the texture pack seen in a room.

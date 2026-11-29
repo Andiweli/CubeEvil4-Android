@@ -101,4 +101,5 @@
     <string name="desk_release_us">US release</string>
     <string name="desk_release_jp">Japanese release</string>
     <string name="desk_release_kr">Korean translation</string>
+    <string name="desk_card_help">Export: your saves as .gci (for Dolphin or GameCube), or your saves and the instant save in one .zip. Import brings them back (.gci or .zip). Delete All Data empties the memory card and deletes the instant save.</string>
 </resources>

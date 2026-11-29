@@ -90,4 +90,5 @@
     <string name="desk_release_us">अमेरिकी संस्करण</string>
     <string name="desk_release_jp">जापानी संस्करण</string>
     <string name="desk_release_kr">कोरियाई अनुवाद</string>
+    <string name="desk_card_help">एक्सपोर्ट: आपके सेव .gci के रूप में (Dolphin या GameCube के लिए), या आपके सेव और इंस्टेंट सेव एक .zip में। इम्पोर्ट उन्हें वापस लाता है (.gci या .zip)। \"सारा डेटा हटाएँ\" मेमोरी कार्ड खाली करता है और इंस्टेंट सेव हटाता है।</string>
 </resources>

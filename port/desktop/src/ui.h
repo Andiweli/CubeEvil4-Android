@@ -29,6 +29,8 @@ enum UiRequest : unsigned {
   kUiApply = 8,         // settings changed: apply them (ApplySettings)
   kUiFullscreen = 16,   // the window mode changed
   kUiRescale = 32,      // the internal resolution changed (between two pictures)
+  kUiPhoto = 64,        // photo mode asked from the options
+  kUiRestart = 128,     // the program starts again (delete all data, clear the shader cache: at the next start)
 };
 
 class Ui {
@@ -44,6 +46,9 @@ public:
   void Notes();
   // the Information HUD (the app's InfoHud): its line at the place the options chose (0 off), drawn over the picture
   void Hud(int place, const std::string &line);
+  // photo mode's overlay (the app's PhotoMode view): its chips at the top left, the keys' or the controller's hint at
+  // the bottom; `alpha` 0 none
+  void Photo(float alpha, int mask, int effect, bool keyboard);
   void End();
   // after each Present: Dear ImGui's Vulkan side once the renderer has its screen (GxRenderer::GetVkHandles)
   void AfterPresent();
@@ -85,6 +90,9 @@ int PictureFormat(const Settings &s);
 // The game's language (the European discs' numbers: 2 English, 3 German, 4 French, 5 Spanish, 6 Italian) the
 // settings ask for; "Device language": the one of Windows, English when the game has none of it
 int GameLanguage(const Settings &s);
+// the language pack the game language chose (its id; 0 none) and the packs' folder (RE4_LANGUAGE_PACK)
+int LanguagePackChosen(const Settings &s);
+std::string LanguagePackFolder();
 int GameLanguageOfWindows();
 
 } // namespace re4desk

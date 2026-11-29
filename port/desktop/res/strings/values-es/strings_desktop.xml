@@ -90,4 +90,5 @@
     <string name="desk_release_us">Versión estadounidense</string>
     <string name="desk_release_jp">Versión japonesa</string>
     <string name="desk_release_kr">Traducción coreana</string>
+    <string name="desk_card_help">Exportar: tus partidas como .gci (para Dolphin o GameCube), o tus partidas y el guardado instantáneo en un único .zip. Importar las recupera (.gci o .zip). «Borrar todos los datos» vacía la tarjeta de memoria y borra el guardado instantáneo.</string>
 </resources>

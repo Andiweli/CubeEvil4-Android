@@ -90,4 +90,5 @@
     <string name="desk_release_us">النسخة الأمريكية</string>
     <string name="desk_release_jp">النسخة اليابانية</string>
     <string name="desk_release_kr">الترجمة الكورية</string>
+    <string name="desk_card_help">&#x200F;التصدير: عمليات الحفظ كملفات ‎.gci (لـ Dolphin أو GameCube)، أو عمليات الحفظ والحفظ الفوري في ملف ‎.zip واحد. الاستيراد يعيدها (‎.gci أو ‎.zip). «حذف كل البيانات» يفرغ بطاقة الذاكرة ويحذف الحفظ الفوري.</string>
 </resources>

@@ -90,4 +90,5 @@
     <string name="desk_release_us">Versão americana</string>
     <string name="desk_release_jp">Versão japonesa</string>
     <string name="desk_release_kr">Tradução coreana</string>
+    <string name="desk_card_help">Exportar: os teus jogos salvos como .gci (para Dolphin ou GameCube), ou os teus jogos salvos e o salvamento instantâneo num único .zip. Importar traz tudo de volta (.gci ou .zip). \"Apagar todos os dados\" esvazia o cartão de memória e apaga o salvamento instantâneo.</string>
 </resources>

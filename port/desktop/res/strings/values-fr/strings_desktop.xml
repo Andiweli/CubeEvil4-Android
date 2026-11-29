@@ -90,4 +90,5 @@
     <string name="desk_release_us">Version américaine</string>
     <string name="desk_release_jp">Version japonaise</string>
     <string name="desk_release_kr">Traduction coréenne</string>
+    <string name="desk_card_help">Exporter : tes sauvegardes en .gci (pour Dolphin ou GameCube), ou tes sauvegardes et la sauvegarde instantanée dans un seul .zip. L’import les rapporte (.gci ou .zip). « Supprimer toutes les données » vide la carte mémoire et supprime la sauvegarde instantanée.</string>
 </resources>

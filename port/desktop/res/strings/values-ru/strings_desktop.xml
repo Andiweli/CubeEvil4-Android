@@ -90,4 +90,5 @@
     <string name="desk_release_us">Американская версия</string>
     <string name="desk_release_jp">Японская версия</string>
     <string name="desk_release_kr">Корейский перевод</string>
+    <string name="desk_card_help">Экспорт: ваши сохранения в формате .gci (для Dolphin или GameCube) или ваши сохранения и мгновенное сохранение в одном .zip. Импорт возвращает их (.gci или .zip). «Удалить все данные» очищает карту памяти и удаляет мгновенное сохранение.</string>
 </resources>

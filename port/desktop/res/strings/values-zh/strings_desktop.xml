@@ -90,4 +90,5 @@
     <string name="desk_release_us">美版</string>
     <string name="desk_release_jp">日版</string>
     <string name="desk_release_kr">韩文翻译版</string>
+    <string name="desk_card_help">导出：将你的存档导出为 .gci（用于 Dolphin 或 GameCube），或把存档和即时存档一起导出为一个 .zip。导入可将它们恢复（.gci 或 .zip）。“删除所有数据”会清空记忆卡并删除即时存档。</string>
 </resources>

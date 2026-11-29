@@ -90,4 +90,5 @@
     <string name="desk_release_us">Versi AS</string>
     <string name="desk_release_jp">Versi Jepang</string>
     <string name="desk_release_kr">Terjemahan Korea</string>
+    <string name="desk_card_help">Ekspor: simpananmu sebagai .gci (untuk Dolphin atau GameCube), atau simpananmu dan simpanan instan dalam satu .zip. Impor mengembalikannya (.gci atau .zip). \"Hapus Semua Data\" mengosongkan kartu memori dan menghapus simpanan instan.</string>
 </resources>

@@ -90,4 +90,5 @@
     <string name="desk_release_us">US-Version</string>
     <string name="desk_release_jp">Japanische Version</string>
     <string name="desk_release_kr">Koreanische Übersetzung</string>
+    <string name="desk_card_help">Exportieren: deine Spielstände als .gci (für Dolphin oder GameCube) oder deine Spielstände und den Instant-Spielstand in einer .zip. Der Import holt sie zurück (.gci oder .zip). „Alle Daten löschen“ leert die Speicherkarte und löscht den Instant-Spielstand.</string>
 </resources>
