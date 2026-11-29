@@ -1085,6 +1085,12 @@ bauen kann; RE4-Fixed master erst auf Wort des Koordinators. Ideen aus der Fork-
      Punktlichts nach Anzahl gewichtet wie vorher), `widest()` mit dem kleinsten Kosinus und einer Wurzel. Fits 0,46 →
      0,21 ms je Bild (GLES und Vulkan), Sammeln 0,29 → 0,27 ms. Bilder 52/52 gleich; Punktlicht (r11b, Fackel, 4 Bilder
      GLES/Vulkan) 0 Pixel Unterschied. Nicht auf einem Gerät geprüft.
+  2. *Vulkan: Sets und Konstanten bleiben beim Wechsel zwischen GX-Pipelines* (`gx_vk.cpp SubmitDraw`): bis 1.2.1
+     setzte jeder Pipeline-Wechsel `boundUbo`/`boundTex`/`constantsValid` zurück, obwohl alle GX-Pipelines `gxLayout`
+     haben. Jetzt nur, wenn vorher keine GX-Pipeline gebunden war (`BindFixed`, die Einblendung, ein neuer Durchgang und
+     ein neuer Befehlspuffer setzen `boundPipeline` auf null). r10f je Bild: Push-Konstanten 113 → 26, Textur-Sets
+     265 → 256; die Bindezeit am PC (lavapipe) im Rauschen. Bilder 52/52 gleich, `gx_gl_check` 0 Fehler. Nicht auf einem
+     Gerät geprüft.
 
 ### Sprachpakete: Nutzerbericht zu 1.2.1 (29.11.2026, Branch `lang-fixes-122` auf 06e4ec35, für 1.2.2)
 

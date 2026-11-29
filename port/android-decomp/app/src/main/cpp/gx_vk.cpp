@@ -3320,11 +3320,17 @@ struct VkRenderer final : GxCore {
       return;
     if (pipeline != boundPipeline) {
       vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
+      // a pipeline of another layout before (BindFixed, the overlay, a new pass or command buffer: each of them sets
+      // boundPipeline to null): the sets and the constants again. From one GX pipeline to another they stay: every GX
+      // pipeline has gxLayout (CreateGxPipeline), and bound sets and push constants stay valid across pipelines of one
+      // layout (1.2.2, an idea from a user's profiling, issue 389: ~110 texture sets and constants a chunk again in
+      // r10f until then)
+      if (boundPipeline == VK_NULL_HANDLE) {
+        boundUbo = boundTex = VK_NULL_HANDLE;
+        constantsValid = false;
+      }
       boundPipeline = pipeline;
       stats.programSwitches++;
-      // (a pipeline of another layout before: the sets again)
-      boundUbo = boundTex = VK_NULL_HANDLE;
-      constantsValid = false;
     }
     if (efbViewportStale) {
       // the EFB pass's viewport again, now with a GX pipeline bound (efbViewportStale: why)
