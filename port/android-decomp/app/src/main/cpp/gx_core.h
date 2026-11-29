@@ -821,13 +821,19 @@ struct GxCore {
   std::vector<float> shadowVerts;    // one draw's corners (ShadowCollect's scratch)
   std::uint32_t shadowXf[12] = {};   // XF 0x101A..0x1025 of the last figure draw: the scene's viewport and projection
   bool shadowXfValid = false;
+  // (1.2.2) the camera's view matrix of the last mark (1.2.2, 3 x 4: world to view): the parallel lights' maps are
+  // anchored to the world with it (ShadowFitParallel); false with a mark of before (the PC dumps of stage 6)
+  float shadowView[12] = {};
+  bool shadowViewValid = false;
   void SetShadows(int level);
   // the chunk has a shadow mark (only asked with the level on)
   static bool HasShadowMark(const Re4GxChunk &chunk);
   void ShadowCollect(const Re4GxDraw &d, const Re4GxChunk &chunk);
   // a parallel light's map along D (unit, view space), a point light's or a spot's from its place (L.lp), aimed with
-  // the scene's projection `proj` (XF 0x1020..0x1023); false without triangles
-  static bool ShadowFitParallel(const std::vector<float> &tris, const float D[3], int size, ShadowMapParams *m);
+  // the scene's projection `proj` (XF 0x1020..0x1023); false without triangles. `view` (1.2.2): the camera's view
+  // matrix (3 x 4, world to view) the parallel map is anchored to the world with, or null (the view's frame)
+  static bool ShadowFitParallel(const std::vector<float> &tris, const float D[3], int size, const float *view,
+                                ShadowMapParams *m);
   bool ShadowFitPoint(const std::vector<float> &tris, const ShadowLightParams &L, int which, int size,
                       ShadowMapParams *m);
   // a point light's map as ShadowFitPoint fitted it last, per tile: kept while the light stays where it was in view

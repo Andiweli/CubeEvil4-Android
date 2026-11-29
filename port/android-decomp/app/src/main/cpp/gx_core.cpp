@@ -1541,21 +1541,42 @@ void GxCore::ShadowCollect(const Re4GxDraw &d, const Re4GxChunk &chunk) {
 
 // A parallel light's map along D (unit, view space) around `tris`: the light's frame (right R, up U, along D), the
 // square around them on a fixed grid (its side in steps of a fourth of an octave, its middle on whole texels, its depth
-// range in half metres), so that a caster that moves does not shift another's shadow by a texel. False without
-// triangles.
-bool GxCore::ShadowFitParallel(const std::vector<float> &tris, const float D[3], int size, ShadowMapParams *m) {
+// range in half metres), so that a caster that moves does not shift another's shadow by a texel. Since 1.2.2 (with
+// the camera's view matrix) the frame and the grid are the world's: R and U from the world's up, the middle on
+// whole texels and the depth range in half metres of world coordinates, so that the map's texels stay where they are
+// on the ground while the camera turns or moves (until then the view's up and the view's origin: the shadows' edges
+// swam with every turn of the camera; an idea of a fork, necroxmar01-prog 7949e338, built our own way). Without the
+// matrix (a PC dump of before) as before. False without triangles.
+bool GxCore::ShadowFitParallel(const std::vector<float> &tris, const float D[3], int size, const float *view,
+                               ShadowMapParams *m) {
   if (tris.size() < 9)
     return false;
+  // V: world to view (rows of the rotation, then the translation); the world's up in view space is V's second column
+  const float *V = view;
+  const bool world = view != nullptr;
   float up[3] = {0.0f, 1.0f, 0.0f};
-  if (std::fabs(D[1]) > 0.9f) {
-    up[0] = 1.0f;
-    up[1] = 0.0f;
+  if (world) {
+    for (int r = 0; r < 3; r++)
+      up[r] = V[r * 4 + 1];
+  }
+  if (std::fabs(D[0] * up[0] + D[1] * up[1] + D[2] * up[2]) > 0.9f) {
+    // the light (nearly) straight from above or below: the world's x, or the view's
+    for (int r = 0; r < 3; r++)
+      up[r] = world ? V[r * 4] : (r == 0 ? 1.0f : 0.0f);
   }
   float R[3] = {up[1] * D[2] - up[2] * D[1], up[2] * D[0] - up[0] * D[2], up[0] * D[1] - up[1] * D[0]};
   const float rl = std::sqrt(R[0] * R[0] + R[1] * R[1] + R[2] * R[2]);
   for (float &x : R)
     x /= rl;
   const float U[3] = {D[1] * R[2] - D[2] * R[1], D[2] * R[0] - D[0] * R[2], D[0] * R[1] - D[1] * R[0]};
+  // where the world's origin lies along R, U and D (view space: the translation): the grid's offsets
+  float off[3] = {0.0f, 0.0f, 0.0f};
+  if (world) {
+    const float t[3] = {V[3], V[7], V[11]};
+    off[0] = R[0] * t[0] + R[1] * t[1] + R[2] * t[2];
+    off[1] = U[0] * t[0] + U[1] * t[1] + U[2] * t[2];
+    off[2] = D[0] * t[0] + D[1] * t[1] + D[2] * t[2];
+  }
   float lo[3] = {1e30f, 1e30f, 1e30f}, hi[3] = {-1e30f, -1e30f, -1e30f};
   for (std::size_t i = 0; i + 2 < tris.size(); i += 3) {
     const float *v = &tris[i];
@@ -1569,10 +1590,10 @@ bool GxCore::ShadowFitParallel(const std::vector<float> &tris, const float D[3],
   const float need = 0.5f * std::max(hi[0] - lo[0], hi[1] - lo[1]) * 1.02f + 20.0f;
   const float half = std::pow(2.0f, std::ceil(std::log2(std::max(need, 100.0f)) * 4.0f) / 4.0f);
   const float texel = 2.0f * half / static_cast<float>(size);
-  const float mx = std::floor(0.5f * (lo[0] + hi[0]) / texel + 0.5f) * texel;
-  const float my = std::floor(0.5f * (lo[1] + hi[1]) / texel + 0.5f) * texel;
-  const float zn = std::floor((lo[2] - 100.0f) / 500.0f) * 500.0f;
-  const float zf = std::ceil((hi[2] + 1.5f * kShadowReach) / 500.0f) * 500.0f;
+  const float mx = std::floor((0.5f * (lo[0] + hi[0]) - off[0]) / texel + 0.5f) * texel + off[0];
+  const float my = std::floor((0.5f * (lo[1] + hi[1]) - off[1]) / texel + 0.5f) * texel + off[1];
+  const float zn = std::floor((lo[2] - 100.0f - off[2]) / 500.0f) * 500.0f + off[2];
+  const float zf = std::ceil((hi[2] + 1.5f * kShadowReach - off[2]) / 500.0f) * 500.0f + off[2];
   const float sx = 1.0f / half, sz = 2.0f / (zf - zn), tz = -(zf + zn) / (zf - zn);
   const float rows[4][4] = {{sx * R[0], sx * R[1], sx * R[2], -sx * mx},
                             {sx * U[0], sx * U[1], sx * U[2], -sx * my},
@@ -1710,7 +1731,8 @@ void GxCore::ShadowMark(const std::uint32_t *p, std::uint32_t n) {
   if (!shadowWanted || shadowFailed)
     return;
   ShadowParams s{};
-  // the lights: stage 6's mark (2 + 15 k words: 0x10 | k, the ambient, then for each light its kind, place or
+  // the lights: stage 6's mark (2 + 15 k words: 0x10 | k, the ambient; since 1.2.2 0x20 | k and 12 words of the
+  // camera's view matrix after the lights, then for each light its kind, place or
   // direction in view space, luminance, strength, full and gone distances, k1, k2, a spot's cut-off cosine and axis,
   // softness; runtime/rt_shadow.cpp lightParams), or the parallel lights of a fixed weight of stage 5 (1 + 5 k words:
   // k, then direction, weight, softness) and of stages 1 to 4 (4 words: direction, strength 0..255): the PC dumps of
@@ -1736,8 +1758,18 @@ void GxCore::ShadowMark(const std::uint32_t *p, std::uint32_t n) {
     parallel(0, p, strength ? std::min(0.6f, std::max(0.25f, static_cast<float>(strength) / 255.0f * 0.75f)) : 0.0f,
              2.0f);
     k = 1;
-  } else if (n >= 17 && (p[0] & 0xF0) == 0x10 && n == 2 + 15 * (p[0] & 0x0F)) {
+  } else if (n >= 17 && (((p[0] & 0xF0) == 0x10 && n == 2 + 15 * (p[0] & 0x0F)) ||
+                         ((p[0] & 0xF0) == 0x20 && n == 2 + 15 * (p[0] & 0x0F) + 12))) {
     k = static_cast<int>(std::min<std::uint32_t>(p[0] & 0x0F, kShadowLights));
+    // 1.2.2: the camera's view matrix after the lights
+    shadowViewValid = (p[0] & 0xF0) == 0x20;
+    if (shadowViewValid) {
+      const std::uint32_t *w = p + 2 + 15 * (p[0] & 0x0F);
+      for (int c = 0; c < 12; c++) {
+        shadowView[c] = AsFloat(w[c]);
+        shadowViewValid = shadowViewValid && std::isfinite(shadowView[c]);
+      }
+    }
     lightsOfTheGame = true;
     s.amb[0] = AsFloat(p[1]);
     if (!std::isfinite(s.amb[0]) || s.amb[0] < 0.0f)
@@ -1828,11 +1860,33 @@ void GxCore::ShadowMark(const std::uint32_t *p, std::uint32_t n) {
     if (L.la[0] == 0.0f || !(L.la[1] > 0.0f))
       continue;
     const int fig = i == 0 ? 0 : i + 1;
+    // PC checks (1.2.2): RE4_GX_SHADOW_VIEW_FRAME=1 the parallel maps in the view's frame as before 1.2.2 (an A/B on
+    // the same dump); RE4_GX_SHADOW_GRID_LOG=1 a line a picture: where the world's origin falls within light 0's map
+    // texel (it stays put while the camera turns when the map is anchored to the world)
+    static const bool viewFrame = [] {
+      const char *v = std::getenv("RE4_GX_SHADOW_VIEW_FRAME");
+      return v && *v == '1';
+    }();
+    static const bool gridLog = [] {
+      const char *v = std::getenv("RE4_GX_SHADOW_GRID_LOG");
+      return v && *v == '1';
+    }();
+    const float *anchor = shadowViewValid && !viewFrame ? shadowView : nullptr;
     auto fit = [&](const std::vector<float> &tris, ShadowMapParams *m) {
-      return L.lp[3] == 0.0f ? ShadowFitParallel(tris, L.lp, tile, m)
+      return L.lp[3] == 0.0f ? ShadowFitParallel(tris, L.lp, tile, anchor, m)
                              : ShadowFitPoint(tris, L, static_cast<int>(m - s.tile), tile, m);
     };
     bool casts = fit(shadowTris, &s.tile[fig]);
+    if (gridLog && i == 0 && casts && L.lp[3] == 0.0f && shadowViewValid) {
+      const ShadowMapParams &m = s.tile[fig];
+      const float t[3] = {shadowView[3], shadowView[7], shadowView[11]};  // the world's origin in view space
+      double at[2];
+      for (int c = 0; c < 2; c++)
+        at[c] = ((m.row[c][0] * t[0] + m.row[c][1] * t[1] + m.row[c][2] * t[2] + m.row[c][3]) * 0.5 + 0.5) * m.size;
+      GXLOG("shadow grid: light 0 map %.1f wide, the world's origin at texel %.3f %.3f (within it %.3f %.3f)%s",
+            m.extent, at[0], at[1], at[0] - std::floor(at[0]), at[1] - std::floor(at[1]),
+            anchor ? "" : " (the view's frame)");
+    }
     s.tile[fig].bias[3] = soft[i];
     if (i == 0 && shadowLevel >= 2 && fit(objectTris, &s.tile[1])) {
       s.tile[1].bias[3] = soft[0];

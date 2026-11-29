@@ -1059,6 +1059,21 @@ bauen kann; RE4-Fixed master erst auf Wort des Koordinators. Ideen aus der Fork-
   r10f r200 r202 r207 r300 je 4000 Bilder (PC, i686, Debug-Disc) kein „Parts allocate was failed“, kein „cModelInfo
   alloc failed“, kein modelInit-Fehler, kein Absturz; auch in den Fehlerberichten der Spieler (builds\workthread-1.1.8,
   1.2.0) keiner. Die Pools bleiben, wie der Raum sie bemisst.
+- **Echtzeit-Schatten: Karte der parallelen Lichter an der Welt verankert** (Idee aus einem Fork, necroxmar01-prog
+  7949e338, selbst gebaut): `GxCore::ShadowFitParallel` legte Rahmen und Raster der Karte im Blickraum an (oben = oben
+  der Kamera, Mitte auf ganzen Texeln vom Kamera-Ursprung aus). Dreht sich die Kamera, lag das Raster jedes Bild anders
+  auf dem Boden und die Schattenkanten krochen um bis zu einen Texel (am Gerät mit 768er-Kacheln rund 2 cm). Jetzt
+  schickt der Kern mit den Lichtern die Blickmatrix der Kamera (`pG->Camera.v_mat`, Port-Befehl 0x06 statt 0x05,
+  `re4_gx_put_shadow_lights3`; `gx_decode.cpp` macht daraus `RE4_GX_OP_SHADOW` 0x20 | k mit 12 Wörtern mehr), und der
+  Renderer baut den Rahmen aus dem Oben der Welt und rastet Mitte und Tiefe in Weltkoordinaten (GLES und Vulkan, beide
+  über `GxCore`). Ältere Dumps (0x10) wie bisher. Punktlichter (Fackeln, Lampen) unverändert. PC-Prüfung:
+  - `gx_gl_check` neu `TestShadowWorldGrid` (drei Kameras, 0/17/41°, verschoben): ein Bodenpunkt bleibt verankert auf
+    0,001 Texel an seiner Stelle im Texel, im Blickraum wandert er bis 0,464.
+  - r100, Leon dreht sich (i686, Debug-Disc, `RE4_POTATO=96`), dieselben Dumps einmal verankert, einmal mit
+    `RE4_GX_SHADOW_VIEW_FRAME=1` wie 1.2.1, `RE4_GX_SHADOW_GRID_LOG=1`: der Welt-Ursprung bleibt verankert über 11
+    Bilder auf ≤ 0,005 Texel an derselben Stelle im Texel, wie 1.2.1 springt er (0,93 → 0,36 → 0,27 → 0,98 …).
+  - Bilder (Maske, grobe 256er-Karte, GLES und Vulkan) `builds\workthread-1.2.2\shadows\`; mit bloßem Auge kaum zu
+    sehen (unter einem Texel), die Zahlen zeigen es. Nicht auf einem Gerät geprüft.
 
 ## 1.2.1 (ab 29.11.2026, auf 1.2.0 = 255ad478)
 

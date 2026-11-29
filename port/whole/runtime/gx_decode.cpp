@@ -2356,6 +2356,26 @@ size_t command(const u8* p, size_t n, size_t* need, bool be, int depth)
         }
         return 2 + 4 * (1 + 15 * count);
     }
+    case 0x06: {  // the lights with the view matrix (1.2.2, gx_fifo.cpp re4_gx_put_shadow_lights3): as 0x05, then the view matrix
+        *need = 2;
+        if (n < 2) {
+            return 0;
+        }
+        const unsigned count = p[1] >= 1 && p[1] <= 3 ? p[1] : 0;
+        *need = 2 + 4 * (1 + 15 * count + 12);
+        if (n < *need) {
+            return 0;
+        }
+        u32 lights[2 + 45 + 12];
+        lights[0] = 0x20 | count;
+        for (unsigned i = 0; i < 1 + 15 * count + 12; i++) {
+            lights[1 + i] = rd32(p + 2 + 4 * i, be);
+        }
+        if (count && chunk()) {
+            emit(RE4_GX_OP_SHADOW, lights, 2 + 15 * count + 12);
+        }
+        return 2 + 4 * (1 + 15 * count + 12);
+    }
     case 0x44:  // metrics
     case 0x48:  // invalidate the vertex cache
         gStats.commands++;
