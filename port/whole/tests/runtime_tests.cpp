@@ -31,7 +31,10 @@
 #include "yz2_fixtures.h"
 
 #include <dlfcn.h>
+#include <sys/mman.h>
+#ifndef _WIN32
 #include <link.h>
+#endif
 #include <unistd.h>
 #include <math.h>
 #include <stdio.h>
@@ -39,11 +42,24 @@
 #include <string.h>
 
 #include <algorithm>
+#ifdef _WIN32
+#include <filesystem>
+#endif
 #include <atomic>
 #include <chrono>
 #include <thread>
 #include <string>
 #include <vector>
+
+// Temporary files of the checks: /tmp on Linux; on Windows a folder tmp\ next to where the checks run
+// (host/main.cpp makes it)
+#ifndef RE4_TEST_TMP
+#ifdef _WIN32
+#define RE4_TEST_TMP "tmp/"
+#else
+#define RE4_TEST_TMP "/tmp/"
+#endif
+#endif
 
 // u32 of the game (port/whole/include/types.h): unsigned long on ILP32 (as the
 // GameCube headers write it), 32 bits on LP64; part of the C++ names of the
@@ -141,11 +157,11 @@ static void testLink()
     void (*bump)() = (void (*)()) dlsym(handle, "re4test_rel_bump");
     void (*setCounter)(int*) = (void (*)(int*)) dlsym(handle, "re4test_rel_set_dtor_counter");
     CHECK(state && bump && setCounter);
-    CHECK(h->prolog == (unsigned) (unsigned long) dlsym(handle, "_prolog"));
-    CHECK(h->epilog == (unsigned) (unsigned long) dlsym(handle, "_epilog"));
-    CHECK(h->unresolved == (unsigned) (unsigned long) dlsym(handle, "_unresolved"));
+    CHECK(h->prolog == (unsigned) (uintptr_t) dlsym(handle, "_prolog"));
+    CHECK(h->epilog == (unsigned) (uintptr_t) dlsym(handle, "_epilog"));
+    CHECK(h->unresolved == (unsigned) (uintptr_t) dlsym(handle, "_unresolved"));
     CHECK(bss[0] == 0 && bss[0x3F] == 0);
-    CHECK(*(unsigned*) (unsigned long) (RE4_MEM1_BASE + 0x30C8) == (unsigned) (unsigned long) rel);
+    CHECK(*(unsigned*) (uintptr_t) (RE4_MEM1_BASE + 0x30C8) == (unsigned) (uintptr_t) rel);
 
     int dtors = 0;
     setCounter(&dtors);
@@ -277,8 +293,34 @@ bool writeFile(const std::string& path, const void* data, size_t size)
 
 bool makeDirs(const std::string& path)
 {
+#ifdef _WIN32
+    // no shell commands on Windows: the folders one by one
+    for (size_t i = 1; i <= path.size(); i++) {
+        if (i == path.size() || path[i] == '/') {
+            std::string part = path.substr(0, i);
+            if (mkdir(part.c_str(), 0755) != 0 && errno != EEXIST) {
+                return false;
+            }
+        }
+    }
+    return true;
+#else
     std::string cmd = "mkdir -p '" + path + "'";
     return system(cmd.c_str()) == 0;
+#endif
+}
+
+// a folder and what it holds (rm -rf; on Windows without a shell)
+bool removeTree(const std::string& path)
+{
+#ifdef _WIN32
+    std::error_code error;
+    std::filesystem::remove_all(std::filesystem::u8path(path), error);
+    return !error;
+#else
+    std::string cmd = "rm -rf '" + path + "'";
+    return system(cmd.c_str()) == 0;
+#endif
 }
 
 int gReadResult = -99;
@@ -297,7 +339,7 @@ void onChange(int result, TestCommandBlock*)
 static void testDvd()
 {
     bool ok = true;
-    char tmpl[] = "/tmp/re4-dvd-test-XXXXXX";
+    char tmpl[] = RE4_TEST_TMP "re4-dvd-test-XXXXXX";
     const char* root = mkdtemp(tmpl);
     CHECK(root != 0);
     if (!root) {
@@ -395,8 +437,7 @@ static void testDvd()
     CHECK(DVDReadAsyncPrio(&fi, buf, 32, 0, onRead, 2) == 1 && gReadResult == 32 && memcmp(buf, "disc2", 5) == 0);
 
     re4_set_data_dir(saved);
-    std::string cmd = "rm -rf '" + base + "'";
-    CHECK(system(cmd.c_str()) == 0);
+    CHECK(removeTree(base));
     report("dvd", ok);
 }
 
@@ -408,7 +449,7 @@ extern "C" int re4_debug_menu_request(void);
 static void testDiscRelease()
 {
     bool ok = true;
-    char tmpl[] = "/tmp/re4-release-test-XXXXXX";
+    char tmpl[] = RE4_TEST_TMP "re4-release-test-XXXXXX";
     const char* root = mkdtemp(tmpl);
     CHECK(root != 0);
     if (!root) {
@@ -473,8 +514,7 @@ static void testDiscRelease()
     re4_set_data_dir((base + "/none").c_str());
     CHECK(re4_disc_release() == RE4_DISC_UNKNOWN);
     re4_set_data_dir(saved);
-    std::string cmd = "rm -rf '" + base + "'";
-    CHECK(system(cmd.c_str()) == 0);
+    CHECK(removeTree(base));
     report("disc release", ok);
 }
 
@@ -559,13 +599,28 @@ static void testRetailOrder()
 game_u32 Yz2DecodeSet(char* str, void* buf);
 void Yz2DecodeExec(void* dst);
 
+// A buffer whose address game code keeps in 32 bits: from the window below 4 GB (the Windows heap
+// lies above 4 GB; on Linux the loader keeps the heap low, so it is the same there).
+struct GameBuffer {
+    unsigned char* p;
+    unsigned long n;
+    explicit GameBuffer(size_t size, int fill = 0) : n((unsigned long) ((size + 0xFFFF) & ~(size_t) 0xFFFF))
+    {
+        p = (unsigned char*) re4_window_map(n, PROT_READ | PROT_WRITE);
+        memset(p, fill, size);
+    }
+    ~GameBuffer() { munmap(p, n); }
+    unsigned char* data() { return p; }
+    unsigned char& operator[](size_t i) { return p[i]; }
+};
+
 static bool decodeFixture(const unsigned char* data, size_t size, size_t outSize, const char* sha)
 {
     // The stream starts at the next 32-byte boundary after the header text,
     // counted from the absolute address: the input must be 32-byte aligned.
-    std::vector<unsigned char> input(size + 64), work(0x142800 + 32), out(outSize + 1, 0xCD);
-    unsigned char* in = (unsigned char*) (((unsigned long) input.data() + 31) & ~31ul);
-    unsigned char* w = (unsigned char*) (((unsigned long) work.data() + 31) & ~31ul);
+    GameBuffer input(size + 64), work(0x142800 + 32), out(outSize + 1, 0xCD);
+    unsigned char* in = (unsigned char*) (((uintptr_t) input.data() + 31) & ~(uintptr_t) 31);
+    unsigned char* w = (unsigned char*) (((uintptr_t) work.data() + 31) & ~(uintptr_t) 31);
     memcpy(in, data, size);
     if (Yz2DecodeSet((char*) in, w) != outSize) {
         return false;
@@ -673,6 +728,18 @@ unsigned long gHeapEnd;
 // /proc/self/maps: the mapping holding `a` ([*lo, *hi), its protection in prot[5]); false when none
 bool findMapping(unsigned long a, unsigned long* lo, unsigned long* hi, char* prot)
 {
+#ifdef _WIN32
+    // Windows: the region of the address (VirtualQuery); readable when committed and accessible
+    uintptr_t begin = 0, end = 0;
+    int readable = 0;
+    if (!re4_win_region((uintptr_t) a, &begin, &end, &readable)) {
+        return false;
+    }
+    *lo = (unsigned long) begin;
+    *hi = (unsigned long) end;
+    memcpy(prot, readable ? "rw-p" : "---p", 5);
+    return true;
+#endif
     FILE* f = fopen("/proc/self/maps", "r");
     if (!f) {
         return false;
@@ -780,7 +847,7 @@ static void testTasks()
     CHECK(retraces == 3 && gRetraceCalls == 3 && gLastRetrace == VIGetRetraceCount());
     // hang search: every OS thread with the place it waits; task A sleeps in
     // TaskSleep (recorded when RE4_WAIT_TRACE=1, as whole_build.sh runs it)
-    char path[] = "/tmp/re4-threads-XXXXXX";
+    char path[] = RE4_TEST_TMP "re4-threads-XXXXXX";
     int fd = mkstemp(path);
     CHECK(fd >= 0);
     if (fd >= 0) {
@@ -901,7 +968,7 @@ extern "C" const char* re4_core_disc_problem(void);  // runtime/dvd.cpp
 static void testDvdQueue()
 {
     bool ok = true;
-    char tmpl[] = "/tmp/re4-dvdq-test-XXXXXX";
+    char tmpl[] = RE4_TEST_TMP "re4-dvdq-test-XXXXXX";
     const char* root = mkdtemp(tmpl);
     CHECK(root != 0);
     if (!root) {
@@ -945,8 +1012,7 @@ static void testDvdQueue()
     re4_set_data_dir(root);
     re4_os_run(dvdQueueMain);
     re4_set_data_dir(saved);
-    std::string cmd = "rm -rf '" + gQueueDir + "'";
-    CHECK(system(cmd.c_str()) == 0);
+    CHECK(removeTree(gQueueDir));
     if (gFastFrames != 1 || gTitleFrames != 1 || gPacedFrames < 8) {
         re4_log("  reads at the start: %d and %d frames (title.dat), after it: %d", gFastFrames, gTitleFrames,
                 gPacedFrames);
@@ -971,7 +1037,7 @@ extern "C" int re4probe_stream_test(const char* name, int blocks, int mode, int*
 static void testStream()
 {
     bool ok = true;
-    char tmpl[] = "/tmp/re4-stream-test-XXXXXX";
+    char tmpl[] = RE4_TEST_TMP "re4-stream-test-XXXXXX";
     const char* root = mkdtemp(tmpl);
     CHECK(root != 0);
     if (!root) {
@@ -1013,8 +1079,7 @@ static void testStream()
         CHECK(failed == 0);
     }
     re4_set_data_dir(saved);
-    std::string cmd = "rm -rf '" + base + "'";
-    CHECK(system(cmd.c_str()) == 0);
+    CHECK(removeTree(base));
     report("stream", ok);
 }
 
@@ -1494,7 +1559,7 @@ void* GetDataExt(void* arc, const char* tag, int no);
 static void testTrace()
 {
     bool ok = true;
-    char path[] = "/tmp/re4-trace-test-XXXXXX";
+    char path[] = RE4_TEST_TMP "re4-trace-test-XXXXXX";
     int fd = mkstemp(path);
     CHECK(fd >= 0);
     if (fd >= 0) {
@@ -2676,7 +2741,7 @@ static void testHealthBarFade()
 static void testLogFile()
 {
     bool ok = true;
-    char dir[] = "/tmp/re4-log-file-XXXXXX";
+    char dir[] = RE4_TEST_TMP "re4-log-file-XXXXXX";
     CHECK(mkdtemp(dir) != nullptr);
     const std::string path = std::string(dir) + "/core-log.txt";
     re4_log("log file: a line before the file");
@@ -2743,6 +2808,9 @@ struct LibGapSearch {
 // linker keeps the library's whole range) do not (reports of 08.11.2026, SEGV_ACCERR)
 static void testLibraryGaps()
 {
+#ifdef _WIN32
+    re4_log("runtime-test: library gaps: not on Windows (the libraries' sections are one image)");
+#else
     bool ok = true;
     LibGapSearch search = {};
     dl_iterate_phdr(
@@ -2792,6 +2860,7 @@ static void testLibraryGaps()
     re4_log("  %d readable segments of the game's libraries (%d refused), %d gaps between them (%d taken)",
             search.segments, search.segmentsRefused, search.gaps, search.gapsTaken);
     report("library gaps", ok);
+#endif
 }
 
 int re4_runtime_tests()

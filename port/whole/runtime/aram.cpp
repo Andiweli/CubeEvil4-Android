@@ -163,7 +163,7 @@ void ARStartDMA(u32 type, u32 mainAddr, u32 aramAddr, u32 length)
 static void finishRequest(void* object, int)
 {
     ARQRequest* request = (ARQRequest*) object;
-    request->callback((u32) (unsigned long) request);
+    request->callback((u32) (__UINTPTR_TYPE__) request);
 }
 
 void ARQInit(void) {}
@@ -187,7 +187,7 @@ void ARQPostRequest(ARQRequest* request, u32 owner, u32 type, u32 priority, u32 
         dma(type, dest, source, length);
     }
     if (callback && !(re4_os_in_interrupt() && re4_os_defer(finishRequest, request, 0))) {
-        callback((u32) (unsigned long) request);
+        callback((u32) (__UINTPTR_TYPE__) request);
     }
 }
 

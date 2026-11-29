@@ -21,9 +21,19 @@
 
 namespace re4cpu {
 
+#ifdef _WIN32
+}  // namespace re4cpu
+extern "C" long long re4_win_thread_cpu_ns(void);  // runtime/win_posix.cpp
+namespace re4cpu {
+#endif
+
 // processor time of the calling thread in ns
 inline long long ThreadNs()
 {
+#ifdef _WIN32
+    // Windows: the thread clock of winpthreads steps by 15.6 ms; the thread's cycle count instead
+    return re4_win_thread_cpu_ns();
+#endif
     timespec t;
     if (clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t) != 0) {
         return 0;

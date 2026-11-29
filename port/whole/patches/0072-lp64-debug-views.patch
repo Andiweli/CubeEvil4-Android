@@ -36,7 +36,7 @@
 -    u8 pad_0[0x3449];
 -    u8 loaded;  // 0x3449
 +    // port: patch 0072, 64 bit: db_mod.cpp's state has pointers in front of loadFail
-+    u8 pad_0[sizeof(void*) == 4 ? 0x3449 : 0x3451];
++    u8 pad_0[sizeof(long) == 4 ? 0x3449 : 0x3451];  // ILP32 and Windows (LLP64): 0x3449
 +    u8 loaded;  // 0x3449 (db_mod.cpp loadFail)
  };
  
@@ -48,7 +48,7 @@
      u32 viewFlag;          // 0x345C
  };
 +// port: patch 0072, db_mod.h's view (t_mv.cpp reads `loaded`) holds this offset
-+static_assert(__builtin_offsetof(DbModState, loadFail) == (sizeof(void*) == 4 ? 0x3449 : 0x3451),
++static_assert(__builtin_offsetof(DbModState, loadFail) == (sizeof(long) == 4 ? 0x3449 : 0x3451),
 +              "db_mod.h DbModState");
  
  DB_EM dbModSlot[SLOT_NUM];

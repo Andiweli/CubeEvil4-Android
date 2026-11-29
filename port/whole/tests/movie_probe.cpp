@@ -54,6 +54,34 @@ void re4_gx_stats2(unsigned out[9]);
 }
 #include <dolphin/dvd.h>
 
+// 32-byte aligned buffers (Windows has no aligned_alloc; its aligned blocks need _aligned_free)
+#ifdef _WIN32
+// from the window below 4 GB (64 KB aligned), as the CRI library keeps their addresses in 32 bits:
+// the process heap lies above 4 GB on Windows
+#include <sys/mman.h>
+extern "C" void* re4_window_map(unsigned long size, int prot);
+static void* re4AlignedAlloc(size_t align, size_t size)
+{
+    (void) align;
+    size_t* p = (size_t*) re4_window_map((unsigned long) (size + 64), PROT_READ | PROT_WRITE);
+    if (!p) {
+        return 0;
+    }
+    *p = size + 64;
+    return (char*) p + 64;
+}
+static void re4AlignedFree(void* p)
+{
+    if (p) {
+        size_t* base = (size_t*) ((char*) p - 64);
+        munmap(base, *base);
+    }
+}
+#else
+static void* re4AlignedAlloc(size_t align, size_t size) { return aligned_alloc(align, size); }
+static void re4AlignedFree(void* p) { free(p); }
+#endif
+
 namespace {
 
 unsigned fnv1a(const void* data, size_t n)
@@ -289,7 +317,7 @@ extern "C" int re4probe_movie_play(const char* fname, const char* yuvPath, const
     cprm.max_height = height;
     cprm.max_stm = 2;
     cprm.wksize = mwPlyCalcWorkCprmSfd(&cprm);
-    void* work = aligned_alloc(32, ((size_t) cprm.wksize + 31) & ~(size_t) 31);
+    void* work = re4AlignedAlloc(32, ((size_t) cprm.wksize + 31) & ~(size_t) 31);
     memset(work, 0, (size_t) cprm.wksize);
     cprm.work = work;
     MWPLY hn = mwPlyCreateSofdec(&cprm);
@@ -304,8 +332,8 @@ extern "C" int re4probe_movie_play(const char* fname, const char* yuvPath, const
     int texW = w2 * 2, texH = height;
     u32 ysize = GXGetTexBufferSize((u16) texW, (u16) texH, 1, 0, 0);
     u32 csize = GXGetTexBufferSize((u16) w2, (u16) (height / 2), 3, 0, 0);
-    u8* ybuf = (u8*) aligned_alloc(32, (ysize + 31) & ~31u);
-    u8* cbuf = (u8*) aligned_alloc(32, (csize + 31) & ~31u);
+    u8* ybuf = (u8*) re4AlignedAlloc(32, (ysize + 31) & ~31u);
+    u8* cbuf = (u8*) re4AlignedAlloc(32, (csize + 31) & ~31u);
     memset(ybuf, 0, ysize);
     memset(cbuf, 0x80, csize);
 
@@ -449,9 +477,9 @@ extern "C" int re4probe_movie_play(const char* fname, const char* yuvPath, const
     }
     // cSofdec::finishMovie
     mwPlyDestroy(hn);
-    free(work);
-    free(ybuf);
-    free(cbuf);
+    re4AlignedFree(work);
+    re4AlignedFree(ybuf);
+    re4AlignedFree(cbuf);
     free(plane);
     fclose(yuv);
     writeWavHeader(wav, audioFrames);

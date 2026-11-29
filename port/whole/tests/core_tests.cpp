@@ -45,6 +45,16 @@
 #include <time.h>
 #include <unistd.h>
 
+// Temporary files of the checks: /tmp on Linux; on Windows a folder tmp\ next to where the checks run
+// (host/main.cpp makes it)
+#ifndef RE4_TEST_TMP
+#ifdef _WIN32
+#define RE4_TEST_TMP "tmp/"
+#else
+#define RE4_TEST_TMP "/tmp/"
+#endif
+#endif
+
 extern "C" void re4probe_core_setup(void* mem, void* bin, void* tpl);
 extern "C" void re4probe_core_restore(void);
 extern "C" void re4probe_core_display(void* mem, int what);
@@ -1143,7 +1153,7 @@ void testPause()
 {
     bool ok = true;
     char path[64];
-    snprintf(path, sizeof(path), "/tmp/re4-pause-card-%d.bin", (int) getpid());
+    snprintf(path, sizeof(path), RE4_TEST_TMP "re4-pause-card-%d.bin", (int) getpid());
     unlink(path);
     re4_memcard_open(path);  // a new card: formatted, empty
     Re4CardFile files[4];

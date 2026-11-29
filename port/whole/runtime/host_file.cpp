@@ -12,6 +12,10 @@
 #include <fcntl.h>
 #include <string.h>
 #include <sys/stat.h>
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#endif
 #include <sys/types.h>
 #include <unistd.h>
 
@@ -28,7 +32,28 @@ int re4_host_file_open(const char* path)
             mkdir(dir, 0775);
         }
     }
+#ifdef _WIN32
+    // Windows: shared for deleting as well, as POSIX allows unlinking an open file (the card's
+    // file can be replaced while the core holds it: the checks, an import)
+    wchar_t wide[1024];
+    if (!MultiByteToWideChar(CP_UTF8, 0, path, -1, wide, 1024)) {
+        errno = EINVAL;
+        return -1;
+    }
+    HANDLE h = CreateFileW(wide, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                           0, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, 0);
+    if (h == INVALID_HANDLE_VALUE) {
+        errno = GetLastError() == ERROR_PATH_NOT_FOUND ? ENOENT : EACCES;
+        return -1;
+    }
+    int fd = _open_osfhandle((intptr_t) h, _O_RDWR | _O_BINARY);
+    if (fd < 0) {
+        CloseHandle(h);
+    }
+    return fd;
+#else
     return open(path, O_RDWR | O_CREAT, 0664);
+#endif
 }
 
 long re4_host_file_read(int fd, void* data, unsigned long length, unsigned long long offset)

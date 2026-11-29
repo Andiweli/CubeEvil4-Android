@@ -38,11 +38,11 @@ struct Re4Ptr32 {
     unsigned int a;  /* the address (below 4 GB) */
 
     Re4Ptr32() = default;  /* trivial: fixed-form structures are in unions and arrays */
-    Re4Ptr32(T* p) : a((unsigned int) (unsigned long) p) {}
+    Re4Ptr32(T* p) : a((unsigned int) (__UINTPTR_TYPE__) p) {}
     Re4Ptr32(int null) : a(0) { (void) null; }   /* = 0 */
     Re4Ptr32(long null) : a(0) { (void) null; }  /* = NULL (__null) */
     Re4Ptr32(decltype(nullptr)) : a(0) {}
-    T* get() const { return (T*) (unsigned long) a; }
+    T* get() const { return (T*) (__UINTPTR_TYPE__) a; }
     operator T*() const { return get(); }
     T* operator->() const { return get(); }
     typename Re4Ptr32Ref<T>::type operator*() const { return *get(); }

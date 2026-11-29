@@ -30,6 +30,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SYMBOLS_TXT = ROOT / "config" / "G4BE08" / "symbols.txt"
+# Windows (--arch win64, llvm-mingw): COFF objects, read with the toolchain's llvm-nm / llvm-objdump
+# (--nm, --objdump); Linux and Android read ELF with binutils.
+WINDOWS = False
+NM = "nm"
+OBJDUMP = "objdump"
 CALL_RELOCS = {"R_386_PLT32", "R_386_PC32", "R_X86_64_PLT32", "R_X86_64_PC32", "R_ARM_CALL", "R_ARM_JUMP24", "R_ARM_THM_CALL",
                "R_ARM_THM_JUMP24", "R_AARCH64_CALL26", "R_AARCH64_JUMP26"}
 
@@ -38,11 +43,14 @@ def nm_symbols(objects: list) -> tuple:
     """(defined globals -> type letter, undefined names) over a set of objects."""
     defined, undefined = {}, set()
     for chunk in range(0, len(objects), 200):
-        out = subprocess.run(["nm", "-A", *objects[chunk:chunk + 200]],
+        out = subprocess.run([NM, "-A", *objects[chunk:chunk + 200]],
                              capture_output=True, text=True, check=True).stdout
         for line in out.splitlines():
-            # "<object>:<address> <type> <name>"; undefined entries have no address
+            # GNU nm: "<object>:<address> <type> <name>"; llvm-nm (Windows, COFF objects):
+            # "<object>: <address> <type> <name>"; undefined entries have no address
             parts = line.split()
+            if len(parts) == 4:
+                parts = parts[1:]
             if len(parts) != 3:
                 continue
             if parts[1] == "U":
@@ -52,8 +60,32 @@ def nm_symbols(objects: list) -> tuple:
     return defined, undefined - set(defined)
 
 
+def call_targets_coff(objects: list) -> set:
+    """Windows (COFF objects): calls and data accesses both use IMAGE_REL_AMD64_REL32, so the
+    disassembly tells them apart: a relocation right after a call or jmp is a call."""
+    called = set()
+    reloc = re.compile(r"^\s*[0-9a-f]+:\s+IMAGE_REL_AMD64_\w+\s+(\S+)")
+    insn = re.compile(r"^\s*[0-9a-f]+:\s+(\S+)")
+    for chunk in range(0, len(objects), 100):
+        out = subprocess.run([OBJDUMP, "-dr", "--no-show-raw-insn", *objects[chunk:chunk + 100]],
+                             capture_output=True, text=True).stdout
+        last = ""
+        for line in out.splitlines():
+            m = reloc.match(line)
+            if m:
+                if last in ("call", "callq", "jmp", "jmpq"):
+                    called.add(m.group(1))
+                continue
+            m = insn.match(line)
+            if m:
+                last = m.group(1)
+    return called
+
+
 def call_targets(objects: list) -> set:
     """Symbols that are the target of at least one call relocation."""
+    if WINDOWS:
+        return call_targets_coff(objects)
     called = set()
     for chunk in range(0, len(objects), 200):
         out = subprocess.run(["readelf", "-rW", *objects[chunk:chunk + 200]],
@@ -70,11 +102,18 @@ def trial_link(cxx: list, objects: list) -> list:
     with tempfile.TemporaryDirectory() as tmp:
         rsp = Path(tmp) / "objects.rsp"
         rsp.write_text("\n".join(objects))
-        cmd = [*cxx, "-fuse-ld=lld", "-shared", "-o", str(Path(tmp) / "trial.so"), f"@{rsp}",
-               "-Wl,--no-undefined", "-Wl,--allow-multiple-definition", "-Wl,--no-demangle",
-               "-Wl,--error-limit=0", "-lm"]
+        if WINDOWS:
+            # lld's MinGW driver: an undefined symbol is an error anyway
+            cmd = [*cxx, "-fuse-ld=lld", "-shared", "-o", str(Path(tmp) / "trial.dll"), f"@{rsp}",
+                   "-Wl,--allow-multiple-definition", "-Wl,--no-demangle", "-Wl,--error-limit=0"]
+        else:
+            cmd = [*cxx, "-fuse-ld=lld", "-shared", "-o", str(Path(tmp) / "trial.so"), f"@{rsp}",
+                   "-Wl,--no-undefined", "-Wl,--allow-multiple-definition", "-Wl,--no-demangle",
+                   "-Wl,--error-limit=0", "-lm"]
         out = subprocess.run(cmd, capture_output=True, text=True)
     missing = set(re.findall(r"undefined symbol: (\S+)", out.stderr))
+    # COFF: a reference through an import thunk is reported as __imp_<name>
+    missing = {m[len("__imp_"):] if m.startswith("__imp_") else m for m in missing}
     # defined by the generated files themselves (modules.cpp, stubs.cpp)
     missing -= {"kRe4Modules", "re4_stub_count"}
     if out.returncode != 0 and not missing:
@@ -133,6 +172,32 @@ def stubs_source(funcs: list, datas: list, sizes: dict) -> str:
     return "\n".join(lines)
 
 
+def trampolines_asm_win64(names: list, out: list) -> str:
+    """Windows x64 (COFF, Microsoft calling convention): integer arguments rcx rdx r8 r9, vector
+    xmm0-3 (a variadic call passes floats in both), 32 bytes of shadow space for the callee.
+    Entry rsp = 8 mod 16; 4 pushes and 104 bytes (shadow, xmm0-3, padding) align the call.
+    COFF has no .hidden: the trampolines stay out of the module's exports through
+    -exclude-symbols in .drectve (what clang emits for hidden symbols on MinGW), or a sibling
+    could resolve its call to another module's trampoline instead of the function."""
+    for k, name in enumerate(names):
+        out += [f"    .globl {name}", f"    .def {name}", "    .scl 2", "    .type 32", "    .endef",
+                "    .p2align 4", f"{name}:",
+                "    pushq %rcx", "    pushq %rdx", "    pushq %r8", "    pushq %r9",
+                "    subq $104, %rsp"]
+        out += [f"    movdqu %xmm{i}, {32 + 16 * i}(%rsp)" for i in range(4)]
+        out += [f"    movl ${k}, %ecx",
+                "    call re4_module_import_resolve",
+                "    movq %rax, %r11"]
+        out += [f"    movdqu {32 + 16 * i}(%rsp), %xmm{i}" for i in range(4)]
+        out += ["    addq $104, %rsp",
+                "    popq %r9", "    popq %r8", "    popq %rdx", "    popq %rcx",
+                "    jmp *%r11"]
+    if names:
+        out.append('    .section .drectve,"yni"')
+        out += [f'    .ascii " -exclude-symbols:{name}"' for name in names]
+    return "\n".join(out) + "\n"
+
+
 def trampolines_asm(arch: str, names: list) -> str:
     out = ["// Generated by port/tools/whole_link_plan.py: cross-module call trampolines.",
            "// Each resolves its target in the loaded sibling modules on first call",
@@ -141,6 +206,8 @@ def trampolines_asm(arch: str, names: list) -> str:
            "    .text"]
     if arch == "armv7":
         out += ["    .syntax unified", "    .arm"]
+    if arch == "win64":
+        return trampolines_asm_win64(names, out)
     for k, name in enumerate(names):
         out += [f"    .globl {name}", f"    .hidden {name}", f"    .type {name}, %function",
                 "    .p2align 4", f"{name}:"]
@@ -254,8 +321,10 @@ def main() -> int:
     ap.add_argument("--objects", type=Path, required=True,
                     help="text file: lines '<target>=<obj1>;<obj2>;...' (main, runtime, <module>...); "
                          "a target may repeat")
-    ap.add_argument("--arch", required=True, choices=["i686", "armv7", "x86_64", "arm64"])
+    ap.add_argument("--arch", required=True, choices=["i686", "armv7", "x86_64", "arm64", "win64"])
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--nm", default="nm", help="nm of the toolchain (Windows: llvm-nm)")
+    ap.add_argument("--objdump", default="objdump", help="objdump of the toolchain (Windows: llvm-objdump)")
     ap.add_argument("cxx", nargs=argparse.REMAINDER, help="-- compiler and target flags for the trial link")
     if "--emit-imports" in sys.argv:
         # Self-test helper: whole_link_plan.py --emit-imports MODULE ARCH OUT SYMBOL...
@@ -266,6 +335,8 @@ def main() -> int:
         return 0
     args = ap.parse_args()
     cxx = [a for a in args.cxx if a != "--"]
+    global WINDOWS, NM, OBJDUMP
+    WINDOWS, NM, OBJDUMP = args.arch == "win64", args.nm, args.objdump
 
     plan = json.loads(args.plan.read_text())
     groups = {}

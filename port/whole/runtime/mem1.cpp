@@ -82,7 +82,7 @@ extern "C" void re4_check_game_address(const char* what, const void* addr)
     if (dladdr(addr, &info) && info.dli_fbase) {
         base = info.dli_fbase;
     }
-    if ((unsigned long) base < RE4_MEM1_BASE) {
+    if ((__UINTPTR_TYPE__) base < RE4_MEM1_BASE) {
         re4_log("%s loaded at %p, below 0x%08x: unsupported, the game tests bit 31 of its own addresses",
                 what, base, RE4_MEM1_BASE);
         abort();
@@ -93,6 +93,6 @@ extern "C" void re4_check_game_address(const char* what, const void* addr)
 
 extern "C" int re4_in_mem1(const void* p)
 {
-    unsigned long a = (unsigned long) p;
-    return a >= RE4_MEM1_BASE && a < (unsigned long) RE4_MEM1_BASE + RE4_MEM1_SIZE;
+    __UINTPTR_TYPE__ a = (__UINTPTR_TYPE__) p;
+    return a >= RE4_MEM1_BASE && a < (__UINTPTR_TYPE__) RE4_MEM1_BASE + RE4_MEM1_SIZE;
 }

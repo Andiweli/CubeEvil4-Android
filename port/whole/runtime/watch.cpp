@@ -18,9 +18,11 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#ifndef _WIN32
 #include <sys/ioctl.h>
 #include <sys/syscall.h>
 #include <ucontext.h>
+#endif
 #include <unistd.h>
 
 #if defined(__linux__) && __has_include(<linux/hw_breakpoint.h>)

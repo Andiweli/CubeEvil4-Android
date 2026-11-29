@@ -25,7 +25,9 @@
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
+#ifndef _WIN32
 #include <link.h>
+#endif
 #include <stdint.h>
 #include <string.h>
 #include <unistd.h>
@@ -749,6 +751,11 @@ int re4_valid_port_ptr(const void* p)
         uintptr_t address, begin, end;
         bool found;
     } search = {a, 0, 0, false};
+#ifdef _WIN32
+    // Windows: the readable region of a core library (libre4_*.dll) the address lies in
+    re4_win_library_region(a, &search.begin, &search.end, "libre4_");
+    search.found = search.end > search.begin;
+#else
     dl_iterate_phdr(
         [](struct dl_phdr_info* info, size_t, void* data) -> int {
             Search* s = (Search*) data;
@@ -775,6 +782,7 @@ int re4_valid_port_ptr(const void* p)
             return 0;
         },
         &search);
+#endif
     if (!search.found) {
         return 0;
     }

@@ -106,7 +106,7 @@ bool isRelink(ModuleHeader* h, const char* name)
         return false;
     }
     void* handle = re4_module_load(name);  // already loaded: only the handle
-    return handle && h->prolog == (u32) (unsigned long) dlsym(handle, "_prolog");
+    return handle && h->prolog == (u32) (__UINTPTR_TYPE__) dlsym(handle, "_prolog");
 }
 
 bool inList(ModuleInfo* info)
@@ -172,9 +172,9 @@ int OSLink(ModuleInfo* info, void* bss)
     if (!handle) {
         return 0;
     }
-    h->prolog = (u32) (unsigned long) dlsym(handle, "_prolog");
-    h->epilog = (u32) (unsigned long) dlsym(handle, "_epilog");
-    h->unresolved = (u32) (unsigned long) dlsym(handle, "_unresolved");
+    h->prolog = (u32) (__UINTPTR_TYPE__) dlsym(handle, "_prolog");
+    h->epilog = (u32) (__UINTPTR_TYPE__) dlsym(handle, "_epilog");
+    h->unresolved = (u32) (__UINTPTR_TYPE__) dlsym(handle, "_unresolved");
     if (bss && h->bssSize && fresh) {
         memset(bss, 0, h->bssSize);
     }

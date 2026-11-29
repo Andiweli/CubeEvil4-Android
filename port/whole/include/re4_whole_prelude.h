@@ -14,6 +14,13 @@
 #define fabsf fabsf_libm
 #include <math.h>
 #undef fabsf
+#if defined(_WIN32) && defined(__cplusplus) && __has_include(<__new/placement_new_delete.h>)
+/* Windows (llvm-mingw's libc++ defines placement new inline in a header many C++ headers
+ * include, and <new> is the game's own stand-in here): libc++'s definition first, and the
+ * game's (cManager.h) stays out. */
+#include <__new/placement_new_delete.h>
+#define PLACEMENT_NEW_DEFINED
+#endif
 
 /* newlib's character class table (include/newlib_local.h, prodg/ctype.h,
  * t_movie): Android's C library declares a pointer of the same name
@@ -32,6 +39,10 @@
 #if __SIZEOF_SIZE_T__ == 4
 #define RE4_ASM_NEW "_Znwj"
 #define RE4_ASM_NEW_ARRAY "_Znaj"
+#elif defined(_WIN64)
+/* Windows (LLP64): size_t is unsigned long long ('y') */
+#define RE4_ASM_NEW "_Znwy"
+#define RE4_ASM_NEW_ARRAY "_Znay"
 #else
 #define RE4_ASM_NEW "_Znwm"
 #define RE4_ASM_NEW_ARRAY "_Znam"

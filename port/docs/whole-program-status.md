@@ -3,6 +3,23 @@
 Diese Datei ist das Gedächtnis zwischen den Sitzungen. Jede Sitzung liest sie
 zuerst und aktualisiert sie am Ende (siehe `CLAUDE.md`).
 
+## Branch `windows`: CubeEvil4 nativ für Windows 10/11 x64 (ab 29.11.2026, Basis 255ad478)
+
+Entscheidung des Projektinhabers (29.11.2026): Windows vor macOS; Kern aus WSL mit llvm-mingw, eine Desktop-Hülle mit
+SDL3 + Dear ImGui und dem Vulkan-Renderer (für macOS wiederverwendbar), zuerst ein unsigniertes ZIP. Studie:
+`reports\ports-2026-11-29\windows.md`; Bauweise und Abweichungen von Linux/Android: `port/docs/windows-port.md`.
+
+- Kern: `port/whole/cmake/windows-x86_64.cmake`, Zweige `RE4_WINDOWS` in `port/whole/CMakeLists.txt` (feste
+  Ladeadressen der Kern-DLLs ab 0xC0000000, Daten-Importbibliotheken `port/tools/win_data_implib.py`, Modul-Destruktoren
+  über `-fuse-cxa-atexit`), `whole_link_plan.py --arch win64` (Trampoline für die Microsoft-Aufrufkonvention),
+  POSIX-Ersatz `runtime/win/` + `runtime/win_posix.cpp`, Stackwechsel `runtime/win_context.S`
+  (`port/src/stack_context.cpp` mit `RE4_WIN_STACKS`), Start `host/win_loader.c`.
+- **Patch 0072 geändert:** Die Ansicht `DbModState` (db_mod.h / db_mod.cpp) prüft `sizeof(long) == 4` statt
+  `sizeof(void*) == 4` (unter Windows ist `long` 4 Bytes: Versatz 0x3449 wie ILP32; Linux/Android unverändert 0x3451).
+- **Geprüft am PC (29.11.2026, nativ unter Windows 11):** `re4_host.exe --self-test`, `--check-modules` (114 Module,
+  0 offene Importe, 48 Stubs), `--runtime-test` 0 Fehler, `--core-test` 0 Fehler; Spiellauf mit den Debug-Discs:
+  Titel, Debug-Start, r100, 3000 Bilder ohne Absturz. **Nicht geprüft:** Bild, Ton, Steuerung (die Hülle fehlt noch).
+
 ## Version 1.1.0 (in Arbeit, Branch `workthread`, Basis b37a9cf4 = Release 1.0.0, Tag 1.0.0; versionCode 124)
 
 Der Feature-Freeze ist mit 1.0.0 vorbei: neue Wünsche kommen in 1.1.0. Alles bis zum Release 1.1.0 geht in den

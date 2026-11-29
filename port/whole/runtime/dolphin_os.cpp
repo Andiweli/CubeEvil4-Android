@@ -118,7 +118,11 @@ OSTime OSGetTime(void)
         // device's local time
         time_t now = time(0);
         struct tm local;
+#ifdef _WIN32
+        long zone = localtime_r(&now, &local) ? (long) (_mkgmtime(&local) - now) : 0;
+#else
         long zone = localtime_r(&now, &local) ? local.tm_gmtoff : 0;
+#endif
         gTimeOffset = (OSTime) (now + zone - kEpoch2000) * kTimerClock - monotonicTicks();
         gTimeOffsetSet = true;
     }

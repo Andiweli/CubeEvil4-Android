@@ -1,9 +1,22 @@
 #include "stack_context.h"
 #include <cstdlib>
 #include <cfenv>
+#include <exception>
 #include <stdexcept>
 #include <system_error>
-#ifdef _WIN32
+#if defined(_WIN32) && defined(RE4_WIN_STACKS)
+// The Windows build of the whole-program port (desktop port): the game's stacks must lie in the
+// window below 4 GB, which fibers cannot give (their stacks land above 4 GB). Own switch in
+// port/whole/runtime/win_context.S on stacks from re4_window_map (POSIX calls of runtime/win).
+#define RE4_FIBERS 0
+#define RE4_WINCTX 1
+#include <sys/mman.h>
+#include <cerrno>
+#include <cstdint>
+extern "C" void* re4_win_switch(void** save, void* to, void* value);
+extern "C" void* re4_win_make(void* top, void* bottom, void (*entry)(void*));
+#elif defined(_WIN32)
+#define RE4_FIBERS 1
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
@@ -29,7 +42,10 @@ extern "C" void* make_fcontext(void* stackTop, std::size_t size, void (*entry)(T
 #else
 #error "A tested stack context backend is required for this platform"
 #endif
-#ifndef _WIN32
+#ifndef RE4_FIBERS
+#define RE4_FIBERS 0
+#endif
+#if !RE4_FIBERS
 // The whole-program port on 64 bit (port/whole/runtime/game_window.cpp): game
 // code keeps addresses of its locals in 32 bits, so its stacks come from the
 // window below 4 GB. Weak: other users of this file map anywhere.
@@ -56,7 +72,7 @@ extern "C" void* re4_window_map(unsigned long size, int prot) __attribute__((wea
 
 namespace re4::port::detail {
 ContextDomain::ContextDomain() {
-#ifdef _WIN32
+#if RE4_FIBERS
     if (!IsThreadAFiber()) {
         if (!ConvertThreadToFiberEx(nullptr, FIBER_FLAG_FLOAT_SWITCH))
             throw std::system_error(static_cast<int>(GetLastError()), std::system_category(), "ConvertThreadToFiberEx");
@@ -65,7 +81,7 @@ ContextDomain::ContextDomain() {
 #endif
 }
 ContextDomain::~ContextDomain() {
-#ifdef _WIN32
+#if RE4_FIBERS
     if (converted_ && !ConvertFiberToThread()) std::terminate();
 #endif
 }
@@ -75,7 +91,7 @@ struct StackContext::Impl {
     void* argument;
     void* context = nullptr;
     void* caller = nullptr;
-#ifdef _WIN32
+#if RE4_FIBERS
     static void WINAPI start(void* data) {
         auto* self = static_cast<Impl*>(data);
         self->entry(self->argument);
@@ -94,7 +110,13 @@ struct StackContext::Impl {
     std::size_t callerBytes = 0;
     void* selfFake = nullptr;
     void* callerFake = nullptr;
-#ifdef RE4_UCONTEXT
+#if RE4_WINCTX
+    static void start(void* data) {
+        auto* self = static_cast<Impl*>(data);
+        self->entry(self->argument);
+        std::terminate();
+    }
+#elif defined(RE4_UCONTEXT)
     ucontext_t self_{};
     ucontext_t callerContext{};
     static void start(unsigned low, unsigned high) {
@@ -116,12 +138,16 @@ struct StackContext::Impl {
     Impl(std::size_t bytes, Entry function, void* arg) : entry(function), argument(arg) {
         if (!entry || bytes < 64 * 1024 || bytes > 16 * 1024 * 1024)
             throw std::invalid_argument("Native stack size must be 64 KiB..16 MiB and entry non-null");
-#ifdef _WIN32
+#if RE4_FIBERS
         context = CreateFiberEx(bytes, bytes, FIBER_FLAG_FLOAT_SWITCH, start, this);
         if (!context) throw std::system_error(static_cast<int>(GetLastError()), std::system_category(), "CreateFiberEx");
 #else
         std::fegetenv(&floatingPoint);
+#if RE4_WINCTX
+        const long rawPage = 4096;
+#else
         const auto rawPage = sysconf(_SC_PAGESIZE);
+#endif
         if (rawPage <= 0) throw std::runtime_error("Cannot query page size");
         const auto page = static_cast<std::size_t>(rawPage);
         const auto usable = ((bytes + page - 1) / page) * page;
@@ -147,7 +173,9 @@ struct StackContext::Impl {
 #ifdef RE4_ASAN
         __asan_unpoison_memory_region(bottom, usable);
 #endif
-#ifdef RE4_UCONTEXT
+#if RE4_WINCTX
+        context = re4_win_make(bottom + usable, bottom, start);
+#elif defined(RE4_UCONTEXT)
         if (getcontext(&self_) != 0) throw std::system_error(errno, std::generic_category(), "getcontext");
         self_.uc_stack.ss_sp = bottom;
         self_.uc_stack.ss_size = usable;
@@ -162,7 +190,7 @@ struct StackContext::Impl {
 #endif
     }
     ~Impl() {
-#ifdef _WIN32
+#if RE4_FIBERS
         DeleteFiber(context);
 #else
 #ifdef RE4_ASAN
@@ -176,7 +204,7 @@ StackContext::StackContext(std::size_t bytes, Entry entry, void* argument)
     : impl_(std::make_unique<Impl>(bytes, entry, argument)) {}
 StackContext::~StackContext() = default;
 bool StackContext::contains(const void* address) const {
-#ifdef _WIN32
+#if RE4_FIBERS
     (void)address;
     return false;
 #else
@@ -190,14 +218,16 @@ bool StackContext::contains(const void* address) const {
 #endif
 }
 void StackContext::resume() {
-#ifdef _WIN32
+#if RE4_FIBERS
     impl_->caller = GetCurrentFiber();
     SwitchToFiber(impl_->context);
 #else
     std::fegetenv(&impl_->callerFloatingPoint);
     std::fesetenv(&impl_->floatingPoint);
     RE4_SWITCH_START(&impl_->callerFake, impl_->stackBottom, impl_->stackBytes);
-#ifdef RE4_UCONTEXT
+#if RE4_WINCTX
+    re4_win_switch(&impl_->caller, impl_->context, impl_.get());
+#elif defined(RE4_UCONTEXT)
     swapcontext(&impl_->callerContext, &impl_->self_);
 #else
     impl_->context = jump_fcontext(impl_->context, impl_.get()).context;
@@ -206,13 +236,15 @@ void StackContext::resume() {
 #endif
 }
 void StackContext::yield() {
-#ifdef _WIN32
+#if RE4_FIBERS
     SwitchToFiber(impl_->caller);
 #else
     std::fegetenv(&impl_->floatingPoint);
     std::fesetenv(&impl_->callerFloatingPoint);
     RE4_SWITCH_START(&impl_->selfFake, impl_->callerBottom, impl_->callerBytes);
-#ifdef RE4_UCONTEXT
+#if RE4_WINCTX
+    re4_win_switch(&impl_->context, impl_->caller, impl_.get());
+#elif defined(RE4_UCONTEXT)
     swapcontext(&impl_->self_, &impl_->callerContext);
 #else
     impl_->caller = jump_fcontext(impl_->caller, impl_.get()).context;

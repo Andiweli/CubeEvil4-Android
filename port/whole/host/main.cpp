@@ -49,11 +49,29 @@
 #include <limits.h>
 #include <signal.h>
 #include <sys/mman.h>
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#else
 #include <ucontext.h>
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+
+// The game never ends on the GameCube, so its static destructors (EventMgr, ...) were never meant
+// to run: _exit on Linux skips them. On Windows _exit ends through ExitProcess, which detaches the
+// DLLs and runs theirs: TerminateProcess instead, after the C runtime's buffers are written.
+[[noreturn]] static void hostExit(int code)
+{
+#ifdef _WIN32
+    fflush(0);
+    TerminateProcess(GetCurrentProcess(), (UINT) code);
+#endif
+    _exit(code);
+}
 
 int re4_runtime_tests();
 int re4_core_tests();
@@ -181,9 +199,15 @@ static void printAddress(const char* what, void* address)
 // pointer). Only mapped pages are read (mincore), inside the handler.
 static bool pageMapped(unsigned long a)
 {
+#ifdef _WIN32
+    MEMORY_BASIC_INFORMATION mbi;
+    return VirtualQuery((void*) (uintptr_t) a, &mbi, sizeof(mbi)) && mbi.State == MEM_COMMIT &&
+           !(mbi.Protect & (PAGE_NOACCESS | PAGE_GUARD));
+#else
     unsigned char v;
     unsigned long page = (unsigned long) sysconf(_SC_PAGESIZE);
     return mincore((void*) (a & ~(page - 1)), 1, &v) == 0;
+#endif
 }
 
 static void dumpAround(const char* reg, unsigned long v)
@@ -204,6 +228,46 @@ static void dumpAround(const char* reg, unsigned long v)
     }
 }
 
+#ifdef _WIN32
+// Windows: a vectored handler for the fatal exceptions (it runs before any frame-based handler,
+// and also on the game's own stacks, whose frames the system's unwinder cannot follow back).
+static LONG CALLBACK crashFilter(EXCEPTION_POINTERS* e)
+{
+    const DWORD code = e->ExceptionRecord->ExceptionCode;
+    if (code != EXCEPTION_ACCESS_VIOLATION && code != EXCEPTION_ILLEGAL_INSTRUCTION &&
+        code != EXCEPTION_PRIV_INSTRUCTION && code != EXCEPTION_INT_DIVIDE_BY_ZERO &&
+        code != EXCEPTION_STACK_OVERFLOW && code != EXCEPTION_IN_PAGE_ERROR && code != EXCEPTION_DATATYPE_MISALIGNMENT) {
+        return EXCEPTION_CONTINUE_SEARCH;
+    }
+    const CONTEXT* c = e->ContextRecord;
+    void* fault = e->ExceptionRecord->NumberParameters >= 2 ? (void*) e->ExceptionRecord->ExceptionInformation[1] : 0;
+    fprintf(stderr, "[re4] fatal exception 0x%08lx, fault address %p, backtrace:\n", (unsigned long) code, fault);
+    printAddress("pc", (void*) c->Rip);
+    static const struct {
+        const char* name;
+        DWORD64 CONTEXT::*reg;
+    } kRegs[] = { { "rax", &CONTEXT::Rax }, { "rbx", &CONTEXT::Rbx }, { "rcx", &CONTEXT::Rcx }, { "rdx", &CONTEXT::Rdx },
+                  { "rsi", &CONTEXT::Rsi }, { "rdi", &CONTEXT::Rdi }, { "rbp", &CONTEXT::Rbp }, { "rsp", &CONTEXT::Rsp },
+                  { "r8", &CONTEXT::R8 },   { "r9", &CONTEXT::R9 },   { "r12", &CONTEXT::R12 }, { "r13", &CONTEXT::R13 },
+                  { "r14", &CONTEXT::R14 }, { "r15", &CONTEXT::R15 } };
+    fprintf(stderr, "[re4]   registers:");
+    for (const auto& k : kRegs) {
+        fprintf(stderr, " %s=%016llx", k.name, (unsigned long long) (c->*k.reg));
+    }
+    fprintf(stderr, "\n");
+    for (const auto& k : kRegs) {
+        if ((c->*k.reg) >> 32 == 0) {
+            dumpAround(k.name, (unsigned long) (c->*k.reg));
+        }
+    }
+    void* frames[64];
+    int n = backtrace(frames, 64);
+    backtrace_symbols_fd(frames, n, 2);
+    fflush(stderr);
+    hostExit(128 + 11);
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+#else
 static void crashHandler(int sig, siginfo_t* si, void* context)
 {
     void* frames[64];
@@ -275,7 +339,7 @@ static void crashHandler(int sig, siginfo_t* si, void* context)
     (void) uc;
 #endif
     backtrace_symbols_fd(frames, n, 2);
-    _exit(128 + sig);
+    hostExit(128 + sig);
 }
 
 // SIGUSR1 (kill -USR1 <pid>): backtrace of the running context without
@@ -288,6 +352,7 @@ static void traceHandler(int sig)
     backtrace_symbols_fd(frames, n, 2);
     re4_os_dump_threads(2);
 }
+#endif
 
 static int checkModules()
 {
@@ -390,10 +455,51 @@ static int gciTool(int argc, char** argv)
     return r == RE4_CARD_OK ? 0 : 1;
 }
 
+#ifdef _WIN32
+// Windows: the checks and the test runs on a stack from the window, as host/loader.c's thread on
+// Linux (the checks hand addresses of their locals to game code, which keeps them in 32 bits)
+extern "C" void re4_win_run_on_stack(void* top, void* bottom, void (*fn)(void*), void* arg);
+struct HostRun {
+    int argc;
+    char** argv;
+    int result;
+};
+static int hostMain(int argc, char** argv);
+static void hostOnLowStack(void* arg)
+{
+    HostRun* run = (HostRun*) arg;
+    run->result = hostMain(run->argc, run->argv);
+}
 extern "C" __attribute__((visibility("default"))) int re4_host_main(int argc, char** argv)
 {
-    char exe[PATH_MAX];
+    const unsigned long size = 64u << 20;
+    char* stack = (char*) re4_window_map(size, PROT_READ | PROT_WRITE);
+    if (!stack) {
+        fprintf(stderr, "re4_host: no room for a stack below 4 GB\n");
+        return 1;
+    }
+    HostRun run = {argc, argv, 1};
+    re4_win_run_on_stack(stack + size, stack, hostOnLowStack, &run);
+    return run.result;
+}
+static int hostMain(int argc, char** argv)
+#else
+extern "C" __attribute__((visibility("default"))) int re4_host_main(int argc, char** argv)
+#endif
+{
+    char exe[PATH_MAX * 3];
+#ifdef _WIN32
+    wchar_t wexe[PATH_MAX];
+    DWORD wlen = GetModuleFileNameW(0, wexe, PATH_MAX);
+    int len = wlen ? WideCharToMultiByte(CP_UTF8, 0, wexe, (int) wlen, exe, sizeof(exe) - 1, 0, 0) : 0;
+    for (int i = 0; i < len; i++) {
+        if (exe[i] == '\\') {
+            exe[i] = '/';
+        }
+    }
+#else
     ssize_t len = readlink("/proc/self/exe", exe, sizeof(exe) - 1);
+#endif
     if (len > 0) {
         exe[len] = 0;
         char dir[PATH_MAX + 16];
@@ -411,6 +517,10 @@ extern "C" __attribute__((visibility("default"))) int re4_host_main(int argc, ch
         argc -= 2;
         argv += 2;
     }
+#ifdef _WIN32
+    AddVectoredExceptionHandler(1, crashFilter);
+    CreateDirectoryW(L"tmp", 0);  // the checks' temporary files (RE4_TEST_TMP)
+#else
     struct sigaction crash;
     memset(&crash, 0, sizeof(crash));
     crash.sa_sigaction = crashHandler;
@@ -421,42 +531,47 @@ extern "C" __attribute__((visibility("default"))) int re4_host_main(int argc, ch
     sigaction(SIGFPE, &crash, 0);
     sigaction(SIGABRT, &crash, 0);
     signal(SIGUSR1, traceHandler);
+#endif
 
     // _exit: the game never ends on the GameCube, so its static destructors
     // (EventMgr, ...) were never meant to run.
     if (argc > 1 && strcmp(argv[1], "--check-modules") == 0) {
-        _exit(checkModules());
+        hostExit(checkModules());
     }
     if (argc > 1 && strcmp(argv[1], "--self-test") == 0) {
-        _exit(selfTest());
+        hostExit(selfTest());
     }
     if (argc > 1 && strcmp(argv[1], "--runtime-test") == 0) {
-        _exit(re4_runtime_tests() ? 1 : 0);
+        hostExit(re4_runtime_tests() ? 1 : 0);
     }
     if (argc > 1 && strcmp(argv[1], "--core-test") == 0) {
-        _exit(re4_core_tests() ? 1 : 0);
+        hostExit(re4_core_tests() ? 1 : 0);
     }
     if (argc > 5 && strcmp(argv[1], "--movie-test") == 0) {
         // FILE YUV WAV FIELDS: a movie of the data folder through the CRI
         // middleware (tests/movie_probe.cpp, port/tools/test_whole_movie.py)
         int frames = re4probe_movie_play(argv[2], argv[3], argv[4], atoi(argv[5]));
         re4_log("movie-test: %d frames", frames);
-        _exit(frames > 0 ? 0 : 1);
+        hostExit(frames > 0 ? 0 : 1);
     }
     if (argc > 2 && strcmp(argv[1], "--memcard-format") == 0) {
-        _exit(re4probe_card_format(argv[2]) ? 0 : 1);
+        hostExit(re4probe_card_format(argv[2]) ? 0 : 1);
     }
     if (argc > 3 && (strcmp(argv[1], "--gci-export") == 0 || strcmp(argv[1], "--gci-import") == 0)) {
         int r = gciTool(argc, argv);
         fflush(stdout);
-        _exit(r);
+        hostExit(r);
     }
     // The game tests bit 31 of addresses of its own data (as on the GameCube).
     re4_check_game_address("libre4_main", (const void*) &re4_game_main);
     re4_log("starting re4_game_main");
     startDevice();
     // The game runs as the boot thread of the Dolphin OS thread emulation.
+#ifdef _WIN32
+    int ret = re4_win_run_game(re4_game_main);  // on a stack from the window (this one is above 4 GB)
+#else
     int ret = re4_os_run(re4_game_main);
+#endif
     re4_log("re4_game_main returned %d", ret);
-    _exit(ret);
+    hostExit(ret);
 }

@@ -48,6 +48,16 @@
 #include <string.h>
 #include <unistd.h>
 
+// Temporary files of the checks: /tmp on Linux; on Windows a folder tmp\ next to where the checks run
+// (host/main.cpp makes it)
+#ifndef RE4_TEST_TMP
+#ifdef _WIN32
+#define RE4_TEST_TMP "tmp/"
+#else
+#define RE4_TEST_TMP "/tmp/"
+#endif
+#endif
+
 void CRCInit();  // src/game/card.cpp
 u32 CRCCalc(u8* bufPtr, u32 nByte);
 
@@ -487,7 +497,7 @@ extern "C" int re4probe_card_test(void)
     if (keep && *keep) {
         snprintf(path, sizeof(path), "%s", keep);
     } else {
-        snprintf(path, sizeof(path), "/tmp/re4-card-test-%d.bin", (int) getpid());
+        snprintf(path, sizeof(path), RE4_TEST_TMP "re4-card-test-%d.bin", (int) getpid());
     }
     unlink(path);
     re4_memcard_open(path);

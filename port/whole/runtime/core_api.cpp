@@ -17,7 +17,9 @@
 #include <strings.h>
 #include <pthread.h>
 #include <sys/mman.h>
+#ifndef _WIN32
 #include <sys/syscall.h>
+#endif
 #include <unistd.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -155,9 +157,18 @@ volatile int gGameTid;
 
 void* gameThread(void*)
 {
+#ifdef _WIN32
+    gGameTid = re4_win_thread_id();
+#else
     gGameTid = (int) syscall(SYS_gettid);
+#endif
     re4_log("core: starting the game");
+#ifdef _WIN32
+    // Windows: the thread's own stack lies above 4 GB; the game runs on one from the window
+    int ret = re4_win_run_game(gEntry);
+#else
     int ret = re4_os_run(gEntry);
+#endif
     char text[64];
     snprintf(text, sizeof(text), "re4_game_main returned %d", ret);
     setMessage(text);
@@ -501,7 +512,7 @@ int re4_core_reserve(const char* dataDir, const char* moduleDir)
     if (dladdr(base, &info) && info.dli_fbase) {
         base = info.dli_fbase;
     }
-    if ((unsigned long) base < RE4_MEM1_BASE) {
+    if ((__UINTPTR_TYPE__) base < RE4_MEM1_BASE) {
         char text[160];
         snprintf(text, sizeof(text), "libre4_main loaded at %p, below 0x80000000: unsupported", base);
         setMessage(text);
@@ -538,7 +549,7 @@ int re4_core_start_entry(int (*entry)(void))
     pthread_attr_t attr;
     pthread_attr_init(&attr);
     pthread_attr_setstacksize(&attr, 8u << 20);
-#if __SIZEOF_POINTER__ != 4
+#if __SIZEOF_POINTER__ != 4 && !defined(_WIN32)
     // 64 bit (milestone 12): the game keeps addresses of its locals in 32-bit
     // words, so its thread's stack lies in the window below 4 GB like the
     // stacks of the game threads (on Android nothing else puts it there)

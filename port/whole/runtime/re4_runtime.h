@@ -70,6 +70,11 @@ void re4_check_game_address(const char* what, const void* addr);
  * MEM1 at its start, the rest from RE4_WINDOW_START (game_window.cpp). */
 #define RE4_WINDOW_START 0x83000000ul
 #define RE4_WINDOW_END 0x100000000ull
+#ifdef _WIN32
+/* Windows (desktop port): the core libraries load at fixed bases from here to the end of the window
+ * (CMakeLists.txt RE4_WIN_BASE); re4_window_map hands out the range below. */
+#define RE4_WIN_MODULE_ZONE 0xC0000000ull
+#endif
 /* Address space for the game in the window (ILP32: anywhere), 0 when full. */
 void* re4_window_map(unsigned long size, int prot);
 /* 1 when the game can hold p in 32 bits (ILP32: always); the check logs and aborts. */

@@ -11,10 +11,18 @@
 #include "re4_runtime.h"
 
 #include <pthread.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/mman.h>
 #include <unistd.h>
+#ifdef _WIN32
+// Windows (desktop port): VirtualQuery instead of /proc/self/maps; address space is reserved in
+// 64 KB steps (the allocation granularity), and the core libraries have fixed slots in
+// RE4_WIN_MODULE_ZONE (CMakeLists.txt), which the window leaves to them.
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#endif
 
 #ifndef MAP_FIXED_NOREPLACE
 #define MAP_FIXED_NOREPLACE 0x100000
@@ -23,15 +31,38 @@
 #if __SIZEOF_POINTER__ != 4
 namespace {
 
-const unsigned long kWindowStart = RE4_WINDOW_START;
-const unsigned long kWindowEnd = RE4_WINDOW_END;
+const uintptr_t kWindowStart = RE4_WINDOW_START;
+#ifdef _WIN32
+const uintptr_t kWindowEnd = RE4_WIN_MODULE_ZONE;
+#else
+const uintptr_t kWindowEnd = RE4_WINDOW_END;
+#endif
 
 pthread_mutex_t gWindowLock = PTHREAD_MUTEX_INITIALIZER;
-unsigned long gCursor = kWindowStart;
+uintptr_t gCursor = kWindowStart;
+
+#ifdef _WIN32
+uintptr_t findFree(uintptr_t from, uintptr_t size)
+{
+    uintptr_t at = (from + 0xFFFF) & ~(uintptr_t) 0xFFFF;
+    while (at + size <= kWindowEnd) {
+        MEMORY_BASIC_INFORMATION mbi;
+        if (!VirtualQuery((void*) at, &mbi, sizeof(mbi))) {
+            return 0;
+        }
+        uintptr_t end = (uintptr_t) mbi.BaseAddress + mbi.RegionSize;
+        if (mbi.State == MEM_FREE && at + size <= end) {
+            return at;
+        }
+        at = (end + 0xFFFF) & ~(uintptr_t) 0xFFFF;
+    }
+    return 0;
+}
+#else
 
 // The first free range of `size` bytes in [from, kWindowEnd), 0 if none
 // (from /proc/self/maps, sorted by address).
-unsigned long findFree(unsigned long from, unsigned long size)
+uintptr_t findFree(uintptr_t from, uintptr_t size)
 {
     FILE* f = fopen("/proc/self/maps", "r");
     if (!f) {
@@ -55,13 +86,18 @@ unsigned long findFree(unsigned long from, unsigned long size)
     fclose(f);
     return at + size <= kWindowEnd ? at : 0;
 }
+#endif
 
 }  // namespace
 #endif
 
 extern "C" void* re4_window_map(unsigned long size, int prot)
 {
+#ifdef _WIN32
+    const unsigned long page = 0x10000;  // allocation granularity
+#else
     const unsigned long page = (unsigned long) sysconf(_SC_PAGESIZE);
+#endif
     size = (size + page - 1) & ~(page - 1);
 #if __SIZEOF_POINTER__ == 4
     void* p = mmap(0, size, prot, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
@@ -71,7 +107,7 @@ extern "C" void* re4_window_map(unsigned long size, int prot)
     void* result = 0;
     bool wrapped = false;
     for (int tries = 0; tries < 64 && !result; tries++) {
-        unsigned long at = findFree(gCursor, size);
+        uintptr_t at = findFree(gCursor, size);
         if (!at) {
             if (wrapped) {
                 break;
@@ -108,7 +144,36 @@ extern "C" void* re4_window_map(unsigned long size, int prot)
 // it, which the report of a first device run shows).
 extern "C" void re4_window_report(void)
 {
-#if __SIZEOF_POINTER__ != 4
+#if defined(_WIN32)
+    uintptr_t used = 0, largest = 0, at = kWindowStart, a = kWindowStart;
+    int ranges = 0;
+    while (a < RE4_WINDOW_END) {
+        MEMORY_BASIC_INFORMATION mbi;
+        if (!VirtualQuery((void*) a, &mbi, sizeof(mbi))) {
+            break;
+        }
+        uintptr_t b = (uintptr_t) mbi.BaseAddress + mbi.RegionSize;
+        if (b > RE4_WINDOW_END) {
+            b = RE4_WINDOW_END;
+        }
+        if (mbi.State != MEM_FREE) {
+            if (a > at && a - at > largest) {
+                largest = a - at;
+            }
+            at = b;
+            used += b - a;
+            ranges++;
+        }
+        a = b;
+    }
+    if (RE4_WINDOW_END - at > largest) {
+        largest = RE4_WINDOW_END - at;
+    }
+    re4_log("window 0x%llx..0x%llx: %d ranges in use, %llu MB, largest free range %llu MB (module slots from 0x%llx)",
+            (unsigned long long) kWindowStart, (unsigned long long) RE4_WINDOW_END, ranges,
+            (unsigned long long) (used >> 20), (unsigned long long) (largest >> 20),
+            (unsigned long long) RE4_WIN_MODULE_ZONE);
+#elif __SIZEOF_POINTER__ != 4
     FILE* f = fopen("/proc/self/maps", "r");
     if (!f) {
         return;
@@ -145,7 +210,7 @@ extern "C" int re4_in_window(const void* p)
     (void) p;
     return 1;  // every address fits
 #else
-    unsigned long a = (unsigned long) p;
+    uintptr_t a = (uintptr_t) p;
     return a >= RE4_MEM1_BASE && a < RE4_WINDOW_END;
 #endif
 }

@@ -196,7 +196,11 @@ extern "C" void* re4_module_load(const char* name)
     }
     char path[1200];
     if (gModuleDir[0]) {
+#ifdef _WIN32
+        snprintf(path, sizeof(path), "%s/libre4_%s.dll", gModuleDir, name);
+#else
         snprintf(path, sizeof(path), "%s/libre4_%s.so", gModuleDir, name);
+#endif
     } else {
         // Android: libraries stay uncompressed in the APK; the linker finds
         // them by name in the app's library path.

@@ -14,6 +14,10 @@ extern "C" {
 #if __SIZEOF_SIZE_T__ == 4
 void* __wrap__Znwj(size_t n) { return ::operator new(n); }
 void* __wrap__Znaj(size_t n) { return ::operator new[](n); }
+#elif defined(_WIN64)
+// Windows (LLP64): size_t is unsigned long long ('y')
+void* __wrap__Znwy(size_t n) { return ::operator new(n); }
+void* __wrap__Znay(size_t n) { return ::operator new[](n); }
 #else
 void* __wrap__Znwm(size_t n) { return ::operator new(n); }
 void* __wrap__Znam(size_t n) { return ::operator new[](n); }

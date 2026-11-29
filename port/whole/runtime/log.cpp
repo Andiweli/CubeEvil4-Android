@@ -21,6 +21,9 @@
 #ifdef __ANDROID__
 #include <android/log.h>
 #endif
+#ifndef RE4_RENAME
+#define RE4_RENAME rename  // Windows: re4_win_rename (runtime/win/re4_posix_compat.h)
+#endif
 
 namespace {
 
@@ -78,7 +81,7 @@ void writeLine(const char* text, int length)
     line[n++] = '\n';
     if (gFileSize + n > gFileLimit) {
         close(gFile);
-        rename(gFilePath.c_str(), (gFilePath + ".1").c_str());
+        RE4_RENAME(gFilePath.c_str(), (gFilePath + ".1").c_str());
         gFile = open(gFilePath.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_APPEND | O_CLOEXEC, 0644);
         gFileSize = 0;
         if (gFile < 0) {

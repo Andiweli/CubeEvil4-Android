@@ -29,6 +29,30 @@ if(RE4_ARCH STREQUAL "x86_64" OR RE4_ARCH STREQUAL "arm64")
 else()
     set(RE4_LP64 OFF)
 endif()
+# Windows 10/11 x64 (desktop port, cmake/windows-x86_64.cmake, llvm-mingw; port/docs/windows-port.md):
+# 64 bit like way A, with the Android model of the window (MEM1, stacks, the core libraries at fixed
+# bases in 0x80000000..0xFFFFFFFF; Windows keeps its own memory above 4 GB). GCC's bitfield layout as
+# on Linux and Android (MinGW defaults to Microsoft's). The POSIX calls mingw-w64 lacks come from
+# runtime/win (headers) and runtime/win_posix.cpp.
+if(WIN32)
+    set(RE4_WINDOWS ON)
+    add_compile_options(-mno-ms-bitfields)
+    # __FILE__ with '/' as on the other builds (the game copies it into DVD requests; the checks compare it)
+    add_compile_options(-fno-file-reproducible)
+    add_compile_definitions(RE4_WIN_STACKS=1)
+    include_directories(BEFORE SYSTEM "${CMAKE_CURRENT_SOURCE_DIR}/runtime/win")
+    # the port's own code (not the game's): POSIX names mingw-w64 spells differently
+    set(RE4_WIN_COMPAT "$<$<COMPILE_LANGUAGE:C,CXX>:SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/runtime/win/re4_posix_compat.h>")
+else()
+    set(RE4_WINDOWS OFF)
+endif()
+function(re4_win_compat)
+    if(RE4_WINDOWS)
+        foreach(t IN LISTS ARGN)
+            target_compile_options(${t} PRIVATE "${RE4_WIN_COMPAT}")
+        endforeach()
+    endif()
+endfunction()
 # __FILE__ without the checkout and build directory: DvdReadN copies it into
 # the 48-byte DVD_REQ_WORK::reqfile (include/dvd.h, src/game/dvd.cpp), so a
 # long build path overflowed it. Game units become "src/game/x.cpp" (the more
@@ -235,6 +259,10 @@ add_library(re4_platform_obj OBJECT
     "${RE4_ROOT}/port/src/stack_context.cpp")
 target_include_directories(re4_platform_obj PUBLIC runtime PRIVATE "${RE4_ROOT}/port/src")
 target_compile_features(re4_platform_obj PRIVATE cxx_std_17)
+if(RE4_WINDOWS)
+    # the POSIX calls mingw-w64 lacks, and the stack switch on window stacks (stack_context.cpp)
+    target_sources(re4_platform_obj PRIVATE runtime/win_posix.cpp runtime/win_context.S)
+endif()
 if(RE4_ARCH STREQUAL "arm64")
     # Stack switching: the Boost.Context assembly of the app's arm64 build
     set(RE4_FCONTEXT
@@ -251,6 +279,7 @@ if(RE4_ARCH STREQUAL "armv7")
     set_source_files_properties(${RE4_FCONTEXT} PROPERTIES COMPILE_OPTIONS "-marm;-U__SOFTFP__")
     target_sources(re4_platform_obj PRIVATE ${RE4_FCONTEXT})
 endif()
+re4_win_compat(re4_platform_obj)
 string(APPEND RE4_LINK_OBJECTS "runtime=$<TARGET_OBJECTS:re4_platform_obj>\n")
 
 # Formatumwandler (runtime/formats): disc data to host byte order. Part of the
@@ -319,6 +348,7 @@ add_library(re4_glue_obj OBJECT
     runtime/game_heap.cpp
     runtime/sn_runtime.cpp)
 target_include_directories(re4_glue_obj PRIVATE runtime)
+re4_win_compat(re4_glue_obj)
 # the benchmark's place (runtime/instant_store.cpp re4_bench_place_payload): the project owner's instant save at
 # the lake's dock, built into libre4_main (.incbin)
 set(RE4_BENCH_PLACE "${CMAKE_CURRENT_SOURCE_DIR}/data/benchmark-place.ce4benchmark")
@@ -453,6 +483,10 @@ foreach(i RANGE ${last_module})
     endforeach()
     add_library(re4_mod_${mod}_obj OBJECT ${units})
     target_link_libraries(re4_mod_${mod}_obj PRIVATE re4_game_flags)
+    if(RE4_WINDOWS)
+        # static destructors through the module's own __cxa_atexit (runtime/module_crt.cpp)
+        target_compile_options(re4_mod_${mod}_obj PRIVATE -fuse-cxa-atexit)
+    endif()
     target_compile_definitions(re4_mod_${mod}_obj PRIVATE ${defines})
     string(APPEND RE4_LINK_OBJECTS "${mod}=$<TARGET_OBJECTS:re4_mod_${mod}_obj>\n")
 endforeach()
@@ -478,6 +512,15 @@ if(ANDROID)
     # their functions would be planned as stubs
     list(APPEND RE4_TARGET_FLAG -llog -ldl)
 endif()
+set(RE4_PLAN_ARCH ${RE4_ARCH})
+set(RE4_PLAN_TOOLS "")
+if(RE4_WINDOWS)
+    # COFF objects: the toolchain's llvm-nm / llvm-objdump, Windows x64 trampolines
+    set(RE4_PLAN_ARCH win64)
+    # the trial link sees winpthreads (pthread_*, clock_gettime, nanosleep), or they would be stubs
+    list(APPEND RE4_TARGET_FLAG -lpthread)
+    set(RE4_PLAN_TOOLS --nm "${RE4_LLVM_MINGW}/bin/llvm-nm" --objdump "${RE4_LLVM_MINGW}/bin/llvm-objdump")
+endif()
 if(RE4_SANITIZE)
     # likewise the sanitizer runtime (__asan_*, __ubsan_*)
     list(APPEND RE4_TARGET_FLAG ${RE4_SANITIZE_LINK})
@@ -488,7 +531,7 @@ add_custom_command(
     COMMAND "${Python3_EXECUTABLE}" "${RE4_ROOT}/port/tools/whole_link_plan.py"
         --plan "${RE4_PREPARED}/modules.json"
         --objects "${CMAKE_CURRENT_BINARY_DIR}/link_objects.txt"
-        --arch ${RE4_ARCH} --out "${RE4_GEN}"
+        --arch ${RE4_PLAN_ARCH} --out "${RE4_GEN}" ${RE4_PLAN_TOOLS}
         -- "${CMAKE_CXX_COMPILER}" ${RE4_TARGET_FLAG}
     COMMAND "${CMAKE_COMMAND}" -E touch "${RE4_GEN}/link_plan.stamp"
     DEPENDS ${RE4_OBJ_DEPS} "${RE4_ROOT}/port/tools/whole_link_plan.py"
@@ -497,11 +540,62 @@ add_custom_command(
 add_custom_target(re4_link_plan DEPENDS "${RE4_GEN}/link_plan.stamp")
 
 set(RE4_LINK_FLAGS -fuse-ld=lld -Wl,--no-undefined)
+if(RE4_WINDOWS)
+    # PE: undefined symbols are errors anyway; every library exports all its symbols (the module loader
+    # and the trampolines find them with GetProcAddress) and binds its own references at link time
+    # (what -Bsymbolic does on ELF)
+    set(RE4_LINK_FLAGS -fuse-ld=lld -Wl,--export-all-symbols)
+endif()
+# Fixed image bases of the core libraries on Windows (RE4_WIN_MODULE_ZONE, runtime/re4_runtime.h):
+# libre4_platform, libre4_main, then one 4 MB slot per module library (the largest x86_64 -O0
+# module spans about 2 MB). Without ASLR the loader puts each at its base when it is free.
+set(RE4_WIN_NEXT_SLOT 0)
+function(re4_win_base target)
+    if(NOT RE4_WINDOWS)
+        return()
+    endif()
+    if(target STREQUAL "re4_platform")
+        set(base 0xC0000000)
+    elseif(target STREQUAL "re4_main")
+        set(base 0xC1000000)
+    else()
+        math(EXPR base "0xC4000000 + ${RE4_WIN_NEXT_SLOT} * 0x400000" OUTPUT_FORMAT HEXADECIMAL)
+        math(EXPR next "${RE4_WIN_NEXT_SLOT} + 1")
+        set(RE4_WIN_NEXT_SLOT ${next} PARENT_SCOPE)
+    endif()
+    target_link_options(${target} PRIVATE "-Wl,--image-base=${base}" -Wl,--disable-dynamicbase)
+    set_property(GLOBAL APPEND PROPERTY RE4_WIN_BASES "${target}=${base}")
+endfunction()
+# Windows: one address per function across the core libraries (port/tools/win_data_implib.py): each
+# core library writes its export list (--output-def), from which an import library with every export
+# as data is made; what links the core links those, never the libraries' own import libraries.
+set(RE4_WIN_PLATFORM_IMPLIB "${CMAKE_CURRENT_BINARY_DIR}/libre4_platform_data.dll.a")
+set(RE4_WIN_MAIN_IMPLIB "${CMAKE_CURRENT_BINARY_DIR}/libre4_main_data.dll.a")
+function(re4_win_data_implib target dll implib)
+    target_link_options(${target} PRIVATE "-Wl,--output-def,${CMAKE_CURRENT_BINARY_DIR}/${target}.def")
+    add_custom_command(TARGET ${target} POST_BUILD
+        COMMAND "${Python3_EXECUTABLE}" "${RE4_ROOT}/port/tools/win_data_implib.py"
+            "${CMAKE_CURRENT_BINARY_DIR}/${target}.def" ${dll} "${implib}" "${RE4_LLVM_MINGW}/bin/llvm-dlltool"
+        BYPRODUCTS "${implib}"
+        VERBATIM)
+endfunction()
+# links `target` with libre4_main (and through it libre4_platform)
+function(re4_link_core target)
+    if(RE4_WINDOWS)
+        add_dependencies(${target} re4_main re4_platform)
+        target_link_libraries(${target} PRIVATE "${RE4_WIN_MAIN_IMPLIB}" "${RE4_WIN_PLATFORM_IMPLIB}" pthread)
+        set_property(TARGET ${target} APPEND PROPERTY LINK_DEPENDS "${RE4_WIN_MAIN_IMPLIB}" "${RE4_WIN_PLATFORM_IMPLIB}")
+    else()
+        target_link_libraries(${target} PRIVATE re4_main)
+    endif()
+endfunction()
 if(ANDROID)
     # 16 KB pages (newer devices), as the app's own library
     list(APPEND RE4_LINK_FLAGS "-Wl,-z,max-page-size=16384")
 endif()
-if(RE4_ARCH STREQUAL "i686" OR RE4_ARCH STREQUAL "armv7")  # size_t = unsigned int ('j')
+if(RE4_WINDOWS)  # LLP64: size_t = unsigned long long ('y')
+    set(RE4_GAME_HEAP_WRAP -Wl,--wrap=_Znwy -Wl,--wrap=_Znay -Wl,--wrap=_ZdlPv -Wl,--wrap=_ZdaPv)
+elseif(RE4_ARCH STREQUAL "i686" OR RE4_ARCH STREQUAL "armv7")  # size_t = unsigned int ('j')
     set(RE4_GAME_HEAP_WRAP -Wl,--wrap=_Znwj -Wl,--wrap=_Znaj -Wl,--wrap=_ZdlPv -Wl,--wrap=_ZdaPv)
     set(RE4_MAIN_VER "${CMAKE_CURRENT_SOURCE_DIR}/runtime/libre4_main.ver")
 else()  # LP64: size_t = unsigned long ('m')
@@ -519,7 +613,13 @@ add_library(re4_platform SHARED
 add_dependencies(re4_platform re4_link_plan)
 target_include_directories(re4_platform PRIVATE runtime)
 target_link_options(re4_platform PRIVATE ${RE4_LINK_FLAGS})
-target_link_libraries(re4_platform PRIVATE ${CMAKE_DL_LIBS} m)
+re4_win_base(re4_platform)
+if(RE4_WINDOWS)
+    re4_win_data_implib(re4_platform libre4_platform.dll "${RE4_WIN_PLATFORM_IMPLIB}")
+    target_link_libraries(re4_platform PRIVATE m pthread)
+else()
+    target_link_libraries(re4_platform PRIVATE ${CMAKE_DL_LIBS} m)
+endif()
 if(ANDROID)
     target_link_libraries(re4_platform PRIVATE log)
 endif()
@@ -537,10 +637,25 @@ add_library(re4_main SHARED
     "${RE4_GEN}/stubs.cpp")
 add_dependencies(re4_main re4_link_plan)
 target_include_directories(re4_main PRIVATE runtime)
-target_link_options(re4_main PRIVATE ${RE4_LINK_FLAGS}
-    "-Wl,--version-script=${RE4_MAIN_VER}")
-set_property(TARGET re4_main APPEND PROPERTY LINK_DEPENDS "${RE4_MAIN_VER}")
-target_link_libraries(re4_main PUBLIC re4_platform PRIVATE m)
+if(RE4_WINDOWS)
+    # as libre4_main_lp64.ver: operator new / delete stay inside (the modules wrap theirs)
+    target_link_options(re4_main PRIVATE ${RE4_LINK_FLAGS} -Wl,--exclude-symbols=_Znwy
+        -Wl,--exclude-symbols=_Znay -Wl,--exclude-symbols=_ZdlPv -Wl,--exclude-symbols=_ZdaPv)
+    re4_win_base(re4_main)
+    re4_win_data_implib(re4_main libre4_main.dll "${RE4_WIN_MAIN_IMPLIB}")
+    target_link_libraries(re4_main PRIVATE pthread)
+else()
+    target_link_options(re4_main PRIVATE ${RE4_LINK_FLAGS}
+        "-Wl,--version-script=${RE4_MAIN_VER}")
+    set_property(TARGET re4_main APPEND PROPERTY LINK_DEPENDS "${RE4_MAIN_VER}")
+endif()
+if(RE4_WINDOWS)
+    add_dependencies(re4_main re4_platform)
+    target_link_libraries(re4_main PRIVATE "${RE4_WIN_PLATFORM_IMPLIB}" m)
+    set_property(TARGET re4_main APPEND PROPERTY LINK_DEPENDS "${RE4_WIN_PLATFORM_IMPLIB}")
+else()
+    target_link_libraries(re4_main PUBLIC re4_platform PRIVATE m)
+endif()
 
 # --- one library per REL module ---------------------------------------------------
 foreach(mod IN LISTS RE4_MODULES)
@@ -553,10 +668,16 @@ foreach(mod IN LISTS RE4_MODULES)
     target_include_directories(re4_${mod} PRIVATE runtime)
     # -Bsymbolic: a module's references bind to its own copies of duplicated units.
     # --wrap: `new`/`delete` of game code use the game heap (runtime/game_heap.cpp).
-    target_link_options(re4_${mod} PRIVATE ${RE4_LINK_FLAGS} -Wl,-Bsymbolic ${RE4_GAME_HEAP_WRAP})
-    target_link_libraries(re4_${mod} PRIVATE re4_main)
+    if(RE4_WINDOWS)
+        target_link_options(re4_${mod} PRIVATE ${RE4_LINK_FLAGS} ${RE4_GAME_HEAP_WRAP})
+        re4_win_base(re4_${mod})
+    else()
+        target_link_options(re4_${mod} PRIVATE ${RE4_LINK_FLAGS} -Wl,-Bsymbolic ${RE4_GAME_HEAP_WRAP})
+    endif()
+    re4_link_core(re4_${mod})
     set_target_properties(re4_${mod} PROPERTIES
-        LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/modules")
+        LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/modules"
+        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/modules")
 endforeach()
 
 # --- trampoline self-test (re4_host --self-test) -------------------------------------
@@ -564,25 +685,38 @@ add_library(re4test_target SHARED tests/trampoline_target.cpp)
 add_custom_command(
     OUTPUT "${RE4_GEN}/test/re4test_caller.cpp" "${RE4_GEN}/test/re4test_caller.S"
     COMMAND "${Python3_EXECUTABLE}" "${RE4_ROOT}/port/tools/whole_link_plan.py"
-        --emit-imports re4test_caller ${RE4_ARCH} "${RE4_GEN}/test" re4test_mix re4test_wide
+        --emit-imports re4test_caller ${RE4_PLAN_ARCH} "${RE4_GEN}/test" re4test_mix re4test_wide
     DEPENDS "${RE4_ROOT}/port/tools/whole_link_plan.py"
     VERBATIM)
 add_library(re4test_caller SHARED tests/trampoline_caller.cpp
     "${RE4_GEN}/test/re4test_caller.cpp" "${RE4_GEN}/test/re4test_caller.S")
 target_include_directories(re4test_caller PRIVATE runtime)
 foreach(t re4test_target re4test_caller)
-    target_link_options(${t} PRIVATE ${RE4_LINK_FLAGS} -Wl,-Bsymbolic)
-    target_link_libraries(${t} PRIVATE re4_main)
+    if(RE4_WINDOWS)
+        target_link_options(${t} PRIVATE ${RE4_LINK_FLAGS})
+        re4_win_base(${t})
+    else()
+        target_link_options(${t} PRIVATE ${RE4_LINK_FLAGS} -Wl,-Bsymbolic)
+    endif()
+    re4_link_core(${t})
     set_target_properties(${t} PROPERTIES LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/modules"
-        OUTPUT_NAME re4_${t})
+        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/modules" OUTPUT_NAME re4_${t})
 endforeach()
 
 # --- runtime tests without disc data (re4_host --runtime-test) -------------------------
 add_library(re4test_rel SHARED tests/rel_module.cpp runtime/module_crt.cpp)
-target_link_options(re4test_rel PRIVATE ${RE4_LINK_FLAGS} -Wl,-Bsymbolic)
-target_link_libraries(re4test_rel PRIVATE re4_main)
+if(RE4_WINDOWS)
+    target_compile_options(re4test_rel PRIVATE -fuse-cxa-atexit)
+endif()
+if(RE4_WINDOWS)
+    target_link_options(re4test_rel PRIVATE ${RE4_LINK_FLAGS})
+    re4_win_base(re4test_rel)
+else()
+    target_link_options(re4test_rel PRIVATE ${RE4_LINK_FLAGS} -Wl,-Bsymbolic)
+endif()
+re4_link_core(re4test_rel)
 set_target_properties(re4test_rel PROPERTIES LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/modules"
-    OUTPUT_NAME re4_re4test_rel)
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/modules" OUTPUT_NAME re4_re4test_rel)
 
 # --- the core process on Android (armeabi-v7a, arm64-v8a) ---------------------------
 # A program in the app's library folder (named lib*.so so that the APK carries it):
@@ -601,15 +735,18 @@ endif()
 # re4_host (host/loader.c) keeps the address range below 0x83000000 free, then
 # loads libre4_host.so (the launcher and the runtime tests) and with it the
 # game libraries, which therefore lie above 0x80000000 as on Android.
-if(NOT ANDROID)
+if(NOT ANDROID AND NOT RE4_WINDOWS)  # the slot file test forks
     add_executable(re4_instant_store_test tests/instant_store_test.cpp runtime/instant_store.cpp runtime/gci.cpp)
     target_include_directories(re4_instant_store_test PRIVATE runtime)
     target_compile_definitions(re4_instant_store_test PRIVATE RE4_BENCH_PLACE=\"${RE4_BENCH_PLACE}\")
     target_compile_features(re4_instant_store_test PRIVATE cxx_std_17)
+endif()
+if(NOT ANDROID)
     # tests/game_probe.cpp: checks that need the game's flags and headers
     add_library(re4_probe_obj OBJECT tests/game_probe.cpp tests/core_probe.cpp tests/stream_probe.cpp
         tests/gx_probe.cpp tests/movie_probe.cpp tests/card_probe.cpp tests/instant_game_probe.cpp)
     target_link_libraries(re4_probe_obj PRIVATE re4_game_flags)
+    re4_win_compat(re4_probe_obj)
     add_library(re4_hostlib SHARED host/main.cpp tests/runtime_tests.cpp tests/core_tests.cpp
         tests/core_remote_probe.cpp
         "${RE4_ROOT}/port/src/sha256.cpp"
@@ -617,10 +754,31 @@ if(NOT ANDROID)
     target_include_directories(re4_hostlib PRIVATE runtime "${RE4_ROOT}/port/include" "${RE4_ROOT}/port/tests"
         "${CMAKE_CURRENT_SOURCE_DIR}/include")
     target_compile_features(re4_hostlib PRIVATE cxx_std_17)
+    re4_win_compat(re4_hostlib)
+    if(RE4_WINDOWS)
+        # the checks keep host addresses in `unsigned long` (4 bytes on Windows): a warning there, as the
+        # game code has it (the addresses they test lie below 4 GB)
+        set_source_files_properties(tests/runtime_tests.cpp tests/core_tests.cpp tests/core_remote_probe.cpp
+            PROPERTIES COMPILE_OPTIONS "-fms-extensions;-Wno-microsoft-cast")
+    endif()
     add_dependencies(re4_hostlib re4test_rel re4test_caller re4test_target)
     target_link_options(re4_hostlib PRIVATE -fuse-ld=lld)
-    target_link_libraries(re4_hostlib PRIVATE re4_main ${CMAKE_DL_LIBS})
+    re4_link_core(re4_hostlib)
+    target_link_libraries(re4_hostlib PRIVATE ${CMAKE_DL_LIBS})
     set_target_properties(re4_hostlib PROPERTIES OUTPUT_NAME re4_host)
+    if(RE4_WINDOWS)
+        # re4_host.exe (host/win_loader.c) starts the launcher DLL re4_hostlib.dll: Windows keeps its
+        # own memory above 4 GB, so no loader has to clear the window first
+        # the probes in it are game code (their data reaches the game): a fixed base in the window too
+        target_link_options(re4_hostlib PRIVATE ${RE4_LINK_FLAGS} "-Wl,--image-base=0xE8000000" -Wl,--disable-dynamicbase)
+        set_target_properties(re4_hostlib PROPERTIES OUTPUT_NAME re4_hostlib)
+        target_link_libraries(re4_hostlib PRIVATE pthread)
+        add_executable(re4_host host/win_loader.c)
+        add_dependencies(re4_host re4_hostlib)
+        target_link_options(re4_host PRIVATE -fuse-ld=lld -municode)
+    endif()
+endif()
+if(NOT ANDROID AND NOT RE4_WINDOWS)
     add_executable(re4_host host/loader.c)
     add_dependencies(re4_host re4_hostlib)
     # the float functions of libm through their double versions (host/det_math.c): LD_PRELOAD

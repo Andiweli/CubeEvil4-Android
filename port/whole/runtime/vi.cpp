@@ -272,8 +272,12 @@ void re4_os_idle(void)
     long long now = nowNs();
     if (now < gNextRetrace) {
         long long wait = gNextRetrace - now;
+#ifdef _WIN32
+        re4_win_sleep_ns(wait);
+#else
         struct timespec ts = {(time_t) (wait / 1000000000LL), (long) (wait % 1000000000LL)};
         nanosleep(&ts, 0);
+#endif
         gIdleNs += nowNs() - now;
     }
     re4_interrupt_point();
