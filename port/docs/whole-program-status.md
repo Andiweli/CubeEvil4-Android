@@ -4642,6 +4642,16 @@ Version er kommt, entscheidet der Inhaber später. Plan und Entscheidungen: `por
   (Waffen Original) Ersetzungen, mit Ultimate 86 → 77 / 84; Bilder `builds\textures\pics\texture-toggles\`.
   `gx_gl_check` GLES und Vulkan 0 Fehler (`TestHdGroups`; Gegenprobe ohne die Gruppen-Prüfung 3 Fehler), `ModsPageTest`
   (Anordnung, Umschalten). Nicht auf dem Gerät geprüft.
+- **Tasten der Pakete in englischen Menüs (1.2.0; Meldung eines Spielers, Entscheidung des Projektinhabers 29.11.2026:
+  „ok dann baue diese korrektur doch ein bitte!“):** Seit 1.0.0 hielt die Menüwort-Liste auch die Hilfezeilen mit
+  eingebauten Tasten fest; die Tasten-Varianten der Pakete (HD Project „Button Replacements“: GameCube, Xbox, Xbox One,
+  oder ein eigenes Paket) kamen deshalb nicht mehr. Jetzt `kButtonWords` (`tex_pack_words.h`, 7 Bilder: die englischen
+  Hilfezeilen der Karte (3), des Koffers („Move selection“), der Untersuchen-Ansicht (2) und START/PAUSE der Anzeige):
+  `KeepsGameTexture` lässt sie dem Paket, `IsMenuWord` (neu) schärft sie ohne Paket weiter als Menüschrift. Die Zeilen
+  der anderen Sprachen bleiben wie bisher original. Ursache der unscharfen Karte bei 256/512er-Paketen: ihre großen
+  Bilder (511×291 u. a.) bleiben dort etwa in Spielgröße, erst 1024 verdoppelt sie (keine Änderung). Geprüft am PC:
+  ohne Paket Bild für Bild gleich; mit Paket (HD Project, Xbox-One-Variante) Karte und Koffer mit den Paket-Tasten
+  (`builds\textures\map-buttons\`); `TestHdKeptWords` (Gegenprobe ohne Ausnahme schlägt an). Nicht auf dem Gerät.
 - **Noch offen:** T4 (Nachladen im Hintergrund, Gedächtnis je Raum; bisher lädt die App beim ersten Gebrauch sofort),
   T7 (Test-APK, Retroid), Messungen auf dem Gerät, Packer-App auf dem Retroid (ZIP und Ordner, Dauer, Übergabe).
 

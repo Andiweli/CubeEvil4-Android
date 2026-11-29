@@ -179,12 +179,31 @@ std::vector<GroupTexture> &TestGroups() {
 }
 }  // namespace
 
-bool KeepsGameTexture(const TexKey &key) {
-  const auto *end = std::end(kMenuWords);
-  auto it = std::lower_bound(std::begin(kMenuWords), end, key.tex,
+namespace {
+// whether a sorted list of KeptTexture has the key's texture (texels, size, format; any palette)
+template <std::size_t N>
+bool Listed(const KeptTexture (&list)[N], const TexKey &key) {
+  const auto *end = std::end(list);
+  auto it = std::lower_bound(std::begin(list), end, key.tex,
                              [](const KeptTexture &k, std::uint64_t tex) { return k.tex < tex; });
   for (; it != end && it->tex == key.tex; ++it)
     if (it->width == key.width && it->height == key.height && it->format == key.format) return true;
+  return false;
+}
+}  // namespace
+
+// a menu word, the ones with a button symbol (kButtonWords) too: what "Sharper menu text" sharpens
+bool IsMenuWord(const TexKey &key) {
+  if (Listed(kMenuWords, key)) return true;
+  for (const KeptTexture &k : TestWords())
+    if (k.tex == key.tex && k.width == key.width && k.height == key.height && k.format == key.format) return true;
+  return false;
+}
+
+// a menu word no pack replaces: not the English ones with a button symbol (kButtonWords, 29.11.2026), a pack may
+// bring the buttons of other pads in them
+bool KeepsGameTexture(const TexKey &key) {
+  if (Listed(kMenuWords, key)) return !Listed(kButtonWords, key);
   for (const KeptTexture &k : TestWords())
     if (k.tex == key.tex && k.width == key.width && k.height == key.height && k.format == key.format) return true;
   return false;

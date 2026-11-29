@@ -5840,17 +5840,22 @@ void TestHdKeptWords() {
     std::uint64_t tex;
     bool kept;
     const char *what;
+    bool word = true;  // a menu word all the same (IsMenuWord: "Sharper menu text" sharpens it)
   };
   const Case cases[] = {
       {8, 66, 14, 0xe45b61626fb865f4ull, true, "START (tex1_66x14_e45b61626fb865f4_a2f12b9001ef7ea9_8) is kept"},
-      {8, 67, 14, 0xe45b61626fb865f4ull, false, "the same hash at another size is replaced"},
-      {8, 66, 14, 0x0123456789abcdefull, false, "another 66x14 4-bit texture is replaced"},
-      {9, 66, 14, 0xe45b61626fb865f4ull, false, "the same hash in another format is replaced"},
+      {8, 67, 14, 0xe45b61626fb865f4ull, false, "the same hash at another size is replaced", false},
+      {8, 66, 14, 0x0123456789abcdefull, false, "another 66x14 4-bit texture is replaced", false},
+      {9, 66, 14, 0xe45b61626fb865f4ull, false, "the same hash in another format is replaced", false},
       {8, 61, 20, 0x03fd2573f41831b9ull, true, "the Spanish FACIL (61x20) is kept"},
       {2, 92, 25, 0xd45601f463f2cb85ull, true, "RUMBLE of the options menu is kept"},
-      {2, 21, 20, 0xfa3a3d795c91ba85ull, false, "the options menu's plus sign is replaced"},
-      {8, 187, 30, 0x9d55c627235f5640ull, true, "Move selection with its X button (attache case) is kept"},
-      {8, 399, 24, 0xc99dc329ca3c457aull, false, "the attache case's bar is replaced"},
+      {2, 21, 20, 0xfa3a3d795c91ba85ull, false, "the options menu's plus sign is replaced", false},
+      // the English words with a button symbol (kButtonWords, 29.11.2026): a pack's buttons replace them, still menu
+      // words; the other languages' ones stay kept
+      {8, 187, 30, 0x9d55c627235f5640ull, false, "Move selection with its X button (attache case): the pack's buttons"},
+      {14, 450, 24, 0x4b51cfe7e550ddffull, false, "the map's help line with its buttons: the pack's buttons"},
+      {14, 472, 32, 0x075fc624a0771462ull, true, "the German map help line keeps the game's picture"},
+      {8, 399, 24, 0xc99dc329ca3c457aull, false, "the attache case's bar is replaced", false},
       {8, 152, 20, 0x2252bc20c2d67696ull, true, "Enemise Killed (chapter end) is kept"},
       {8, 64, 64, 0x8a87a69f00898f87ull, true, "EMPTY on the HUD is kept"},
   };
@@ -5860,6 +5865,19 @@ void TestHdKeptWords() {
     sorted &= std::tie(a.tex, a.width, a.height, a.format) < std::tie(b.tex, b.width, b.height, b.format);
   }
   Check(sorted, "HD kept words: the list is sorted, no word twice");
+  bool buttons = true;
+  for (std::size_t i = 0; i < std::size(re4gx::kButtonWords); i++) {
+    const re4gx::KeptTexture &b = re4gx::kButtonWords[i];
+    buttons &= i == 0 || std::tie(re4gx::kButtonWords[i - 1].tex, re4gx::kButtonWords[i - 1].width) <
+                             std::tie(b.tex, b.width);
+    re4gx::TexKey k;
+    k.tex = b.tex;
+    k.width = b.width;
+    k.height = b.height;
+    k.format = b.format;
+    buttons &= re4gx::IsMenuWord(k) && !re4gx::KeepsGameTexture(k);
+  }
+  Check(buttons, "HD kept words: the button words are sorted menu words a pack may replace");
   for (const Case &c : cases) {
     re4gx::TexKey key;
     key.format = c.format;
@@ -5876,6 +5894,7 @@ void TestHdKeptWords() {
     key.tlut ^= 1;
     key.hasTlut = !key.hasTlut;
     Check(re4gx::KeepsGameTexture(key) == c.kept, (std::string("HD kept words, any palette: ") + c.what).c_str());
+    Check(re4gx::IsMenuWord(key) == c.word, (std::string("HD kept words, a menu word: ") + c.what).c_str());
     pack.Close();
     std::remove(path.c_str());
   }

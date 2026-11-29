@@ -3037,7 +3037,7 @@ void GxCore::AskWord(const Re4GxTexture &t, const std::uint8_t *data, std::uint6
   k.width = t.width;
   k.height = t.height;
   k.tex = Xxh64(data, GxTextureLevelBytes(t.format, t.width, t.height), 0);
-  if (!KeepsGameTexture(k))
+  if (!IsMenuWord(k))
     return;
   if (!wordSharpener) {
     // RE4_WORD_SHARPEN_SYNC=1: at once, on this thread (tests)

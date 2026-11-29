@@ -37,6 +37,9 @@ TexKey DolphinKey(unsigned format, unsigned width, unsigned height, bool mip, co
 // a game texture no pack replaces: the menus' words keep the game's own picture (tex_pack_words.h, tex_pack.cpp says
 // why)
 bool KeepsGameTexture(const TexKey &key);
+// any menu word (tex_pack_words.h), those with a button symbol too: what "Sharper menu text" sharpens. Those
+// (kButtonWords: the English ones) a pack may replace: KeepsGameTexture is false for them (29.11.2026).
+bool IsMenuWord(const TexKey &key);
 
 // The HD pack's groups the player can keep original (1.0.0, decision of the project owner, 17.11.2026; the Mods page's
 // "Costumes" and "Weapons"): a game texture's groups (tex_pack_groups.h), 0 for any other texture

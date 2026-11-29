@@ -702,4 +702,21 @@ constexpr KeptTexture kMenuWords[] = {
     {0xfffe7b6d13870a74ull, 193, 26, 2}, // option: eu S
 };
 
+// The words with a button symbol in them that a pack may replace (owner's decision 29.11.2026: a player's own pack
+// showed its buttons in 0.99.18 and not since 1.0.0): the English help lines of the map, the attache case and the
+// examine view (US, debug and EU English discs: the same pictures), and the HUD's START / PAUSE (English in every
+// version). Also in kMenuWords: "Sharper menu text" sharpens them without a pack; KeepsGameTexture says no, so a
+// pack's buttons (e.g. the HD Project's "Button Replacements": GameCube, Xbox, Xbox One) show. The help lines of
+// the other languages (German, French, Spanish, Italian, Japanese) keep the game's own picture as before.
+// 7 pictures, sorted like kMenuWords
+constexpr KeptTexture kButtonWords[] = {
+    {0x2a0cc530e2d902cfull, 257, 24, 14},  // ss_map: "(A) Detail (X) Select marker"
+    {0x3ba17870eb071c89ull, 145, 24, 14},  // ss_cap: "(A) Detail view"
+    {0x4b51cfe7e550ddffull, 450, 24, 14},  // ss_map: "(A) Overall (L)(R) Zoom (stick) Move (X) Select marker"
+    {0x79f33ebbca114c48ull, 47, 23, 8},    // core: "START/PAUSE" with its button (all versions)
+    {0x9d55c627235f5640ull, 187, 30, 8},   // ss_cmmn: "(X) Move selection"
+    {0xb45d5d50677f8ee8ull, 157, 21, 14},  // ss_map: "(A) On/Off (B) Exit"
+    {0xe282ada8987ccaf8ull, 259, 24, 14},  // ss_cap: "(stick) Turn (L)(R) Zoom (X) Sound"
+};
+
 }  // namespace re4gx
