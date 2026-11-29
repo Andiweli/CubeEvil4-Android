@@ -1002,6 +1002,30 @@ Wörter des Menüs im japanischen Modus. PC-Prüfung 29.11.2026 (i686, EU-Discs)
 gesperrt EU/JP ohne Zusatzzeile, Berserker in JP gewählt → „berserker: on“, Spiel startet in r100. Bilder
 `builds/languages/berserker-title/` (außerhalb des Repos). Nicht geprüft: Gerät, JP-Discs (dort ist Berserker aus).
 
+### Arabisch (ab 29.11.2026, Branch `lang-arabic` auf 2c2acddc; Projektinhaber: „Ja soll gebaut werden“)
+
+Sprachpaket von rechts nach links, Regeln und Format in `sprachpakete.md` („Arabisch“). Quelle: Majid Al-Otaibis
+Übersetzung für die PC-Fassung (HD Project 1.1, Download mit Ja des Projektinhabers in dieser Sitzung, nur in WSL).
+- **Patch 0267** (`mes.cpp`, mit `runtime/text_rtl.cpp`): eine Textseite mit Zellen 0xC0–0x13F eines Pakets mit
+  `direction=rtl` (`overlay.tsv` „R“, `dvd.cpp re4_language_pack_rtl`) wird von rechts gezeichnet: `WidthCk` merkt
+  sich je Zeile den rechten Rand (zentriert/rechtsbündig wie sie sind, linksbündige Kästen an der breitesten Zeile),
+  `code00`/`code03` setzen den Stift dorthin, `QueSet` und Leerzeichen gehen nach links, `code0a` zeichnet Zahlen
+  links nach rechts (Stift erst an ihr linkes Ende). Seiten ohne diese Zellen wie bisher; keine Liste der Bytezugriffe
+  betroffen.
+- Import: `pack.properties` „direction=rtl“ → `overlay.tsv` „R\t1“.
+- Werkzeug: `build-pc --arabic`, `tools/langpack_lfs.cpp` (RDLX/LZX der PC-Fassung), `tools/langpack_arabic.py` →
+  `langpack_arabic.bin` (128 Zellen DejaVu Sans Bold), `tools/langpack_arabic_cells.inc` (ihre Zellen → Buchstaben),
+  Schrift-Patch auf 1024×320 (passt in den Speicher, den das Spiel für `common_j.fnt` reserviert).
+- Paket (29.11.2026, aus HD Project 1.1 `MainData.kdata` direkt): 0,17 MB, 491 PC-Dateien, 337 Tabellen, 4 042
+  arabische Zeilen, 428 englisch (von der Übersetzung französisch gelassen oder nicht vorhanden: u. a. r102s00,
+  6 Zeilen in `core.das` d0p24, die Filmuntertitel `movie.das` d0p0), 152 Menüdateien auf englischen Wortbildern;
+  einige Knopfbilder der PC-Fassung in Menüzeilen fallen weg. Windows-Werkzeug und WSL bytegleich (31 s).
+- PC-Prüfung (i686, EU-Discs): Filmsequenz r104 arabisch von rechts getippt, Händlergespräch, Kaufliste mit Preisen,
+  Beschreibung (arabischer Name, englische Zeile links nach rechts), Koffer mit Gegenstandsnamen, Dateiliste,
+  Kapitelende „حفظ؟ نعم / لا“; Bilder `builds/languages/arabic/` (außerhalb des Repos). Russisches Händlerbild
+  pixelgleich wie vorher. Die Speicherkarten-Frage beim Start bleibt englisch (wie beim Russischen). Nicht
+  geprüft: Gerät, Disc 2, Ada/Söldner-Texte, Android-Import der ZIP.
+
 ## 1.2.1 (ab 29.11.2026, auf 1.2.0 = 255ad478)
 
 versionName 1.2.1, versionCode 134, Releasetext `port/android-decomp/docs/releases/v1.2.1.md`. 1.2.0 ist veröffentlicht

@@ -1,5 +1,5 @@
 # CubeEvil4 Language Pack Tool for Windows (port/docs/sprachpakete.md): langpack_tool (tools/langpack_tool.cpp,
-# langpack_build.cpp) with the app's import code, as one .exe without DLLs. Build with build.ps1 (Visual Studio).
+# langpack_build.cpp, langpack_lfs.cpp) with the app's import code, as one .exe without DLLs. Build with build.ps1 (Visual Studio).
 # On Linux/WSL the tool is built with one g++ line (see langpack_tool.cpp); this file is for Windows.
 cmake_minimum_required(VERSION 3.16)
 project(langpack C CXX)
@@ -25,6 +25,7 @@ endif()
 add_executable(langpack_tool
   ${TOOLS}/langpack_tool.cpp
   ${TOOLS}/langpack_build.cpp
+  ${TOOLS}/langpack_lfs.cpp
   ${APP}/language_pack.cpp
   ${APP}/language_pack_zip.cpp
   ${APP}/ports/yz2.cpp

@@ -78,6 +78,32 @@ Kyrillisch). Menüdateien `ss/Fra` aus `ss/Eng` (englische Wortbilder). Schrift:
 `tools/langpack_cyrillic.bin` setzt (gezeichnet von `langpack_cyrillic.py` aus DejaVu Serif Bold, Lizenz in
 `langpack_cyrillic.txt`; nichts aus dem Paket der Übersetzer). Spielsprache Französisch, Name „Русский“.
 
+**Arabisch (Projektinhaber 29.11.2026: „Ja soll gebaut werden“; Studie
+`reports/custom-languages-2026-11-26/arabic-check.md`, außerhalb des Repos):** `langpack_tool build-pc --arabic --name
+العربية --out PAKET.zip --eu DISC1 DISC2 --pc MainData.kdata [--letters tools/langpack_arabic.bin]`. Quelle: die
+arabische Übersetzung von Majid Al-Otaibi (MajidKSA) für die PC-Fassung, „HD Project 1.1“ (die Ultimate-HD-Fassung
+hat die meisten Filmsequenzen nicht übersetzt). Ihre Dateien sind die der PC-Fassung (`BIO4/…`, meist `.lfs`:
+„RDLX“ mit LZX-Blöcken, gelesen von `tools/langpack_lfs.cpp`, eigener Code nach der öffentlichen LZX-Beschreibung),
+ganze Raumarchive (`.udas`), Filmsequenzen (`.evd`), Menüs (`SS/fra/*.dat`) und re4_tweaks-Tabellen
+(`Bin32/re4_tweaks/sideload/event/…/*.mdt`, gehen vor die eigenen der Filmsequenz; `…/op/unpacked/opNN_PP.MDT`);
+`--pc` nimmt den Ordner oder direkt die ZIP-Datei `MainData.kdata`. Ihre Tabellen haben Arabisch im französischen
+Platz, in Zellen ihrer eigenen Schrift und **in Sichtreihenfolge** (links nach rechts). Der Baukasten macht daraus:
+- die Zeile umgedreht (Lesereihenfolge für den Rechts-nach-links-Stift des Kerns, Patch 0267); Farben bleiben bei
+  ihren Buchstaben; eine Zeile mit Auswahl (Code 07) behält die Reihenfolge der Auswahl, jede für sich umgedreht;
+- ihre Zellen → Buchstaben (`tools/langpack_arabic_cells.inc`, am Bild ihrer Schrift abgelesen, über Punkte und
+  gelesene Zeilen geprüft), jedes Wort neu verbunden (Anfangs-, Mittel-, End-, Einzelform, Lam-Alef) in die Zellen
+  0xC0–0x13F von `tools/langpack_arabic.bin` (`langpack_arabic.py`, DejaVu Sans Bold, Lizenz wie
+  `langpack_cyrillic.txt`); Punkt, Komma, Fragezeichen arabisch; Knopfbilder der PC-Fassung über die gleichen
+  englischen Zeilen auf die des GameCube;
+- eine Zeile, die die Übersetzung französisch ließ (gleich der französischen der EU-Disc, oder mehr als 6 % „e“),
+  wird englisch; Tabellen ohne arabische: englisch.
+Schrift: ein Patch, der `font/common_p.fnt` um 4 Zeilen (128 Zellen) auf 1024×320 verlängert (das Spiel reserviert
+den Speicher der Schrift in der Größe von `common_j.fnt`, 230 688 Byte; die neue ist 164 640). `pack.properties`
+`direction=rtl`; der Import schreibt `R\t1` ins `overlay.tsv`, der Kern zeichnet damit rechts nach links
+(`runtime/text_rtl.cpp`, Patch 0267: jede Seite mit diesen Zellen; Zeilen enden rechts, linksbündige Kästen an der
+breitesten Zeile; der Text erscheint von rechts; Zahlen bleiben links nach rechts). Menüwörter englisch wie beim
+Russischen. Vokalzeichen gibt es nicht (das Werkzeug lässt sie weg).
+
 **Ganze-Datei-Pakete klein (Wunsch des Projektinhabers, 28.11.2026, PT-BR):** `langpack_tool build-patch --name NAME
 --out PAKET.zip --eu-root ORDNER --pack VOLLPAKET` importiert das volle Paket einmal mit dem Import der App und
 schreibt für jede behaltene Datei einen Patch gegen die EU-Datei. Ergebnis nach dem Import: dieselben Disc-Dateien,
