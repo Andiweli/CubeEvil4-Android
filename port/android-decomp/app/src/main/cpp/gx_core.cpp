@@ -1520,18 +1520,36 @@ void GxCore::ShadowCollect(const Re4GxDraw &d, const Re4GxChunk &chunk) {
   const double range = static_cast<double>(kShadowRange) + std::sqrt(radius2);
   if (cx * cx + cy * cy + cz * cz > range * range)
     return;
+  // the triangles' corners for the map (1.2.2: written in one go, an idea from a user's profiling, issue 389: one
+  // vector insert per corner was most of ShadowCollect's time), and every vertex they use once with how many corners it
+  // is, for the fits (ShadowFitParallel / ShadowFitPoint: the same points, ~6 times fewer)
   std::vector<float> &out = figure ? shadowTris : objectTris;
+  std::vector<float> &pts = figure ? shadowFitPts : objectFitPts;
+  std::vector<std::uint32_t> &uses = figure ? shadowFitUses : objectFitUses;
   const std::size_t before = out.size();
-  for (std::uint32_t i = 0; i + 2 < d.indexCount; i += 3) {
-    for (int k = 0; k < 3; k++) {
-      const std::uint32_t idx = chunk.indices[d.indexOffset + i + k];
-      if (idx >= d.vertexCount) {
-        out.resize(before);
-        return;
-      }
-      const float *e = &shadowVerts[static_cast<std::size_t>(idx) * 3];
-      out.insert(out.end(), e, e + 3);
+  const std::uint32_t corners = d.indexCount / 3 * 3;
+  out.resize(before + static_cast<std::size_t>(corners) * 3);
+  float *o = out.data() + before;
+  shadowUse.assign(d.vertexCount, 0);
+  for (std::uint32_t i = 0; i < corners; i++) {
+    const std::uint32_t idx = chunk.indices[d.indexOffset + i];
+    if (idx >= d.vertexCount) {
+      out.resize(before);
+      return;
     }
+    const float *e = &shadowVerts[static_cast<std::size_t>(idx) * 3];
+    o[0] = e[0];
+    o[1] = e[1];
+    o[2] = e[2];
+    o += 3;
+    shadowUse[idx]++;
+  }
+  for (std::uint32_t v = 0; v < d.vertexCount; v++) {
+    if (!shadowUse[v])
+      continue;
+    const float *e = &shadowVerts[static_cast<std::size_t>(v) * 3];
+    pts.insert(pts.end(), e, e + 3);
+    uses.push_back(shadowUse[v]);
   }
   // the scene's viewport and projection (the mask works the EFB's depth back into view space with them)
   for (int r = 0; r < 12; r++)
@@ -1547,9 +1565,9 @@ void GxCore::ShadowCollect(const Re4GxDraw &d, const Re4GxChunk &chunk) {
 // on the ground while the camera turns or moves (until then the view's up and the view's origin: the shadows' edges
 // swam with every turn of the camera; an idea of a fork, necroxmar01-prog 7949e338, built our own way). Without the
 // matrix (a PC dump of before) as before. False without triangles.
-bool GxCore::ShadowFitParallel(const std::vector<float> &tris, const float D[3], int size, const float *view,
-                               ShadowMapParams *m) {
-  if (tris.size() < 9)
+bool GxCore::ShadowFitParallel(const std::vector<float> &pts, std::size_t triangles, const float D[3], int size,
+                               const float *view, ShadowMapParams *m) {
+  if (!triangles || pts.size() < 3)
     return false;
   // V: world to view (rows of the rotation, then the translation); the world's up in view space is V's second column
   const float *V = view;
@@ -1578,8 +1596,8 @@ bool GxCore::ShadowFitParallel(const std::vector<float> &tris, const float D[3],
     off[2] = D[0] * t[0] + D[1] * t[1] + D[2] * t[2];
   }
   float lo[3] = {1e30f, 1e30f, 1e30f}, hi[3] = {-1e30f, -1e30f, -1e30f};
-  for (std::size_t i = 0; i + 2 < tris.size(); i += 3) {
-    const float *v = &tris[i];
+  for (std::size_t i = 0; i + 2 < pts.size(); i += 3) {
+    const float *v = &pts[i];
     const float l[3] = {R[0] * v[0] + R[1] * v[1] + R[2] * v[2], U[0] * v[0] + U[1] * v[1] + U[2] * v[2],
                         D[0] * v[0] + D[1] * v[1] + D[2] * v[2]};
     for (int k = 0; k < 3; k++) {
@@ -1605,7 +1623,7 @@ bool GxCore::ShadowFitParallel(const std::vector<float> &tris, const float D[3],
   m->tp[2] = 0.0f;
   m->tp[3] = texel;
   m->size = size;
-  m->triangles = tris.size() / 9;
+  m->triangles = triangles;
   m->extent = 2.0f * half;
   m->bias[0] = 1.5f;
   m->bias[1] = 1.0f;
@@ -1625,24 +1643,26 @@ bool GxCore::ShadowFitParallel(const std::vector<float> &tris, const float D[3],
 // it swung with the camera and left figures half outside, their shadows came and went and were cut off at its edge,
 // the owner's device test of 17.11.2026.) Casters outside the widest frustum cast nothing from this light. False
 // without casters within reach.
-bool GxCore::ShadowFitPoint(const std::vector<float> &tris, const ShadowLightParams &L, int which, int size,
-                            ShadowMapParams *m) {
+bool GxCore::ShadowFitPoint(const std::vector<float> &pts, const std::vector<std::uint32_t> &uses,
+                            std::size_t triangles, const ShadowLightParams &L, int which, int size, ShadowMapParams *m) {
   ShadowCone &keep = shadowCone[which];
   const float *P = L.lp;
   const float reach = L.la[3] > 0.0f ? L.la[3] : 1e30f;
   const float rad = 3.14159265f / 180.0f;
   const float maxTan = std::tan(kShadowPointHalfAngle * rad), minTan = std::tan(kShadowPointMinAngle * rad);
-  // the casters' corners within reach: their directions from the light
+  // the casters' corners within reach: their directions from the light (each vertex once; the middle of the directions
+  // weighs it by its corners, as when every corner was counted)
   shadowDirs.clear();
   double sum[3] = {0.0, 0.0, 0.0};
-  for (std::size_t i = 0; i + 2 < tris.size(); i += 3) {
-    const float v[3] = {tris[i] - P[0], tris[i + 1] - P[1], tris[i + 2] - P[2]};
+  for (std::size_t j = 0; j < uses.size() && 3 * j + 2 < pts.size(); j++) {
+    const float *q = &pts[3 * j];
+    const float v[3] = {q[0] - P[0], q[1] - P[1], q[2] - P[2]};
     const float d = std::sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
     if (!(d > kShadowPointNear) || !(d < reach))
       continue;
     for (int c = 0; c < 3; c++) {
       shadowDirs.push_back(v[c] / d);
-      sum[c] += static_cast<double>(v[c] / d);
+      sum[c] += static_cast<double>(uses[j]) * static_cast<double>(v[c] / d);
     }
   }
   if (shadowDirs.empty()) {
@@ -1650,15 +1670,16 @@ bool GxCore::ShadowFitPoint(const std::vector<float> &tris, const ShadowLightPar
     return false;
   }
   // the widest of them from an axis (the tangent of its angle; huge behind the light's plane)
+  // (1.2.2) the tangent falls as the cosine grows: the widest is the one with the smallest cosine, one square root
   auto widest = [&](const float ax[3]) {
-    float w = 0.0f;
+    float least = 2.0f;
     for (std::size_t i = 0; i + 2 < shadowDirs.size(); i += 3) {
       const float c = shadowDirs[i] * ax[0] + shadowDirs[i + 1] * ax[1] + shadowDirs[i + 2] * ax[2];
       if (!(c > 0.05f))
         return 1e9f;
-      w = std::max(w, std::sqrt(std::max(0.0f, 1.0f - c * c)) / c);
+      least = std::min(least, c);
     }
-    return w;
+    return least > 1.5f ? 0.0f : std::sqrt(std::max(0.0f, 1.0f - least * least)) / least;
   };
   float A[3] = {static_cast<float>(sum[0]), static_cast<float>(sum[1]), static_cast<float>(sum[2])};
   float want;
@@ -1717,7 +1738,7 @@ bool GxCore::ShadowFitPoint(const std::vector<float> &tris, const ShadowLightPar
   m->tp[2] = 1.0f;
   m->tp[3] = 2.0f * t / static_cast<float>(size);
   m->size = size;
-  m->triangles = tris.size() / 9;
+  m->triangles = triangles;
   m->extent = 0.0f;
   m->bias[0] = 1.5f;
   m->bias[1] = 1.0f;
@@ -1819,7 +1840,11 @@ void GxCore::ShadowMark(const std::uint32_t *p, std::uint32_t n) {
   }
   if ((shadowTris.empty() && objectTris.empty()) || !shadowXfValid || !any) {
     shadowTris.clear();
+    shadowFitPts.clear();
+    shadowFitUses.clear();
     objectTris.clear();
+    objectFitPts.clear();
+    objectFitUses.clear();
     return;
   }
   // the scene's part of the EFB: the scissor now within the figures' viewport (as BloomRegion)
@@ -1839,7 +1864,11 @@ void GxCore::ShadowMark(const std::uint32_t *p, std::uint32_t n) {
     }
     if (x1 - x0 < 32 || y1 - y0 < 32) {
       shadowTris.clear();
+      shadowFitPts.clear();
+      shadowFitUses.clear();
       objectTris.clear();
+      objectFitPts.clear();
+      objectFitUses.clear();
       return;
     }
     s.region[0] = Lo(x0);
@@ -1872,11 +1901,12 @@ void GxCore::ShadowMark(const std::uint32_t *p, std::uint32_t n) {
       return v && *v == '1';
     }();
     const float *anchor = shadowViewValid && !viewFrame ? shadowView : nullptr;
-    auto fit = [&](const std::vector<float> &tris, ShadowMapParams *m) {
-      return L.lp[3] == 0.0f ? ShadowFitParallel(tris, L.lp, tile, anchor, m)
-                             : ShadowFitPoint(tris, L, static_cast<int>(m - s.tile), tile, m);
+    auto fit = [&](const std::vector<float> &pts, const std::vector<std::uint32_t> &uses, std::size_t triangles,
+                   ShadowMapParams *m) {
+      return L.lp[3] == 0.0f ? ShadowFitParallel(pts, triangles, L.lp, tile, anchor, m)
+                             : ShadowFitPoint(pts, uses, triangles, L, static_cast<int>(m - s.tile), tile, m);
     };
-    bool casts = fit(shadowTris, &s.tile[fig]);
+    bool casts = fit(shadowFitPts, shadowFitUses, shadowTris.size() / 9, &s.tile[fig]);
     if (gridLog && i == 0 && casts && L.lp[3] == 0.0f && shadowViewValid) {
       const ShadowMapParams &m = s.tile[fig];
       const float t[3] = {shadowView[3], shadowView[7], shadowView[11]};  // the world's origin in view space
@@ -1888,7 +1918,7 @@ void GxCore::ShadowMark(const std::uint32_t *p, std::uint32_t n) {
             anchor ? "" : " (the view's frame)");
     }
     s.tile[fig].bias[3] = soft[i];
-    if (i == 0 && shadowLevel >= 2 && fit(objectTris, &s.tile[1])) {
+    if (i == 0 && shadowLevel >= 2 && fit(objectFitPts, objectFitUses, objectTris.size() / 9, &s.tile[1])) {
       s.tile[1].bias[3] = soft[0];
       s.tile[1].objects = true;
       casts = true;
@@ -1907,7 +1937,11 @@ void GxCore::ShadowMark(const std::uint32_t *p, std::uint32_t n) {
   }
   if (s.lights == 0) {
     shadowTris.clear();
+    shadowFitPts.clear();
+    shadowFitUses.clear();
     objectTris.clear();
+    objectFitPts.clear();
+    objectFitUses.clear();
     return;
   }
   // the mask: a texel per GameCube pixel from 2x on (the shadows are soft; the apply pass smooths), else per texel
@@ -1952,7 +1986,11 @@ void GxCore::ShadowMark(const std::uint32_t *p, std::uint32_t n) {
   ShadowPass(s);
   stats.shadowTriangles = static_cast<unsigned>(s.figTriangles + s.objTriangles);
   shadowTris.clear();
+  shadowFitPts.clear();
+  shadowFitUses.clear();
   objectTris.clear();
+  objectFitPts.clear();
+  objectFitUses.clear();
 }
 const GxCore::BloomLook &GxCore::BloomLookOf(int level) {
   // light: the brightest parts only, a soft glow (two blurs, about 13 game pixels); strong: a little more of the
@@ -2201,7 +2239,11 @@ void GxCore::Run(const Re4GxChunk &chunk) {
                    HasShadowMark(chunk);
   if (m.shadowWanted) {
     m.shadowTris.clear();
+    m.shadowFitPts.clear();
+    m.shadowFitUses.clear();
     m.objectTris.clear();
+    m.objectFitPts.clear();
+    m.objectFitUses.clear();
     m.shadowXfValid = false;
   }
   if (m.mergeOn && m.BaseVertex() && !m.interpPass && !m.recordDraws && !m.skipDraws && !uploaded && !m.shadowWanted)

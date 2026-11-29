@@ -1074,6 +1074,17 @@ bauen kann; RE4-Fixed master erst auf Wort des Koordinators. Ideen aus der Fork-
     Bilder auf ≤ 0,005 Texel an derselben Stelle im Texel, wie 1.2.1 springt er (0,93 → 0,36 → 0,27 → 0,98 …).
   - Bilder (Maske, grobe 256er-Karte, GLES und Vulkan) `builds\workthread-1.2.2\shadows\`; mit bloßem Auge kaum zu
     sehen (unter einem Texel), die Zahlen zeigen es. Nicht auf einem Gerät geprüft.
+- **Weniger CPU-Zeit im Renderer (Issue 389, Projektinhaber: „Ja die 3 Punkte in 1.2.2“)**: Ideen aus dem Profiling
+  eines Spielers (POCO X6 Pro, Dimensity 8300; Prüfung `reports/issue-389-2026-11-29.md`), eigener Code. Beweis je
+  Schritt: dieselben 13 Dumps (r10f 7, r100 6; GLES und Vulkan; Schatten von Figuren und Gegenständen; Bild und Maske)
+  bytegleich wie vorher (52 Bilder), Zeiten am PC mit einem vorübergehenden Messfühler nur in der WSL-Kopie (Mittel der
+  Bilder 3–7, r10f, 364 Zeichnungen, 11 832 Schattendreiecke).
+  1. *Schatten auf einzelnen Ecken*: `ShadowCollect` schreibt die Dreiecksecken in einem Zug und sammelt dazu jede
+     benutzte Ecke einmal mit ihrer Anzahl (`shadowFitPts`/`shadowFitUses`, für Gegenstände `objectFit*`);
+     `ShadowFitParallel` und `ShadowFitPoint` rechnen auf diesen (~6-mal weniger Punkte; die Mitte der Richtungen eines
+     Punktlichts nach Anzahl gewichtet wie vorher), `widest()` mit dem kleinsten Kosinus und einer Wurzel. Fits 0,46 →
+     0,21 ms je Bild (GLES und Vulkan), Sammeln 0,29 → 0,27 ms. Bilder 52/52 gleich; Punktlicht (r11b, Fackel, 4 Bilder
+     GLES/Vulkan) 0 Pixel Unterschied. Nicht auf einem Gerät geprüft.
 
 ### Sprachpakete: Nutzerbericht zu 1.2.1 (29.11.2026, Branch `lang-fixes-122` auf 06e4ec35, für 1.2.2)
 

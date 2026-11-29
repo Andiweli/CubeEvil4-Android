@@ -819,6 +819,10 @@ struct GxCore {
   std::vector<float> shadowTris;     // the figures' triangles so far, view space, three floats a corner
   std::vector<float> objectTris;     // the objects' (level 2: RE4_GX_OWNER_OBJECT)
   std::vector<float> shadowVerts;    // one draw's corners (ShadowCollect's scratch)
+  // (1.2.2) every vertex of shadowTris / objectTris once (view space, three floats) and how many corners it is: the fits'
+  // input; shadowUse is ShadowCollect's scratch (corners per vertex of one draw)
+  std::vector<float> shadowFitPts, objectFitPts;
+  std::vector<std::uint32_t> shadowFitUses, objectFitUses, shadowUse;
   std::uint32_t shadowXf[12] = {};   // XF 0x101A..0x1025 of the last figure draw: the scene's viewport and projection
   bool shadowXfValid = false;
   // (1.2.2) the camera's view matrix of the last mark (1.2.2, 3 x 4: world to view): the parallel lights' maps are
@@ -832,10 +836,10 @@ struct GxCore {
   // a parallel light's map along D (unit, view space), a point light's or a spot's from its place (L.lp), aimed with
   // the scene's projection `proj` (XF 0x1020..0x1023); false without triangles. `view` (1.2.2): the camera's view
   // matrix (3 x 4, world to view) the parallel map is anchored to the world with, or null (the view's frame)
-  static bool ShadowFitParallel(const std::vector<float> &tris, const float D[3], int size, const float *view,
-                                ShadowMapParams *m);
-  bool ShadowFitPoint(const std::vector<float> &tris, const ShadowLightParams &L, int which, int size,
-                      ShadowMapParams *m);
+  static bool ShadowFitParallel(const std::vector<float> &pts, std::size_t triangles, const float D[3], int size,
+                                const float *view, ShadowMapParams *m);
+  bool ShadowFitPoint(const std::vector<float> &pts, const std::vector<std::uint32_t> &uses, std::size_t triangles,
+                      const ShadowLightParams &L, int which, int size, ShadowMapParams *m);
   // a point light's map as ShadowFitPoint fitted it last, per tile: kept while the light stays where it was in view
   // space and every caster still fits
   struct ShadowCone {

@@ -2196,7 +2196,8 @@ void TestShadowWorldGrid() {
       for (int r = 0; r < 3; r++)
         D[r] = Rm[r][0] * Lw[0] + Rm[r][1] * Lw[1] + Rm[r][2] * Lw[2];
       GxCore::ShadowMapParams m{};
-      Check(GxCore::ShadowFitParallel(tris, D, 2048, anchored ? V : nullptr, &m), "shadow grid: the map fits");
+      Check(GxCore::ShadowFitParallel(tris, tris.size() / 9, D, 2048, anchored ? V : nullptr, &m),
+            "shadow grid: the map fits");
       extent[anchored][k] = m.extent;
       for (int j = 0; j < 4; j++) {
         float pv[3];
