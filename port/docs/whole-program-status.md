@@ -1024,6 +1024,20 @@ versionName 1.2.1, versionCode 134, Releasetext `port/android-decomp/docs/releas
   7 Fehler), Android beide ABIs, App-Tests 260/260 je Variante, Lint 0 Fehler, Kern i686 + x86_64 0 Fehler; Bilder wie
   auf dem Gerät (Laden im Hintergrund) `builds\textures\map-buttons\user-pack\`: 1.2.0 und Korrektur unterscheiden sich
   nur in der Hilfezeile, deutsche Karte gleich. Nicht auf einem Gerät geprüft.
+- **Schnell-Waffenwechsel behält Schaft und Zielfernrohr** (Meldung eines Spielers über den Projektinhaber, 29.11.2026:
+  „Red9 stock, TMP stock, rifle scope … disappear“): `runtime/quick_weapon.cpp` lud die Waffe mit der Nummer und Art des
+  nackten Gegenstands (`p->id`), der Koffer des Spiels dagegen mit `ItemMgr.weaponId()` nach `arm` (`cItemMgr::weaponId`:
+  die Kennung samt der angesetzten Teile, Typ 9 mit `lv` 1 und `bullet` = Platz der Waffe; Red9 0x25+0x42 → 0x26,
+  TMP 0x30+0x43 → 0x32, Gewehr 0x2E+0x44 → 0x6B, +0xC5 → 0x99, halbautomatisches Gewehr 0x2F+0x45 → 0x6C). Weil
+  `weaponLoad` `pG->weapon_no`/`weapon_type` setzt und Leon nach Laden und Raumwechsel daraus gebaut wird
+  (`pl_leon.cpp`), fehlte das Teil auch danach, bis der Koffer wieder geöffnet und geschlossen wurde. Jetzt
+  `re4_quick_weapon_arm` (arm + `weaponId()`, wie `SubScreenExit`). Neu: Kern-Test `quickparts`
+  (`game_probe.cpp re4probe_quick_weapon_parts`: alle fünf Teile, eine zweite Red9 ohne Schaft, ein loser Schaft, hin und
+  zurück) und die Testhilfe `RE4_TEST_CASE_ATTACH=1` (lose Teile nach `RE4_TEST_CASE_PUT` auf die passende Waffe,
+  `partsCombine`). Geprüft am PC (r100, Debug-Disc): 7 Wechsel Red9 → TMP → Gewehr → Handfeuerwaffe → Red9 → … laden
+  0x26 Typ 2, 0x32 Typ 2, 0x6B Typ 1; Bild: Leon hält das Gewehr mit Zielfernrohr
+  (`builds\workthread-1.2.1\quick-weapon\parts\`). Laden eines Spielstands nicht eigens am PC gespielt (folgt aus
+  `pG->weapon_type`, siehe oben). Nicht auf einem Gerät geprüft.
 - **Geprüft hier:** volle Prüfungen auf dem Versions-Commit (siehe Bericht). **Nicht auf einem Gerät geprüft.**
 
 ## 1.2.0 (ab 28.11.2026, auf 1.1.7 = 9ccb28e7; bis 29.11.2026 „1.1.8“)

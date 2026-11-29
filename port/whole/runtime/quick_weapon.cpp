@@ -205,6 +205,21 @@ int caseWeapons(Slot* out, int max)
     return n;
 }
 
+} // namespace
+
+// (1.2.1) The case's weapon armed, and the weapon id the game loads for it: with the parts on it (a stock, a scope:
+// cItemMgr::weaponId, the item's own id combined with every part whose cItem::bullet names its slot), as SubScreenExit
+// reads ItemMgr.weaponId() after the case. 1.1.7 .. 1.2.0 loaded the item's own id, the bare weapon: the Red9's or the
+// TMP's stock and the rifles' scopes were gone after a quick switch (a user's report through the project owner,
+// 29.11.2026) until the case was opened and closed again. The core tests (game_probe.cpp) call it as well.
+extern "C" unsigned short re4_quick_weapon_arm(cItem* p)
+{
+    ItemMgr.arm(p);
+    return ItemMgr.weaponId();
+}
+
+namespace {
+
 // The switch, the game's own steps after the case (sscrn.cpp SubScreenExit step 4), as a task: weaponLoad waits
 void switchTask()
 {
@@ -212,8 +227,8 @@ void switchTask()
     cItem* p = gTarget;
     const Weapon* w = p ? weaponOf(p->id) : 0;
     if (pl && p && w) {
-        const int no = WeaponId2WeaponNo((ITEM_ID) p->id), type = WeaponId2WeaponType((ITEM_ID) p->id);
-        ItemMgr.arm(p);
+        const ITEM_ID id = (ITEM_ID) re4_quick_weapon_arm(p);
+        const int no = WeaponId2WeaponNo(id), type = WeaponId2WeaponType(id);
         SndBlkStop(2);
         pl->weaponRelease();
         pl->weaponLoad(no, type);
@@ -230,9 +245,9 @@ void switchTask()
         pthread_mutex_unlock(&gLock);
         int boxLeft = -1, boxBottom = -1;
         re4_hud_gauge_box(&boxLeft, &boxBottom);
-        re4_log("quick weapon: %s (item 0x%02x, weapon %d type %d), %d of %d in the case at frame %u (the gauge from "
-                "%d/10000 across, its lowest row %d/10)", w->name, (unsigned) p->id, no, type, gTargetIndex,
-                gTargetCount, (unsigned) pG->Frame_cnt, boxLeft, boxBottom);
+        re4_log("quick weapon: %s (item 0x%02x, with its parts 0x%02x, weapon %d type %d), %d of %d in the case at "
+                "frame %u (the gauge from %d/10000 across, its lowest row %d/10)", w->name, (unsigned) p->id,
+                (unsigned) id, no, type, gTargetIndex, gTargetCount, (unsigned) pG->Frame_cnt, boxLeft, boxBottom);
     }
     gTarget = 0;
     gBusy = 0;

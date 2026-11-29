@@ -177,6 +177,9 @@
 //   RE4_TEST_CASE_PUT="free+N:ID*NUM[,ID*NUM...]"  N frames after the player is free, NUM of item ID put into the case
 //                          once each (PutInCase, as a found item: onto stacks with room, else a free place; up to
 //                          eight; 1.1.3, the cheat "Stack items")
+//   RE4_TEST_CASE_ATTACH=1  with RE4_TEST_CASE_PUT: after the puts, every loose stock or scope in the case goes onto the
+//                          first weapon it fits, as the case attaches it (cItemMgr::partsCombine; 1.2.1, the quick
+//                          weapon switch with parts)
 //   RE4_TEST_CASE_SIZE="free+N:S"  N frames after the player is free, the case grows to size S (0 S .. 3 XL) when it is
 //                          opened next, as the shop sets it for a bought case (with RE4_TEST_ITEM_GET of its item: a
 //                          case L before the cheat "Attaché case XL", 1.1.6)
@@ -2449,6 +2452,24 @@ void frame(unsigned n)
             const int put = PutInCase((ITEM_ID) g_putId[k], (u16) g_putNum[k], (s8) SubScreenWk.board_size);
             re4_log("run: %d of item 0x%02x put into the case: %s, now %u (RE4_TEST_CASE_PUT) at frame %u", g_putNum[k],
                     g_putId[k], put == 1 ? "done" : "no room", (unsigned) ItemMgr.num((u16) g_putId[k]), n);
+        }
+        if (const char* attach = getenv("RE4_TEST_CASE_ATTACH"); attach && *attach == '1') {
+            for (int i = 0; i < ItemMgr.m_array_num; i++) {
+                cItem* q = ItemMgr.at(i);
+                if (!q || !q->isAlive(0) || itemType(q->id) != 9 || q->lv != 0) {
+                    continue;
+                }
+                for (int j = 0; j < ItemMgr.m_array_num; j++) {
+                    cItem* w = ItemMgr.at(j);
+                    u16 made = 0;
+                    if (w && w->isAlive(0) && itemType(w->id) == 1 && itemCombine(w->id, q->id, &made) &&
+                        ItemMgr.partsCombine(w, q)) {
+                        re4_log("run: part 0x%02x put on weapon 0x%02x (now 0x%02x, RE4_TEST_CASE_ATTACH) at frame %u",
+                                q->id, w->id, (unsigned) ItemMgr.weaponId(w), n);
+                        break;
+                    }
+                }
+            }
         }
     }
     if (g_fillAfter >= 0 && g_freeAt >= 0 && (long) n >= g_freeAt + g_fillAfter) {
