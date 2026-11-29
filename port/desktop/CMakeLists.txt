@@ -81,9 +81,16 @@ target_include_directories(re4_desktop_disc PUBLIC src "${RE4_APP_CPP}" "${RE4_P
 target_compile_options(re4_desktop_disc PRIVATE -O2)
 
 # the shell
-add_executable(CubeEvil4 WIN32 src/main.cpp)
+add_executable(CubeEvil4 WIN32 src/main.cpp src/input.cpp)
 target_include_directories(CubeEvil4 PRIVATE "${RE4_SDL3}/include" "${RE4_CORE_RUNTIME}")
 target_compile_options(CubeEvil4 PRIVATE -O2)
 target_link_libraries(CubeEvil4 PRIVATE re4_desktop_gx re4_desktop_disc "${RE4_SDL3}/lib/libSDL3.dll.a"
     "${RE4_CORE_BUILD}/libre4_main.dll.a" "${RE4_CORE_BUILD}/libre4_platform.dll.a")
 target_link_options(CubeEvil4 PRIVATE -fuse-ld=lld)
+
+# the button mapping against the app's rules (tests/input_test.cpp)
+add_executable(input_test tests/input_test.cpp src/input.cpp)
+target_include_directories(input_test PRIVATE src "${RE4_SDL3}/include" "${RE4_CORE_RUNTIME}")
+target_link_libraries(input_test PRIVATE "${RE4_SDL3}/lib/libSDL3.dll.a" "${RE4_CORE_BUILD}/libre4_main.dll.a"
+    "${RE4_CORE_BUILD}/libre4_platform.dll.a")
+target_link_options(input_test PRIVATE -fuse-ld=lld)

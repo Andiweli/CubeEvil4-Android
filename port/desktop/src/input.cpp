@@ -1,0 +1,331 @@
+// The desktop shell's input (input.h): the Android app's ActionMap.java, CoreInput.pad and the captured mouse of
+// CoreActivity, with the same defaults and numbers.
+#include "input.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace re4desk {
+namespace {
+
+// the GameCube button of each action (ActionMap.OUT) and the action a combination holds first (ActionMap.HOLD)
+const std::uint16_t kOut[kActions] = {0,     0,      0,  0,     kGcA, kGcB, kGcR, kGcA, kGcB, kGcL, kGcA,
+                                      kGcX, kGcY, kGcZ, kGcStart, 0,  0,    0,    0,    0,    0,    0};
+const int kHold[kActions] = {-1, -1, -1, -1, -1, -1, -1, kAim, kAim, -1, kKnife, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1};
+
+// CoreInput's numbers
+const float kMainRaw = 101.0f, kCRaw = 92.0f;                     // the sticks' range in the pad's values
+const float kTriggerClick = 0.85f, kTriggerUnclick = 0.70f;       // the triggers' digital L / R
+const float kLatchPress = 0.5f, kLatchRelease = 0.25f;            // a trigger as a mapped key
+// CoreActivity's: radians of the aim per mouse count, the camera's C stick per count, the menu pointer per count
+const float kMouseAimRadians = 0.0025f, kMouseLook = 0.05f, kMenuPointerStep = 0.0015f;
+const std::uint64_t kReportMs = 8, kWindowMs = 32, kRestMs = 60;
+
+// the keyboard's fixed keys (ActionMap.fixedKeyboardButton): the arrows the D-pad, Enter A, Backspace B
+std::uint16_t fixedKeyboardButton(int key) {
+  switch (key) {
+  case SDL_SCANCODE_UP: return kGcUp;
+  case SDL_SCANCODE_DOWN: return kGcDown;
+  case SDL_SCANCODE_LEFT: return kGcLeft;
+  case SDL_SCANCODE_RIGHT: return kGcRight;
+  case SDL_SCANCODE_RETURN:
+  case SDL_SCANCODE_KP_ENTER: return kGcA;
+  case SDL_SCANCODE_BACKSPACE: return kGcB;
+  default: return 0;
+  }
+}
+
+int pad(SDL_GamepadButton b) { return kPadButton + static_cast<int>(b); }
+
+int raw(float v, float range) { return static_cast<int>(std::lround(std::max(-1.0f, std::min(1.0f, v)) * range)); }
+
+float axis(SDL_Gamepad *g, SDL_GamepadAxis a) { return static_cast<float>(SDL_GetGamepadAxis(g, a)) / 32767.0f; }
+
+std::uint64_t nowMs() { return SDL_GetTicks(); }
+
+} // namespace
+
+ActionMap ActionMap::Defaults(Kind kind) {
+  ActionMap m;
+  m.kind_ = kind;
+  if (kind == kController) {
+    // A action, B run, R2 aim, R2+A fire, R2+B reload, L2 knife, L2+A slash, X Ashley, Y inventory, R1 map,
+    // START options, SELECT the app's menu (by position: A the lower face button, B the right one)
+    const int a = pad(SDL_GAMEPAD_BUTTON_SOUTH), b = pad(SDL_GAMEPAD_BUTTON_EAST);
+    m.keys_[kAction] = {a};
+    m.keys_[kRun] = {b};
+    m.keys_[kAim] = {kPadRightTrigger};
+    m.keys_[kFire] = {kPadRightTrigger, a};
+    m.keys_[kReload] = {kPadRightTrigger, b};
+    m.keys_[kKnife] = {kPadLeftTrigger};
+    m.keys_[kSlash] = {kPadLeftTrigger, a};
+    m.keys_[kAshley] = {pad(SDL_GAMEPAD_BUTTON_WEST)};
+    m.keys_[kInventory] = {pad(SDL_GAMEPAD_BUTTON_NORTH)};
+    m.keys_[kMap] = {pad(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)};
+    m.keys_[kOptions] = {pad(SDL_GAMEPAD_BUTTON_START)};
+    m.keys_[kAppMenu] = {pad(SDL_GAMEPAD_BUTTON_BACK)};
+  } else {
+    // WASD move, E action, left Shift run, the right mouse button aims, right + left fire, right + R reload, C knife,
+    // C + left slash, Q Ashley, Tab inventory, M map, Esc options, F1 the app's menu, I K J L the C stick
+    m.keys_[kMoveForward] = {SDL_SCANCODE_W};
+    m.keys_[kMoveBack] = {SDL_SCANCODE_S};
+    m.keys_[kMoveLeft] = {SDL_SCANCODE_A};
+    m.keys_[kMoveRight] = {SDL_SCANCODE_D};
+    m.keys_[kAction] = {SDL_SCANCODE_E};
+    m.keys_[kRun] = {SDL_SCANCODE_LSHIFT};
+    m.keys_[kAim] = {kMouseRight};
+    m.keys_[kFire] = {kMouseRight, kMouseLeft};
+    m.keys_[kReload] = {kMouseRight, SDL_SCANCODE_R};
+    m.keys_[kKnife] = {SDL_SCANCODE_C};
+    m.keys_[kSlash] = {SDL_SCANCODE_C, kMouseLeft};
+    m.keys_[kAshley] = {SDL_SCANCODE_Q};
+    m.keys_[kInventory] = {SDL_SCANCODE_TAB};
+    m.keys_[kMap] = {SDL_SCANCODE_M};
+    m.keys_[kOptions] = {SDL_SCANCODE_ESCAPE};
+    m.keys_[kAppMenu] = {SDL_SCANCODE_F1};
+    m.keys_[kCUp] = {SDL_SCANCODE_I};
+    m.keys_[kCDown] = {SDL_SCANCODE_K};
+    m.keys_[kCLeft] = {SDL_SCANCODE_J};
+    m.keys_[kCRight] = {SDL_SCANCODE_L};
+  }
+  return m;
+}
+
+std::uint16_t ActionMap::Buttons(const Held &held, bool aimLatched, bool knifeLatched) const {
+  std::uint16_t out = 0;
+  std::vector<int> taken;
+  for (int a = 0; a < kActions; a++) {
+    const std::vector<int> &k = keys_[a];
+    if (kHold[a] < 0 || k.size() != 2)
+      continue;
+    const bool first = held(k[0]);
+    const bool latched = kHold[a] == kAim ? aimLatched : kHold[a] == kKnife && knifeLatched;
+    if (!first && !latched)
+      continue;
+    if (first)
+      out |= kOut[kHold[a]];
+    if (held(k[1])) {
+      out |= kOut[a];
+      taken.push_back(k[1]);
+    }
+  }
+  for (int a = 0; a < kActions; a++) {
+    const std::vector<int> &k = keys_[a];
+    if (kHold[a] >= 0 || k.size() != 1 || !held(k[0]))
+      continue;
+    if (std::find(taken.begin(), taken.end(), k[0]) == taken.end())
+      out |= kOut[a];
+  }
+  return out;
+}
+
+void ActionMap::Stick(const Held &held, float *x, float *y) const {
+  auto on = [&](int a) { return keys_[a].size() == 1 && held(keys_[a][0]); };
+  float sx = (on(kMoveRight) ? 1.0f : 0.0f) - (on(kMoveLeft) ? 1.0f : 0.0f);
+  float sy = (on(kMoveBack) ? 1.0f : 0.0f) - (on(kMoveForward) ? 1.0f : 0.0f);
+  if (sx != 0 && sy != 0) {
+    sx *= 0.70710677f;
+    sy *= 0.70710677f;
+  }
+  *x = sx;
+  *y = sy;
+}
+
+void ActionMap::CStick(const Held &held, float *x, float *y) const {
+  auto on = [&](int a) { return keys_[a].size() == 1 && held(keys_[a][0]); };
+  float sx = (on(kCRight) ? 1.0f : 0.0f) - (on(kCLeft) ? 1.0f : 0.0f);
+  float sy = (on(kCDown) ? 1.0f : 0.0f) - (on(kCUp) ? 1.0f : 0.0f);
+  if (sx != 0 && sy != 0) {
+    sx *= 0.70710677f;
+    sy *= 0.70710677f;
+  }
+  *x = sx;
+  *y = sy;
+}
+
+Input::Input()
+    : keyboardMap_(ActionMap::Defaults(ActionMap::kKeyboard)), padMap_(ActionMap::Defaults(ActionMap::kController)),
+      keyboardDefault_(ActionMap::Defaults(ActionMap::kKeyboard)) {}
+
+bool Input::Event(const SDL_Event &e) {
+  switch (e.type) {
+  case SDL_EVENT_KEY_DOWN:
+  case SDL_EVENT_KEY_UP:
+    if (e.key.repeat)
+      return true;
+    if (e.type == SDL_EVENT_KEY_DOWN)
+      keyboard_.insert(static_cast<int>(e.key.scancode));
+    else
+      keyboard_.erase(static_cast<int>(e.key.scancode));
+    return true;
+  case SDL_EVENT_MOUSE_BUTTON_DOWN:
+  case SDL_EVENT_MOUSE_BUTTON_UP: {
+    const int key = e.button.button == SDL_BUTTON_LEFT ? kMouseLeft : e.button.button == SDL_BUTTON_RIGHT ? kMouseRight
+                    : e.button.button == SDL_BUTTON_MIDDLE ? kMouseMiddle : e.button.button == SDL_BUTTON_X1 ? kMouseBack
+                    : kMouseForward;
+    const bool down = e.type == SDL_EVENT_MOUSE_BUTTON_DOWN;
+    if (down)
+      keyboard_.insert(key);
+    else
+      keyboard_.erase(key);
+    // in a game menu a left click chooses the entry under the pointer (runtime/mouse_menu.cpp)
+    if (menu_ && down && key == kMouseLeft)
+      re4_core_mouse_menu(menuU_, menuV_, 1);
+    return true;
+  }
+  case SDL_EVENT_MOUSE_MOTION:
+    mouseMoved(e.motion.xrel, e.motion.yrel);
+    return true;
+  case SDL_EVENT_MOUSE_WHEEL: {
+    // whole notches to the core: the scope and the binoculars zoom by them (CoreInput.wheel)
+    const float v = e.wheel.y;
+    if (v == 0)
+      return true;
+    if (wheelRest_ * v < 0)
+      wheelRest_ = 0;
+    wheelRest_ += v;
+    const int notches = static_cast<int>(wheelRest_ + (wheelRest_ > 0 ? 1e-3f : -1e-3f));
+    wheelRest_ -= static_cast<float>(notches);
+    if (notches)
+      re4_core_zoom(notches);
+    return true;
+  }
+  case SDL_EVENT_GAMEPAD_ADDED:
+    if (!pad_)
+      pad_ = SDL_OpenGamepad(e.gdevice.which);
+    return true;
+  case SDL_EVENT_GAMEPAD_REMOVED:
+    if (pad_ && SDL_GetGamepadID(pad_) == e.gdevice.which) {
+      SDL_CloseGamepad(pad_);
+      pad_ = nullptr;
+    }
+    return true;
+  default:
+    return false;
+  }
+}
+
+void Input::mouseMoved(float dx, float dy) {
+  if (dx == 0 && dy == 0)
+    return;
+  const std::uint64_t ms = nowMs();
+  if (menu_) {
+    // the game's menu: the pointer moves its highlight (CoreActivity.menuPointer)
+    if (!menuPointer_) {
+      menuPointer_ = true;
+      menuU_ = menuV_ = 0.5f;
+    }
+    const float step = kMenuPointerStep * mouseSensitivity;
+    menuU_ = std::max(0.0f, std::min(1.0f, menuU_ + dx * step));
+    menuV_ = std::max(0.0f, std::min(1.0f, menuV_ + dy * step * 4.0f / 3.0f));
+    re4_core_mouse_menu(menuU_, menuV_, 0);
+    return;
+  }
+  menuPointer_ = false;
+  // the aim (and the binoculars' view) by the counts themselves (CoreInput.mouseAim: yaw positive left, pitch up)
+  const float k = kMouseAimRadians * mouseSensitivity;
+  re4_core_aim_turn(-dx * k, (invertVertical ? dy : -dy) * k);
+  // the camera: the counts of the last 32 ms as counts per 8 ms (MouseLookRate), as the C stick
+  if (lastMoveMs_ == 0 || ms - lastMoveMs_ > kRestMs || ms < lastMoveMs_) {
+    counts_.clear();
+    moveStart_ = ms;
+  }
+  lastMoveMs_ = ms;
+  counts_.push_back(Count{ms, dx, dy});
+  counts_.erase(std::remove_if(counts_.begin(), counts_.end(), [&](const Count &c) { return ms - c.ms >= kWindowMs; }),
+                counts_.end());
+  float sx = 0, sy = 0;
+  for (const Count &c : counts_) {
+    sx += c.x;
+    sy += c.y;
+  }
+  const std::uint64_t span = std::max(kReportMs, std::min(kWindowMs, ms - moveStart_ + kReportMs));
+  const float rate = static_cast<float>(kReportMs) / static_cast<float>(span);
+  const float lookK = kMouseLook * mouseSensitivity;
+  lookX_ = zoomView_ ? 0 : std::max(-1.0f, std::min(1.0f, sx * rate * lookK));
+  lookY_ = zoomView_ ? 0 : std::max(-1.0f, std::min(1.0f, sy * rate * lookK));
+}
+
+Re4CorePad Input::Pad(unsigned rumble) {
+  const bool menuNow = (rumble & 0x10) != 0;
+  if (menuNow != menu_) {
+    menu_ = menuNow;
+    menuPointer_ = false;
+  }
+  zoomView_ = (rumble & 0x40) != 0;
+  // the mouse at rest: the camera's C stick back to the middle
+  if (lastMoveMs_ && nowMs() - lastMoveMs_ > kRestMs)
+    lookX_ = lookY_ = 0;
+
+  // the controller: its held keys (the triggers past half way as L2 / R2), its sticks and triggers
+  std::set<int> padHeld;
+  float lx = 0, ly = 0, rx = 0, ry = 0, lt = 0, rt = 0;
+  std::uint16_t hats = 0;
+  if (pad_) {
+    for (int b = 0; b < SDL_GAMEPAD_BUTTON_COUNT; b++)
+      if (SDL_GetGamepadButton(pad_, static_cast<SDL_GamepadButton>(b)))
+        padHeld.insert(kPadButton + b);
+    const float l2 = std::max(0.0f, axis(pad_, SDL_GAMEPAD_AXIS_LEFT_TRIGGER));
+    const float r2 = std::max(0.0f, axis(pad_, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER));
+    trigL_ = l2 >= (trigL_ ? kLatchRelease : kLatchPress);
+    trigR_ = r2 >= (trigR_ ? kLatchRelease : kLatchPress);
+    if (trigL_)
+      padHeld.insert(kPadLeftTrigger);
+    if (trigR_)
+      padHeld.insert(kPadRightTrigger);
+    lx = axis(pad_, SDL_GAMEPAD_AXIS_LEFTX);
+    ly = axis(pad_, SDL_GAMEPAD_AXIS_LEFTY);
+    rx = axis(pad_, SDL_GAMEPAD_AXIS_RIGHTX);
+    ry = axis(pad_, SDL_GAMEPAD_AXIS_RIGHTY);
+    if (padHeld.count(pad(SDL_GAMEPAD_BUTTON_DPAD_UP))) hats |= kGcUp;
+    if (padHeld.count(pad(SDL_GAMEPAD_BUTTON_DPAD_DOWN))) hats |= kGcDown;
+    if (padHeld.count(pad(SDL_GAMEPAD_BUTTON_DPAD_LEFT))) hats |= kGcLeft;
+    if (padHeld.count(pad(SDL_GAMEPAD_BUTTON_DPAD_RIGHT))) hats |= kGcRight;
+  }
+  std::uint16_t buttons = hats;
+  const std::uint16_t padBits = padMap_.Buttons([&](int k) { return padHeld.count(k) != 0; });
+  // the keyboard and the mouse: the player's mapping while playing, the default in the game's menus
+  const ActionMap &keys = menu_ ? keyboardDefault_ : keyboardMap_;
+  const auto held = [&](int k) { return keyboard_.count(k) != 0; };
+  std::uint16_t keyBits = keys.Buttons(held);
+  for (int k : keyboard_)
+    keyBits |= fixedKeyboardButton(k);
+  float kx, ky, cx, cy;
+  keys.Stick(held, &kx, &ky);
+  keys.CStick(held, &cx, &cy);
+  if (kx * kx + ky * ky > lx * lx + ly * ly) {
+    lx = kx;
+    ly = ky;
+  }
+  float mx = lookX_, my = lookY_;
+  if (cx != 0 || cy != 0) {  // the C stick's keys win over the mouse
+    mx = cx;
+    my = cy;
+  }
+  if (mx * mx + my * my > rx * rx + ry * ry) {
+    rx = mx;
+    ry = my;
+  }
+  const std::uint16_t mapped = padBits | keyBits;
+  buttons |= mapped & ~(kGcL | kGcR);
+  // L and R as the GameCube's analog triggers at their end stop when mapped (the game reads the analog value)
+  lt = (mapped & kGcL) ? 1.0f : 0.0f;
+  rt = (mapped & kGcR) ? 1.0f : 0.0f;
+  clickL_ = lt >= (clickL_ ? kTriggerUnclick : kTriggerClick);
+  clickR_ = rt >= (clickR_ ? kTriggerUnclick : kTriggerClick);
+  if (clickL_)
+    buttons |= kGcL;
+  if (clickR_)
+    buttons |= kGcR;
+  Re4CorePad p{};
+  p.buttons = buttons;
+  p.stickX = static_cast<int8_t>(raw(lx, kMainRaw));
+  p.stickY = static_cast<int8_t>(raw(-ly, kMainRaw));
+  p.substickX = static_cast<int8_t>(raw(rx, kCRaw));
+  p.substickY = static_cast<int8_t>(raw(-ry, kCRaw));
+  p.triggerL = static_cast<uint8_t>(std::lround(lt * 255.0f));
+  p.triggerR = static_cast<uint8_t>(std::lround(rt * 255.0f));
+  return p;
+}
+
+} // namespace re4desk

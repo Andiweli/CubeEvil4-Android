@@ -9,12 +9,13 @@
 // --shot: after FRAMES pictures, the game's picture (the display copy) into FILE.bmp; the run ends after the last
 // shot (the PC checks).
 //
-// FOLDER: the extracted discs as the PC checks use them (disc0\, disc1\ with sys\ and files\, see
-// port/whole/runtime/dvd.cpp). Keys: Alt+Enter / F11 full screen; the controller as a GameCube pad (below).
+// FOLDER: the imported discs (disc1\, disc2\, --import-disc) or the PC checks' layout (port/whole/runtime/dvd.cpp).
+// Keys: Alt+Enter / F11 full screen; controllers, keyboard and mouse as in the app (src/input.cpp).
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 
 #include "disc_import.h"
+#include "input.h"
 #include "gx_core.h"
 #include "re4_core.h"
 #include "re4_gx_frame.h"
@@ -71,76 +72,6 @@ void fatal(const char *what) {
   re4_desktop_log("shell", what);
   SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "CubeEvil4", what, nullptr);
   quit(1);
-}
-
-// --- input: a GameCube pad from an SDL gamepad and the keyboard ---------------------------------------------------
-
-enum : uint16_t {
-  kLeft = 0x0001, kRight = 0x0002, kDown = 0x0004, kUp = 0x0008, kZ = 0x0010, kR = 0x0020, kL = 0x0040,
-  kA = 0x0100, kB = 0x0200, kX = 0x0400, kY = 0x0800, kStart = 0x1000
-};
-
-int8_t stick(Sint16 v, int range) {
-  const float f = static_cast<float>(v) / 32767.0f;
-  return static_cast<int8_t>(std::lround(std::max(-1.0f, std::min(1.0f, f)) * range));
-}
-
-Re4CorePad readPad(SDL_Gamepad *pad) {
-  Re4CorePad p{};
-  if (pad) {
-    // the GameCube's layout by position: A south, B west (left of A), X east, Y north (the app's defaults)
-    if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_SOUTH)) p.buttons |= kA;
-    if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_WEST)) p.buttons |= kB;
-    if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_EAST)) p.buttons |= kX;
-    if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_NORTH)) p.buttons |= kY;
-    if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_START)) p.buttons |= kStart;
-    if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)) p.buttons |= kZ;
-    if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_LEFT)) p.buttons |= kLeft;
-    if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_RIGHT)) p.buttons |= kRight;
-    if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_UP)) p.buttons |= kUp;
-    if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_DOWN)) p.buttons |= kDown;
-    p.stickX = stick(SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTX), 100);
-    p.stickY = stick(static_cast<Sint16>(-std::max<int>(-32767, SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTY))), 100);
-    p.substickX = stick(SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHTX), 90);
-    p.substickY = stick(static_cast<Sint16>(-std::max<int>(-32767, SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHTY))), 90);
-    const int l = SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) * 255 / 32767;
-    const int r = SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) * 255 / 32767;
-    p.triggerL = static_cast<uint8_t>(std::max(0, std::min(255, l)));
-    p.triggerR = static_cast<uint8_t>(std::max(0, std::min(255, r)));
-    if (p.triggerL > 200) p.buttons |= kL;
-    if (p.triggerR > 200) p.buttons |= kR;
-  }
-  // the keyboard (until the button mapping of the menus): WASD the stick, the arrows the C stick, Space A, Shift B,
-  // E X, Q Y, Enter START, Tab Z, right mouse button / F R, left Ctrl L
-  const bool *k = SDL_GetKeyboardState(nullptr);
-  int kx = (k[SDL_SCANCODE_D] ? 1 : 0) - (k[SDL_SCANCODE_A] ? 1 : 0);
-  int ky = (k[SDL_SCANCODE_W] ? 1 : 0) - (k[SDL_SCANCODE_S] ? 1 : 0);
-  if (kx || ky) {
-    p.stickX = static_cast<int8_t>(kx * 100);
-    p.stickY = static_cast<int8_t>(ky * 100);
-  }
-  int cx = (k[SDL_SCANCODE_RIGHT] ? 1 : 0) - (k[SDL_SCANCODE_LEFT] ? 1 : 0);
-  int cy = (k[SDL_SCANCODE_UP] ? 1 : 0) - (k[SDL_SCANCODE_DOWN] ? 1 : 0);
-  if (cx || cy) {
-    p.substickX = static_cast<int8_t>(cx * 90);
-    p.substickY = static_cast<int8_t>(cy * 90);
-  }
-  if (k[SDL_SCANCODE_SPACE]) p.buttons |= kA;
-  if (k[SDL_SCANCODE_LSHIFT]) p.buttons |= kB;
-  if (k[SDL_SCANCODE_E]) p.buttons |= kX;
-  if (k[SDL_SCANCODE_Q]) p.buttons |= kY;
-  if (k[SDL_SCANCODE_RETURN]) p.buttons |= kStart;
-  if (k[SDL_SCANCODE_TAB]) p.buttons |= kZ;
-  if (k[SDL_SCANCODE_LCTRL]) {
-    p.buttons |= kL;
-    p.triggerL = 255;
-  }
-  float mx, my;
-  if (k[SDL_SCANCODE_F] || (SDL_GetMouseState(&mx, &my) & SDL_BUTTON_RMASK)) {
-    p.buttons |= kR;
-    p.triggerR = 255;
-  }
-  return p;
 }
 
 // --- sound: the core's 32 kHz stereo into an SDL stream (SDL resamples to the device) -----------------------------
@@ -302,7 +233,12 @@ int main(int argc, char **argv) {
   else
     re4_desktop_log("shell", SDL_GetError());
 
-  SDL_Gamepad *pad = nullptr;
+  re4desk::Input input;
+  // the mouse captured for the game (aim and camera), as the app does; given back while the window is not in front.
+  // Not in the PC checks' runs (--shot): they must not take the mouse of whoever works at the computer.
+  const bool capture = shots.empty();
+  SDL_SetWindowRelativeMouseMode(window, capture);
+  unsigned rumble = 0;
   bool running = true;
   unsigned frames = 0;
   while (running) {
@@ -317,35 +253,36 @@ int main(int argc, char **argv) {
         ph = e.window.data2;
         gx.SetWindow(hwnd, pw, ph);
         break;
-      case SDL_EVENT_GAMEPAD_ADDED:
-        if (!pad) {
-          pad = SDL_OpenGamepad(e.gdevice.which);
-          if (pad)
-            re4_desktop_log("shell", (std::string("controller: ") + SDL_GetGamepadName(pad)).c_str());
-        }
+      case SDL_EVENT_WINDOW_FOCUS_LOST:
+        SDL_SetWindowRelativeMouseMode(window, false);
         break;
-      case SDL_EVENT_GAMEPAD_REMOVED:
-        if (pad && SDL_GetGamepadID(pad) == e.gdevice.which) {
-          SDL_CloseGamepad(pad);
-          pad = nullptr;
-        }
+      case SDL_EVENT_WINDOW_FOCUS_GAINED:
+        SDL_SetWindowRelativeMouseMode(window, capture);
+        break;
+      case SDL_EVENT_GAMEPAD_ADDED:
+        input.Event(e);
+        if (input.Gamepad())
+          re4_desktop_log("shell", (std::string("controller: ") + SDL_GetGamepadName(input.Gamepad())).c_str());
         break;
       case SDL_EVENT_KEY_DOWN:
         if (e.key.key == SDLK_F11 || (e.key.key == SDLK_RETURN && (e.key.mod & SDL_KMOD_ALT))) {
           fullscreen = !fullscreen;
           SDL_SetWindowFullscreen(window, fullscreen);
+          break;
         }
+        input.Event(e);
         break;
       default:
+        input.Event(e);
         break;
       }
     }
-    Re4CorePad p = readPad(pad);
+    Re4CorePad p = input.Pad(rumble);
     re4_core_pad(&p);
-    if (pad) {
+    rumble = re4_core_rumble();
+    if (input.Gamepad()) {
       // the game's rumble motor (bits 0-3: on in the last four frames)
-      const unsigned rumble = re4_core_rumble();
-      SDL_RumbleGamepad(pad, (rumble & 1) ? 0xC000 : 0, (rumble & 1) ? 0xC000 : 0, 100);
+      SDL_RumbleGamepad(input.Gamepad(), (rumble & 1) ? 0xC000 : 0, (rumble & 1) ? 0xC000 : 0, 100);
     }
     if (re4_core_state() == RE4_CORE_ENDED || re4_core_state() == RE4_CORE_FAILED) {
       std::string text = std::string("The game stopped: ") + re4_core_message();

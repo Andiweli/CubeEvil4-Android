@@ -1,0 +1,88 @@
+// Controllers, keyboard and mouse as the GameCube pad of the game (the desktop shell): the Android app's ActionMap
+// (the actions on keys, two-key combinations such as aim + fire) and the parts of its CoreInput / CoreActivity that a
+// PC has (the triggers, the captured mouse as aim and camera, the wheel's zoom, the mouse in the game's menus).
+// The keys: keyboard SDL scancodes, mouse buttons kMouseLeft..., controller buttons kPadButton + SDL_GamepadButton,
+// the triggers kPadLeftTrigger / kPadRightTrigger.
+#pragma once
+
+#include "re4_core.h"
+
+#include <SDL3/SDL.h>
+
+#include <array>
+#include <cstdint>
+#include <functional>
+#include <set>
+#include <vector>
+
+namespace re4desk {
+
+enum : int {
+  kMouseLeft = 0x10001, kMouseRight, kMouseMiddle, kMouseBack, kMouseForward,
+  kPadButton = 0x20000, kPadLeftTrigger = 0x20100, kPadRightTrigger
+};
+
+// GameCube buttons (PADStatus)
+enum : std::uint16_t {
+  kGcLeft = 0x0001, kGcRight = 0x0002, kGcDown = 0x0004, kGcUp = 0x0008, kGcZ = 0x0010, kGcR = 0x0020, kGcL = 0x0040,
+  kGcA = 0x0100, kGcB = 0x0200, kGcX = 0x0400, kGcY = 0x0800, kGcStart = 0x1000
+};
+
+// the app's actions (ActionMap.java; their numbers are the app's, the settings keep them)
+enum Action : int {
+  kMoveForward, kMoveBack, kMoveLeft, kMoveRight, kAction, kRun, kAim, kFire, kReload, kKnife, kSlash, kAshley,
+  kInventory, kMap, kOptions, kAppMenu, kCUp, kCDown, kCLeft, kCRight, kNextWeapon, kPrevWeapon, kActions
+};
+
+class ActionMap {
+public:
+  enum Kind { kController = 0, kKeyboard = 1 };
+  static ActionMap Defaults(Kind kind);
+  // the GameCube buttons of the held keys (ActionMap.buttons): combinations act on their second key while their first
+  // is held (or its aim / knife latched), and their second key then does nothing else
+  using Held = std::function<bool(int key)>;
+  std::uint16_t Buttons(const Held &held, bool aimLatched = false, bool knifeLatched = false) const;
+  // the move keys' stick and the C stick's keys: x right, y down, -1..1
+  void Stick(const Held &held, float *x, float *y) const;
+  void CStick(const Held &held, float *x, float *y) const;
+  const std::vector<int> &Keys(int action) const { return keys_[action]; }
+
+private:
+  Kind kind_ = kController;
+  std::array<std::vector<int>, kActions> keys_;
+};
+
+class Input {
+public:
+  Input();
+  // events of the window (SDL_EVENT_KEY_*, MOUSE_*, GAMEPAD_*); true when the event was the game's input
+  bool Event(const SDL_Event &e);
+  // once a frame: the pad for re4_core_pad, from the controller, the keyboard and the mouse; `rumble` is the core's
+  // word of the frame before (re4_core_rumble: bit 4 a game menu, bit 6 the scope or the binoculars)
+  Re4CorePad Pad(unsigned rumble);
+  SDL_Gamepad *Gamepad() const { return pad_; }
+  float mouseSensitivity = 1.0f;
+  bool invertVertical = false;
+
+private:
+  void mouseMoved(float dx, float dy);
+  std::set<int> keyboard_;  // held keyboard keys and mouse buttons
+  SDL_Gamepad *pad_ = nullptr;
+  ActionMap keyboardMap_, padMap_, keyboardDefault_;
+  bool menu_ = false, zoomView_ = false;
+  float lookX_ = 0, lookY_ = 0;  // the mouse as the camera's C stick (-1..1)
+  std::uint64_t lastMoveMs_ = 0;
+  float wheelRest_ = 0;
+  // MouseLookRate: the counts of the last 32 ms, as counts per 8 ms (a usual mouse's report)
+  struct Count {
+    std::uint64_t ms;
+    float x, y;
+  };
+  std::vector<Count> counts_;
+  std::uint64_t moveStart_ = 0;
+  bool trigL_ = false, trigR_ = false, clickL_ = false, clickR_ = false;
+  float menuU_ = 0.5f, menuV_ = 0.5f;
+  bool menuPointer_ = false;
+};
+
+} // namespace re4desk
