@@ -1097,6 +1097,16 @@ bauen kann; RE4-Fixed master erst auf Wort des Koordinators. Ideen aus der Fork-
      jeden Chunk wie bis 1.2.1 (`gx_gl_check` setzt es: seine Prüfung vergleicht den Split eines Chunks mit seinem `Run`).
      r10f: Uhrablesungen in den gemessenen Bildern 6 913 → 0 (mit `RE4_GX_SPLIT=1` 6 913). Bilder 52/52 gleich,
      `gx_gl_check` 0 Fehler. Nicht auf einem Gerät geprüft.
+- **Rechter Stick dreht Leon** (Wunsch eines Spielers mit Xbox-Controller, motorola edge 60 fusion; Projektinhaber
+  „Ja, in 1.2.2“, Hilfetext-Bild „Ja, passt“): mit „Turn Leon with mouse / look area“ dreht die X-Achse des rechten
+  Sticks eines Controllers Leon (`CoreInput.pad`: `stickTurnRate`, volle Auslenkung 3 rad/s mal „Turn speed“, Totzone und
+  Reichweite des Menüs gelten; die C-Stick-Achse X dann 0, Y bleibt die Kamera); `CoreActivity.vsyncTick` schickt bei
+  jedem Vsync Rate × Zeit seit dem vorigen (höchstens 50 ms) über `CoreBridge.bodyTurn` (der Stick wird gehalten, nicht
+  bewegt: kein Ereignis je Bild). Unverändert, solange eine Waffe bereit ist (Zielen mit rechtem Stick, alternative
+  Steuerung, „Move and aim“, Zielen mit linkem Stick), in den Menüs des Spiels (der Koffer dreht Gegenstände mit dem
+  C-Stick), im App-Menü und Fotomodus; Tastatur und Maus wie bisher; der Kern verwirft eine Drehung beim Zielen, auf der
+  Leiter, in Ereignissen. Hilfetext in 11 Sprachen. Geprüft: `CoreInputTests` (an/aus, R gehalten, Zielen links,
+  Spielmenü), siehe Bericht für den PC-Lauf. Nicht auf einem Gerät geprüft.
 
 ### Sprachpakete: Nutzerbericht zu 1.2.1 (29.11.2026, Branch `lang-fixes-122` auf 06e4ec35, für 1.2.2)
 

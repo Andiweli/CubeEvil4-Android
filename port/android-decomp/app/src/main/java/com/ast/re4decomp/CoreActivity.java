@@ -3430,7 +3430,8 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
   }
   private boolean aimInvert, autoAim, alwaysRun;
   private float aimSpeed = 1f;
-  private float bodyTurnSpeed = 1f;
+  private volatile float bodyTurnSpeed = 1f;
+  private long stickTurnAt;  // (1.2.2) the vsync of the right stick's last turn (vsyncTick)
 
   /** The stored turn speed on the slider's steps (1 for anything else). */
   static float clampBodyTurn(float v) {
@@ -3898,6 +3899,15 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     @Override public void doFrame(long frameTimeNanos) {
       if (!resumed) return;
       CoreBridge.vsync(frameTimeNanos);
+      // "Turn Leon with mouse / look area" (1.2.2): a controller's right stick held sideways turns him at every vsync
+      // by the time since the one before (at most 50 ms), with the menu's "Turn speed"; not while the app's menu or
+      // the photo mode is open (the core drops it while he aims, in an event, a sub screen ...)
+      final float turnRate = input.stickTurnRate();
+      if (turnRate != 0f && stickTurnAt != 0 && menu == null && (photo == null || !photo.active())) {
+        final float dt = Math.min(0.05f, (frameTimeNanos - stickTurnAt) / 1e9f);
+        if (dt > 0f) CoreBridge.bodyTurn(turnRate * dt * bodyTurnSpeed);
+      }
+      stickTurnAt = frameTimeNanos;
       if (pacing.vsync(frameTimeNanos) || (!paceLogged && pacing.hz() > 0)) pace();
       if (pacing.due(frameTimeNanos)) picture.requestRender();
       Choreographer.getInstance().postFrameCallback(this);
