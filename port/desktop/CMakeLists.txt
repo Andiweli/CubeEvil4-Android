@@ -1,0 +1,82 @@
+# CubeEvil4 for the desktop (Windows 10/11 x64 first; port/docs/windows-port.md): the shell around the game core
+# (port/whole, built for Windows in port/build/whole-win64) with SDL3 (window, sound, controllers, keyboard and mouse)
+# and the app's Vulkan renderer (port/android-decomp/app/src/main/cpp: gx_vk.cpp and what it needs). Cross-built in
+# WSL with llvm-mingw:
+#
+#   cmake -S port/desktop -B port/build/desktop-win64 -G Ninja \
+#         -DCMAKE_TOOLCHAIN_FILE=$PWD/port/whole/cmake/windows-x86_64.cmake -DRE4_CORE_BUILD=$PWD/port/build/whole-win64
+#   ninja -C port/build/desktop-win64
+#
+# Third-party parts, from their official releases, never in the repository:
+#   SDL3 (zlib licence)          RE4_SDL3: the x86_64-w64-mingw32 folder of SDL3-devel-<v>-mingw (github.com/libsdl-org/SDL)
+#   Vulkan headers (Apache-2.0)  RE4_VULKAN_HEADERS: a folder with vulkan/vulkan.h (Khronos Vulkan-Headers)
+#   Khronos GLES / KHR headers   RE4_KHR_HEADERS: GLES3/, GLES2/, KHR/ (only the renderer's GL types; nothing of GL runs)
+#   glslang (BSD/Apache, see the app's cmake/glslang.cmake): the Android NDK's copy (RE4_GLSLANG_DIR)
+cmake_minimum_required(VERSION 3.20)
+project(cubeevil4_desktop C CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+get_filename_component(RE4_PORT "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
+set(RE4_APP_CPP "${RE4_PORT}/android-decomp/app/src/main/cpp")
+set(RE4_CORE_RUNTIME "${RE4_PORT}/whole/runtime")
+
+set(RE4_CORE_BUILD "" CACHE PATH "the core's Windows build folder (port/build/whole-win64)")
+set(RE4_SDL3 "$ENV{HOME}/win-tools/SDL3-3.4.20/x86_64-w64-mingw32" CACHE PATH "SDL3 for mingw (x86_64-w64-mingw32 folder)")
+set(RE4_VULKAN_HEADERS "$ENV{HOME}/vk-tools/root/usr/include" CACHE PATH "Vulkan headers (vulkan/vulkan.h)")
+set(RE4_KHR_HEADERS "$ENV{HOME}/win-tools/khr-headers" CACHE PATH "Khronos GLES3/KHR headers")
+if(NOT RE4_GLSLANG_DIR)
+    set(RE4_GLSLANG_DIR "$ENV{HOME}/Android/android-ndk-r28c/sources/third_party/shaderc/third_party/glslang")
+endif()
+foreach(need RE4_CORE_BUILD RE4_SDL3 RE4_VULKAN_HEADERS RE4_KHR_HEADERS)
+    if(NOT ${need} OR NOT EXISTS "${${need}}")
+        message(FATAL_ERROR "${need} not found (${${need}})")
+    endif()
+endforeach()
+
+# glslang: the app's recipe (GLSL to SPIR-V at run time)
+include_directories(BEFORE SYSTEM "${CMAKE_CURRENT_SOURCE_DIR}/win")
+include("${RE4_APP_CPP}/cmake/glslang.cmake")
+if(NOT RE4_HAVE_GLSLANG)
+    message(FATAL_ERROR "glslang not found (RE4_GLSLANG_DIR=${RE4_GLSLANG_DIR})")
+endif()
+target_compile_options(re4_glslang PRIVATE -w)
+
+# the upscalers' shader texts (as the app's CMakeLists.txt embeds them)
+foreach(embed "ffx_a=third_party/fidelityfx-fsr/ffx_a.h" "ffx_fsr1=third_party/fidelityfx-fsr/ffx_fsr1.h"
+        "sgsr1=third_party/snapdragon-gsr/sgsr1_shader_mobile.frag")
+    string(FIND "${embed}" "=" at)
+    string(SUBSTRING "${embed}" 0 ${at} embed_name)
+    math(EXPR at "${at} + 1")
+    string(SUBSTRING "${embed}" ${at} -1 embed_file)
+    file(READ "${RE4_APP_CPP}/${embed_file}" embed_text)
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/embed/${embed_name}.inc" "R\"EMBED(${embed_text})EMBED\"")
+endforeach()
+
+# the renderer: Vulkan only (GLES stays an Android renderer; RE4_VK_DESKTOP: the window's surface comes from the shell)
+add_library(re4_desktop_gx STATIC
+    "${RE4_APP_CPP}/vk_api.cpp" "${RE4_APP_CPP}/vk_context.cpp" "${RE4_APP_CPP}/vk_memory.cpp"
+    "${RE4_APP_CPP}/vk_shader.cpp" "${RE4_APP_CPP}/gx_vk_shader.cpp" "${RE4_APP_CPP}/gx_vk.cpp"
+    "${RE4_APP_CPP}/gx_core.cpp" "${RE4_APP_CPP}/gx_renderer.cpp" "${RE4_APP_CPP}/gx_gl_shader.cpp"
+    "${RE4_APP_CPP}/gx_texture.cpp" "${RE4_APP_CPP}/gx_upscale.cpp" "${RE4_APP_CPP}/tex_pack.cpp"
+    "${RE4_APP_CPP}/word_sharpen.cpp" "${RE4_PORT}/tools/texpack/etc2.cpp"
+    src/gx_desktop.cpp src/vk_surface_win32.cpp src/posix_desktop.cpp)
+target_include_directories(re4_desktop_gx PUBLIC "${RE4_APP_CPP}" "${RE4_CORE_RUNTIME}" "${CMAKE_CURRENT_BINARY_DIR}/embed"
+    "${RE4_PORT}/tools/texpack")
+# what mingw-w64 lacks of POSIX for the renderer's helpers: the core's own stand-ins (port/whole/runtime/win, their
+# functions in libre4_platform.dll) and win/sys/resource.h
+target_include_directories(re4_desktop_gx SYSTEM BEFORE PRIVATE "${RE4_CORE_RUNTIME}/win")
+target_compile_options(re4_desktop_gx PRIVATE "SHELL:-include ${RE4_CORE_RUNTIME}/win/re4_posix_compat.h")
+target_link_libraries(re4_desktop_gx PUBLIC "${RE4_CORE_BUILD}/libre4_platform.dll.a")
+target_include_directories(re4_desktop_gx SYSTEM PUBLIC "${RE4_VULKAN_HEADERS}" "${RE4_KHR_HEADERS}")
+target_compile_definitions(re4_desktop_gx PUBLIC RE4_VK_DESKTOP=1 RE4_GX_VULKAN=1)
+target_compile_options(re4_desktop_gx PRIVATE -O2 -Wno-unused-parameter)
+target_link_libraries(re4_desktop_gx PUBLIC re4_glslang pthread)
+
+# the shell
+add_executable(CubeEvil4 WIN32 src/main.cpp)
+target_include_directories(CubeEvil4 PRIVATE "${RE4_SDL3}/include" "${RE4_CORE_RUNTIME}")
+target_compile_options(CubeEvil4 PRIVATE -O2)
+target_link_libraries(CubeEvil4 PRIVATE re4_desktop_gx "${RE4_SDL3}/lib/libSDL3.dll.a"
+    "${RE4_CORE_BUILD}/libre4_main.dll.a" "${RE4_CORE_BUILD}/libre4_platform.dll.a")
+target_link_options(CubeEvil4 PRIVATE -fuse-ld=lld)

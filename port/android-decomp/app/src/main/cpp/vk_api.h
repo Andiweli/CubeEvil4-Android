@@ -85,6 +85,14 @@ bool LoadVulkan(std::string *error);
 // The functions of `instance` / `device` (the renderer has one of each at a time).
 bool LoadInstance(VkInstance instance, std::string *error);
 bool LoadDevice(VkDevice device, std::string *error);
+// An instance function by name (vkGetInstanceProcAddr), for extensions the tables above leave out.
+PFN_vkVoidFunction InstanceProc(VkInstance instance, const char *name);
+#ifdef RE4_VK_DESKTOP
+// The desktop shell's window surface (port/desktop: VK_KHR_win32_surface from an HWND on Windows); false with
+// *error when it cannot be made. The instance extension it needs: DesktopSurfaceExtension().
+bool CreateDesktopSurface(VkInstance instance, void *window, VkSurfaceKHR *surface, std::string *error);
+const char *DesktopSurfaceExtension();
+#endif
 // A Vulkan info structure with its type and everything else zero: Make<VkImageCreateInfo>(VK_STRUCTURE_TYPE_...).
 template <class T> T Make(VkStructureType type) {
   T v{};

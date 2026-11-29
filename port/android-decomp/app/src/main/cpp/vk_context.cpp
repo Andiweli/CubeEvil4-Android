@@ -127,6 +127,10 @@ bool Context::Create(const ContextOptions &options, std::string *error) {
     if (!haveInstanceExtension(VK_KHR_ANDROID_SURFACE_EXTENSION_NAME))
       return fail("no VK_KHR_android_surface");
     extensions.push_back(VK_KHR_ANDROID_SURFACE_EXTENSION_NAME);
+#elif defined(RE4_VK_DESKTOP)
+    if (!haveInstanceExtension(DesktopSurfaceExtension()))
+      return fail(std::string("no ") + DesktopSurfaceExtension());
+    extensions.push_back(DesktopSurfaceExtension());
 #endif
   }
   if (instanceApi < VK_API_VERSION_1_1 && haveInstanceExtension(VK_KHR_GET_PHYSICAL_DEVICE_PROPERTIES_2_EXTENSION_NAME))

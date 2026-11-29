@@ -1,7 +1,14 @@
 // Run-time loading of the Vulkan entry points (vk_api.h).
 #include "vk_api.h"
 
+#ifdef _WIN32
+// Windows (desktop shell): the loader is vulkan-1.dll, which every current GPU driver installs
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#else
 #include <dlfcn.h>
+#endif
 
 namespace re4vk {
 
@@ -21,6 +28,23 @@ PFN_vkGetInstanceProcAddr gGetInstanceProcAddr = nullptr;
 bool LoadVulkan(std::string *error) {
   if (gGetInstanceProcAddr)
     return true;
+#ifdef _WIN32
+  gLibrary = reinterpret_cast<void *>(LoadLibraryW(L"vulkan-1.dll"));
+  if (!gLibrary) {
+    if (error)
+      *error = "no Vulkan loader (vulkan-1.dll)";
+    return false;
+  }
+  gGetInstanceProcAddr = reinterpret_cast<PFN_vkGetInstanceProcAddr>(
+      reinterpret_cast<void *>(GetProcAddress(static_cast<HMODULE>(gLibrary), "vkGetInstanceProcAddr")));
+  if (!gGetInstanceProcAddr) {
+    if (error)
+      *error = "the Vulkan loader has no vkGetInstanceProcAddr";
+    FreeLibrary(static_cast<HMODULE>(gLibrary));
+    gLibrary = nullptr;
+    return false;
+  }
+#else
   // Android: libvulkan.so (API 24 and later); Linux: the loader's soname
   const char *const names[] = {"libvulkan.so", "libvulkan.so.1"};
   for (const char *n : names) {
@@ -41,6 +65,7 @@ bool LoadVulkan(std::string *error) {
     gLibrary = nullptr;
     return false;
   }
+#endif
 #define RE4_VK_LOAD(name) name = reinterpret_cast<PFN_##name>(gGetInstanceProcAddr(nullptr, #name));
   RE4_VK_GLOBAL(RE4_VK_LOAD)
 #undef RE4_VK_LOAD
@@ -51,6 +76,10 @@ bool LoadVulkan(std::string *error) {
     return false;
   }
   return true;
+}
+
+PFN_vkVoidFunction InstanceProc(VkInstance instance, const char *name) {
+  return gGetInstanceProcAddr ? gGetInstanceProcAddr(instance, name) : nullptr;
 }
 
 bool LoadInstance(VkInstance instance, std::string *error) {

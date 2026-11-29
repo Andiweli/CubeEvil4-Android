@@ -4292,16 +4292,30 @@ struct VkRenderer final : GxCore {
     }
   }
   bool MakeSwapchain() {
+#if defined(__ANDROID__) || defined(RE4_VK_DESKTOP)
 #ifdef __ANDROID__
     if (!window || !vkCreateAndroidSurfaceKHR || !vkCreateSwapchainKHR)
       return false;
+#else
+    if (!window || !vkCreateSwapchainKHR)
+      return false;
+#endif
     DropSwapchain(false);
     swapStale = false;
     if (!surfaceKhr) {
+#ifdef __ANDROID__
       auto sci = Make<VkAndroidSurfaceCreateInfoKHR>(VK_STRUCTURE_TYPE_ANDROID_SURFACE_CREATE_INFO_KHR);
       sci.window = static_cast<ANativeWindow *>(window);
       if (!Check(vkCreateAndroidSurfaceKHR(vk.instance, &sci, nullptr, &surfaceKhr), "vkCreateAndroidSurfaceKHR"))
         return false;
+#else
+      // the desktop shell's window (port/desktop)
+      std::string error;
+      if (!CreateDesktopSurface(vk.instance, window, &surfaceKhr, &error)) {
+        GXLOG("Vulkan: the window's surface: %s", error.c_str());
+        return false;
+      }
+#endif
     }
     VkBool32 supported = VK_FALSE;
     vkGetPhysicalDeviceSurfaceSupportKHR(vk.physical, vk.family, surfaceKhr, &supported);
@@ -4694,7 +4708,7 @@ struct VkRenderer final : GxCore {
     const char *validation = std::getenv("RE4_VK_VALIDATION");
     o.validation = validation && *validation >= '1';
     o.syncValidation = validation && *validation == '2';
-#ifdef __ANDROID__
+#if defined(__ANDROID__) || defined(RE4_VK_DESKTOP)
     o.surface = true;  // the window's swapchain (Present)
 #endif
     o.log = VkLogLine;
