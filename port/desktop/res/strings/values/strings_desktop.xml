@@ -95,4 +95,10 @@
     <string name="desk_footer_back">back to the game</string>
     <string name="desk_footer_page">page</string>
     <string name="desk_footer_mouse">Mouse: click, the wheel scrolls</string>
+    <!-- the discs' releases (the setup, Discs and data) -->
+    <string name="desk_release_debug">Debug build</string>
+    <string name="desk_release_eu">European release</string>
+    <string name="desk_release_us">US release</string>
+    <string name="desk_release_jp">Japanese release</string>
+    <string name="desk_release_kr">Korean translation</string>
 </resources>

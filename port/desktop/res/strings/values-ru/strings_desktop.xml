@@ -85,4 +85,9 @@
     <string name="desk_footer_back">назад в игру</string>
     <string name="desk_footer_page">страница</string>
     <string name="desk_footer_mouse">Мышь: щелчок, колесо прокручивает</string>
+    <string name="desk_release_debug">Отладочная версия</string>
+    <string name="desk_release_eu">Европейская версия</string>
+    <string name="desk_release_us">Американская версия</string>
+    <string name="desk_release_jp">Японская версия</string>
+    <string name="desk_release_kr">Корейский перевод</string>
 </resources>

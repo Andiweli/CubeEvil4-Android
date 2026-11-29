@@ -85,4 +85,9 @@
     <string name="desk_footer_back">返回游戏</string>
     <string name="desk_footer_page">页面</string>
     <string name="desk_footer_mouse">鼠标：点击，滚轮翻页</string>
+    <string name="desk_release_debug">调试版</string>
+    <string name="desk_release_eu">欧版</string>
+    <string name="desk_release_us">美版</string>
+    <string name="desk_release_jp">日版</string>
+    <string name="desk_release_kr">韩文翻译版</string>
 </resources>

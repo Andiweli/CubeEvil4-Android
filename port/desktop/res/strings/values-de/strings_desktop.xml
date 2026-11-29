@@ -85,4 +85,9 @@
     <string name="desk_footer_back">zurück zum Spiel</string>
     <string name="desk_footer_page">Seite</string>
     <string name="desk_footer_mouse">Maus: klicken, Rad blättert</string>
+    <string name="desk_release_debug">Debug-Version</string>
+    <string name="desk_release_eu">Europäische Version</string>
+    <string name="desk_release_us">US-Version</string>
+    <string name="desk_release_jp">Japanische Version</string>
+    <string name="desk_release_kr">Koreanische Übersetzung</string>
 </resources>

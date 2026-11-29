@@ -85,4 +85,9 @@
     <string name="desk_footer_back">retour au jeu</string>
     <string name="desk_footer_page">page</string>
     <string name="desk_footer_mouse">Souris : cliquer, la molette fait défiler</string>
+    <string name="desk_release_debug">Version de débogage</string>
+    <string name="desk_release_eu">Version européenne</string>
+    <string name="desk_release_us">Version américaine</string>
+    <string name="desk_release_jp">Version japonaise</string>
+    <string name="desk_release_kr">Traduction coréenne</string>
 </resources>

@@ -85,4 +85,9 @@
     <string name="desk_footer_back">torna al gioco</string>
     <string name="desk_footer_page">pagina</string>
     <string name="desk_footer_mouse">Mouse: clic, la rotella scorre</string>
+    <string name="desk_release_debug">Versione di debug</string>
+    <string name="desk_release_eu">Versione europea</string>
+    <string name="desk_release_us">Versione americana</string>
+    <string name="desk_release_jp">Versione giapponese</string>
+    <string name="desk_release_kr">Traduzione coreana</string>
 </resources>

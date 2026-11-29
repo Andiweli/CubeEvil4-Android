@@ -85,4 +85,9 @@
     <string name="desk_footer_back">गेम पर वापस</string>
     <string name="desk_footer_page">पेज</string>
     <string name="desk_footer_mouse">माउस: क्लिक करें, व्हील स्क्रॉल करता है</string>
+    <string name="desk_release_debug">डीबग संस्करण</string>
+    <string name="desk_release_eu">यूरोपीय संस्करण</string>
+    <string name="desk_release_us">अमेरिकी संस्करण</string>
+    <string name="desk_release_jp">जापानी संस्करण</string>
+    <string name="desk_release_kr">कोरियाई अनुवाद</string>
 </resources>

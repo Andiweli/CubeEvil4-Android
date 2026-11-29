@@ -85,4 +85,9 @@
     <string name="desk_footer_back">kembali ke game</string>
     <string name="desk_footer_page">halaman</string>
     <string name="desk_footer_mouse">Mouse: klik, roda menggulir</string>
+    <string name="desk_release_debug">Versi debug</string>
+    <string name="desk_release_eu">Versi Eropa</string>
+    <string name="desk_release_us">Versi AS</string>
+    <string name="desk_release_jp">Versi Jepang</string>
+    <string name="desk_release_kr">Terjemahan Korea</string>
 </resources>

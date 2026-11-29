@@ -85,4 +85,9 @@
     <string name="desk_footer_back">العودة إلى اللعبة</string>
     <string name="desk_footer_page">صفحة</string>
     <string name="desk_footer_mouse">الفأرة: انقر، والعجلة للتمرير</string>
+    <string name="desk_release_debug">نسخة التصحيح</string>
+    <string name="desk_release_eu">النسخة الأوروبية</string>
+    <string name="desk_release_us">النسخة الأمريكية</string>
+    <string name="desk_release_jp">النسخة اليابانية</string>
+    <string name="desk_release_kr">الترجمة الكورية</string>
 </resources>

@@ -155,6 +155,16 @@ struct Chosen {
 
 } // namespace
 
+// the release's name in the menu's language (disc_import.cpp's ReleaseTitle stays English for the logs)
+std::string releaseName(const std::string &release) {
+  if (release == "debug") return T(desk_release_debug);
+  if (release == "eu") return T(desk_release_eu);
+  if (release == "us") return T(desk_release_us);
+  if (release == "jp") return T(desk_release_jp);
+  if (release == "kr") return T(desk_release_kr);
+  return ReleaseTitle(release);
+}
+
 // --- the state behind the menus -------------------------------------------------------------------------------------
 
 struct Ui::Impl {
@@ -230,7 +240,30 @@ struct Ui::Impl {
   // a pair of cells side by side
   float pageWidth = 0;  // the page's width (set where a page starts: the cells of a row share it)
   float half() const { return (pageWidth - S(12)) * 0.5f; }
-  void sameRow() { ImGui::SameLine(0, S(12)); }
+  // the cells of a row (sameRow between them) in the language's order: right to left in Arabic. place() at the start
+  // of each cell; noPlace leaves the next cell where the caller put it
+  bool rowNext = false, noPlace = false;
+  float rowX = 0, rowUsed = 0;
+  void sameRow() {
+    ImGui::SameLine(0, S(12));
+    rowNext = true;
+  }
+  void place(float width) {
+    if (noPlace) {
+      noPlace = rowNext = false;
+      return;
+    }
+    if (!rowNext) {
+      rowX = ImGui::GetCursorPosX();
+      rowUsed = 0;
+    }
+    rowNext = false;
+    if (text::RightToLeft()) {
+      const float avail = pageWidth > 0 ? pageWidth : ImGui::GetContentRegionAvail().x;
+      ImGui::SetCursorPosX(rowX + std::max(0.0f, avail - rowUsed - width));
+    }
+    rowUsed += width + S(12);
+  }
 
   bool setInt(const char *key, int v) {
     if (setting(*settings, key) == v)
@@ -622,6 +655,8 @@ void Ui::Impl::cellText(ImDrawList *dl, ImFont *font, float size, ImVec2 center,
 bool Ui::Impl::choice(const char *id, const char *label, const std::vector<std::string> &values, int *index,
                       float width, const char *helpText, bool enabled) {
   const float h = S(56);
+  place(width);
+  const bool rtl = text::RightToLeft();
   ImGui::PushID(id);
   ImGui::BeginDisabled(!enabled);
   const ImVec2 p = ImGui::GetCursorScreenPos();
@@ -632,13 +667,14 @@ bool Ui::Impl::choice(const char *id, const char *label, const std::vector<std::
   int step = 0;
   if (pressed && enabled) {
     const float mx = ImGui::GetIO().MousePos.x;
-    // a click on the left arrow steps back, anywhere else forward (Enter / A forward too)
-    step = (ImGui::GetIO().MouseReleased[0] || ImGui::GetIO().MouseClicked[0]) && mx < p.x + S(44) ? -1 : 1;
+    // a click on the back arrow (left; right in Arabic) steps back, anywhere else forward (Enter / A forward too)
+    const bool mouse = ImGui::GetIO().MouseReleased[0] || ImGui::GetIO().MouseClicked[0];
+    step = mouse && (rtl ? mx > p.x + width - S(44) : mx < p.x + S(44)) ? -1 : 1;
   }
   if (focused && enabled) {
     stepTargetNow = cellId;
     if (stepTarget == cellId && pendingStep)
-      step = pendingStep;
+      step = rtl ? -pendingStep : pendingStep;  // (Arabic: left is forward)
   }
   if ((focused || hovered) && helpText)
     help = helpText;
@@ -659,8 +695,12 @@ bool Ui::Impl::choice(const char *id, const char *label, const std::vector<std::
   dl->AddLine(ImVec2(p.x + S(42), p.y + S(1)), ImVec2(p.x + S(42), q.y - S(1)), kLine);
   dl->AddLine(ImVec2(q.x - S(42), p.y + S(1)), ImVec2(q.x - S(42), q.y - S(1)), kLine);
   const float fs = ImGui::GetFontSize();
-  cellText(dl, bold, fs * 1.1f, ImVec2(p.x + S(21), p.y + h * 0.5f), *index > 0 ? arrow : kLine, "\xE2\x80\xB9");
-  cellText(dl, bold, fs * 1.1f, ImVec2(q.x - S(21), p.y + h * 0.5f), *index < n - 1 ? arrow : kLine, "\xE2\x80\xBA");
+  // back on the left and forward on the right; mirrored in Arabic (forward points left)
+  const bool back = *index > 0, forward = *index < n - 1;
+  cellText(dl, bold, fs * 1.1f, ImVec2(p.x + S(21), p.y + h * 0.5f), (rtl ? forward : back) ? arrow : kLine,
+           "\xE2\x80\xB9");
+  cellText(dl, bold, fs * 1.1f, ImVec2(q.x - S(21), p.y + h * 0.5f), (rtl ? back : forward) ? arrow : kLine,
+           "\xE2\x80\xBA");
   const float cx = p.x + width * 0.5f;
   cellText(dl, regular, fs * 0.74f, ImVec2(cx, p.y + S(13)), kTextDim, V(label));
   const std::string value = n > 0 && *index >= 0 && *index < n ? values[static_cast<size_t>(*index)] : "";
@@ -671,7 +711,7 @@ bool Ui::Impl::choice(const char *id, const char *label, const std::vector<std::
     const float gap = S(8), r = S(2.2f);
     float x = cx - gap * (n - 1) * 0.5f;
     for (int i = 0; i < n; i++, x += gap)
-      dl->AddCircleFilled(ImVec2(x, p.y + S(46)), r, i == *index ? kGold : kLine);
+      dl->AddCircleFilled(ImVec2(x, p.y + S(46)), r, (rtl ? n - 1 - i : i) == *index ? kGold : kLine);
   }
   ImGui::PopID();
   return changed;
@@ -680,6 +720,7 @@ bool Ui::Impl::choice(const char *id, const char *label, const std::vector<std::
 bool Ui::Impl::toggle(const char *id, const char *label, bool on, float width, const char *helpText, const char *onText,
                       const char *offText) {
   const float h = S(56);
+  place(width);
   ImGui::PushID(id);
   const ImVec2 p = ImGui::GetCursorScreenPos();
   const bool pressed = ImGui::InvisibleButton("cell", ImVec2(width, h));
@@ -690,7 +731,7 @@ bool Ui::Impl::toggle(const char *id, const char *label, bool on, float width, c
   }
   bool flip = pressed;
   if (focused && stepTarget == ImGui::GetItemID() && pendingStep)
-    flip = (pendingStep > 0) != on;
+    flip = ((text::RightToLeft() ? -pendingStep : pendingStep) > 0) != on;
   if ((focused || hovered) && helpText)
     help = helpText;
   ImDrawList *dl = ImGui::GetWindowDrawList();
@@ -709,22 +750,25 @@ bool Ui::Impl::toggle(const char *id, const char *label, bool on, float width, c
 bool Ui::Impl::slider(const char *id, const char *label, int *value, int lo, int hi, int step, const std::string &shown,
                       float width, const char *helpText) {
   const float h = S(52);
+  place(width);
+  const bool rtl = text::RightToLeft();
   ImGui::PushID(id);
   const ImVec2 p = ImGui::GetCursorScreenPos();
   ImGui::InvisibleButton("cell", ImVec2(width, h));
   const bool hovered = ImGui::IsItemHovered(), focused = ImGui::IsItemFocused(), active = ImGui::IsItemActive();
   const float fs = ImGui::GetFontSize();
   const float labelW = std::min(width * 0.36f, S(220));
-  const float x0 = p.x + labelW, x1 = p.x + width - S(70);
+  // the bar from x0 (the lowest value) to x1; Arabic: the label on the right, the value on the left, the bar mirrored
+  const float x0 = rtl ? p.x + width - labelW : p.x + labelW, x1 = rtl ? p.x + S(70) : p.x + width - S(70);
   int v = *value;
-  if (active && ImGui::IsMouseDown(0) && x1 > x0) {
+  if (active && ImGui::IsMouseDown(0) && x1 != x0) {
     const float t = std::max(0.0f, std::min(1.0f, (ImGui::GetIO().MousePos.x - x0) / (x1 - x0)));
     v = lo + static_cast<int>(std::lround(t * (hi - lo) / step)) * step;
   }
   if (focused) {
     stepTargetNow = ImGui::GetItemID();
     if (stepTarget == ImGui::GetItemID() && pendingStep)
-      v += pendingStep * step;
+      v += (rtl ? -pendingStep : pendingStep) * step;
   }
   v = std::max(lo, std::min(hi, v));
   const bool changed = v != *value;
@@ -736,7 +780,9 @@ bool Ui::Impl::slider(const char *id, const char *label, int *value, int lo, int
   dl->AddRectFilled(p, q, hovered ? kCellHover : kCell, S(5));
   dl->AddRect(p, q, focused ? kGold : kLine, S(5), focused ? S(1.5f) : S(1));
   const char *l = V(label);
-  dl->AddText(bold, fs * 0.92f, ImVec2(p.x + S(16), p.y + (h - fs * 0.92f) * 0.5f - S(1)), kText, l);
+  const float lw = bold->CalcTextSizeA(fs * 0.92f, FLT_MAX, 0, l).x;
+  dl->AddText(bold, fs * 0.92f, ImVec2(rtl ? q.x - S(16) - lw : p.x + S(16), p.y + (h - fs * 0.92f) * 0.5f - S(1)),
+              kText, l);
   const float y = p.y + h * 0.5f;
   const float t = hi > lo ? static_cast<float>(v - lo) / static_cast<float>(hi - lo) : 0.0f;
   dl->AddLine(ImVec2(x0, y), ImVec2(x1, y), kLine, S(3));
@@ -744,13 +790,14 @@ bool Ui::Impl::slider(const char *id, const char *label, int *value, int lo, int
   dl->AddCircleFilled(ImVec2(x0 + (x1 - x0) * t, y), S(8), kGold);
   const char *sv = V(shown);
   const ImVec2 ts = regular->CalcTextSizeA(fs * 0.92f, FLT_MAX, 0, sv);
-  dl->AddText(regular, fs * 0.92f, ImVec2(q.x - S(16) - ts.x, y - ts.y * 0.5f), kText, sv);
+  dl->AddText(regular, fs * 0.92f, ImVec2(rtl ? p.x + S(16) : q.x - S(16) - ts.x, y - ts.y * 0.5f), kText, sv);
   ImGui::PopID();
   return changed;
 }
 
 bool Ui::Impl::button(const char *id, const char *label, float width, bool primary, bool enabled, float height) {
   const float h = height > 0 ? height : S(48);
+  place(width);
   ImGui::PushID(id);
   ImGui::BeginDisabled(!enabled);
   const ImVec2 p = ImGui::GetCursorScreenPos();
@@ -1000,6 +1047,8 @@ void Ui::Impl::quitDialog() {
   ImGui::PushStyleColor(ImGuiCol_PopupBg, ImGui::ColorConvertU32ToFloat4(kSide));
   if (ImGui::BeginPopupModal("##quit", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize)) {
     const float w = ImGui::GetContentRegionAvail().x;
+    const float pageWidthSaved = pageWidth;
+    pageWidth = w;
     paragraph(T(ingame_end_question), w, kText);
     ImGui::Dummy(ImVec2(0, S(8)));
     const float bw = (w - S(12)) * 0.5f;
@@ -1011,6 +1060,7 @@ void Ui::Impl::quitDialog() {
     sameRow();
     if (button("end", T(ingame_end), bw, true))
       request |= kUiQuit;
+    pageWidth = pageWidthSaved;
     ImGui::EndPopup();
   }
   ImGui::PopStyleColor();
@@ -1310,12 +1360,21 @@ void Ui::Impl::mappingTable() {
   const float c1 = w * 0.40f, c2 = w * 0.24f;
   ImDrawList *dl = ImGui::GetWindowDrawList();
   const float fs = ImGui::GetFontSize();
+  const bool rtl = text::RightToLeft();
+  // a column's left edge (x0 .. x0 + cw in the left-to-right table), and its text's place in it (Arabic: mirrored)
+  auto colX = [&](float left, float x0, float cw) { return rtl ? left + w - (x0 - left) - cw : x0; };
+  auto textX = [&](float x, float cw, ImFont *font, float size, const char *s) {
+    return rtl ? x + cw - S(12) - font->CalcTextSizeA(size, FLT_MAX, 0, s).x : x + S(12);
+  };
   {
     const ImVec2 p = ImGui::GetCursorScreenPos();
     const float size = fs * 0.74f;
-    dl->AddText(bold, size, ImVec2(p.x + S(12), p.y), kTextDim, VT(desk_mapping_action));
-    dl->AddText(bold, size, ImVec2(p.x + c1 + S(12), p.y), kTextDim, VT(desk_mapping_controller));
-    dl->AddText(bold, size, ImVec2(p.x + c1 + c2 + S(12), p.y), kTextDim, VT(desk_mapping_keyboard));
+    const char *heads[3] = {VT(desk_mapping_action), VT(desk_mapping_controller), VT(desk_mapping_keyboard)};
+    const float x0s[3] = {p.x, p.x + c1, p.x + c1 + c2}, cws[3] = {c1, c2, w - c1 - c2};
+    for (int i = 0; i < 3; i++) {
+      const float x = colX(p.x, x0s[i], cws[i]);
+      dl->AddText(bold, size, ImVec2(textX(x, cws[i], bold, size, heads[i]), p.y), kTextDim, heads[i]);
+    }
     ImGui::Dummy(ImVec2(w, size + S(4)));
   }
   auto keys = [&](const std::vector<int> &k, bool pad) {
@@ -1329,10 +1388,15 @@ void Ui::Impl::mappingTable() {
     const ImVec2 p = ImGui::GetCursorScreenPos();
     const float h = S(38);
     dl->AddRectFilled(p, ImVec2(p.x + w, p.y + h), kCell, S(4));
-    dl->AddText(bold, fs * 0.9f, ImVec2(p.x + S(12), p.y + (h - fs * 0.9f) * 0.5f), kText, VT(r.label));
+    {
+      const char *label = VT(r.label);
+      const float x = colX(p.x, p.x, c1);
+      dl->AddText(bold, fs * 0.9f, ImVec2(textX(x, c1, bold, fs * 0.9f, label), p.y + (h - fs * 0.9f) * 0.5f), kText,
+                  label);
+    }
     for (int col = 0; col < 2; col++) {
-      const float x = col == 0 ? p.x + c1 : p.x + c1 + c2;
       const float cw = col == 0 ? c2 : w - c1 - c2;
+      const float x = colX(p.x, col == 0 ? p.x + c1 : p.x + c1 + c2, cw);
       const bool free = col == 0 ? r.padFree : r.keyFree;
       ImGui::SetCursorScreenPos(ImVec2(x, p.y));
       ImGui::PushID(col);
@@ -1369,12 +1433,17 @@ void Ui::Impl::mappingTable() {
         shown = keys(input->KeyboardMap().Keys(r.action), false);
       }
       const char *sv = V(shown);
-      dl->AddText(free || waiting ? bold : regular, fs * 0.9f, ImVec2(x + S(12), p.y + (h - fs * 0.9f) * 0.5f),
+      ImFont *font = free || waiting ? bold : regular;
+      const float tx = textX(x, cw, font, fs * 0.9f, sv);
+      dl->AddText(font, fs * 0.9f, ImVec2(tx, p.y + (h - fs * 0.9f) * 0.5f),
                   waiting ? kGold : (col == 1 && free ? kGold : kText), sv);
       if (!free && !waiting) {
-        const ImVec2 ts = regular->CalcTextSizeA(fs * 0.9f, FLT_MAX, 0, sv);
-        dl->AddText(regular, fs * 0.74f, ImVec2(x + S(18) + ts.x, p.y + (h - fs * 0.74f) * 0.5f), kTextDim,
-                    VT(desk_mapping_fixed));
+        const ImVec2 ts = font->CalcTextSizeA(fs * 0.9f, FLT_MAX, 0, sv);
+        const char *fixedWord = VT(desk_mapping_fixed);
+        const float fw = regular->CalcTextSizeA(fs * 0.74f, FLT_MAX, 0, fixedWord).x;
+        dl->AddText(regular, fs * 0.74f,
+                    ImVec2(rtl ? tx - S(6) - fw : tx + S(6) + ts.x, p.y + (h - fs * 0.74f) * 0.5f), kTextDim,
+                    fixedWord);
       }
     }
     ImGui::SetCursorScreenPos(ImVec2(p.x, p.y + h + S(5)));
@@ -1386,16 +1455,16 @@ void Ui::Impl::mappingTable() {
 void Ui::Impl::pageControls() {
   Settings &s = *settings;
   {
-    const float third = (ImGui::GetContentRegionAvail().x - S(24)) / 3.0f;
+    const float third = (pageWidth - S(24)) / 3.0f;
     SDL_Gamepad *g = input->Gamepad();
     const std::vector<std::string> pad = {g ? std::string(SDL_GetGamepadName(g) ? SDL_GetGamepadName(g) : "?")
                                             : std::string(T(desk_controller_none))};
     int zero = 0;
     choice("pad", T(ingame_map_controller), pad, &zero, third);
-    ImGui::SameLine(0, S(12));
+    sameRow();
     if (toggle("vibration", T(ingame_vibration), setting(s, "vibration") != 0, third))
       setInt("vibration", setting(s, "vibration") ? 0 : 1);
-    ImGui::SameLine(0, S(12));
+    sameRow();
     if (toggle("autoaim", T(ingame_auto_aim), setting(s, "autoAim") != 0, third, T(ingame_auto_aim_help)))
       setInt("autoAim", setting(s, "autoAim") ? 0 : 1);
   }
@@ -1470,7 +1539,7 @@ void Ui::Impl::pageData() {
   if (button("open", T(desk_open_data_folder), S(300)))
     OpenFolder(paths->dataDir);
   sectionTitle(T(ingame_discs));
-  paragraph(F(desk_discs_release, {ui->release.empty() ? std::string("\xE2\x80\x94") : ReleaseTitle(ui->release)}).c_str(), w,
+  paragraph(F(desk_discs_release, {ui->release.empty() ? std::string("\xE2\x80\x94") : releaseName(ui->release)}).c_str(), w,
             kText);
   const bool again = setting(*settings, "setup") != 0;
   if (toggle("again", T(desk_import_discs_pc), again, w, T(desk_restart_needed)))
@@ -1706,15 +1775,20 @@ unsigned Ui::Setup() {
 namespace {
 void heading(ImFont *bold, float scale, const char *title) {
   ImDrawList *dl = ImGui::GetWindowDrawList();
-  const ImVec2 p = ImGui::GetCursorScreenPos();
-  dl->AddRectFilled(p, ImVec2(p.x + 44 * scale, p.y + 44 * scale), IM_COL32(0xb4, 0x22, 0x22, 0xff), 8 * scale);
+  const ImVec2 p0 = ImGui::GetCursorScreenPos();
+  const float w = ImGui::GetContentRegionAvail().x;
+  const bool rtl = text::RightToLeft();
+  const char *t = V(title);
   const float fs = ImGui::GetFontSize();
+  const ImVec2 tt = bold->CalcTextSizeA(fs * 1.6f, FLT_MAX, 0, t);
+  // the icon at the start side, the title after it (Arabic: from the right)
+  const ImVec2 p(rtl ? p0.x + w - 44 * scale : p0.x, p0.y);
+  dl->AddRectFilled(p, ImVec2(p.x + 44 * scale, p.y + 44 * scale), IM_COL32(0xb4, 0x22, 0x22, 0xff), 8 * scale);
   const char *four = "4";
   const ImVec2 ts = bold->CalcTextSizeA(fs * 1.3f, FLT_MAX, 0, four);
   dl->AddText(bold, fs * 1.3f, ImVec2(p.x + 22 * scale - ts.x * 0.5f, p.y + 22 * scale - ts.y * 0.5f), kText, four);
-  const char *t = V(title);
-  const ImVec2 tt = bold->CalcTextSizeA(fs * 1.6f, FLT_MAX, 0, t);
-  dl->AddText(bold, fs * 1.6f, ImVec2(p.x + 58 * scale, p.y + 22 * scale - tt.y * 0.5f), kText, t);
+  dl->AddText(bold, fs * 1.6f, ImVec2(rtl ? p.x - 14 * scale - tt.x : p.x + 58 * scale, p.y + 22 * scale - tt.y * 0.5f),
+              kText, t);
   ImGui::Dummy(ImVec2(0, 56 * scale));
 }
 } // namespace
@@ -1736,11 +1810,18 @@ void Ui::Impl::setupDiscs() {
     std::string title = F(desk_disc, {std::to_string(n)});
     if (ok)
       title += "  \xE2\x9C\x93";
-    dl->AddText(bold, fs * 1.05f, ImVec2(p.x + S(16), p.y + S(10)), ok ? kText : kText, V(title));
+    const bool rtl = text::RightToLeft();
+    // the card's lines from its start side (Arabic: right aligned, the button on the left)
+    auto at = [&](ImFont *font, float size, const char *s) {
+      return rtl ? p.x + w - S(16) - font->CalcTextSizeA(size, FLT_MAX, 0, s).x : p.x + S(16);
+    };
+    const char *titleV = V(title);
+    dl->AddText(bold, fs * 1.05f, ImVec2(at(bold, fs * 1.05f, titleV), p.y + S(10)), kText, titleV);
     std::string line1 = disc[n].empty() ? T(desk_disc_not_chosen) : windowsPath(disc[n]);
     if (line1.size() > 60)
       line1 = "\xE2\x80\xA6" + line1.substr(line1.size() - 58);
-    dl->AddText(regular, fs * 0.8f, ImVec2(p.x + S(16), p.y + S(33)), kTextDim, V(line1));
+    const char *line1V = V(line1);
+    dl->AddText(regular, fs * 0.8f, ImVec2(at(regular, fs * 0.8f, line1V), p.y + S(33)), kTextDim, line1V);
     std::string line2;
     ImU32 colour = kGreen;
     if (!discError[n].empty()) {
@@ -1750,11 +1831,14 @@ void Ui::Impl::setupDiscs() {
       line2 = F(desk_disc, {std::to_string(facts[n].disc)});
       colour = kOrange;
     } else if (ok) {
-      line2 = F(desk_disc_detected, {ReleaseTitle(facts[n].release), facts[n].gameId});
+      line2 = F(desk_disc_detected, {releaseName(facts[n].release), facts[n].gameId});
     }
-    if (!line2.empty())
-      dl->AddText(regular, fs * 0.8f, ImVec2(p.x + S(16), p.y + S(52)), colour, V(line2));
-    ImGui::SetCursorScreenPos(ImVec2(p.x + w - S(136), p.y + S(16)));
+    if (!line2.empty()) {
+      const char *line2V = V(line2);
+      dl->AddText(regular, fs * 0.8f, ImVec2(at(regular, fs * 0.8f, line2V), p.y + S(52)), colour, line2V);
+    }
+    ImGui::SetCursorScreenPos(ImVec2(rtl ? p.x + S(16) : p.x + w - S(136), p.y + S(16)));
+    noPlace = true;
     if (button("choose", disc[n].empty() ? T(desk_choose) : T(desk_change), S(120), disc[n].empty() && (n == 1 || !disc[1].empty()),
                true, S(44)))
       openDialog(n);
@@ -1766,7 +1850,7 @@ void Ui::Impl::setupDiscs() {
                     facts[1].disc == 1 && facts[2].disc == 2;
   const bool same = both && facts[1].release == facts[2].release;
   if (both && !same)
-    paragraph(F(desk_disc_mixed, {ReleaseTitle(facts[1].release), ReleaseTitle(facts[2].release)}).c_str(), w, kOrange);
+    paragraph(F(desk_disc_mixed, {releaseName(facts[1].release), releaseName(facts[2].release)}).c_str(), w, kOrange);
   paragraph((std::string(T(desk_drop)) + " " + T(desk_images_unchanged)).c_str(), w);
   ImGui::Dummy(ImVec2(0, S(6)));
   const float bw = (w - S(12)) * 0.5f;
@@ -1793,13 +1877,20 @@ void Ui::Impl::setupFolder() {
       dl->AddRectFilled(p, ImVec2(p.x + w, p.y + h), kCellHover, S(4));
     if (focused)
       dl->AddRect(p, ImVec2(p.x + w, p.y + h), kGold, S(4));
-    const ImVec2 c(p.x + S(16), p.y + S(17));
+    const bool rtl = text::RightToLeft();
+    const ImVec2 c(rtl ? p.x + w - S(16) : p.x + S(16), p.y + S(17));
     dl->AddCircle(c, S(8), on ? kGold : kTextDim, 0, S(1.5f));
     if (on)
       dl->AddCircleFilled(c, S(4.5f), kGold);
-    dl->AddText(regular, fs, ImVec2(p.x + S(34), p.y + S(17) - fs * 0.55f), kText, V(label));
-    if (!below.empty())
-      dl->AddText(regular, fs * 0.8f, ImVec2(p.x + S(34), p.y + S(30)), kTextDim, V(below));
+    auto at = [&](float size, const char *s) {
+      return rtl ? p.x + w - S(34) - regular->CalcTextSizeA(size, FLT_MAX, 0, s).x : p.x + S(34);
+    };
+    const char *labelV = V(label);
+    dl->AddText(regular, fs, ImVec2(at(fs, labelV), p.y + S(17) - fs * 0.55f), kText, labelV);
+    if (!below.empty()) {
+      const char *belowV = V(below);
+      dl->AddText(regular, fs * 0.8f, ImVec2(at(fs * 0.8f, belowV), p.y + S(30)), kTextDim, belowV);
+    }
     ImGui::PopID();
     return pressed;
   };
@@ -1895,7 +1986,7 @@ void Ui::Impl::setupImport() {
   DiscsReady(paths->dataDir, &ui->release);
   sectionTitle(T(desk_ready));
   const std::string check = "\xE2\x9C\x93  ";
-  paragraph((check + F(desk_ready_discs, {ReleaseTitle(ui->release)})).c_str(), w, kText);
+  paragraph((check + F(desk_ready_discs, {releaseName(ui->release)})).c_str(), w, kText);
   paragraph((check + F(desk_ready_graphics, {ui->gpu})).c_str(), w, kText);
   if (SDL_Gamepad *g = input->Gamepad())
     paragraph((check + F(desk_ready_controller, {SDL_GetGamepadName(g) ? SDL_GetGamepadName(g) : "?"})).c_str(), w,
