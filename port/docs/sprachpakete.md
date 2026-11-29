@@ -96,7 +96,8 @@ Platz, in Zellen ihrer eigenen Schrift und **in Sichtreihenfolge** (links nach r
   `langpack_cyrillic.txt`); Punkt, Komma, Fragezeichen arabisch; Knopfbilder der PC-Fassung über die gleichen
   englischen Zeilen auf die des GameCube;
 - eine Zeile, die die Übersetzung französisch ließ (gleich der französischen der EU-Disc, oder mehr als 6 % „e“),
-  wird englisch; Tabellen ohne arabische: englisch.
+  wird englisch; Tabellen ohne arabische: englisch; Tabellen ohne arabische und ohne englische Zeilen (der Vorfilm
+  `etc/movie.das`, ein paar kurze Filmsequenzen): leere Zeilen statt der französischen (1.2.2).
 Schrift: ein Patch, der `font/common_p.fnt` um 4 Zeilen (128 Zellen) auf 1024×320 verlängert (das Spiel reserviert
 den Speicher der Schrift in der Größe von `common_j.fnt`, 230 688 Byte; die neue ist 164 640). `pack.properties`
 `direction=rtl`; der Import schreibt `R\t1` ins `overlay.tsv`, der Kern zeichnet damit rechts nach links

@@ -1668,6 +1668,18 @@ int buildArabic(const std::string& name, const std::string& out, const std::vect
           if (six && en->size() == own.size() && *en != own) {
             made = *en;  // no Arabic table: the English lines (not French: its accented letters are other cells now)
             theirs.assign(made.size(), false);
+          } else if (six && !own.empty() && en->size() != own.size()) {
+            // no Arabic lines and no English ones either (etc/movie.das: the European discs have no English subtitles
+            // for the opening movie): empty lines, their control codes only, rather than the disc's French ones
+            for (const Bytes& m : own) made.push_back(re4lang::EmptyMessage(m));
+            entries["text/" + rel + "@" + t.first][n] = re4lang::SlotBlock([&] {
+              re4lang::SlotTable s = t.second[kSlot];
+              s.msgs = made;
+              return s;
+            }());
+            fprintf(stderr, "%s@%s: no Arabic and no English lines: empty lines\n", rel.c_str(), t.first.c_str());
+            tables++;
+            continue;
           } else {
             continue;
           }
