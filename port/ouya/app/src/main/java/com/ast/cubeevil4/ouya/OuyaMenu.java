@@ -433,8 +433,11 @@ final class OuyaMenu extends Dialog {
         help(R.string.ouya_light_help);
     }
 
-    /** CONTROLS: the comfort controls, the assists and, with a touch screen, the touch controls. */
+    /** CONTROLS: with a touch screen the touch controls first, then the comfort controls and the assists. */
     private void controls() {
+        // the touch controls first (the project owner, 29.11.2026), the comfort controls under them
+        if (host.touchAvailable())
+            touch();
         heading(R.string.ingame_comfort);
         // labels in the left column, the switches in two columns (the project owner, 22.11.2026): "Control type"
         // auto aim, always run, far camera, invert vertical; "Keyboard & mouse" reload without aiming (1.1.0);
@@ -452,11 +455,12 @@ final class OuyaMenu extends Dialog {
         toggle(assists, R.string.ingame_gentle_qte, Settings.GENTLE_QTE, true);
         toggle(assists, R.string.ingame_skip_intro, Settings.SKIP_INTRO);
         // 1.2.0-OUYA: "Rapid fire" and "Quick weapon switch" with its grenades (the main app's Controls -> Assists)
+        // (the project owner, 29.11.2026) the quick weapon switch beside its grenades, rapid fire last
         LinearLayout assists2 = captionRow("");
-        toggle(assists2, R.string.ingame_rapid_fire, Settings.RAPID_FIRE);
         toggle(assists2, R.string.ingame_quick_weapon, Settings.QUICK_WEAPON);
+        toggle(assists2, R.string.ingame_quick_weapon_grenades, Settings.QUICK_WEAPON_GRENADES);
         LinearLayout assists3 = captionRow("");
-        toggle(assists3, R.string.ingame_quick_weapon_grenades, Settings.QUICK_WEAPON_GRENADES);
+        toggle(assists3, R.string.ingame_rapid_fire, Settings.RAPID_FIRE);
         assists3.addView(new View(getContext()), cell());
         help(R.string.ingame_auto_aim_help);
         help(R.string.ingame_always_run_help);
@@ -467,12 +471,10 @@ final class OuyaMenu extends Dialog {
         help(R.string.ingame_quick_reload_help);
         help(R.string.ouya_gentle_qte_help);
         help(R.string.ingame_skip_intro_help);
-        help(R.string.ingame_rapid_fire_help);
         help(R.string.ouya_quick_weapon_help);
+        help(R.string.ingame_rapid_fire_help);
         // Ashley's catch-up (1.1.0, runtime/ashley_catchup.cpp): no switch, the game always does it
         help(R.string.ingame_ashley_hold_help);
-        if (host.touchAvailable())
-            touch();
     }
 
     /**
