@@ -1044,6 +1044,21 @@ bauen kann; RE4-Fixed master erst auf Wort des Koordinators. Ideen aus der Fork-
   exit 139; neu: ok). PC-Prüfung (i686, Debug-Disc): r117 mit More enemies, Koffer auf und zu („st1_3 relinked“), Tür
   zu r118 (`pl11` gelinkt, r118 lädt darüber, `em22` gelinkt, Gegner kommen), kein Absturz. Nicht auf einem Gerät
   geprüft.
+- **Patch 0268, Nachrichtendatei nicht gebunden** (Idee aus der Fork-Prüfung, necroxmar01-prog Patch 0957, selbst
+  gebaut): Nachrichtentyp 3 (Gegenstandsnamen) bindet erst `MessageControl::gameInit`; im Titel ist er NULL. Ein Text,
+  der mit Code 0x11 zu einem Gegenstandsnamen springt (`Message::code11`), las im Fork bei den spanischen OPTIONEN der
+  EU-Discs durch NULL (SIGSEGV in `WidthCk`). `getAddr`/`getMesNum` geben für eine nicht gebundene Datei 0 zurück,
+  `code11` lässt den Sprung dann aus. Bei uns nicht nachgestellt: Titel → OPCIONES, Steuerungsseite mit allen Zeilen
+  und zurück öffnen mit den EU-Discs auf Spanisch ohne Absturz (PC, i686; Bilder `builds\workthread-1.2.2\es-options\`);
+  nur eine Absicherung, mit gebundener Datei unverändert.
+- **Patch 0269, `readEm` gibt `Disp_flg` zurück** (Idee aus der Fork-Prüfung, Tim-ui-boop Patch 0258, selbst gebaut):
+  `readEm` (`read.cpp`) setzt `pG->Disp_flg` beim Laden eines Gegnermoduls auf 0xFFFFFFFF und stellt es auf jedem
+  Rückweg wieder her, außer wenn `pullEmModule` keinen freien Platz findet. Jetzt auch dort.
+- **Modell-/Teile-Speicher mit mehr Gegnern geprüft, keine Änderung** (Fork-Idee Tim-ui-boop Patch 0259: `cParts`/
+  `ModInfo` ×4 beim Zufallsgenerator): mit More enemies + Random enemies (Seeds 0x4242) in r101 r102 r103 r104 r105 r10a
+  r10f r200 r202 r207 r300 je 4000 Bilder (PC, i686, Debug-Disc) kein „Parts allocate was failed“, kein „cModelInfo
+  alloc failed“, kein modelInit-Fehler, kein Absturz; auch in den Fehlerberichten der Spieler (builds\workthread-1.1.8,
+  1.2.0) keiner. Die Pools bleiben, wie der Raum sie bemisst.
 
 ## 1.2.1 (ab 29.11.2026, auf 1.2.0 = 255ad478)
 

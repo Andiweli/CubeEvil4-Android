@@ -1,0 +1,15 @@
+# Port patch (1.2.2, an idea from the fork check of 29.11.2026, Tim-ui-boop's patch 0258, rebuilt here): readEm sets
+# pG->Disp_flg to 0xFFFFFFFF while an enemy module loads and puts it back on its way out, except when pullEmModule
+# finds no free module slot: it returned with every display flag on (the room drawn without the flags the room code
+# had switched off). Possible with "More enemies" / "Random enemies" asking for more enemy kinds than the slots. Now
+# that way out puts the flags back too.
+--- a/src/game/read.cpp
++++ b/src/game/read.cpp
+@@ -277,6 +277,7 @@
+     DpfFlagOff(pG, DPF_MESSAGE);
+     m = pullEmModule();
+     if (m == NULL) {
++        pG->Disp_flg = flags; /* port (patch 0269): the room's display flags back, as on the other ways out */
+         return NULL;
+     }
+     if (readEmData(m, id, data_addr, malloc_size) == 0) {
