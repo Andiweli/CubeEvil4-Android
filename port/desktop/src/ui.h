@@ -42,10 +42,13 @@ public:
   unsigned Setup();
   unsigned Options();
   void Notes();
+  // the Information HUD (the app's InfoHud): its line at the place the options chose (0 off), drawn over the picture
+  void Hud(int place, const std::string &line);
   void End();
   // after each Present: Dear ImGui's Vulkan side once the renderer has its screen (GxRenderer::GetVkHandles)
   void AfterPresent();
   void OpenOptions();
+  void ShowPage(int page);  // the options' page (the PC checks)
   void CloseOptions() { optionsOpen_ = false; }
   bool OptionsOpen() const { return optionsOpen_; }
   // the button mapping waits for a key (F1 and SELECT are not the options' then)

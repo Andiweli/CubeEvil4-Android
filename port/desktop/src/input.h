@@ -74,8 +74,18 @@ public:
   void Clear();
   float mouseSensitivity = 1.0f;
   bool invertVertical = false;
-
+  // the app's controls (CoreInput; the options' Controls page): the controller sticks' dead zone and range in percent,
+  // aiming with the right stick, the alternate controls, latching L/R and B, "Move and aim", "Turn Leon with mouse",
+  // the quick weapon switch's keys, "Reload without aiming"
+  int deadZone = 0, stickRange = 100;
+  bool controllerAimRight = false, alternate = false, latchLR = false, latchB = false, moveAim = false;
+  bool bodyTurn = false, quickWeapon = false, quickReload = true;
+  float bodyTurnSpeed = 1.0f;
 private:
+  bool keyUsed(int key) const;
+  bool latchedL_ = false, latchedR_ = false, latchedB_ = false, pressedL_ = false, pressedR_ = false, pressedB_ = false;
+  bool fire_ = false, nextHeld_ = false, prevHeld_ = false;
+  float sentMoveX_ = 0, sentMoveY_ = 0;
   void mouseMoved(float dx, float dy);
   std::set<int> keyboard_;  // held keyboard keys and mouse buttons
   SDL_Gamepad *pad_ = nullptr;

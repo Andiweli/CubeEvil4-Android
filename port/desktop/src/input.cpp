@@ -44,6 +44,25 @@ float axis(SDL_Gamepad *g, SDL_GamepadAxis a) { return static_cast<float>(SDL_Ge
 
 std::uint64_t nowMs() { return SDL_GetTicks(); }
 
+// a controller stick after the dead zone and the range in percent (CoreInput.shape): within the dead zone at rest
+// (round: a diagonal keeps its direction), from there to the range stretched to the whole way, beyond it fully pushed
+void shape(float *x, float *y, int deadZone, int range) {
+  if (deadZone <= 0 && range >= 100)
+    return;
+  const float dead = deadZone / 100.0f, full = range / 100.0f;
+  const float m = std::sqrt(*x * *x + *y * *y);
+  if (m <= dead) {
+    *x = *y = 0;
+    return;
+  }
+  const float k = std::min(1.0f, (m - dead) / (full - dead)) / m;
+  *x *= k;
+  *y *= k;
+}
+
+const float kFirePress = 0.5f, kFireRelease = 0.35f;  // the alternate controls' R2 as A (CoreInput.FIRE_PRESS)
+const int kTriggerPressed = 31;                        // L or R held: a weapon or the knife ready (TRIGGER_PRESSED)
+
 } // namespace
 
 ActionMap ActionMap::Defaults(Kind kind) {
@@ -206,10 +225,21 @@ bool Input::Event(const SDL_Event &e) {
   case SDL_EVENT_KEY_UP:
     if (e.key.repeat)
       return true;
-    if (e.type == SDL_EVENT_KEY_DOWN)
-      keyboard_.insert(static_cast<int>(e.key.scancode));
-    else
+    if (e.type == SDL_EVENT_KEY_DOWN) {
+      const int code = static_cast<int>(e.key.scancode);
+      // "Quick weapon switch": the keyboard's 1..9 pick the case's 1st..9th weapon, unless the mapping uses the key
+      if (quickWeapon && !menu_ && code >= SDL_SCANCODE_1 && code <= SDL_SCANCODE_9 && !keyUsed(code))
+        re4_core_quick_weapon(101 + (code - SDL_SCANCODE_1), nullptr, 0, nullptr);
+      // "Reload without aiming": the reload's own key (its last) while the aim's key is not held
+      const std::vector<int> &reload = keyboardMap_.Keys(kReload);
+      const std::vector<int> &aim = keyboardMap_.Keys(kAim);
+      if (quickReload && !menu_ && !reload.empty() && reload.back() == code &&
+          (aim.empty() || !keyboard_.count(aim.front())))
+        re4_core_quick_reload();
+      keyboard_.insert(code);
+    } else {
       keyboard_.erase(static_cast<int>(e.key.scancode));
+    }
     return true;
   case SDL_EVENT_MOUSE_BUTTON_DOWN:
   case SDL_EVENT_MOUSE_BUTTON_UP: {
@@ -278,6 +308,8 @@ void Input::mouseMoved(float dx, float dy) {
   // the aim (and the binoculars' view) by the counts themselves (CoreInput.mouseAim: yaw positive left, pitch up)
   const float k = kMouseAimRadians * mouseSensitivity;
   re4_core_aim_turn(-dx * k, (invertVertical ? dy : -dy) * k);
+  if (bodyTurn)
+    re4_core_body_turn(-dx * k * bodyTurnSpeed);
   // the camera: the counts of the last 32 ms as counts per 8 ms (MouseLookRate), as the C stick
   if (lastMoveMs_ == 0 || ms - lastMoveMs_ > kRestMs || ms < lastMoveMs_) {
     counts_.clear();
@@ -295,8 +327,16 @@ void Input::mouseMoved(float dx, float dy) {
   const std::uint64_t span = std::max(kReportMs, std::min(kWindowMs, ms - moveStart_ + kReportMs));
   const float rate = static_cast<float>(kReportMs) / static_cast<float>(span);
   const float lookK = kMouseLook * mouseSensitivity;
-  lookX_ = zoomView_ ? 0 : std::max(-1.0f, std::min(1.0f, sx * rate * lookK));
+  lookX_ = zoomView_ || bodyTurn ? 0 : std::max(-1.0f, std::min(1.0f, sx * rate * lookK));
   lookY_ = zoomView_ ? 0 : std::max(-1.0f, std::min(1.0f, sy * rate * lookK));
+}
+
+bool Input::keyUsed(int key) const {
+  for (int a = 0; a < kActions; a++)
+    for (int k : keyboardMap_.Keys(a))
+      if (k == key)
+        return true;
+  return false;
 }
 
 Re4CorePad Input::Pad(unsigned rumble) {
@@ -310,16 +350,16 @@ Re4CorePad Input::Pad(unsigned rumble) {
   if (lastMoveMs_ && nowMs() - lastMoveMs_ > kRestMs)
     lookX_ = lookY_ = 0;
 
-  // the controller: its held keys (the triggers past half way as L2 / R2), its sticks and triggers
+  // the controller: its held keys (the triggers past half way as L2 / R2), its sticks (dead zone, range) and triggers
   std::set<int> padHeld;
-  float lx = 0, ly = 0, rx = 0, ry = 0, lt = 0, rt = 0;
+  float lx = 0, ly = 0, rx = 0, ry = 0, l2 = 0, r2 = 0;
   std::uint16_t hats = 0;
   if (pad_) {
     for (int b = 0; b < SDL_GAMEPAD_BUTTON_COUNT; b++)
       if (SDL_GetGamepadButton(pad_, static_cast<SDL_GamepadButton>(b)))
         padHeld.insert(kPadButton + b);
-    const float l2 = std::max(0.0f, axis(pad_, SDL_GAMEPAD_AXIS_LEFT_TRIGGER));
-    const float r2 = std::max(0.0f, axis(pad_, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER));
+    l2 = std::max(0.0f, axis(pad_, SDL_GAMEPAD_AXIS_LEFT_TRIGGER));
+    r2 = std::max(0.0f, axis(pad_, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER));
     trigL_ = l2 >= (trigL_ ? kLatchRelease : kLatchPress);
     trigR_ = r2 >= (trigR_ ? kLatchRelease : kLatchPress);
     if (trigL_)
@@ -330,22 +370,95 @@ Re4CorePad Input::Pad(unsigned rumble) {
     ly = axis(pad_, SDL_GAMEPAD_AXIS_LEFTY);
     rx = axis(pad_, SDL_GAMEPAD_AXIS_RIGHTX);
     ry = axis(pad_, SDL_GAMEPAD_AXIS_RIGHTY);
+    shape(&lx, &ly, deadZone, stickRange);
+    shape(&rx, &ry, deadZone, stickRange);
     if (padHeld.count(pad(SDL_GAMEPAD_BUTTON_DPAD_UP))) hats |= kGcUp;
     if (padHeld.count(pad(SDL_GAMEPAD_BUTTON_DPAD_DOWN))) hats |= kGcDown;
     if (padHeld.count(pad(SDL_GAMEPAD_BUTTON_DPAD_LEFT))) hats |= kGcLeft;
     if (padHeld.count(pad(SDL_GAMEPAD_BUTTON_DPAD_RIGHT))) hats |= kGcRight;
   }
-  std::uint16_t buttons = hats;
-  const std::uint16_t padBits = padMap_.Buttons([&](int k) { return padHeld.count(k) != 0; });
+  const auto padIs = [&](int k) { return padHeld.count(k) != 0; };
+  // the alternate controls (CoreInput.layoutButton, not in a game menu): Y = Z, LB = L, RB = Y, LT = R, RT = A
+  const bool alt = alternate && pad_ && !menu_;
+  std::uint16_t padBits = 0;
+  float padL = 0, padR = 0, fireR2 = 0;
+  if (alt) {
+    if (padIs(pad(SDL_GAMEPAD_BUTTON_SOUTH))) padBits |= kGcA;
+    if (padIs(pad(SDL_GAMEPAD_BUTTON_EAST))) padBits |= kGcB;
+    if (padIs(pad(SDL_GAMEPAD_BUTTON_WEST))) padBits |= kGcX;
+    if (padIs(pad(SDL_GAMEPAD_BUTTON_NORTH))) padBits |= kGcZ;
+    if (padIs(pad(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER))) padBits |= kGcY;
+    if (padIs(pad(SDL_GAMEPAD_BUTTON_START))) padBits |= kGcStart;
+    padL = padIs(pad(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)) ? 1.0f : 0.0f;
+    padR = l2;
+    fireR2 = r2;
+  } else {
+    padBits = padMap_.Buttons(padIs);
+  }
   // the keyboard and the mouse: the player's mapping while playing, the default in the game's menus
   const ActionMap &keys = menu_ ? keyboardDefault_ : keyboardMap_;
   const auto held = [&](int k) { return keyboard_.count(k) != 0; };
   std::uint16_t keyBits = keys.Buttons(held);
+  if (padBits & kGcL) padL = 1.0f;
+  if (padBits & kGcR) padR = 1.0f;
+  if (keyBits & kGcL) padL = 1.0f;
+  if (keyBits & kGcR) padR = 1.0f;
+  // "Latch L and R": a press holds L or R until the next press; a latched one holds its combinations
+  if (latchLR && !menu_) {
+    const bool downL = padL >= (pressedL_ ? kLatchRelease : kLatchPress);
+    const bool downR = padR >= (pressedR_ ? kLatchRelease : kLatchPress);
+    if (downL && !pressedL_) latchedL_ = !latchedL_;
+    if (downR && !pressedR_) latchedR_ = !latchedR_;
+    pressedL_ = downL;
+    pressedR_ = downR;
+    padL = latchedL_ ? 1.0f : 0.0f;
+    padR = latchedR_ ? 1.0f : 0.0f;
+    if (!alt)
+      padBits = padMap_.Buttons(padIs, latchedR_, latchedL_);
+    keyBits = keys.Buttons(held, latchedR_, latchedL_);
+  } else {
+    latchedL_ = latchedR_ = pressedL_ = pressedR_ = false;
+  }
   for (int k : keyboard_)
     keyBits |= fixedKeyboardButton(k);
+  bool padB = ((padBits | keyBits) & kGcB) != 0;
+  // "Latch B": a press holds B (Leon keeps running) until the next
+  if (latchB && !menu_) {
+    if (padB && !pressedB_) latchedB_ = !latchedB_;
+    pressedB_ = padB;
+    padB = latchedB_;
+  } else {
+    latchedB_ = pressedB_ = false;
+  }
+  // L or R held: a weapon or the knife ready; then the right stick aims (the alternate controls, "Controller aim with:
+  // Right Stick"), the left stick's up and down is the C stick (the scope's and the binoculars' zoom) and, with "Move
+  // and aim", the left stick and the move keys walk Leon (re4_core_move_aim)
+  const bool weaponReady = std::lround(padL * 255.0f) >= kTriggerPressed || std::lround(padR * 255.0f) >= kTriggerPressed;
+  const bool rightAim = weaponReady && !menu_ && (alt || controllerAimRight);
+  const bool moving = weaponReady && !menu_ && moveAim;
+  float mvX = 0, mvY = 0;
+  if (rightAim && pad_) {
+    if (moving) {
+      mvX = lx;
+      mvY = ly;
+    }
+    const float leftY = ly;
+    lx = rx;
+    ly = ry;
+    rx = 0;
+    ry = leftY;
+  }
   float kx, ky, cx, cy;
   keys.Stick(held, &kx, &ky);
   keys.CStick(held, &cx, &cy);
+  if (moving) {
+    // the move keys walk Leon, the mouse aims
+    if (kx * kx + ky * ky > mvX * mvX + mvY * mvY) {
+      mvX = kx;
+      mvY = ky;
+    }
+    kx = ky = 0;
+  }
   if (kx * kx + ky * ky > lx * lx + ly * ly) {
     lx = kx;
     ly = ky;
@@ -359,11 +472,34 @@ Re4CorePad Input::Pad(unsigned rumble) {
     rx = mx;
     ry = my;
   }
+  const float moveX = moving ? mvX : 0, moveY = moving ? -mvY : 0;
+  if (moveX != sentMoveX_ || moveY != sentMoveY_) {
+    re4_core_move_aim(moveX, moveY);
+    sentMoveX_ = moveX;
+    sentMoveY_ = moveY;
+  }
+  // the quick weapon switch's "Next weapon" / "Previous weapon" (the core refuses when it is off)
+  bool nextNow = false, prevNow = false;
+  for (int k : keyboardMap_.Keys(kNextWeapon)) nextNow |= held(k);
+  for (int k : padMap_.Keys(kNextWeapon)) nextNow |= padIs(k);
+  for (int k : keyboardMap_.Keys(kPrevWeapon)) prevNow |= held(k);
+  for (int k : padMap_.Keys(kPrevWeapon)) prevNow |= padIs(k);
+  if (!menu_ && nextNow && !nextHeld_) re4_core_quick_weapon(1, nullptr, 0, nullptr);
+  if (!menu_ && prevNow && !prevHeld_) re4_core_quick_weapon(-1, nullptr, 0, nullptr);
+  nextHeld_ = nextNow;
+  prevHeld_ = prevNow;
+
+  std::uint16_t buttons = hats;
   const std::uint16_t mapped = padBits | keyBits;
-  buttons |= mapped & ~(kGcL | kGcR);
-  // L and R as the GameCube's analog triggers at their end stop when mapped (the game reads the analog value)
-  lt = (mapped & kGcL) ? 1.0f : 0.0f;
-  rt = (mapped & kGcR) ? 1.0f : 0.0f;
+  buttons |= mapped & ~(kGcL | kGcR | kGcB);
+  if (padB)
+    buttons |= kGcB;
+  // the alternate controls' R2 as A
+  fire_ = alt && fireR2 >= (fire_ ? kFireRelease : kFirePress);
+  if (fire_)
+    buttons |= kGcA;
+  // L and R as the GameCube's analog triggers (the game reads the analog value); digital only at the end stop
+  const float lt = padL, rt = padR;
   clickL_ = lt >= (clickL_ ? kTriggerUnclick : kTriggerClick);
   clickR_ = rt >= (clickR_ ? kTriggerUnclick : kTriggerClick);
   if (clickL_)

@@ -16,7 +16,9 @@
 #include <SDL3/SDL_main.h>
 
 #include "disc_import.h"
+#include "gx_auto_level.h"
 #include "gx_core.h"
+#include "picture_cadence.h"
 #include "input.h"
 #include "minimap_view.h"
 #include "re4_core.h"
@@ -35,6 +37,7 @@
 #endif
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -381,6 +384,9 @@ int main(int argc, char **argv) {
   setDefault("RE4_ROOM_MENU", "0");
   setDefault("RE4_LOG_FILE", paths.configDir + "/CubeEvil4-core.log");
   setDefault("RE4_GAME_LANGUAGE", std::to_string(re4desk::GameLanguage(settings)));
+  // "Skip intro" (the options; the app: RE4_SKIP_INTRO at the start, runtime/title_skip.cpp)
+  if (settings.Int("skipIntro", 0) != 0)
+    setDefault("RE4_SKIP_INTRO", "1");
   // the core: MEM1 and the game's window first, then the game
   const std::string modules = dir + "/modules";
   if (!re4_core_reserve(paths.dataDir.c_str(), modules.c_str())) {
@@ -415,6 +421,62 @@ int main(int argc, char **argv) {
   unsigned xfbHeight = 448;
   bool running = true, havePicture = false, paused = false;
   unsigned frames = 0, cardTries = 0;
+  // frame skip and 60 FPS (the options' Performance page)
+  re4gx::ChunkRate chunkRate;
+  re4gx::AutoSkip autoSkip;
+  const Re4GxChunk *kept = nullptr, *waiting = nullptr;  // the chunk for the next in-between picture, one to draw next
+  bool recording = false;
+  int cpuSkipSent = 0;
+  // the Information HUD's numbers (the app's CoreActivity.showHud): the game's pictures and the screen's a second
+  unsigned hudChunks = 0, hudShown = 0;
+  std::uint64_t hudSince = SDL_GetTicks();
+  std::string hudLine;
+  auto hudUpdate = [&]() {
+    const std::uint64_t now = SDL_GetTicks();
+    if (now - hudSince < 500)
+      return;
+    const double seconds = (now - hudSince) / 1000.0;
+    const int game = static_cast<int>(std::lround(hudChunks / seconds)), shown = static_cast<int>(std::lround(hudShown / seconds));
+    hudChunks = hudShown = 0;
+    hudSince = now;
+    std::string line;
+    auto add = [&](const std::string &part) {
+      if (part.empty())
+        return;
+      if (!line.empty())
+        line += " \xC2\xB7 ";
+      line += part;
+    };
+    if (settings.Int("hudFps", 1))
+      add(settings.Int("smooth60", 0) ? re4desk::text::F(re4str::ingame_fps_smooth, {std::to_string(game), std::to_string(shown)})
+                                      : re4desk::text::F(re4str::ingame_fps, {std::to_string(game)}));
+    if (settings.Int("hudHz", 1)) {
+      const SDL_DisplayMode *mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window));
+      if (mode && mode->refresh_rate > 0)
+        add(std::to_string(static_cast<int>(std::lround(mode->refresh_rate))) + " Hz");
+    }
+    if (settings.Int("hudResolution", 1)) {
+      const int halves = re4desk::ScaleHalves(settings, ph);
+      char r[64];
+      std::snprintf(r, sizeof(r), "%d\xC3\x97%d (%g\xC3\x97)", 640 * halves / 2, 448 * halves / 2, halves / 2.0);
+      add(r);
+    }
+    if (settings.Int("hudTime", 1)) {
+      const int t = re4_core_cheat_action(25);
+      char h[32];
+      if (t < 0)
+        std::snprintf(h, sizeof(h), "--:--:--");
+      else
+        std::snprintf(h, sizeof(h), "%02d:%02d:%02d", t / 3600, t / 60 % 60, t % 60);
+      add(h);
+    }
+    hudLine = line;
+  };
+  auto dropKept = [&]() {
+    if (kept)
+      re4_core_gx_release(kept);
+    kept = nullptr;
+  };
   auto saveWindow = [&]() {
     if (!fullscreen && !checks) {
       int w = 0, h = 0;
@@ -533,6 +595,7 @@ int main(int argc, char **argv) {
         paused = re4_core_pause(1, 0) != 0;
       const Re4CorePad neutral{};
       re4_core_pad(&neutral);
+      dropKept();
       if (const Re4GxChunk *chunk = re4_core_gx_acquire()) {
         xfbHeight = chunk->xfbHeight ? chunk->xfbHeight : 448;
         gx.Run(*chunk);
@@ -571,17 +634,75 @@ int main(int argc, char **argv) {
       const bool on = (rumble & 1) && settings.Int("vibration", 1) != 0;
       SDL_RumbleGamepad(input.Gamepad(), on ? 0xC000 : 0, on ? 0xC000 : 0, 100);
     }
-    const Re4GxChunk *chunk = re4_core_gx_acquire();
+    // the options' Performance page: frame skip Off / Normal / Aggressive / Auto and 60 FPS (one or the other; the
+    // app's core_mode.cpp drawGx: CoreMenu.sendFrameSkip, SmoothPacer, AutoSkip)
+    const bool smoothOn = settings.Int("smooth60", 0) != 0;
+    const int skipMode = smoothOn ? 0 : std::max(0, std::min(3, settings.Int("frameSkip", 0)));
+    if (smoothOn != recording) {
+      gx.SetRecording(smoothOn);
+      recording = smoothOn;
+      if (!smoothOn)
+        dropKept();
+    }
+    const Re4GxChunk *chunk = waiting ? waiting : re4_core_gx_acquire();
+    waiting = nullptr;
     if (!chunk) {
       SDL_Delay(1);
       continue;
     }
+    const double t = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    chunkRate.Note(t);
+    if (skipMode == 3) {
+      if (autoSkip.Note(t, chunk->sequence))
+        re4_desktop_log("shell", autoSkip.cpu ? "frame skip Auto: the game's own too"
+                                 : autoSkip.on ? "frame skip Auto: on" : "frame skip Auto: off");
+    } else if (autoSkip.on || !autoSkip.marks.empty()) {
+      autoSkip.on = autoSkip.cpu = false;
+      autoSkip.Reset();
+    }
+    const int cpuSkip = skipMode == 2 ? 1 : skipMode == 3 && autoSkip.on && autoSkip.cpu ? 2 : 0;
+    if (cpuSkip != cpuSkipSent) {
+      re4_core_set_cpu_skip(cpuSkip);
+      cpuSkipSent = cpuSkip;
+    }
+    // behind (the next chunk is there already): with frame skip this one is left out (its state applied)
+    const bool skipNow = skipMode == 1 || (skipMode == 3 && autoSkip.on);
+    if (skipNow) {
+      if (const Re4GxChunk *next = re4_core_gx_acquire()) {
+        if (gx.CanSkip(*chunk, *next)) {
+          gx.Skip(*chunk);
+          re4_core_gx_release(chunk);
+          chunk = next;
+        } else {
+          waiting = next;  // drawn next
+        }
+      }
+    }
     xfbHeight = chunk->xfbHeight ? chunk->xfbHeight : 448;
+    // 60 FPS: the picture between the last chunk and this one first (not while the game runs at 60 itself: movies,
+    // the title), then this one; it is kept for the next in-between picture
+    hudChunks++;
+    hudUpdate();
+    if (smoothOn && kept && !chunkRate.Sixty(t) && gx.Interpolate(*kept, *chunk, 0.5f)) {
+      hudShown++;
+      ui.Begin();
+      ui.Notes();
+      ui.Hud(settings.Int("fpsPlace", 0), hudLine);
+      ui.End();
+      present(gx, pictureSent, re4desk::PictureFormat(settings), pw, ph, xfbHeight);
+      ui.AfterPresent();
+    }
+    dropKept();
     gx.Run(*chunk);
-    re4_core_gx_release(chunk);
+    if (smoothOn)
+      kept = chunk;
+    else
+      re4_core_gx_release(chunk);
     havePicture = true;
+    hudShown++;
     ui.Begin();
     ui.Notes();
+    ui.Hud(settings.Int("fpsPlace", 0), hudLine);
     ui.End();
     present(gx, pictureSent, re4desk::PictureFormat(settings), pw, ph, xfbHeight);
     ui.AfterPresent();
@@ -589,6 +710,19 @@ int main(int argc, char **argv) {
       re4_desktop_log("shell", "first picture shown");
       if (!checks)
         ui.Note(re4desk::text::T(re4str::desk_hint), 8.0f);
+    }
+    // the PC checks: the options open on page RE4_TEST_OPTIONS ("PAGE" or "PAGE@SECONDS" since the first picture;
+    // 0 the instant save ...), once
+    static const char *testOptions = std::getenv("RE4_TEST_OPTIONS");
+    static std::uint64_t firstPictureMs = SDL_GetTicks();
+    if (testOptions) {
+      const char *at = std::strchr(testOptions, '@');
+      const std::uint64_t ms = static_cast<std::uint64_t>((at ? std::atof(at + 1) : 15.0) * 1000.0);
+      if (SDL_GetTicks() - firstPictureMs >= ms) {
+        ui.ShowPage(std::atoi(testOptions));
+        openOptions();
+        testOptions = nullptr;
+      }
     }
     // saves the setup chose to take over: once the game's memory card is there (tried every 5 seconds, a minute long)
     if (!ui.pendingCards.empty() && frames >= 600 && frames % 300 == 0) {
@@ -622,6 +756,9 @@ int main(int argc, char **argv) {
   }
   saveWindow();
   // the renderer's caches to disk (the driver's pipelines, the rooms' programs: no stutter at the next start)
+  dropKept();
+  if (waiting)
+    re4_core_gx_release(waiting);
   gx.Release();
   quit(0);
 }

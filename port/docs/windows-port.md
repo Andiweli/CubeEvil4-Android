@@ -110,3 +110,53 @@ bzip2/LZMA refused with their own message) now names what failed in "The RVZ fil
 group, and a read past the file end, a short read, or zstd's own error. Checked 29.11.2026: `rvz_check` 0 failed
 (Linux), NDK syntax check both ABIs; on the PC both US RVZ from a folder with umlauts (`Prüfung Ä ö`) through the real
 dialogs (Disc 2 first), unpacked, imported, game started; a cut RVZ names "group 237: lies past the end of the file".
+
+## Feature parity with the Android app (30.11.2026, owner: "alle fehlenden Funktionen")
+
+Inventory of the app's in-game menu (CoreMenu.java) against the Windows options; the same core setters as the app
+(`core_mode.cpp` drawGx, `CoreBridge`), no own game logic.
+
+Already on Windows: picture format, internal resolution (fixed), upscaler, MSAA/FXAA, texture filter, sharper menu
+text, depth of field + focus, lens flares, bloom, sharpen, CRT, colour, TV filter, music/effects volume, button mapping,
+mouse sensitivity, invert, aim speed, auto aim, always run, vibration on/off, infinite health/ammo, one-hit kill,
+automatic QTEs, game language (EU), .gci import/export, discs again, save report.
+
+Bugs found by the inventory (fixed with the parity work): the aim word (`re4_core_set_aim`) was sent without far
+camera, FoV, health bars, stack items, bloody mode, rapid fire, parry and the merchant bits (each apply switched them
+off); the cheat word masked to `& 15`; real-time shadows only on the renderer side (the core's Potato bits 5/6 missing);
+the view-distance table (35/50/75/100/150 instead of the app's Normal 100, Medium 65, Short 50, None 35, Far 160);
+bloom not held off with Potato switches.
+
+Missing, to build (Android item → core call):
+- Home: instant save Save/Load (`re4_core_instant`).
+- Display/view: minimap + treasures (`room_outline`/`room_pickups`, overlay), information HUD (FPS, Hz, time), skip
+  intro (`RE4_SKIP_INTRO`), photo mode (`photo_mode`/`photo_input`), retro pixel filter (`SetPsx`), field of view and
+  far camera (aim word), laser colour (setter there, no widget).
+- Controls: gentler QTEs, rapid fire, knife parry, move and aim, quick weapon switch (+ grenades, number keys / next),
+  reload without aiming, turn Leon with the mouse + turn speed, stick dead zone and range, controller aim with the
+  right stick, alternate controls, latch L/R and B.
+- Performance: Potato switches (weather, special effects, particles, shadows & light), frame skip Off/Auto/Normal/
+  Aggressive, 60 FPS, even frame pacing.
+- Audio: mute switches.
+- Cheats & Mods: player character (Ada, HUNK, Krauser, Wesker, with the warning), costumes (Leon's jacket, special),
+  invisibility, steady aim, random items, random enemies, more enemies, enemy health bars, bloody mode, stack items,
+  all weapons / tune-ups at the merchant, one-shot buttons (Killer7, Handcannon, Chicago Typewriter, Rocket Launcher,
+  Mine Thrower, Matilda, attaché case XL, +1,000,000 PTAS, unlock extra games, refill ammo); HD texture packs and
+  language packs.
+- Management: player data .zip export, delete all data, clear shader cache.
+
+Left out on Windows (no sense on a PC): touch controls, button style, touch aim, knife by swipe, gyro, the vibration
+target (device/controller), RetroTouch, force controller detection, renderer GLES/Vulkan choice, merge draws and vertex
+ring (GLES only), display resolution (Android surface size), performance cores, save bandwidth (tile GPUs), the APK
+update button, share/send report, R3 capture, performance profiles and benchmark (the internal resolution is chosen
+directly; "Dynamic" resolution needs the benchmark's caps).
+
+Round 1 (30.11.2026, owner "Ja passen" to the pictures in builds/windows/ui-built/parity): instant save page, the
+Performance page (Potato switches, frame skip Off/Auto/Normal/Aggressive, 60 FPS with `GxRenderer::Interpolate` and
+the app's `ChunkRate`/`AutoSkip`), the controls (alternate controls, latches, parry, rapid fire, quick weapon with
+1..9 and next/previous weapon, gentler QTEs, reload without aiming, Leon turned by the mouse, right-stick aim, stick
+dead zone and range, move and aim, far camera, FoV, laser colour), retro pixel filter, Information HUD, skip intro,
+mute switches and the whole cheat page; the bugs above fixed. Checked on the PC (US RVZ data, a new game by the core's
+`RE4_PAD_SCRIPT`): instant save and load (the HUD's play time back to the saved 5:13), +1,000,000 PTAS done, 60 FPS
+("30 FPS (Spiel) · 60 FPS (Bild)"). PC checks: `RE4_TEST_OPTIONS=PAGE@SECONDS`, `RE4_TEST_SCROLL`,
+`RE4_TEST_INSTANT_UI=save|load`, `RE4_TEST_CHEAT_UI=N`. Not checked: a controller, the mouse's turn, frame skip at work.

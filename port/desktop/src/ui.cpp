@@ -6,6 +6,7 @@
 #include "input.h"
 #include "re4_card_files.h"
 #include "re4_core.h"
+#include "re4_instant.h"
 #include "settings.h"
 #include "text.h"
 
@@ -64,7 +65,7 @@ const ImU32 kTextDim = IM_COL32(0x9c, 0xa3, 0x9f, 0xff);
 const ImU32 kGreen = IM_COL32(0x7f, 0xc8, 0x7a, 0xff);
 const ImU32 kOrange = IM_COL32(0xf0, 0x9a, 0x4a, 0xff);
 
-enum Page { kGraphics, kWindow, kControls, kSound, kCheats, kData, kLanguage, kSource, kPages };
+enum Page { kInstant, kGraphics, kWindow, kControls, kPerformance, kSound, kCheats, kData, kLanguage, kSource, kPages };
 
 // the settings' defaults (also ApplySettings)
 int setting(const Settings &s, const char *key) {
@@ -76,12 +77,22 @@ int setting(const Settings &s, const char *key) {
       {"mouse", 100},    {"invert", 0},    {"autoAim", 0},     {"alwaysRun", 0},      {"aimSpeed", 100},
       {"vibration", 1},  {"cheats", 0},    {"menuLanguage", -1}, {"gameLanguage", 0}, {"laser", 0},
       {"setup", 0},
+      // the parity with the app's menu (30.11.2026): its defaults
+      {"farCamera", 0},  {"fov", 0},        {"rapid", 0},       {"parry", 0},          {"gentleQte", 1},
+      {"quickWeapon", 0}, {"quickGrenades", 0}, {"moveAim", 0}, {"bodyTurn", 0},       {"bodyTurnSpeed", 100},
+      {"deadZone", 0},   {"stickRange", 100}, {"controllerAim", 0}, {"alternate", 0},  {"latchLR", 0},
+      {"latchB", 0},     {"quickReload", 1}, {"leonJacket", 0},  {"stack", 0},          {"merchant", 0},
+      {"enemySeed", 0},  {"moreEnemies", 0}, {"healthBars", 0},  {"bloody", 0},         {"weather", 1},
+      {"special", 1},    {"particles", 0},  {"shadowsLight", 1}, {"psx", 0},           {"musicOn", 1},
+      {"effectsOn", 1},  {"skipIntro", 0},
+      {"frameSkip", 0},  {"smooth60", 0},
+      {"fpsPlace", 0},   {"hudFps", 1},     {"hudHz", 1},       {"hudResolution", 1},  {"hudTime", 1},
   };
   auto it = defaults.find(key);
   return s.Int(key, it == defaults.end() ? 0 : it->second);
 }
 
-const int kViewPercent[] = {35, 50, 75, 100, 150};
+const int kViewPercent[] = {35, 50, 65, 100, 160};
 
 std::string decimal(double v) {
   // "1.5" / "1,5" as the language writes it
@@ -196,7 +207,7 @@ struct Ui::Impl {
   std::string help;
 
   // the options
-  int page = kGraphics;
+  int page = kInstant, lastPage = -1;
   bool quitAsked = false;
   unsigned request = 0;
   // the button mapping: the row waiting for a key (-1 none), its column (0 controller, 1 keyboard)
@@ -287,7 +298,48 @@ struct Ui::Impl {
     return true;
   }
 
+  // a question with two answers (the app's dialogs): Cancel / `ok`; `red` the character warning's look
+  struct Ask {
+    bool open = false, red = false;
+    std::string title, text, ok, cancel;
+    std::function<void()> yes, no;
+  } ask;
+  void askDialog();
+  void question(const std::string &title, const std::string &text, const std::string &ok, std::function<void()> yes,
+                bool red = false, std::function<void()> no = nullptr, const std::string &cancel = std::string()) {
+    ask.open = true;
+    ask.red = red;
+    ask.title = title;
+    ask.text = text;
+    ask.ok = ok;
+    ask.cancel = cancel.empty() ? std::string(T(ingame_cancel)) : cancel;
+    ask.yes = std::move(yes);
+    ask.no = std::move(no);
+  }
+
+  // the instant save and the cheats' buttons: the core does them on its game thread while the menu holds the game;
+  // asked from a thread of their own (the app's InstantSlot / Cheat threads), the answer taken in the next frame
+  std::thread work;
+  ~Impl() {
+    if (work.joinable())
+      work.join();
+  }
+  std::atomic<int> workDone{0};  // 0 idle, 1 running, 2 answered
+  int workKind = 0, workWhat = 0, workResult = 0;
+  Re4InstantInfo workInfo = {};
+  void startWork(int kind, int what);
+  void takeWork();
+  // the slot as the core said it last: {result, present, canSave, canLoad, ...}
+  bool slotKnown = false, slotPresent = false, slotCanSave = false, slotCanLoad = false;
+  std::string slotDetails, slotDate, slotStatus;
+  std::string cheatNote;
+  Id cheatLabel = ingame_cheats;
+  void instantShow(int result, const Re4InstantInfo &info);
+  void cheatButton(const char *id, int what, Id label, float width);
+
   // pages
+  void pageInstant();
+  void pagePerformance();
   void pageGraphics();
   void pageWindow();
   void pageControls();
@@ -635,6 +687,24 @@ void Ui::Notes() {
               IM_COL32(0xec, 0xea, 0xe4, static_cast<int>(0xff * fade)), s);
 }
 
+void Ui::Hud(int place, const std::string &line) {
+  // bottom left, bottom centre, top left, top centre (CoreActivity.FPS_PLACE)
+  Impl &d = *d_;
+  if (!d.frame || place <= 0 || place > 4 || line.empty() || optionsOpen_)
+    return;
+  const ImVec2 size = ImGui::GetIO().DisplaySize;
+  ImDrawList *dl = ImGui::GetForegroundDrawList();
+  const char *s = V(line);
+  const float fs = ImGui::GetFontSize() * 0.9f;
+  const ImVec2 ts = d.regular->CalcTextSizeA(fs, FLT_MAX, 0, s);
+  const float pad = d.S(6), margin = d.S(10);
+  const bool top = place >= 3, centre = place == 2 || place == 4;
+  const ImVec2 p0(centre ? (size.x - ts.x) * 0.5f - pad : margin, top ? margin : size.y - ts.y - pad * 2 - margin);
+  const ImVec2 p1(p0.x + ts.x + pad * 2, p0.y + ts.y + pad * 2);
+  dl->AddRectFilled(p0, p1, IM_COL32(0x10, 0x12, 0x11, 0xb0), d.S(4));
+  dl->AddText(d.regular, fs, ImVec2(p0.x + pad, p0.y + pad), kText, s);
+}
+
 // --- the cells of the pictures --------------------------------------------------------------------------------------
 
 void Ui::Impl::sectionTitle(const char *title) {
@@ -896,8 +966,15 @@ void Ui::Impl::helpLine(float width) {
 
 // --- the options ----------------------------------------------------------------------------------------------------
 
+void Ui::ShowPage(int page) {
+  if (page >= 0 && page < kPages)
+    d_->page = page;
+}
+
 void Ui::OpenOptions() {
   optionsOpen_ = true;
+  d_->lastPage = -1;
+  d_->cheatNote.clear();
   d_->note.clear();
   d_->quitAsked = false;
   d_->bindAction = -1;
@@ -908,6 +985,11 @@ unsigned Ui::Options() {
   Impl &d = *d_;
   if (!d.frame)
     return 0;
+  d.takeWork();
+  // the instant save's slot looked at each time its page shows (the app: refreshInstant)
+  if (d.page == kInstant && d.lastPage != kInstant && coreRunning)
+    d.startWork(1, RE4_INSTANT_STATUS);
+  d.lastPage = d.page;
   if (d.pendingPage) {
     d.page = (d.page + d.pendingPage + kPages) % kPages;
     d.bindAction = -1;
@@ -950,24 +1032,27 @@ unsigned Ui::Options() {
     }
     sl->AddText(d.bold, ImGui::GetFontSize() * 1.08f, ImVec2(p.x + d.S(50), p.y + d.S(19)), kText, V(title));
     ImGui::Dummy(ImVec2(w, d.S(54)));
+    // the entries' height: lower in a low window, so that all of them fit (13 entries under the title)
+    const float eh = std::max(d.S(26), std::min(d.S(40), (size.y - footH - d.S(24) - d.S(150)) / 13.0f -
+                                                                ImGui::GetStyle().ItemSpacing.y));
     auto entry = [&](const char *id, const char *label, bool selected) {
       ImGui::PushID(id);
       const ImVec2 q = ImGui::GetCursorScreenPos();
-      const bool pressed = ImGui::InvisibleButton("e", ImVec2(w, d.S(40)));
+      const bool pressed = ImGui::InvisibleButton("e", ImVec2(w, eh));
       const bool hovered = ImGui::IsItemHovered(), focused = ImGui::IsItemFocused();
       if (selected) {
-        sl->AddRectFilled(q, ImVec2(q.x + w, q.y + d.S(40)), kGoldFill, d.S(5));
-        sl->AddRect(q, ImVec2(q.x + w, q.y + d.S(40)), focused ? kGold : kGoldDim, d.S(5));
+        sl->AddRectFilled(q, ImVec2(q.x + w, q.y + eh), kGoldFill, d.S(5));
+        sl->AddRect(q, ImVec2(q.x + w, q.y + eh), focused ? kGold : kGoldDim, d.S(5));
       } else if (hovered || focused) {
-        sl->AddRectFilled(q, ImVec2(q.x + w, q.y + d.S(40)), kCellHover, d.S(5));
+        sl->AddRectFilled(q, ImVec2(q.x + w, q.y + eh), kCellHover, d.S(5));
         if (focused)
-          sl->AddRect(q, ImVec2(q.x + w, q.y + d.S(40)), kGold, d.S(5));
+          sl->AddRect(q, ImVec2(q.x + w, q.y + eh), kGold, d.S(5));
       }
       const char *s = V(label);
       const float fs = ImGui::GetFontSize();
       const ImVec2 ts = d.regular->CalcTextSizeA(fs, FLT_MAX, 0, s);
       sl->AddText(selected ? d.bold : d.regular, fs,
-                  ImVec2(rtl ? q.x + w - d.S(14) - ts.x : q.x + d.S(14), q.y + (d.S(40) - fs) * 0.5f - d.S(1)),
+                  ImVec2(rtl ? q.x + w - d.S(14) - ts.x : q.x + d.S(14), q.y + (eh - fs) * 0.5f - d.S(1)),
                   selected ? kGold : kText, s);
       ImGui::PopID();
       return pressed;
@@ -978,8 +1063,8 @@ unsigned Ui::Options() {
     sl->AddLine(ImGui::GetCursorScreenPos(), ImVec2(ImGui::GetCursorScreenPos().x + w, ImGui::GetCursorScreenPos().y),
                 kLine);
     ImGui::Dummy(ImVec2(0, d.S(4)));
-    const Id names[kPages] = {ingame_graphics, desk_page_window, ingame_controls, ingame_audio,
-                              ingame_cheats,   desk_page_data,   desk_page_language, ingame_source};
+    const Id names[kPages] = {ingame_instant, ingame_graphics, desk_page_window,   ingame_controls, ingame_performance,
+                              ingame_audio,   ingame_cheats,   desk_page_data,     desk_page_language, ingame_source};
     for (int i = 0; i < kPages; i++)
       if (entry(std::to_string(i).c_str(), T(names[i]), d.page == i)) {
         d.page = i;
@@ -1000,7 +1085,13 @@ unsigned Ui::Options() {
   ImGui::SetCursorScreenPos(ImVec2(pageX + d.S(28), d.S(22)));
   ImGui::BeginChild("##page", ImVec2(size.x - sideW - d.S(56), size.y - footH - d.S(30)), ImGuiChildFlags_NavFlattened);
   d.pageWidth = ImGui::GetContentRegionAvail().x - d.S(14);  // (room for the scroll bar)
+  // the PC checks: the page scrolled down by RE4_TEST_SCROLL pixels (pictures of a long page)
+  static const char *testScroll = std::getenv("RE4_TEST_SCROLL");
+  if (testScroll)
+    ImGui::SetScrollY(static_cast<float>(std::atof(testScroll)));
   switch (d.page) {
+  case kInstant: d.pageInstant(); break;
+  case kPerformance: d.pagePerformance(); break;
   case kGraphics: d.pageGraphics(); break;
   case kWindow: d.pageWindow(); break;
   case kControls: d.pageControls(); break;
@@ -1046,10 +1137,12 @@ unsigned Ui::Options() {
   }
   if (d.quitAsked)
     d.quitDialog();
+  else if (d.ask.open)
+    d.askDialog();
   ImGui::End();
 
   unsigned out = d.request;
-  if (d.closeAsked && d.bindAction < 0 && !d.quitAsked) {
+  if (d.closeAsked && d.bindAction < 0 && !d.quitAsked && !d.ask.open) {
     optionsOpen_ = false;
     out |= kUiCloseOptions;
   }
@@ -1087,14 +1180,6 @@ void Ui::Impl::quitDialog() {
 
 void Ui::Impl::pageGraphics() {
   Settings &s = *settings;
-  sectionTitle(T(ingame_performance));
-  {
-    int view = setting(s, "view");
-    const std::vector<std::string> views = {T(ingame_view_very_short), T(ingame_view_short), T(ingame_view_medium),
-                                            T(ingame_view_normal), T(ingame_view_far)};
-    if (choice("view", T(ingame_potato_view), views, &view, half(), T(ingame_view_help)))
-      setInt("view", view);
-  }
   sectionTitle(T(ingame_display));
   {
     // the internal resolution in halves of the GameCube's: 1x .. 6x
@@ -1173,6 +1258,81 @@ void Ui::Impl::pageGraphics() {
       setInt("tvFilter", setting(s, "tvFilter") ? 0 : 1);
     if (toggle("words", T(ingame_sharper_text), setting(s, "wordSharpen") != 0, half(), T(ingame_sharper_text_help)))
       setInt("wordSharpen", setting(s, "wordSharpen") ? 0 : 1);
+    sameRow();
+    if (toggle("psx", T(ingame_psx), setting(s, "psx") != 0, half(), T(ingame_filter_help)))
+      setInt("psx", setting(s, "psx") ? 0 : 1);
+  }
+  sectionTitle(T(ingame_optional_features));
+  {
+    // the Information HUD: its place (off, bottom left, bottom centre, top left, top centre), then what it shows
+    int place = setting(s, "fpsPlace");
+    const std::vector<std::string> places = {T(ingame_off), T(ingame_fps_bottom_left), T(ingame_fps_bottom_centre),
+                                             T(ingame_fps_top_left), T(ingame_fps_top_centre)};
+    if (choice("hud", T(ingame_info_hud), places, &place, half(), T(ingame_hud_help)))
+      setInt("fpsPlace", place);
+    sameRow();
+    const std::string help = std::string(T(ingame_skip_intro_help)) + " " + T(desk_restart_needed);
+    if (toggle("intro", T(ingame_skip_intro), setting(s, "skipIntro") != 0, half(), help.c_str()))
+      setInt("skipIntro", setting(s, "skipIntro") ? 0 : 1);
+    if (place != 0) {
+      const char *keys[] = {"hudFps", "hudHz", "hudResolution", "hudTime"};
+      const Id labels[] = {ingame_hud_fps, ingame_hud_hz, ingame_resolution, ingame_hud_time};
+      for (int i = 0; i < 4; i++) {
+        if (i % 2)
+          sameRow();
+        if (toggle(keys[i], T(labels[i]), setting(s, keys[i]) != 0, half(), T(ingame_hud_help)))
+          setInt(keys[i], setting(s, keys[i]) ? 0 : 1);
+      }
+    }
+  }
+}
+
+void Ui::Impl::pagePerformance() {
+  // the app's PERFORMANCE page: the view distance and the Potato mode's switches (CoreBridge.potatoMask)
+  Settings &s = *settings;
+  sectionTitle(T(ingame_potato));
+  int view = setting(s, "view");
+  const std::vector<std::string> views = {T(ingame_view_very_short), T(ingame_view_short), T(ingame_view_medium),
+                                          T(ingame_view_normal), T(ingame_view_far)};
+  if (choice("view", T(ingame_potato_view), views, &view, half(), T(ingame_view_help)))
+    setInt("view", view);
+  sameRow();
+  int particles = setting(s, "particles");
+  const std::vector<std::string> parts = {T(ingame_particles_normal), T(ingame_particles_less), T(ingame_particles_none)};
+  if (choice("particles", T(ingame_potato_particles), parts, &particles, half(), T(ingame_potato_help)))
+    setInt("particles", particles);
+  if (toggle("weather", T(ingame_potato_weather), setting(s, "weather") != 0, half(), T(ingame_potato_help)))
+    setInt("weather", setting(s, "weather") ? 0 : 1);
+  sameRow();
+  if (toggle("special", T(ingame_potato_special), setting(s, "special") != 0, half(), T(ingame_potato_help)))
+    setInt("special", setting(s, "special") ? 0 : 1);
+  if (toggle("light", T(ingame_potato_shadows), setting(s, "shadowsLight") != 0, half(), T(ingame_potato_help)))
+    setInt("shadowsLight", setting(s, "shadowsLight") ? 0 : 1);
+  paragraph(T(ingame_potato_help), ImGui::GetContentRegionAvail().x);
+  // frame skip Off / Auto / Normal / Aggressive and 60 FPS: one or the other (the app's CoreMenu.performance)
+  sectionTitle(T(ingame_performance));
+  {
+    const int modes[] = {0, 3, 1, 2};
+    const std::vector<std::string> names = {T(ingame_off), T(ingame_skip_auto), T(ingame_skip_normal),
+                                            T(ingame_skip_aggressive)};
+    int index = 0;
+    for (int i = 0; i < 4; i++)
+      if (modes[i] == setting(s, "frameSkip"))
+        index = i;
+    const std::string help = std::string(T(ingame_skip_auto_help)) + " " + T(ingame_skip_or_smooth);
+    if (choice("skip", T(ingame_frame_skip), names, &index, half(), help.c_str())) {
+      setInt("frameSkip", modes[index]);
+      if (modes[index] != 0)
+        setInt("smooth60", 0);
+    }
+    sameRow();
+    const std::string smoothHelp = std::string(T(ingame_smooth_help)) + " " + T(ingame_skip_or_smooth);
+    if (toggle("smooth", T(ingame_smooth60), setting(s, "smooth60") != 0, half(), smoothHelp.c_str())) {
+      const bool on = setting(s, "smooth60") == 0;
+      setInt("smooth60", on ? 1 : 0);
+      if (on)
+        setInt("frameSkip", 0);
+    }
   }
 }
 
@@ -1472,6 +1632,7 @@ void Ui::Impl::mappingTable() {
 
 void Ui::Impl::pageControls() {
   Settings &s = *settings;
+  auto flip = [&](const char *key) { setInt(key, setting(s, key) ? 0 : 1); };
   {
     const float third = (pageWidth - S(24)) / 3.0f;
     SDL_Gamepad *g = input->Gamepad();
@@ -1481,10 +1642,102 @@ void Ui::Impl::pageControls() {
     choice("pad", T(ingame_map_controller), pad, &zero, third);
     sameRow();
     if (toggle("vibration", T(ingame_vibration), setting(s, "vibration") != 0, third))
-      setInt("vibration", setting(s, "vibration") ? 0 : 1);
+      flip("vibration");
     sameRow();
-    if (toggle("autoaim", T(ingame_auto_aim), setting(s, "autoAim") != 0, third, T(ingame_auto_aim_help)))
-      setInt("autoAim", setting(s, "autoAim") ? 0 : 1);
+    if (toggle("alternate", T(ingame_alternate), setting(s, "alternate") != 0, third, T(ingame_alternate_help)))
+      flip("alternate");
+  }
+  // COMFORT CONTROLS (the app's "Control type" and "Assists")
+  sectionTitle(T(ingame_comfort));
+  if (toggle("autoaim", T(ingame_auto_aim), setting(s, "autoAim") != 0, half(), T(ingame_auto_aim_help)))
+    flip("autoAim");
+  sameRow();
+  if (toggle("run", T(ingame_always_run), setting(s, "alwaysRun") != 0, half(), T(ingame_always_run_help)))
+    flip("alwaysRun");
+  if (toggle("latch", T(ingame_latch), setting(s, "latchLR") != 0, half(), T(ingame_latch_help)))
+    flip("latchLR");
+  sameRow();
+  if (toggle("latchb", T(ingame_latch_b), setting(s, "latchB") != 0, half(), T(ingame_latch_help)))
+    flip("latchB");
+  if (toggle("parry", T(ingame_knife_parry), setting(s, "parry") != 0, half(), T(ingame_knife_parry_help)))
+    flip("parry");
+  sameRow();
+  int rapid = setting(s, "rapid");
+  const std::vector<std::string> rapids = {T(ingame_off), T(ingame_rapid_firearms), T(ingame_rapid_knife),
+                                           T(ingame_rapid_both)};
+  if (choice("rapid", T(ingame_rapid_fire), rapids, &rapid, half(), T(ingame_rapid_fire_help)))
+    setInt("rapid", rapid);
+  if (toggle("quick", T(ingame_quick_weapon), setting(s, "quickWeapon") != 0, half(), T(ingame_quick_weapon_help)))
+    flip("quickWeapon");
+  sameRow();
+  if (toggle("grenades", T(ingame_quick_weapon_grenades), setting(s, "quickGrenades") != 0, half(),
+             T(ingame_quick_weapon_help)))
+    flip("quickGrenades");
+  if (toggle("qte", T(ingame_gentle_qte), setting(s, "gentleQte") != 0, half(), T(ingame_gentle_qte_help)))
+    flip("gentleQte");
+  sameRow();
+  if (toggle("reload", T(ingame_quick_reload), setting(s, "quickReload") != 0, half(), T(ingame_quick_reload_help)))
+    flip("quickReload");
+  if (toggle("turn", T(ingame_body_turn), setting(s, "bodyTurn") != 0, half(), T(ingame_body_turn_help)))
+    flip("bodyTurn");
+  sameRow();
+  int turn = setting(s, "bodyTurnSpeed");
+  if (slider("turnspeed", T(ingame_body_turn_speed), &turn, 25, 400, 25, decimal(turn / 100.0) + "\xC3\x97", half(),
+             T(ingame_body_turn_help)))
+    setInt("bodyTurnSpeed", turn);
+  // AIMING
+  sectionTitle(T(ingame_aiming_section));
+  {
+    int mouse = setting(s, "mouse");
+    if (slider("mouse", T(ingame_mouse_sensitivity), &mouse, 25, 300, 25, decimal(mouse / 100.0) + "\xC3\x97", half()))
+      setInt("mouse", mouse);
+    sameRow();
+    if (toggle("invert", T(ingame_aim_invert_v), setting(s, "invert") != 0, half()))
+      flip("invert");
+    int speed = setting(s, "aimSpeed");
+    if (slider("speed", T(ingame_aim_speed), &speed, 50, 300, 10, std::to_string(speed) + " %", half(),
+               T(ingame_aim_help)))
+      setInt("aimSpeed", speed);
+    sameRow();
+    // "Controller aim with": locked to the right stick while "Move and aim" is on (the app's aimLocked)
+    const bool moveAim = setting(s, "moveAim") != 0;
+    int aimWith = moveAim ? 1 : setting(s, "controllerAim");
+    const std::vector<std::string> sticks = {T(ingame_aim_left_stick), T(ingame_aim_right_stick)};
+    if (choice("aimwith", T(ingame_side_controller_aim), sticks, &aimWith, half(), T(ingame_controller_aim_help),
+               !moveAim))
+      setInt("controllerAim", aimWith);
+  }
+  // CONTROLLER, KEYBOARD AND MOUSE: the sticks
+  sectionTitle(T(ingame_controller_section));
+  {
+    int dead = setting(s, "deadZone");
+    if (slider("dead", T(ingame_stick_dead_zone), &dead, 0, 30, 5, std::to_string(dead) + " %", half(),
+               T(ingame_stick_help)))
+      setInt("deadZone", dead);
+    sameRow();
+    int range = setting(s, "stickRange");
+    if (slider("range", T(ingame_stick_range), &range, 50, 100, 5, std::to_string(range) + " %", half(),
+               T(ingame_stick_help)))
+      setInt("stickRange", range);
+    if (toggle("moveaim", T(ingame_move_aim), setting(s, "moveAim") != 0, half(), T(ingame_move_aim_help)))
+      flip("moveAim");
+  }
+  // PLAYER VIEW: far camera, field of view; the laser's colour
+  sectionTitle(T(ingame_player_view));
+  {
+    if (toggle("far", T(ingame_far_camera), setting(s, "farCamera") != 0, half(), T(ingame_far_camera_help)))
+      flip("farCamera");
+    sameRow();
+    int fov = setting(s, "fov");
+    char shown[16];
+    std::snprintf(shown, sizeof(shown), fov > 0 ? "+%d\xC2\xB0" : "%d\xC2\xB0", fov);
+    if (slider("fov", T(ingame_fov), &fov, -15, 15, 1, shown, half(), T(ingame_fov_help)))
+      setInt("fov", fov);
+    int laser = setting(s, "laser");
+    const std::vector<std::string> lasers = {T(ingame_laser_red), T(ingame_laser_blue), T(ingame_laser_green),
+                                             T(ingame_laser_yellow)};
+    if (choice("laser", T(ingame_laser_section), lasers, &laser, half()))
+      setInt("laser", laser);
   }
   sectionTitle(T(ingame_controller_config));
   mappingTable();
@@ -1498,22 +1751,6 @@ void Ui::Impl::pageControls() {
     settings->Erase("map.kb");
     settings->Save();
   }
-  sectionTitle(T(ingame_aiming_section));
-  {
-    int mouse = setting(s, "mouse");
-    if (slider("mouse", T(ingame_mouse_sensitivity), &mouse, 25, 300, 25, decimal(mouse / 100.0) + "\xC3\x97", half()))
-      setInt("mouse", mouse);
-    sameRow();
-    if (toggle("invert", T(ingame_aim_invert_v), setting(s, "invert") != 0, half()))
-      setInt("invert", setting(s, "invert") ? 0 : 1);
-    int speed = setting(s, "aimSpeed");
-    if (slider("speed", T(ingame_aim_speed), &speed, 50, 300, 10, std::to_string(speed) + " %", half(),
-               T(ingame_aim_help)))
-      setInt("aimSpeed", speed);
-    sameRow();
-    if (toggle("run", T(ingame_always_run), setting(s, "alwaysRun") != 0, half(), T(ingame_always_run_help)))
-      setInt("alwaysRun", setting(s, "alwaysRun") ? 0 : 1);
-  }
   paragraph(T(ingame_keyboard_c_help), ImGui::GetContentRegionAvail().x);
 }
 
@@ -1521,33 +1758,367 @@ void Ui::Impl::pageSound() {
   Settings &s = *settings;
   sectionTitle(T(ingame_volume));
   const float w = ImGui::GetContentRegionAvail().x;
+  (void)w;
   int music = setting(s, "music");
-  if (slider("music", T(ingame_music_volume), &music, 0, 100, 5, std::to_string(music) + " %", w, T(ingame_volume_help)))
+  if (slider("music", T(ingame_music_volume), &music, 0, 100, 5, std::to_string(music) + " %", half(),
+             T(ingame_volume_help)))
     setInt("music", music);
+  sameRow();
+  if (toggle("musicon", T(ingame_music_volume), setting(s, "musicOn") != 0, half(), T(ingame_volume_help)))
+    setInt("musicOn", setting(s, "musicOn") ? 0 : 1);
   int effects = setting(s, "effects");
-  if (slider("effects", T(ingame_effects_volume), &effects, 0, 100, 5, std::to_string(effects) + " %", w,
+  if (slider("effects", T(ingame_effects_volume), &effects, 0, 100, 5, std::to_string(effects) + " %", half(),
              T(ingame_volume_help)))
     setInt("effects", effects);
+  sameRow();
+  if (toggle("effectson", T(ingame_effects_volume), setting(s, "effectsOn") != 0, half(), T(ingame_volume_help)))
+    setInt("effectsOn", setting(s, "effectsOn") ? 0 : 1);
+}
+
+namespace {
+// the cheat word's bits (CoreMenu: INVISIBLE_BIT, RANDOM_ITEMS_BIT, SEED_SHIFT, STEADY_AIM_BIT, the character)
+constexpr int kSpecialCostume = 256, kInvisible = 512, kRandomItems = 1024, kSeedShift = 11;
+constexpr int kSeedBits = 0xFFFFF << kSeedShift, kCharacterBits = 7 << 5, kExtrasKept = 16;
+constexpr unsigned kSteadyAim = 0x80000000u;
+int newSeed(int lo) {
+  // a seed for the randomizers (the app: new java.util.Random().nextInt)
+  static unsigned state = static_cast<unsigned>(std::time(nullptr)) * 2654435761u;
+  state = state * 1664525u + 1013904223u;
+  return lo + static_cast<int>((state >> 8) % static_cast<unsigned>((1 << 20) - lo));
+}
+} // namespace
+
+void Ui::Impl::cheatButton(const char *id, int what, Id label, float width) {
+  // a one-shot cheat (re4_core_cheat_action): the core does it while the menu holds the game
+  if (button(id, T(label), width, false, workDone.load() == 0 && ui->coreRunning)) {
+    cheatLabel = label;
+    startWork(2, what);
+  }
 }
 
 void Ui::Impl::pageCheats() {
   Settings &s = *settings;
-  sectionTitle(T(ingame_cheat_section_player));
-  const int bits = setting(s, "cheats");
-  struct Cheat {
-    int bit;
-    Id label;
-  };
-  const Cheat cheats[] = {{1, ingame_cheat_health}, {2, ingame_cheat_ammo}, {4, ingame_cheat_onehit},
-                          {8, ingame_cheat_qte}};
-  for (int i = 0; i < 4; i++) {
-    if (i % 2)
-      sameRow();
-    if (toggle(std::to_string(i).c_str(), T(cheats[i].label), (bits & cheats[i].bit) != 0, half(), T(desk_cheats_help)))
-      setInt("cheats", bits ^ cheats[i].bit);
+  // the PC checks: RE4_TEST_CHEAT_UI=N presses the cheat button N once while the game runs
+  static int testCheat = std::getenv("RE4_TEST_CHEAT_UI") ? std::atoi(std::getenv("RE4_TEST_CHEAT_UI")) : 0;
+  if (testCheat > 0 && workDone.load() == 0 && ui->coreRunning) {
+    cheatLabel = ingame_cheat_money;
+    startWork(2, testCheat);
+    testCheat = 0;
   }
+  const int bits = setting(s, "cheats");
+  auto setBits = [&](int v) { setInt("cheats", v); };
+  auto bitToggle = [&](const char *id, Id label, unsigned bit, const char *help = nullptr) {
+    if (toggle(id, T(label), (static_cast<unsigned>(bits) & bit) != 0, half(), help ? help : T(desk_cheats_help)))
+      setBits(static_cast<int>(static_cast<unsigned>(bits) ^ bit));
+  };
+  auto flip = [&](const char *key) { setInt(key, setting(s, key) ? 0 : 1); };
+  // PLAYER: health, ammo; invisibility, one-hit kill; steady aim, the costumes
+  sectionTitle(T(ingame_cheat_section_player));
+  bitToggle("health", ingame_cheat_health, 1);
+  sameRow();
+  bitToggle("ammo", ingame_cheat_ammo, 2);
+  bitToggle("invisible", ingame_cheat_invisible, kInvisible);
+  sameRow();
+  bitToggle("onehit", ingame_cheat_onehit, 4);
+  bitToggle("steady", ingame_cheat_steady, kSteadyAim);
+  sameRow();
+  {
+    // Normal / Leon's jacket / Special (CoreMenu.costumeSwitch: the special costume is bit 256, the jacket its own)
+    int costume = (bits & kSpecialCostume) ? 2 : setting(s, "leonJacket") ? 1 : 0;
+    const std::vector<std::string> costumes = {T(ingame_cheat_costume_normal), T(ingame_cheat_costume_jacket),
+                                               T(ingame_cheat_costume_special)};
+    if (choice("costume", T(ingame_cheat_costume), costumes, &costume, half(), T(desk_cheats_help))) {
+      setInt("leonJacket", costume == 1 ? 1 : 0);
+      setBits(costume == 2 ? (bits | kSpecialCostume) : (bits & ~kSpecialCostume));
+    }
+  }
+  // WEAPONS: each at its highest levels
+  sectionTitle(T(ingame_cheat_section_weapons));
+  cheatButton("handcannon", 5, ingame_cheat_handcannon, half());
+  sameRow();
+  cheatButton("killer7", 1, ingame_cheat_killer7, half());
+  cheatButton("matilda", 9, ingame_cheat_matilda, half());
+  sameRow();
+  cheatButton("chicago", 6, ingame_cheat_chicago, half());
+  cheatButton("mine", 8, ingame_cheat_mine, half());
+  sameRow();
+  cheatButton("rocket", 7, ingame_cheat_rocket, half());
+  // GENERAL & INVENTORY: automatic QTEs, the extra games; the case, the money; stack items, refill; the merchant
+  sectionTitle(T(ingame_cheat_section_game));
+  bitToggle("qte", ingame_cheat_qte, 8);
+  sameRow();
+  cheatButton("extras", 4, ingame_cheat_extras, half());
+  cheatButton("case", 2, ingame_cheat_case, half());
+  sameRow();
+  cheatButton("money", 3, ingame_cheat_money, half());
+  {
+    int stack = setting(s, "stack");
+    const std::vector<std::string> steps = {T(ingame_stack_standard), "250", "500", "999"};
+    if (choice("stack", T(ingame_cheat_stack), steps, &stack, half(), T(ingame_cheat_stack_help)))
+      setInt("stack", stack);
+  }
+  sameRow();
+  cheatButton("refill", 10, ingame_cheat_refill, half());
+  const int merchant = setting(s, "merchant");
+  if (toggle("weapons", T(ingame_cheat_merchant_weapons), (merchant & 1) != 0, half(), T(ingame_cheat_merchant_help)))
+    setInt("merchant", merchant ^ 1);
+  sameRow();
+  if (toggle("tunes", T(ingame_cheat_merchant_tunes), (merchant & 2) != 0, half(), T(ingame_cheat_merchant_help)))
+    setInt("merchant", merchant ^ 2);
+  if (!cheatNote.empty())
+    paragraph(cheatNote.c_str(), ImGui::GetContentRegionAvail().x, kGold);
+  // ENEMIES AND WORLD: random items and enemies; health bars, more enemies; bloody mode
+  sectionTitle(T(ingame_cheat_section_world));
+  if (toggle("items", T(ingame_cheat_random_items), (bits & kRandomItems) != 0, half(),
+             T(ingame_cheat_random_items_help))) {
+    // a new seed each time it goes on (CoreMenu.withRandomItems)
+    const int clean = bits & ~(kRandomItems | kSeedBits);
+    setBits((bits & kRandomItems) ? clean : clean | kRandomItems | ((newSeed(0) << kSeedShift) & kSeedBits));
+  }
+  sameRow();
+  if (toggle("enemies", T(ingame_cheat_random_enemies), setting(s, "enemySeed") != 0, half(),
+             T(ingame_cheat_random_enemies_help)))
+    setInt("enemySeed", setting(s, "enemySeed") ? 0 : newSeed(1));
+  if (toggle("bars", T(ingame_health_bars), setting(s, "healthBars") != 0, half(), T(ingame_health_bars_help)))
+    flip("healthBars");
+  sameRow();
+  if (toggle("more", T(ingame_more_enemies), setting(s, "moreEnemies") != 0, half(), T(ingame_more_enemies_help)))
+    setInt("moreEnemies", setting(s, "moreEnemies") ? 0 : newSeed(1));
+  if (toggle("bloody", T(ingame_cheat_bloody), setting(s, "bloody") != 0, half(), T(ingame_cheat_bloody_help)))
+    flip("bloody");
+  // PLAYER CHARACTER: Leon; Ada, HUNK; Krauser, Wesker (a warning before any but Leon)
+  sectionTitle(T(ingame_cheat_character));
+  {
+    const char *names[] = {"Leon", "Ada", "HUNK", "Krauser", "Wesker"};
+    const int values[] = {0, 2, 3, 4, 5};
+    const int current = (bits & kCharacterBits) >> 5;
+    for (int i = 0; i < 5; i++) {
+      if (i == 2 || i == 4)
+        sameRow();
+      const float width = i == 0 ? pageWidth : half();
+      if (button(names[i], names[i], width, values[i] == current)) {
+        const int value = values[i];
+        auto choose = [this, value]() {
+          const int now = setting(*settings, "cheats");
+          setInt("cheats", (now & ~kCharacterBits) | (value << 5));
+        };
+        if (value == 0 || value == current)
+          choose();
+        else
+          question(names[i], T(ingame_cheat_character_warning), T(ingame_understood), choose, true);
+      }
+    }
+    paragraph(T(ingame_cheat_character_help), ImGui::GetContentRegionAvail().x);
+  }
+  paragraph(T(ingame_cheats_help), ImGui::GetContentRegionAvail().x);
   sectionTitle(T(ingame_mods));
   paragraph(T(desk_mods_later), ImGui::GetContentRegionAvail().x);
+}
+
+// --- the instant save (the app's main page: CoreMenu.home, instant, showInstant) ----------------------------------
+
+void Ui::Impl::startWork(int kind, int what) {
+  if (workDone.load() != 0)
+    return;
+  if (work.joinable())
+    work.join();
+  workKind = kind;
+  workWhat = what;
+  workDone = 1;
+  if (kind == 1)
+    slotStatus = T(what == 0 ? ingame_instant_checking : ingame_instant_working);
+  work = std::thread([this, kind, what]() {
+    Re4InstantInfo info = {};
+    const int result = kind == 1 ? re4_core_instant(what, &info) : re4_core_cheat_action(what);
+    workInfo = info;
+    workResult = result;
+    workDone = 2;
+  });
+}
+
+void Ui::Impl::takeWork() {
+  if (workDone.load() != 2)
+    return;
+  if (work.joinable())
+    work.join();
+  workDone = 0;
+  const int result = workResult;
+  if (workKind == 1) {
+    if (workWhat != RE4_INSTANT_STATUS) {
+      char line[160];
+      std::snprintf(line, sizeof(line), "instant save: %s, result %d (r%03x, play time %u s)",
+                    workWhat == RE4_INSTANT_SAVE ? "save" : "load", result, workInfo.room, workInfo.playTime);
+      re4_desktop_log("ui", line);
+    }
+    instantShow(result, workInfo);
+    if (workWhat == 2 && result == RE4_INSTANT_OK)
+      closeAsked = true;  // loaded: back to the game (the app closes its menu)
+    else if (workWhat == 1 && result == RE4_INSTANT_OK)
+      slotStatus = T(ingame_instant_saved);
+    return;
+  }
+  // a cheat's answer (CoreMenu.cheatAction): 1 done, 2 already / raised, 0 not now, -1 no room, 3 queued
+  const int what = workWhat;
+  re4_desktop_log("ui", ("cheat button " + std::to_string(what) + ": result " + std::to_string(result)).c_str());
+  if (what == 4 && (result == 1 || result == 2 || result == 3)) {
+    setInt("cheats", setting(*settings, "cheats") | kExtrasKept);
+    if (result == 2) {
+      cheatNote = T(ingame_cheat_extras_already);
+    } else {
+      question(T(ingame_language_restart_title), T(ingame_cheat_extras_text), T(ingame_restart),
+               [this]() {
+                 re4_core_restart_game(0);
+                 closeAsked = true;
+               },
+               false, [this]() { cheatNote = T(ingame_cheat_extras_later); }, T(ingame_later));
+    }
+    return;
+  }
+  const std::string label = T(cheatLabel);
+  if (result == 1) cheatNote = F(ingame_cheat_done, {label});
+  else if (result == 2 && what == 10) cheatNote = T(ingame_cheat_refill_full);
+  else if (result == 2 && (what == 1 || (what >= 5 && what <= 9))) cheatNote = F(ingame_cheat_raised, {label});
+  else if (result == 2) cheatNote = F(ingame_cheat_already, {label});
+  else if (result == 0) cheatNote = T(ingame_cheat_not_now);
+  else if (result == -1) cheatNote = T(ingame_cheat_no_room);
+  else if (result == 3) cheatNote = T(ingame_cheat_queued);
+  else cheatNote = T(ingame_cheat_unsupported);
+}
+
+void Ui::Impl::instantShow(int result, const Re4InstantInfo &info) {
+  slotKnown = true;
+  slotCanSave = info.canSave != 0;
+  slotCanLoad = info.canLoad != 0;
+  if (result == RE4_INSTANT_BUSY) {
+    slotStatus = T(ingame_instant_unavailable);  // busy: the slot's details stay
+    if (slotDetails.empty())
+      slotDetails = "\xE2\x80\x94";
+    return;
+  }
+  slotPresent = info.present != 0;
+  if (slotPresent) {
+    char room[16], play[32], chapter[16];
+    std::snprintf(room, sizeof(room), "r%03x", info.room);
+    std::snprintf(play, sizeof(play), "%02u:%02u:%02u", info.playTime / 3600, info.playTime / 60 % 60, info.playTime % 60);
+    std::snprintf(chapter, sizeof(chapter), "%u\xE2\x80\x93%u", info.chapter / 100, info.chapter % 100);
+    slotDetails = F(ingame_slot_details, {chapter, room, play});
+    const std::time_t when = static_cast<std::time_t>(info.savedAt);
+    char date[64] = "";
+    if (const std::tm *t = std::localtime(&when))
+      std::strftime(date, sizeof(date), "%Y-%m-%d %H:%M", t);
+    slotDate = F(ingame_slot_date, {date});
+  } else {
+    slotDetails = T(ingame_instant_empty);
+    slotDate.clear();
+  }
+  if (result == RE4_INSTANT_UNSUPPORTED) slotStatus = T(ingame_instant_unsupported);
+  else if (result == RE4_INSTANT_BAD) slotStatus = T(ingame_instant_damaged);
+  else if (result == RE4_INSTANT_IO) slotStatus = T(ingame_instant_failed);
+  else if (!slotCanSave && info.reserved != 0) slotStatus = T(ingame_instant_no_save);
+  else if (!slotCanSave && !slotCanLoad) slotStatus = T(ingame_instant_unavailable);
+  else slotStatus.clear();
+}
+
+void Ui::Impl::pageInstant() {
+  sectionTitle(T(ingame_instant));
+  const float w = ImGui::GetContentRegionAvail().x;
+  // the slot's box: its name and details at the start side, Save and Load at the end
+  ImDrawList *dl = ImGui::GetWindowDrawList();
+  const ImVec2 p = ImGui::GetCursorScreenPos();
+  const float h = S(96);
+  dl->AddRectFilled(p, ImVec2(p.x + w, p.y + h), kCell, S(6));
+  dl->AddRect(p, ImVec2(p.x + w, p.y + h), kLine, S(6));
+  const bool rtl = text::RightToLeft();
+  const float fs = ImGui::GetFontSize();
+  auto line = [&](ImFont *font, float size, float y, ImU32 colour, const std::string &t) {
+    const char *v = V(t);
+    const float tw = font->CalcTextSizeA(size, FLT_MAX, 0, v).x;
+    dl->AddText(font, size, ImVec2(rtl ? p.x + w - S(16) - tw : p.x + S(16), p.y + y), colour, v);
+  };
+  line(bold, fs * 1.05f, S(12), kText, T(ingame_slot));
+  line(regular, fs * 0.85f, S(40), kTextDim, slotKnown ? slotDetails : std::string(T(ingame_instant_checking)));
+  if (!slotDate.empty())
+    line(regular, fs * 0.85f, S(62), kTextDim, slotDate);
+  const bool idle = workDone.load() == 0 && ui->coreRunning;
+  // the PC checks: RE4_TEST_INSTANT_UI=save / load does it once the slot allows (without the question)
+  static std::string testInstant = std::getenv("RE4_TEST_INSTANT_UI") ? std::getenv("RE4_TEST_INSTANT_UI") : "";
+  if (idle && slotKnown && !testInstant.empty()) {
+    if (testInstant == "save" && slotCanSave) {
+      testInstant.clear();
+      startWork(1, RE4_INSTANT_SAVE);
+    } else if (testInstant == "load" && slotCanLoad) {
+      testInstant.clear();
+      startWork(1, RE4_INSTANT_LOAD);
+    }
+  }
+  const float bw = S(150);
+  ImGui::SetCursorScreenPos(ImVec2(rtl ? p.x + S(16) + bw + S(12) : p.x + w - S(16) - 2 * bw - S(12), p.y + S(24)));
+  noPlace = true;
+  if (button("save", T(ingame_instant_save), bw, true, idle && slotCanSave, S(48))) {
+    if (slotPresent)
+      question(T(ingame_instant_overwrite_title), T(ingame_instant_overwrite), T(ingame_replace),
+               [this]() { startWork(1, RE4_INSTANT_SAVE); });
+    else
+      startWork(1, RE4_INSTANT_SAVE);
+  }
+  ImGui::SameLine(0, S(12));
+  ImGui::SetCursorScreenPos(ImVec2(rtl ? p.x + S(16) : p.x + w - S(16) - bw, p.y + S(24)));
+  noPlace = true;
+  if (button("load", T(ingame_instant_load), bw, false, idle && slotCanLoad, S(48)))
+    question(T(ingame_instant_load_title), T(ingame_instant_load_warning), T(ingame_instant_load),
+             [this]() { startWork(1, RE4_INSTANT_LOAD); });
+  ImGui::SetCursorScreenPos(ImVec2(p.x, p.y + h + S(10)));
+  ImGui::Dummy(ImVec2(w, 0));
+  if (!ui->coreRunning)
+    paragraph(T(ingame_instant_unavailable), w, kOrange);
+  else if (!slotStatus.empty())
+    paragraph(slotStatus.c_str(), w, slotStatus == T(ingame_instant_saved) ? kGreen : kOrange);
+}
+
+void Ui::Impl::askDialog() {
+  ImGui::OpenPopup("##ask");
+  const ImVec2 size = ImGui::GetIO().DisplaySize;
+  ImGui::SetNextWindowPos(ImVec2(size.x * 0.5f, size.y * 0.5f), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+  ImGui::SetNextWindowSize(ImVec2(S(480), 0));
+  ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(S(24), S(22)));
+  ImGui::PushStyleColor(ImGuiCol_PopupBg,
+                        ImGui::ColorConvertU32ToFloat4(ask.red ? IM_COL32(0x3a, 0x1c, 0x1c, 0xff) : kSide));
+  if (ImGui::BeginPopupModal("##ask", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize)) {
+    const float w = ImGui::GetContentRegionAvail().x;
+    const float pageWidthSaved = pageWidth;
+    pageWidth = w;
+    if (!ask.title.empty()) {
+      const char *t = V(ask.title);
+      const float tw = bold->CalcTextSizeA(ImGui::GetFontSize() * 1.2f, FLT_MAX, 0, t).x;
+      const ImVec2 q = ImGui::GetCursorScreenPos();
+      ImGui::GetWindowDrawList()->AddText(bold, ImGui::GetFontSize() * 1.2f, ImVec2(q.x + (w - tw) * 0.5f, q.y), kText, t);
+      ImGui::Dummy(ImVec2(w, ImGui::GetFontSize() * 1.6f));
+    }
+    paragraph(ask.text.c_str(), w, kText);
+    ImGui::Dummy(ImVec2(0, S(8)));
+    const float bw = (w - S(12)) * 0.5f;
+    bool done = false;
+    if (button("no", ask.cancel.c_str(), bw) || closeAsked) {
+      closeAsked = false;
+      done = true;
+      if (ask.no)
+        ask.no();
+    }
+    sameRow();
+    if (!done && button("yes", ask.ok.c_str(), bw, true)) {
+      done = true;
+      if (ask.yes)
+        ask.yes();
+    }
+    if (done) {
+      ask.open = false;
+      ImGui::CloseCurrentPopup();
+    }
+    pageWidth = pageWidthSaved;
+    ImGui::EndPopup();
+  }
+  ImGui::PopStyleColor();
+  ImGui::PopStyleVar();
 }
 
 void Ui::Impl::pageData() {
@@ -2068,16 +2639,26 @@ void ApplySettings(const Settings &s, re4gx::GxRenderer &gx, Input &input, bool 
     sent[key] = v;
     return true;
   };
+  // the Potato mode (CoreBridge.potatoMask): bit 0 weather off, 1 special effects off, 2..3 particles, 4 shadows and
+  // light off; bits 5/6 the real-time shadows (RealtimeShadows.coreBits: only with "Shadows & light" on)
+  const int view = std::max(0, std::min(4, setting(s, "view")));
+  const int potatoMask = (setting(s, "weather") ? 0 : 1) | (setting(s, "special") ? 0 : 2) |
+                         (std::max(0, std::min(2, setting(s, "particles"))) << 2) | (setting(s, "shadowsLight") ? 0 : 16);
+  const int shadows = setting(s, "shadowsLight") ? std::max(0, std::min(2, setting(s, "shadows"))) : 0;
+  const int shadowBits = shadows <= 0 ? 0 : shadows >= 2 ? 32 | 64 : 32;
+  // the bloom: off while a Potato switch is on or the view is nearer than Normal (CoreBridge.bloomSent)
+  const int bloom = potatoMask == 0 && (view == 3 || view == 4) ? setting(s, "bloom") : 0;
   const int aa = setting(s, "aa");
   if (changed("fxaa", aa == 3)) gx.SetFxaa(aa == 3);
   if (changed("upscaler", setting(s, "upscaler"))) gx.SetUpscaler(setting(s, "upscaler"));
-  if (changed("bloom", setting(s, "bloom"))) gx.SetBloom(setting(s, "bloom"));
-  if (changed("shadows", setting(s, "shadows"))) gx.SetShadows(setting(s, "shadows"));
+  if (changed("bloom", bloom)) gx.SetBloom(bloom);
+  if (changed("shadows", shadows)) gx.SetShadows(shadows);
   const int colour = setting(s, "colour"), strength = setting(s, "colourStrength");
   if (changed("colour", colour * 16 + strength)) gx.SetColour(colour, strength);
   if (changed("crt", setting(s, "crt"))) gx.SetCrt(setting(s, "crt"));
   if (changed("sharpen", setting(s, "sharpen"))) gx.SetSharpen(setting(s, "sharpen"));
   if (changed("tvFilter", setting(s, "tvFilter"))) gx.SetTvFilter(setting(s, "tvFilter") != 0);
+  if (changed("psx", setting(s, "psx"))) gx.SetPsx(setting(s, "psx") != 0);
   if (changed("wordSharpen", setting(s, "wordSharpen"))) gx.SetWordSharpen(setting(s, "wordSharpen") != 0);
   const int flares = setting(s, "flares");
   if (changed("flares", flares)) {
@@ -2087,21 +2668,53 @@ void ApplySettings(const Settings &s, re4gx::GxRenderer &gx, Input &input, bool 
   const int dof = setting(s, "dof");
   if (changed("dofStrong", dof == 2)) gx.SetDofStrong(dof == 2);
   if (changed("dofStatic", setting(s, "dofStatic"))) gx.SetDofStatic(setting(s, "dofStatic") != 0);
+  // the pad's shaping (CoreInput): sticks, aiming, alternate controls, latches, move and aim, turning Leon
   input.mouseSensitivity = setting(s, "mouse") / 100.0f;
   input.invertVertical = setting(s, "invert") != 0;
+  input.deadZone = std::max(0, std::min(30, setting(s, "deadZone")));
+  input.stickRange = std::max(50, std::min(100, setting(s, "stickRange")));
+  input.moveAim = setting(s, "moveAim") != 0;
+  input.controllerAimRight = input.moveAim || setting(s, "controllerAim") != 0;
+  input.alternate = setting(s, "alternate") != 0;
+  input.latchLR = setting(s, "latchLR") != 0;
+  input.latchB = setting(s, "latchB") != 0;
+  input.bodyTurn = setting(s, "bodyTurn") != 0;
+  input.bodyTurnSpeed = std::max(25, std::min(400, setting(s, "bodyTurnSpeed"))) / 100.0f;
+  input.quickWeapon = setting(s, "quickWeapon") != 0;
+  input.quickReload = setting(s, "quickReload") != 0;
   (void)coreRunning;
   re4_core_set_dof(dof > 0);
-  const int view = std::max(0, std::min(4, setting(s, "view")));
+  re4_core_set_potato(potatoMask | shadowBits);
   re4_core_set_view_distance(kViewPercent[view]);
-  re4_core_set_sound_volume(std::max(0, std::min(100, setting(s, "music"))) |
-                            std::max(0, std::min(100, setting(s, "effects"))) << 8);
-  // the aim's bits (runtime/aim_options.cpp): invert, auto aim, always run, the vibration (bit 5: the game's own
-  // switch follows bit 4), the aim speed in percent from bit 8
-  const int aim = (setting(s, "invert") ? 1 : 0) | (setting(s, "autoAim") ? 2 : 0) | (setting(s, "alwaysRun") ? 4 : 0) |
-                  (setting(s, "vibration") ? 16 : 0) | 32 | std::max(50, std::min(300, setting(s, "aimSpeed"))) << 8;
-  re4_core_set_aim(aim);
-  re4_core_set_cheats(setting(s, "cheats") & 15);
-  re4_core_set_laser_colour(setting(s, "laser"));
+  // the volume with the mute switches (CoreBridge.sendSoundVolume: muted is 0)
+  const int music = setting(s, "musicOn") ? std::max(0, std::min(100, setting(s, "music"))) : 0;
+  const int effects = setting(s, "effectsOn") ? std::max(0, std::min(100, setting(s, "effects"))) : 0;
+  re4_core_set_sound_volume(music | effects << 8);
+  // the aim word (core_mode.cpp drawGx, runtime/aim_options.cpp): every bit each time, as the core reads them all
+  const int rapid = std::max(0, std::min(3, setting(s, "rapid")));
+  const unsigned aim = (setting(s, "invert") ? 1u : 0u) | (setting(s, "autoAim") ? 2u : 0u) |
+                       (setting(s, "alwaysRun") ? 4u : 0u) | (setting(s, "farCamera") ? 8u : 0u) |
+                       (setting(s, "vibration") ? 0x30u : 0x20u) |                          // bits 4/5 the vibration
+                       static_cast<unsigned>(setting(s, "merchant") & 3) << 6 |             // bits 6/7 the merchant
+                       static_cast<unsigned>(std::max(50, std::min(300, setting(s, "aimSpeed")))) << 8 |
+                       ((rapid & 2) ? 1u << 19 : 0u) |                                      // bit 19 rapid knife
+                       (setting(s, "healthBars") ? 1u << 20 : 0u) |                          // bit 20 health bars
+                       static_cast<unsigned>(std::max(0, std::min(3, setting(s, "stack")))) << 21 |
+                       (setting(s, "bloody") ? 1u << 23 : 0u) |                              // bit 23 bloody mode
+                       static_cast<unsigned>(std::max(-15, std::min(15, setting(s, "fov"))) + 32) << 24 |
+                       ((rapid & 1) ? 1u << 30 : 0u) |                                      // bit 30 rapid fire
+                       (setting(s, "parry") ? 0x80000000u : 0u);                             // bit 31 knife parry
+  re4_core_set_aim(static_cast<int>(aim));
+  re4_core_set_cheats(setting(s, "cheats"));
+  re4_core_set_leon_jacket(setting(s, "leonJacket") != 0);
+  re4_core_set_laser_colour(std::max(0, std::min(3, setting(s, "laser"))));
+  re4_core_set_gentle_qte(setting(s, "gentleQte") != 0);
+  if (changed("enemySeed", setting(s, "enemySeed"))) re4_core_set_enemy_random(setting(s, "enemySeed"));
+  if (changed("moreEnemies", setting(s, "moreEnemies"))) re4_core_set_more_enemies(setting(s, "moreEnemies"));
+  // the quick weapon switch (CoreActivity.quickWeaponHow): on, grenades; no swipe on a PC (8), the D-pad as chosen
+  const int quick = setting(s, "quickWeapon") != 0 ? 1 : 0;
+  if (changed("quickWeapon", quick | setting(s, "quickGrenades") << 1))
+    re4_core_quick_weapon(0x40000000 | quick | (setting(s, "quickGrenades") ? 2 : 0) | 8, nullptr, 0, nullptr);
 }
 
 } // namespace re4desk
