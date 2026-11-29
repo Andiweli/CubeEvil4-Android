@@ -153,21 +153,42 @@ struct Rvz {
   std::uint64_t rawOffset = 0, groupOffset = 0;
 };
 
-// Reads `size` bytes at `at` and makes `expected` bytes of them (decompressed with zstd).
+// Reads `size` bytes at `at` and makes `expected` bytes of them (decompressed with zstd); what failed in *why.
 bool Inflate(const Rvz &r, std::uint64_t at, std::uint32_t size, bool compressed, std::vector<std::uint8_t> *out,
-             std::size_t expected, std::vector<std::uint8_t> *scratch) {
+             std::size_t expected, std::vector<std::uint8_t> *scratch, std::string *why) {
+  if (at > r.info.fileSize || size > r.info.fileSize - at) {
+    *why = "lies past the end of the file: " + std::to_string(size) + " bytes at byte " + std::to_string(at) +
+           ", the file has " + std::to_string(r.info.fileSize);
+    return false;
+  }
   if (!compressed) {
-    if (size != expected)
+    if (size != expected) {
+      *why = "stored " + std::to_string(size) + " bytes, expected " + std::to_string(expected);
       return false;
+    }
     out->resize(expected);
-    return ReadAt(r.file.fd, at, out->data(), size);
+    if (!ReadAt(r.file.fd, at, out->data(), size)) {
+      *why = "could not read " + std::to_string(size) + " bytes at byte " + std::to_string(at);
+      return false;
+    }
+    return true;
   }
   scratch->resize(size);
-  if (!ReadAt(r.file.fd, at, scratch->data(), size))
+  if (!ReadAt(r.file.fd, at, scratch->data(), size)) {
+    *why = "could not read " + std::to_string(size) + " bytes at byte " + std::to_string(at);
     return false;
+  }
   out->resize(expected);
   const std::size_t got = ZSTD_decompress(out->data(), expected, scratch->data(), size);
-  return !ZSTD_isError(got) && got == expected;
+  if (ZSTD_isError(got)) {
+    *why = std::string("zstd: ") + ZSTD_getErrorName(got);
+    return false;
+  }
+  if (got != expected) {
+    *why = "zstd gave " + std::to_string(got) + " bytes, expected " + std::to_string(expected);
+    return false;
+  }
+  return true;
 }
 
 bool Open(const char *path, Rvz *r, std::string *error) {
@@ -249,9 +270,13 @@ bool RvzToIso(const char *in, const char *out, const std::function<bool(std::uin
     return false;
   const bool zstd = r.compression == kZstd;
   std::vector<std::uint8_t> scratch, rawTable, groupTable;
-  if (!Inflate(r, r.rawOffset, r.rawSize, zstd, &rawTable, std::size_t(r.rawCount) * 24, &scratch) ||
-      !Inflate(r, r.groupOffset, r.groupSize, zstd, &groupTable, std::size_t(r.groupCount) * 12, &scratch)) {
-    *error = "The RVZ file is damaged (tables)";
+  std::string why;
+  if (!Inflate(r, r.rawOffset, r.rawSize, zstd, &rawTable, std::size_t(r.rawCount) * 24, &scratch, &why)) {
+    *error = "The RVZ file is damaged (table of data entries: " + why + ")";
+    return false;
+  }
+  if (!Inflate(r, r.groupOffset, r.groupSize, zstd, &groupTable, std::size_t(r.groupCount) * 12, &scratch, &why)) {
+    *error = "The RVZ file is damaged (table of groups: " + why + ")";
     return false;
   }
   Fd o;
@@ -272,7 +297,7 @@ bool RvzToIso(const char *in, const char *out, const std::function<bool(std::uin
     const std::uint32_t first = Be32(p + 16), count = Be32(p + 20);
     const std::uint64_t start = offset - offset % kBlock, end = offset + size;
     if (end < offset || end > r.info.discSize || first > r.groupCount || count > r.groupCount - first) {
-      *error = "The RVZ file is damaged (data entries)";
+      *error = "The RVZ file is damaged (data entry " + std::to_string(e) + " lies outside the disc or its groups)";
       return false;
     }
     for (std::uint32_t g = 0; g < count; g++) {
@@ -288,14 +313,17 @@ bool RvzToIso(const char *in, const char *out, const std::function<bool(std::uin
       if (stored == 0) {
         group.assign(length, 0);
       } else if (packed) {
-        ok = Inflate(r, at, stored, field & 0x80000000u, &data, packed, &scratch);
+        ok = Inflate(r, at, stored, field & 0x80000000u, &data, packed, &scratch, &why);
         group.resize(length);
-        ok = ok && Unpack(data.data(), data.size(), from, group.data(), length);
+        if (ok && !Unpack(data.data(), data.size(), from, group.data(), length)) {
+          why = "its packed data does not make the chunk";
+          ok = false;
+        }
       } else {
-        ok = Inflate(r, at, stored, field & 0x80000000u, &group, length, &scratch);
+        ok = Inflate(r, at, stored, field & 0x80000000u, &group, length, &scratch, &why);
       }
-      if (!ok || at + stored > r.info.fileSize) {
-        *error = "The RVZ file is damaged (group " + std::to_string(first + g) + ")";
+      if (!ok) {
+        *error = "The RVZ file is damaged (group " + std::to_string(first + g) + ": " + why + ")";
         return false;
       }
       // the part before the entry's offset belongs to what lies before it (the disc header)

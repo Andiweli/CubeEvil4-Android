@@ -105,3 +105,8 @@ first 0x80 bytes), an image without a number goes to the row it was chosen in, f
 PC checks of the setup: `RE4_SETUP_DISC1` / `RE4_SETUP_DISC2` (images given beforehand), `RE4_SETUP_DIALOGS=21`
 (the real file dialog of row 2, then row 1, opens by itself; filled from outside), `RE4_SETUP_AUTO=1` (Next, Set up,
 Start game pressed after 3 s on their page).
+The RVZ reader (`android-decomp/.../disc_rvz.cpp`, the same source as the app, zstd and stored groups as there;
+bzip2/LZMA refused with their own message) now names what failed in "The RVZ file is damaged (...)": the table or
+group, and a read past the file end, a short read, or zstd's own error. Checked 29.11.2026: `rvz_check` 0 failed
+(Linux), NDK syntax check both ABIs; on the PC both US RVZ from a folder with umlauts (`Prüfung Ä ö`) through the real
+dialogs (Disc 2 first), unpacked, imported, game started; a cut RVZ names "group 237: lies past the end of the file".
