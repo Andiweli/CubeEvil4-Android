@@ -10,12 +10,14 @@
 //                                                     (tools/langpack_build.cpp)
 //   langpack_tool build-patch --name NAME --out PACK.zip (--eu DISC1 DISC2 | --eu-root FOLDER) --pack FULLPACK
 //                                                     a whole-file pack (folder or ZIP) as exact byte patches
-//   langpack_tool build-pc --name NAME --out PACK.zip --eu DISC1 [DISC2] --pc FOLDER [--letters FILE]
-//                                                     a PC-version translation (Russian) for the French slot
+//   langpack_tool build-pc [--arabic] --name NAME --out PACK.zip --eu DISC1 [DISC2] --pc SOURCE [--letters FILE]
+//                                                     a PC-version translation for the French slot (Russian; Arabic
+//                                                     with --arabic: right to left, patch 0267)
 //
 // Build (WSL): g++ -O2 -std=c++17 -I app/src/main/cpp tools/langpack_tool.cpp tools/langpack_build.cpp
-//              app/src/main/cpp/language_pack.cpp app/src/main/cpp/language_pack_zip.cpp app/src/main/cpp/ports/yz2.cpp
-//              app/src/main/cpp/disc_rvz.cpp app/src/main/cpp/third_party/zstd/zstddeclib.c -o langpack_tool
+//              tools/langpack_lfs.cpp app/src/main/cpp/language_pack.cpp app/src/main/cpp/language_pack_zip.cpp
+//              app/src/main/cpp/ports/yz2.cpp app/src/main/cpp/disc_rvz.cpp
+//              app/src/main/cpp/third_party/zstd/zstddeclib.c -o langpack_tool
 #include "language_pack.h"
 
 int BuildDelta(int argc, char** argv);  // tools/langpack_build.cpp

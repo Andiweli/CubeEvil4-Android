@@ -96,6 +96,7 @@ class Importer {
   bool delta_ = false;
   std::string deltaName_;
   int deltaLanguage_ = -1;
+  bool deltaRtl_ = false;  // pack.properties "direction=rtl"
   std::map<std::string, Splice> splices_;  // "disc\tpath" -> its tables and parts
   std::map<std::string, std::string> bases_;  // "disc\tlower path" -> the disc's file it was made from (checks)
 
