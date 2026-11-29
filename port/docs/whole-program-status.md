@@ -1002,6 +1002,16 @@ Wörter des Menüs im japanischen Modus. PC-Prüfung 29.11.2026 (i686, EU-Discs)
 gesperrt EU/JP ohne Zusatzzeile, Berserker in JP gewählt → „berserker: on“, Spiel startet in r100. Bilder
 `builds/languages/berserker-title/` (außerhalb des Repos). Nicht geprüft: Gerät, JP-Discs (dort ist Berserker aus).
 
+## 1.2.1 (ab 29.11.2026, auf 1.2.0 = 255ad478)
+
+versionName 1.2.1, versionCode 134, Releasetext `port/android-decomp/docs/releases/v1.2.1.md`. 1.2.0 ist veröffentlicht
+(Tag 1.2.0, durch den Projektinhaber); Push und Tag nur auf sein Wort.
+
+- **Sprachpakete JP/KR: Berserker-Zeile im Titelmenü** (Sprachpakete-Sitzung, fa81d487, dort geprüft): `berserker.cpp`
+  blendet die ungenutzte Schwierigkeitszeile der japanischen `title.dat` aus; mit JP/KR-Paket steht BERSERKER statt eines
+  zweiten PROFESSIONAL, und kein einzelnes PROFESSIONAL, solange es gesperrt ist.
+- **Geprüft hier:** volle Prüfungen auf dem Versions-Commit (siehe Bericht). **Nicht auf einem Gerät geprüft.**
+
 ## 1.2.0 (ab 28.11.2026, auf 1.1.7 = 9ccb28e7; bis 29.11.2026 „1.1.8“)
 
 Entscheidung des Projektinhabers (28.11.2026): „Und mach daraus gleich 1.2.0 wenn alles fertig ist.“ Die lokale 1.1.8
