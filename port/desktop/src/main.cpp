@@ -29,6 +29,9 @@
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
+
+#include <fcntl.h>
+#include <stdlib.h>
 #endif
 
 #include <algorithm>
@@ -196,6 +199,11 @@ extern "C" int re4_desktop_log_tail(char *out, int size) {
 }
 
 int main(int argc, char **argv) {
+#ifdef _WIN32
+  // files open binary: the RVZ reader (the app's disc_rvz.cpp) opens with open(), which is text mode by default
+  // here (line ends and ^Z changed in the read data: "The RVZ file is damaged"); as the language pack tool does
+  _set_fmode(_O_BINARY);
+#endif
   std::string data, size;
   int scaleArg = 0;
   bool fullscreenArg = false, mute = false;

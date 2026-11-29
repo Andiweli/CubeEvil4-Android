@@ -222,6 +222,19 @@ struct Ui::Impl {
   // file dialogs: their answers, taken in Begin
   std::mutex chosenLock;
   std::vector<Chosen> chosen;
+  // the PC checks: rows whose real file dialog opens by itself, one after the other (RE4_SETUP_DIALOGS, e.g. "21")
+  std::string testDialogs;
+  bool dialogOpen = false;
+  int testFrames = 0;
+  // the PC checks: Next, Set up and Start game pressed by themselves after 3 s on their page (RE4_SETUP_AUTO)
+  bool testAuto = false;
+  int autoFrames = 0;
+  bool autoPress() {
+    if (!testAuto || ++autoFrames < 180)
+      return false;
+    autoFrames = 0;
+    return true;
+  }
 
   // --- drawing helpers ---
   float S(float v) const { return v * scale; }
@@ -295,7 +308,7 @@ struct Ui::Impl {
   void setupDiscs();
   void setupFolder();
   void setupImport();
-  void takeDisc(const std::string &path);
+  void takeDisc(const std::string &path, int row = 0);
   void openDialog(int slot);
 };
 
@@ -386,9 +399,13 @@ bool Ui::Init(SDL_Window *window, re4gx::GxRenderer *gx, Settings *settings, Pat
 #endif
   gx->SetUiHook(uiHook, this);
   // the PC checks: the setup's images given beforehand (RE4_SETUP_DISC1 / RE4_SETUP_DISC2)
-  for (const char *name : {"RE4_SETUP_DISC1", "RE4_SETUP_DISC2"})
-    if (const char *image = std::getenv(name))
-      d_->takeDisc(image);
+  if (const char *image = std::getenv("RE4_SETUP_DISC1"))
+    d_->takeDisc(image, 1);
+  if (const char *image = std::getenv("RE4_SETUP_DISC2"))
+    d_->takeDisc(image, 2);
+  if (const char *rows = std::getenv("RE4_SETUP_DIALOGS"))
+    d_->testDialogs = rows;
+  d_->testAuto = std::getenv("RE4_SETUP_AUTO") != nullptr;
   return gGetProc != nullptr;
 }
 
@@ -539,10 +556,11 @@ void Ui::Begin() {
       chosen.swap(d.chosen);
     }
     for (const Chosen &c : chosen) {
+      d.dialogOpen = false;
       if (c.paths.empty())
         continue;
       if (c.slot == 1 || c.slot == 2)
-        d.takeDisc(c.paths[0]);
+        d.takeDisc(c.paths[0], c.slot);
       else if (c.slot == 3) {
         d.otherFolder = c.paths[0];
         d.folderChoice = 2;
@@ -1635,6 +1653,7 @@ void Ui::Impl::openDialog(int slot) {
     delete pair;
   };
   auto *user = new std::pair<Impl *, int>(this, slot);
+  dialogOpen = true;
   if (slot == 3 || slot == 6) {
     SDL_ShowOpenFolderDialog(callback, user, window, nullptr, false);
   } else if (slot == 4 || slot == 5) {
@@ -1719,8 +1738,9 @@ bool Ui::SetupWanted() const {
   return !DiscsReady(d_->paths->dataDir, &r) || setting(*d_->settings, "setup") != 0;
 }
 
-void Ui::Impl::takeDisc(const std::string &path) {
-  // a folder: its images; an image: by the disc number it says
+void Ui::Impl::takeDisc(const std::string &path, int row) {
+  // a folder: its images; an image: by the disc number it says (RVZ too: its header keeps the disc's first bytes);
+  // an image that says none: the row it was chosen in, else the first row without a disc
   std::error_code ec;
   const auto p = std::filesystem::u8path(path);
   if (std::filesystem::is_directory(p, ec)) {
@@ -1735,14 +1755,13 @@ void Ui::Impl::takeDisc(const std::string &path) {
   DiscFacts f;
   std::string error;
   if (!InspectDisc(path, &f, &error)) {
-    // which slot: the first without a disc
-    const int slot = disc[1].empty() ? 1 : 2;
+    const int slot = row == 1 || row == 2 ? row : disc[1].empty() ? 1 : 2;
     disc[slot] = path;
     facts[slot] = DiscFacts();
     discError[slot] = error;
     return;
   }
-  const int slot = f.disc == 2 ? 2 : 1;
+  const int slot = f.disc == 1 || f.disc == 2 ? f.disc : row == 1 || row == 2 ? row : disc[1].empty() ? 1 : 2;
   disc[slot] = path;
   facts[slot] = f;
   discError[slot].clear();
@@ -1752,6 +1771,13 @@ unsigned Ui::Setup() {
   Impl &d = *d_;
   if (!d.frame)
     return 0;
+  if (d.step == 0 && !d.testDialogs.empty() && !d.dialogOpen && ++d.testFrames > 60) {
+    const int row = d.testDialogs[0] - '0';
+    d.testDialogs.erase(0, 1);
+    d.testFrames = 0;
+    if (row == 1 || row == 2)
+      d.openDialog(row);
+  }
   const ImVec2 size = ImGui::GetIO().DisplaySize;
   ImGui::SetNextWindowPos(ImVec2(0, 0));
   ImGui::SetNextWindowSize(size);
@@ -1831,7 +1857,9 @@ void Ui::Impl::setupDiscs() {
       line2 = F(desk_disc, {std::to_string(facts[n].disc)});
       colour = kOrange;
     } else if (ok) {
-      line2 = F(desk_disc_detected, {releaseName(facts[n].release), facts[n].gameId});
+      // an RVZ of G4BE08 or G4BJ08 parts debug/US and Japanese/Korean only after the unpacking: its game id then
+      line2 = facts[n].release.empty() ? F(desk_disc_detected, {facts[n].gameId, "RVZ"})
+                                       : F(desk_disc_detected, {releaseName(facts[n].release), facts[n].gameId});
     }
     if (!line2.empty()) {
       const char *line2V = V(line2);
@@ -1848,16 +1876,20 @@ void Ui::Impl::setupDiscs() {
   }
   const bool both = !disc[1].empty() && !disc[2].empty() && discError[1].empty() && discError[2].empty() &&
                     facts[1].disc == 1 && facts[2].disc == 2;
-  const bool same = both && facts[1].release == facts[2].release;
+  const bool same = both && facts[1].gameId == facts[2].gameId &&
+                    (facts[1].release == facts[2].release || facts[1].release.empty() || facts[2].release.empty());
   if (both && !same)
-    paragraph(F(desk_disc_mixed, {releaseName(facts[1].release), releaseName(facts[2].release)}).c_str(), w, kOrange);
+    paragraph(F(desk_disc_mixed, {facts[1].release.empty() ? facts[1].gameId : releaseName(facts[1].release),
+                                  facts[2].release.empty() ? facts[2].gameId : releaseName(facts[2].release)})
+                  .c_str(),
+              w, kOrange);
   paragraph((std::string(T(desk_drop)) + " " + T(desk_images_unchanged)).c_str(), w);
   ImGui::Dummy(ImVec2(0, S(6)));
   const float bw = (w - S(12)) * 0.5f;
   if (button("cancel", T(ingame_cancel), bw))
     request |= kUiQuit;
   sameRow();
-  if (button("next", T(desk_next), bw, same, same))
+  if (button("next", T(desk_next), bw, same, same) || (same && testDialogs.empty() && !dialogOpen && autoPress()))
     step = 1;
 }
 
@@ -1917,7 +1949,7 @@ void Ui::Impl::setupFolder() {
   if (button("back", T(desk_back), bw))
     step = 0;
   sameRow();
-  if (button("go", T(desk_set_up), bw, true)) {
+  if (button("go", T(desk_set_up), bw, true) || autoPress()) {
     ChooseDataFolder(paths, settings, folderChoice, otherFolder);
     settings->SetInt("setup", 0);
     settings->Save();
@@ -1997,7 +2029,7 @@ void Ui::Impl::setupImport() {
   ImGui::Dummy(ImVec2(0, S(4)));
   paragraph(T(desk_settings_any_time), w);
   ImGui::Dummy(ImVec2(0, S(8)));
-  if (button("start", T(desk_start_game), w, true, true, S(56)))
+  if (button("start", T(desk_start_game), w, true, true, S(56)) || autoPress())
     request |= kUiStartGame;
 }
 

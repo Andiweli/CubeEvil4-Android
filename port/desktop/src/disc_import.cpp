@@ -543,10 +543,34 @@ bool InspectDisc(const std::string &image, DiscFacts *facts, std::string *error)
       re4::RvzInfo info;
       if (!re4::RvzInfoOf(image.c_str(), &info, error))
         return false;
-      // the header lies at the start of the unpacked image: unpacked later; the facts come after the import
-      facts->release.clear();
-      facts->disc = 0;
-      facts->gameId = "RVZ";
+      // the RVZ header keeps the disc's first 0x80 bytes (after its first header, 0x48 bytes, and 0x10 bytes of
+      // the second): game id and disc number. Debug and US, Japanese and Korean only part after the unpacking.
+      std::uint8_t header[0x80] = {};
+#ifdef _WIN32
+      std::FILE *file = _wfopen(pathOf(image).wstring().c_str(), L"rb");
+#else
+      std::FILE *file = std::fopen(image.c_str(), "rb");
+#endif
+      const bool read = file && std::fseek(file, 0x58, SEEK_SET) == 0 && std::fread(header, 1, sizeof(header), file) == sizeof(header);
+      if (file)
+        std::fclose(file);
+      if (!read || be32(header + 0x1c) != 0xc2339f3d) {
+        *error = "This is not a GameCube disc image (ISO, GCM or RVZ)";
+        return false;
+      }
+      const std::string id(reinterpret_cast<const char *>(header), 6);
+      if (id != "G4BP08" && id != "G4BE08" && id != "G4BJ08") {
+        *error = "Wrong disc: the debug build or the US release (G4BE08), the European (G4BP08) or the Japanese "
+                 "release (G4BJ08) is needed";
+        return false;
+      }
+      if (header[6] > 1 || header[7] != 0) {
+        *error = "Unsupported disc or revision";
+        return false;
+      }
+      facts->release = id == "G4BP08" ? kEuropean : "";
+      facts->disc = header[6] + 1;
+      facts->gameId = id;
       return true;
     }
     Disc d(image);

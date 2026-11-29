@@ -97,3 +97,11 @@ folder via `RE4_SETUP_DISC1`), import of both discs, "Start game" to the title (
 and close with F1/Esc, a key changed (saved), Arabic shown, 4:3 (GC) applied, report saved, Quit with the pipeline
 cache saved (219 KB at the next start), new game to r100 and Leon walking with the keyboard; `input_test` 23/23.
 Not checked: a controller in the menus, Hindi and Chinese on screen, the `.gci` import/export, full screen.
+
+Setup fix (owner's test of b1574593: whatever was chosen, only Disc 1 got filled): an RVZ said no disc number (its
+header was read only after the unpacking), so every RVZ went to the Disc 1 row, and the RVZ reader's `open()` read in
+text mode on Windows ("The RVZ file is damaged (tables)"). Now the disc number comes from the RVZ header (the disc's
+first 0x80 bytes), an image without a number goes to the row it was chosen in, files open binary (`_set_fmode`).
+PC checks of the setup: `RE4_SETUP_DISC1` / `RE4_SETUP_DISC2` (images given beforehand), `RE4_SETUP_DIALOGS=21`
+(the real file dialog of row 2, then row 1, opens by itself; filled from outside), `RE4_SETUP_AUTO=1` (Next, Set up,
+Start game pressed after 3 s on their page).
