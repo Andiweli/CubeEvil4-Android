@@ -6112,6 +6112,84 @@ void TestHdBackground(re4gx::GxApi api, const char *name) {
   std::remove(path.c_str());
 }
 
+// A menu word with buttons that a pack replaces (kButtonWords, 29.11.2026) with "Sharper menu text" on, both read in
+// the background as on the device: the pack's picture stays. A 4x4 RGBA8 game texture, cyan, registered as such a word
+// (AddTestMenuWord with button), has a red 8x8 replacement in the pack; drawn at 2x. In 1.2.0 the first picture asked
+// for the sharper word as well, and the sharper game word took the pack's place when it came after it (a player's own
+// buttons in the map and the case did not show on the device). Without the pack the word is sharpened as before. GL
+// looks at the pixels, Vulkan at the counts.
+void TestHdButtonWord(re4gx::GxApi api, const char *name) {
+  std::vector<std::uint8_t> game(64);
+  for (int i = 0; i < 16; i++) {
+    game[i * 2] = 255, game[i * 2 + 1] = 0;              // A, R
+    game[32 + i * 2] = 255, game[32 + i * 2 + 1] = 255;  // G, B: cyan (not the other tests' colours)
+  }
+  re4gx::TexKey key;
+  const std::string path = MakeHdPack(game, 6, 4, 4, 255, 0, 0, &key);
+  re4gx::AddTestMenuWord(key.tex, 4, 4, 6, true);
+  auto pack = std::make_shared<re4gx::TexPack>();
+  std::string error;
+  Require(pack->Open(path, &error), ("HD button word: the test pack opens: " + error).c_str());
+  Require(pack->Find(key) != nullptr, "HD button word: the pack has the word's replacement (a word with buttons)");
+  const std::string what = std::string("HD button word (") + name + "): ";
+  const bool gl = api == re4gx::GxApi::kGl;
+  {
+    re4gx::GxRenderer r(api);
+    Require(r.Init(2, &error), error.c_str());
+    r.SetTexturePack(pack, 0, 64u << 20);
+    r.SetWordSharpen(true);
+    auto run = [&](bool reset, bool withData) {
+      Builder b;
+      Baseline(b);
+      if (!reset)
+        b.flags = 0;
+      DisplayCopy(b, true, kBlack);
+      b.Bp(0x00, 1u | 1u << 4);
+      b.Xf(0x103F, {1});
+      b.Xf(0x1040, {5u << 7});
+      b.Bp(0x28, 0 | 0 << 3 | 1 << 6 | 0 << 7 | 0x3F7u << 12);
+      b.Bp(0xC0, 8u | 15u << 4 | 15u << 8 | 15u << 12 | 1u << 19);  // colour = texture
+      b.Bp(0x80, 0);
+      b.Bp(0x84, 0);
+      b.Bp(0x88, 3 | 3 << 10 | 6u << 20);
+      b.Bp(0x30, 3);
+      b.Bp(0x31, 3);
+      b.Texture(0, 0x5678, 0, 0x100000, 4, 4, 6, withData ? game : std::vector<std::uint8_t>{});
+      std::vector<std::uint8_t> v;
+      VT(v, 100, 100, 0, kWhite, 0, 0);
+      VT(v, 164, 100, 0, kWhite, 1, 0);
+      VT(v, 164, 164, 0, kWhite, 1, 1);
+      VT(v, 100, 164, 0, kWhite, 0, 1);
+      b.Draw(RE4_GX_V_COLOR0 | RE4_GX_V_TEX0, 24, v, 4, 0x80);
+      r.Run(b.Chunk());
+    };
+    auto settle = [] { std::this_thread::sleep_for(std::chrono::milliseconds(300)); };
+    run(true, true);
+    Check(r.Stats().hdQueued == 1 && r.Stats().hdWaitingNow == 1 && r.Stats().wordsQueued == 0,
+          (what + "the first picture asks the pack for it, not for a sharper word").c_str());
+    settle();
+    run(false, false);
+    settle();
+    run(false, false);
+    Check(r.Stats().hdSwapped == 1 && r.Stats().wordsSharpened == 0 && r.Stats().wordBytesNow == 0,
+          (what + "the pack's replacement in place, no sharper game word over it").c_str());
+    if (gl)
+      Check(Near(EfbPixel(r, 260, 260), 255, 0, 0, 8), (what + "the pack's picture shows (red)").c_str());
+    // without the pack: the same word sharpened, as any menu word
+    r.SetTexturePack(nullptr, 0, 0);
+    const auto queued = r.Stats().wordsQueued, sharpened = r.Stats().wordsSharpened;
+    run(true, true);
+    settle();
+    run(false, false);
+    Check(r.Stats().wordsQueued == queued + 1 && r.Stats().wordsSharpened == sharpened + 1,
+          (what + "without a pack it is sharpened as any menu word").c_str());
+    if (gl)
+      Check(Near(EfbPixel(r, 260, 260), 0, 255, 255, 8), (what + "then the game's own picture, sharper (cyan)").c_str());
+    r.Release();
+  }
+  std::remove(path.c_str());
+}
+
 // The Mods page's "Costumes" and "Weapons" (1.0.0, GxRenderer::SetTexturePackKeep, tex_pack_groups.h): the list's own
 // entries say their groups; a 4x4 RGBA8 game texture, magenta, registered as a costume (AddTestGroupTexture), has a red
 // replacement in the pack. With nothing kept the replacement shows; "Costumes · Original" drops the textures (the game
@@ -6272,11 +6350,13 @@ int main() {
   TestHdBackground(re4gx::GxApi::kGl, "GL");
   TestHdGroups(re4gx::GxApi::kGl, "GL");
   TestWordSharpen(re4gx::GxApi::kGl, "GL");
+  TestHdButtonWord(re4gx::GxApi::kGl, "GL");
 #ifdef RE4_GX_VULKAN
   if (VulkanStarts()) {
     TestHdBackground(re4gx::GxApi::kVulkan, "Vulkan");
     TestHdGroups(re4gx::GxApi::kVulkan, "Vulkan");
     TestWordSharpen(re4gx::GxApi::kVulkan, "Vulkan");
+    TestHdButtonWord(re4gx::GxApi::kVulkan, "Vulkan");
     TestVkRescale();
     TestVkHandOverCopies();
     TestVkOverlay();

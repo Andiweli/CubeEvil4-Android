@@ -1010,6 +1010,20 @@ versionName 1.2.1, versionCode 134, Releasetext `port/android-decomp/docs/releas
 - **Sprachpakete JP/KR: Berserker-Zeile im Titelmenü** (Sprachpakete-Sitzung, fa81d487, dort geprüft): `berserker.cpp`
   blendet die ungenutzte Schwierigkeitszeile der japanischen `title.dat` aus; mit JP/KR-Paket steht BERSERKER statt eines
   zweiten PROFESSIONAL, und kein einzelnes PROFESSIONAL, solange es gesperrt ist.
+- **Tasten der Pakete bleiben mit „Sharper menu text“** (Meldung eines Spielers zu 1.2.0 mit eigenem 512er-Paket,
+  Entscheidung des Projektinhabers 29.11.2026: „Ja in 1.2.1“; Branch `textures-buttons2`): Auf dem Gerät laden das Paket
+  und die geschärfte Menüschrift im Hintergrund. Bei den 7 englischen Hilfezeilen mit Tasten (`kButtonWords`) kam erst
+  das Paketbild, ein paar Bilder später legte 1.2.0 die geschärfte Spielzeile wieder darüber (`GxCore::PutWord` sah nicht
+  nach dem Paketbild); am PC laden die Prüfungen beides sofort (`RE4_TEX_PACK_SYNC`, `RE4_WORD_SHARPEN_SYNC`), deshalb
+  war es dort richtig. Jetzt fragt ein Menüwort, dessen Paketbild gerade gelesen wird, kein geschärftes Wort an, und
+  `PutWord` legt nie ein geschärftes Wort über ein Paketbild (da oder unterwegs); ohne Paket unverändert. Das Paket des
+  Spielers war in Ordnung (5 der 7 englischen Zeilen, Schlüssel wie 1.2.0 sie sucht; keine anderen Sprachen). Neu:
+  `TestHdButtonWord` (GL und Vulkan, beide Lader im Hintergrund, Testhaken `AddTestMenuWord(..., button)`),
+  `gx_chunk_render` mit `RE4_GX_AGAIN=<ms>` (dasselbe Bild noch zweimal, wie die nächsten Bilder der App). Geprüft am PC
+  (auf 255ad478): `gx_gl_check` Regeln und voll GLES + Vulkan 0 Fehler (Gegenprobe mit dem `gx_core.cpp` von 1.2.0:
+  7 Fehler), Android beide ABIs, App-Tests 260/260 je Variante, Lint 0 Fehler, Kern i686 + x86_64 0 Fehler; Bilder wie
+  auf dem Gerät (Laden im Hintergrund) `builds\textures\map-buttons\user-pack\`: 1.2.0 und Korrektur unterscheiden sich
+  nur in der Hilfezeile, deutsche Karte gleich. Nicht auf einem Gerät geprüft.
 - **Geprüft hier:** volle Prüfungen auf dem Versions-Commit (siehe Bericht). **Nicht auf einem Gerät geprüft.**
 
 ## 1.2.0 (ab 28.11.2026, auf 1.1.7 = 9ccb28e7; bis 29.11.2026 „1.1.8“)

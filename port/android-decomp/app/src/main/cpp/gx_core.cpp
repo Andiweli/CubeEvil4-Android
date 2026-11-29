@@ -3091,7 +3091,9 @@ void GxCore::ApplyWords(double budgetMs) {
 
 bool GxCore::PutWord(std::uint64_t key, unsigned factor, const std::vector<std::uint8_t> &levels, unsigned levelCount) {
   auto it = textures.find(key);
-  if (it == textures.end()) {
+  // gone, or the pack's replacement there or on its way (a word with buttons, kButtonWords): that one stays; a sharper
+  // game word after it took the pack's buttons away again on the device (both read in the background, 29.11.2026)
+  if (it == textures.end() || it->second.hdBytes || hdWaiting.count(key)) {
     stats.wordsStale++;
     return false;
   }
@@ -3599,8 +3601,9 @@ void GxCore::Upload(const Re4GxTexture &t, const Re4GxChunk &chunk) {
   }
   textures[key] = tex;
   stats.textures++;
-  // "Sharper menu text": a menu word (one level, decoded in rgba) asks for its sharper picture
-  if (wordActive && levels == 1 && MaybeMenuWord(t.format, t.width, t.height))
+  // "Sharper menu text": a menu word (one level, decoded in rgba) asks for its sharper picture; not one whose pack
+  // replacement is being read (a word with buttons, kButtonWords: the pack's picture comes, 29.11.2026)
+  if (wordActive && levels == 1 && MaybeMenuWord(t.format, t.width, t.height) && !hdWaiting.count(key))
     AskWord(t, chunk.blob + t.dataOffset, key, rgba);
 }
 

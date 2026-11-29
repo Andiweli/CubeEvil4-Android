@@ -57,10 +57,12 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstddef>
 #include <cstdio>
 #include <cstdlib>
 #include <memory>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace {
@@ -450,6 +452,28 @@ int main(int argc, char **argv) {
       Finish();
     const auto runStart = std::chrono::steady_clock::now();
     renderer->Run(chunk);
+    // RE4_GX_AGAIN=<ms> (29.11.2026): the same picture twice more, each after <ms>, as the app's next pictures (no reset,
+    // the textures known by their keys: no texels sent again): what was read and sharpened in the background since
+    // (the HD pack without RE4_TEX_PACK_SYNC, "Sharper menu text" without RE4_WORD_SHARPEN_SYNC) is in place then, as
+    // on the device
+    if (const char *again = std::getenv("RE4_GX_AGAIN")) {
+      std::vector<uint32_t> ops = loaded.ops;
+      for (std::size_t at = 0; at < ops.size();) {
+        const uint32_t n = ops[at] >> 8;
+        if ((ops[at] & 0xFF) == RE4_GX_OP_TEXTURE && n * 4 >= sizeof(Re4GxTexture))
+          ops[at + 1 + offsetof(Re4GxTexture, dataBytes) / 4] = 0;
+        at += 1 + n;
+      }
+      Re4GxChunk next = chunk;
+      next.ops = ops.data();
+      next.opWords = static_cast<uint32_t>(ops.size());
+      next.flags &= ~static_cast<uint32_t>(RE4_GX_CHUNK_RESET);
+      for (int k = 0; k < 2; k++) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(std::atoi(again)));
+        next.sequence++;
+        renderer->Run(next);
+      }
+    }
     if (timed) {
       Finish();
       std::printf("%s: Run %.2f ms (mit glFinish)\n", Stem(path).c_str(),
