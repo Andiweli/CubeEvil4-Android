@@ -192,8 +192,8 @@
     <string name="ouya_source_only">Esta versión y la versión completa para Android de CubeEvil4 solo están disponibles aquí.\nEvita las descargas desde otros sitios o plataformas de juegos.</string>
     <string name="ouya_invert_help">Invertir vertical: apuntar arriba y abajo al revés, con el mando, el teclado y los controles táctiles (la opción del propio juego).</string>
     <string name="ouya_keyboard_help">Teclado y ratón: W A S D mueven (y apuntan), Mayús corre, E actúa, el botón derecho del ratón apunta, el izquierdo dispara, R recarga mientras apuntas, C saca el cuchillo, Q llama a Ashley, Tab abre el maletín, M el mapa, Esc las opciones, F1 este menú. I J K L giran la cámara, la rueda del ratón hace zoom en la mira. Las flechas, Intro y Retroceso sirven en los menús del juego. El puntero del ratón no apunta. En los menús de título y opciones del juego, el puntero elige una entrada y un clic izquierdo la confirma.</string>
-    <string name="ouya_display_summary">Resolución, distancia de visión, efectos y minimapa</string>
-    <string name="ouya_performance_summary">Salto de fotogramas y núcleos de rendimiento</string>
+    <string name="ouya_display_summary">Resolución, distancia de visión, colores y minimapa</string>
+    <string name="ouya_performance_summary">Salto de fotogramas, núcleos de rendimiento y modo Potato</string>
     <string name="ouya_controls_summary">Controles de comodidad, ayudas y táctil</string>
     <string name="ouya_cheats_summary">Jugador, armas, desbloqueos y comerciante</string>
     <string name="ouya_management_summary">Tarjeta de memoria, datos del juego y discos</string>

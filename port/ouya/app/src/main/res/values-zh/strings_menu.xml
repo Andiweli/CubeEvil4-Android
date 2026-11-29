@@ -190,8 +190,8 @@
     <string name="ouya_source_only">此版本以及 CubeEvil4 的完整 Android 版本仅在此处提供。\n请勿从其他网站或游戏平台下载。</string>
     <string name="ouya_invert_help">垂直反转：上下瞄准方向相反，适用于手柄、键盘和触屏操作（游戏自身的选项）。</string>
     <string name="ouya_keyboard_help">键盘和鼠标：W A S D 移动（并瞄准），Shift 奔跑，E 互动，鼠标右键瞄准，左键射击，瞄准时按 R 装弹，C 拿出小刀，Q 呼叫阿什莉，Tab 打开手提箱，M 地图，Esc 选项，F1 本菜单。I J K L 转动镜头，鼠标滚轮缩放瞄准镜。方向键、Enter 和退格键可在游戏菜单中使用。鼠标指针不能瞄准。在游戏的标题菜单和选项菜单中，鼠标指针选择条目，单击左键确认。</string>
-    <string name="ouya_display_summary">分辨率、视距、效果与小地图</string>
-    <string name="ouya_performance_summary">跳帧与性能核心</string>
+    <string name="ouya_display_summary">分辨率、视距、颜色与小地图</string>
+    <string name="ouya_performance_summary">跳帧、性能核心与土豆模式</string>
     <string name="ouya_controls_summary">便捷操作、辅助与触屏</string>
     <string name="ouya_cheats_summary">玩家、武器、解锁与商人</string>
     <string name="ouya_management_summary">记忆卡、游戏数据与光盘</string>

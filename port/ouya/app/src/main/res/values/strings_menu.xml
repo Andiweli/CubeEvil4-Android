@@ -191,8 +191,8 @@
     <string name="ouya_source_only">This version and the full Android version of CubeEvil4 are only available here.\nAvoid downloads from other sites or game platforms.</string>
     <string name="ouya_invert_help">Invert vertical: aiming up and down the other way round, with the controller, the keyboard and the touch controls (the game’s own option).</string>
     <string name="ouya_keyboard_help">Keyboard and mouse: W A S D move (and aim), Shift runs, E acts, the right mouse button aims, the left one fires, R reloads while aiming, C readies the knife, Q calls Ashley, Tab opens the case, M the map, Esc the options, F1 this menu. I J K L turn the camera, the mouse wheel zooms the scope. Arrows, Enter and Backspace work in the game’s menus. The mouse pointer does not aim. In the game’s title and options menus the mouse pointer picks an entry, a left click chooses it.</string>
-    <string name="ouya_display_summary">Resolution, view distance, effects &amp; minimap</string>
-    <string name="ouya_performance_summary">Frame skip &amp; performance cores</string>
+    <string name="ouya_display_summary">Resolution, view distance, colours &amp; minimap</string>
+    <string name="ouya_performance_summary">Frame skip, performance cores &amp; Potato mode</string>
     <string name="ouya_controls_summary">Comfort controls, assists &amp; touch</string>
     <string name="ouya_cheats_summary">Player, weapons, unlocks &amp; merchant</string>
     <string name="ouya_management_summary">Memory card, player data &amp; discs</string>

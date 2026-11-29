@@ -195,8 +195,8 @@
     <string name="ouya_source_only">هذا الإصدار والإصدار الكامل لـ CubeEvil4 على Android متاحان هنا فقط.\nتجنّب التنزيل من مواقع أخرى أو منصات ألعاب.</string>
     <string name="ouya_invert_help">عكس الاتجاه العمودي: التصويب للأعلى وللأسفل بالعكس، مع وحدة التحكم ولوحة المفاتيح وأزرار اللمس (خيار اللعبة نفسها).</string>
     <string name="ouya_keyboard_help">لوحة المفاتيح والفأرة: W A S D للحركة (وللتصويب)، Shift للجري، E للتفاعل، زر الفأرة الأيمن للتصويب والأيسر لإطلاق النار، R لإعادة التعبئة أثناء التصويب، C للسكين، Q لمناداة آشلي، Tab للحقيبة، M للخريطة، Esc للخيارات، F1 لهذه القائمة. I J K L لتدوير الكاميرا، وعجلة الفأرة لتقريب المنظار. الأسهم وEnter وBackspace تعمل في قوائم اللعبة. مؤشر الفأرة لا يصوّب. في قائمة العنوان وقائمة الخيارات في اللعبة يختار مؤشر الفأرة عنصرًا، والنقر بالزر الأيسر يؤكده.</string>
-    <string name="ouya_display_summary">‏الدقة ومدى الرؤية والمؤثرات والخريطة المصغرة</string>
-    <string name="ouya_performance_summary">‏تخطي الإطارات وأنوية الأداء</string>
+    <string name="ouya_display_summary">‏الدقة ومدى الرؤية والألوان والخريطة المصغرة</string>
+    <string name="ouya_performance_summary">‏تخطي الإطارات وأنوية الأداء ووضع Potato</string>
     <string name="ouya_controls_summary">‏التحكم المريح والمساعدات واللمس</string>
     <string name="ouya_cheats_summary">‏اللاعب والأسلحة وفتح المحتوى والتاجر</string>
     <string name="ouya_management_summary">‏بطاقة الذاكرة وبيانات اللعبة والأقراص</string>

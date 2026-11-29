@@ -191,6 +191,7 @@ final class OuyaMenu extends Dialog {
     private final Button[] navigation = new Button[6];
     private Button first;
     private int stickX, stickY;  // the left stick as D-pad steps: -1, 0, 1 each axis
+    private int hatX, hatY;      // the D-pad as a joystick's hat (other controllers), the same
 
     OuyaMenu(Context context, Host host) {
         super(context);
@@ -349,8 +350,8 @@ final class OuyaMenu extends Dialog {
                 PERFORMANCE);
         navigation[CONTROLS] = nav(second, R.string.ingame_controls_page, R.string.ouya_controls_summary, CONTROLS);
         navigation[CHEATS] = nav(second, R.string.ouya_cheats, R.string.ouya_cheats_summary, CHEATS);
+        // "Management" over the whole width (the project owner, 29.11.2026)
         navigation[MANAGEMENT] = nav(third, R.string.ingame_management, R.string.ouya_management_summary, MANAGEMENT);
-        third.addView(new View(getContext()), cell());
         // the game's language before "Source and updates", as in the main app (wish of the project owner, 15.11.2026)
         if (host.gameLanguages())
             gameLanguage();
@@ -380,7 +381,7 @@ final class OuyaMenu extends Dialog {
         return b;
     }
 
-    /** DISPLAY: resolution, view distance, colours, the Potato mode's effects and the minimap. */
+    /** DISPLAY: resolution, view distance, colours and the minimap. */
     private void display() {
         heading(R.string.ingame_graphics);
         Button resolution = choices(s(R.string.ingame_resolution), new String[] {"62 %", "75 %", "100 %"},
@@ -397,6 +398,24 @@ final class OuyaMenu extends Dialog {
         colours[0].setOnClickListener(choose(colours, 0, Settings.FAST_TEV, true));
         colours[1].setOnClickListener(choose(colours, 1, Settings.FAST_TEV, false));
         help(R.string.ouya_graphics_help);
+        minimapRows();
+    }
+
+    /** PERFORMANCE: frame skip, the performance cores and the Potato mode's effects. */
+    private void performance() {
+        heading(R.string.ingame_perf_section);
+        choices(s(R.string.ingame_frame_skip), new String[] {s(R.string.ingame_off), s(R.string.ingame_skip_normal),
+                s(R.string.ingame_skip_aggressive)}, new int[] {0, 1, 2}, Settings.frameSkip(prefs),
+                Settings.FRAME_SKIP_LEVEL);
+        // "Use performance cores" (1.0.0, wish of the project owner, 17.11.2026; off by default): one switch under
+        // the frame skip's three, indented by the label column and as wide as the three (the project owner, 18.11.2026),
+        // the label "Profile" beside it (22.11.2026)
+        LinearLayout cores = captionRow(s(R.string.ingame_side_profile));
+        toggle(cores, R.string.ingame_perf_cores, Settings.FAST_CORES);
+        help(R.string.ingame_skip_normal_help);
+        help(R.string.ingame_skip_aggressive_help);
+        help(R.string.ingame_perf_help);
+        // the Potato mode below PERFORMANCE (the project owner, 29.11.2026: from DISPLAY)
         // four switches, the particle effects one of them (wish of the project owner, 14.11.2026)
         heading(R.string.ingame_potato);
         // with the label "Effects" in the left column, the switches in two columns beside it (the project owner,
@@ -412,23 +431,6 @@ final class OuyaMenu extends Dialog {
         detail.addView(new View(getContext()), cell());
         help(R.string.ingame_potato_help);
         help(R.string.ouya_light_help);
-        minimapRows();
-    }
-
-    /** PERFORMANCE: frame skip and the performance cores. */
-    private void performance() {
-        heading(R.string.ingame_perf_section);
-        choices(s(R.string.ingame_frame_skip), new String[] {s(R.string.ingame_off), s(R.string.ingame_skip_normal),
-                s(R.string.ingame_skip_aggressive)}, new int[] {0, 1, 2}, Settings.frameSkip(prefs),
-                Settings.FRAME_SKIP_LEVEL);
-        // "Use performance cores" (1.0.0, wish of the project owner, 17.11.2026; off by default): one switch under
-        // the frame skip's three, indented by the label column and as wide as the three (the project owner, 18.11.2026),
-        // the label "Profile" beside it (22.11.2026)
-        LinearLayout cores = captionRow(s(R.string.ingame_side_profile));
-        toggle(cores, R.string.ingame_perf_cores, Settings.FAST_CORES);
-        help(R.string.ingame_skip_normal_help);
-        help(R.string.ingame_skip_aggressive_help);
-        help(R.string.ingame_perf_help);
     }
 
     /** CONTROLS: the comfort controls, the assists and, with a touch screen, the touch controls. */
@@ -1660,6 +1662,16 @@ final class OuyaMenu extends Dialog {
             step(sy < 0 ? KeyEvent.KEYCODE_DPAD_UP : KeyEvent.KEYCODE_DPAD_DOWN);
         stickX = sx;
         stickY = sy;
+        // the D-pad as a hat (1.2.0-OUYA, the owner's Retroid: the menu did not move; the OUYA's D-pad sends keys):
+        // one step each time it is pressed
+        float hx = event.getAxisValue(MotionEvent.AXIS_HAT_X), hy = event.getAxisValue(MotionEvent.AXIS_HAT_Y);
+        int px = hx < -0.5f ? -1 : hx > 0.5f ? 1 : 0, py = hy < -0.5f ? -1 : hy > 0.5f ? 1 : 0;
+        if (px != hatX && px != 0)
+            step(px < 0 ? KeyEvent.KEYCODE_DPAD_LEFT : KeyEvent.KEYCODE_DPAD_RIGHT);
+        if (py != hatY && py != 0)
+            step(py < 0 ? KeyEvent.KEYCODE_DPAD_UP : KeyEvent.KEYCODE_DPAD_DOWN);
+        hatX = px;
+        hatY = py;
         return true;
     }
 

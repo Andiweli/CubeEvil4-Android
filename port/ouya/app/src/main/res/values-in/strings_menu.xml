@@ -190,8 +190,8 @@
     <string name="ouya_source_only">Versi ini dan versi Android lengkap CubeEvil4 hanya tersedia di sini.\nHindari unduhan dari situs lain atau platform game.</string>
     <string name="ouya_invert_help">Balik vertikal: membidik ke atas dan ke bawah terbalik, dengan controller, keyboard, dan kontrol sentuh (opsi milik game itu sendiri).</string>
     <string name="ouya_keyboard_help">Keyboard dan mouse: W A S D bergerak (dan membidik), Shift berlari, E beraksi, tombol kanan mouse membidik, tombol kiri menembak, R mengisi ulang saat membidik, C menyiapkan pisau, Q memanggil Ashley, Tab membuka koper, M peta, Esc opsi, F1 menu ini. I J K L memutar kamera, roda mouse memperbesar teropong senapan. Panah, Enter, dan Backspace berfungsi di menu game. Penunjuk mouse tidak membidik. Di menu judul dan opsi game, penunjuk mouse memilih entri, klik kiri mengonfirmasinya.</string>
-    <string name="ouya_display_summary">Resolusi, jarak pandang, efek &amp; peta mini</string>
-    <string name="ouya_performance_summary">Lewati frame &amp; inti performa</string>
+    <string name="ouya_display_summary">Resolusi, jarak pandang, warna &amp; peta mini</string>
+    <string name="ouya_performance_summary">Lewati frame, inti performa &amp; mode kentang</string>
     <string name="ouya_controls_summary">Kontrol nyaman, bantuan &amp; sentuh</string>
     <string name="ouya_cheats_summary">Pemain, senjata, buka kunci &amp; pedagang</string>
     <string name="ouya_management_summary">Kartu memori, data game &amp; disk</string>
