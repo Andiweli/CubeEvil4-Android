@@ -1033,6 +1033,18 @@ für 1.2.2 (vorerst nur Lokal)“. Eigener Branch, weil der Projektinhaber 1.2.1
 bauen kann; RE4-Fixed master erst auf Wort des Koordinators. Ideen aus der Fork-Prüfung vom 29.11.2026
 (`reports/fork-checks/summary-2026-11-29.md`), selbst gebaut, kein Fork-Code.
 
+- **OSLink ohne die Modulliste im Spielspeicher** (Idee aus einem Fork, Tim-ui-boop 7f903fdc, selbst gebaut):
+  `runtime/os_link.cpp` lief bis 1.2.1 durch `__OSModuleInfoList` (MEM1+0x30C8) über `next`/`prev` der Kopfzeilen und
+  schrieb in die Kopfzeilen der Nachbarn. Das Spiel gibt den Speicher eines REL mit seinem Archiv frei, ohne es immer
+  abzumelden (Kirche r117: `pl11` der Filmsequenz; beim Verlassen lädt r118 sein Archiv an dieselbe Stelle); ein
+  späteres `OSLink` (r118: `em22`) folgte dann einem verwaisten `next` (SIGSEGV). Jetzt eine Tabelle des Ports
+  (Adresse, Modulname, bis 256, mit Sperre); `OSLink`/`OSUnlink` lesen und schreiben nur die übergebene Kopfzeile,
+  Kopf- und Endwort der Liste spiegeln die Tabelle. Neu im Laufzeittest `link`: eine Kopfzeile, deren Speicher
+  überschrieben wird, während sie gelistet ist, danach weitere Links/Unlinks (alter Code: SIGSEGV, Laufzeittest
+  exit 139; neu: ok). PC-Prüfung (i686, Debug-Disc): r117 mit More enemies, Koffer auf und zu („st1_3 relinked“), Tür
+  zu r118 (`pl11` gelinkt, r118 lädt darüber, `em22` gelinkt, Gegner kommen), kein Absturz. Nicht auf einem Gerät
+  geprüft.
+
 ## 1.2.1 (ab 29.11.2026, auf 1.2.0 = 255ad478)
 
 versionName 1.2.1, versionCode 134, Releasetext `port/android-decomp/docs/releases/v1.2.1.md`. 1.2.0 ist veröffentlicht
