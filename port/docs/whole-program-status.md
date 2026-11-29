@@ -1091,6 +1091,12 @@ bauen kann; RE4-Fixed master erst auf Wort des Koordinators. Ideen aus der Fork-
      ein neuer Befehlspuffer setzen `boundPipeline` auf null). r10f je Bild: Push-Konstanten 113 → 26, Textur-Sets
      265 → 256; die Bindezeit am PC (lavapipe) im Rauschen. Bilder 52/52 gleich, `gx_gl_check` 0 Fehler. Nicht auf einem
      Gerät geprüft.
+  3. *Split nur jeden 16. Chunk*: `GxCore::Split` las ~6 900-mal je Chunk (r10f) die Uhr, nur für die Zeilen „GX render
+     thread split per chunk“ im Fehlerprotokoll. Jetzt misst `Run` einen Chunk von `kSplitEvery` (16) und zählt seine
+     Zeiten 16-fach (die Zeile mittelt über 300 Chunks: Bedeutung bleibt, etwas mehr Streuung); `RE4_GX_SPLIT=1` misst
+     jeden Chunk wie bis 1.2.1 (`gx_gl_check` setzt es: seine Prüfung vergleicht den Split eines Chunks mit seinem `Run`).
+     r10f: Uhrablesungen in den gemessenen Bildern 6 913 → 0 (mit `RE4_GX_SPLIT=1` 6 913). Bilder 52/52 gleich,
+     `gx_gl_check` 0 Fehler. Nicht auf einem Gerät geprüft.
 
 ### Sprachpakete: Nutzerbericht zu 1.2.1 (29.11.2026, Branch `lang-fixes-122` auf 06e4ec35, für 1.2.2)
 

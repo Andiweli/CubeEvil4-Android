@@ -64,10 +64,15 @@ bool WriteKeyList(const std::string &path, const std::vector<ShaderKey> &keys) {
   return ok;
 }
 
+// (1.2.2) only in the chunks Run picked (splitTimed: one of kSplitEvery, or every one with RE4_GX_SPLIT=1), each time
+// counted for the chunks left out (splitWeight): ~7000 clock reads a chunk in r10f were a part of the render thread's
+// time of their own (an idea from a user's profiling, issue 389)
 void GxCore::Split(int kind) {
+  if (!splitTimed)
+    return;
   const auto now = std::chrono::steady_clock::now();
-  stats.splitNs[kind] +=
-      static_cast<unsigned long long>(std::chrono::duration_cast<std::chrono::nanoseconds>(now - splitAt).count());
+  stats.splitNs[kind] += splitWeight * static_cast<unsigned long long>(
+                                           std::chrono::duration_cast<std::chrono::nanoseconds>(now - splitAt).count());
   splitAt = now;
 }
 
@@ -2189,7 +2194,16 @@ void GxCore::Run(const Re4GxChunk &chunk) {
   if (m.roomDirty && m.stats.chunks - m.roomSaved >= 900)  // every 30 s while new keys come
     m.SaveRoom();
   m.mergeValid = false;
-  m.splitAt = std::chrono::steady_clock::now();
+  // the splits of this chunk timed or not (Split): one chunk of kSplitEvery, its times counted kSplitEvery times (the
+  // performance log averages over 300 chunks); RE4_GX_SPLIT=1 (PC checks, a device's exact split) every chunk
+  static const bool splitEvery = [] {
+    const char *v = std::getenv("RE4_GX_SPLIT");
+    return v && *v == '1';
+  }();
+  m.splitTimed = splitEvery || m.stats.chunks % kSplitEvery == 0;
+  m.splitWeight = splitEvery ? 1 : kSplitEvery;
+  if (m.splitTimed)
+    m.splitAt = std::chrono::steady_clock::now();
   // a real Run notes its draws for the in-between picture after it
   const bool record = m.recordDraws && !m.interpPass;
   if (record) {

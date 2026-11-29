@@ -380,6 +380,10 @@ struct GxCore {
   };
   // GxStats::splitNs: the time since the last mark to `kind` (Run marks at its start)
   std::chrono::steady_clock::time_point splitAt;
+  // (1.2.2) this chunk's splits timed (Split), and how many chunks each timed one counts for
+  static constexpr unsigned kSplitEvery = 16;
+  bool splitTimed = true;
+  unsigned long long splitWeight = 1;
   void Split(int kind);
   // the texture bound to each map
   struct Bound {

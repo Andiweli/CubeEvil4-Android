@@ -6361,6 +6361,9 @@ void TestHdGroups(re4gx::GxApi api, const char *name) {
 }
 
 int main() {
+  // (1.2.2) the render thread's split timed in every chunk (GxCore times it in one chunk of kSplitEvery otherwise): the
+  // checks compare one chunk's split with its Run
+  setenv("RE4_GX_SPLIT", "1", 1);
   // the rules alone, without a GPU (RE4_CHECK_RULES=1: Dynamic and the benchmark's steps, quick to run)
   if (const char *rules = std::getenv("RE4_CHECK_RULES")) {
     if (*rules == '1') {
