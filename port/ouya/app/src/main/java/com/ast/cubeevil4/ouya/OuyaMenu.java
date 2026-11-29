@@ -192,6 +192,16 @@ final class OuyaMenu extends Dialog {
     private Button first;
     private int stickX, stickY;  // the left stick as D-pad steps: -1, 0, 1 each axis
     private int hatX, hatY;      // the D-pad as a joystick's hat (other controllers), the same
+    private static int inputLines;  // the menu's first inputs in the log (a controller that does not move it)
+
+    private void logInput(String what) {
+        if (inputLines >= 30)
+            return;
+        inputLines++;
+        View f = getCurrentFocus();
+        android.util.Log.i("RE4OUYA", "menu input: " + what + ", focus " + (f == null ? "none"
+                : f.getClass().getSimpleName() + (f.isInTouchMode() ? " (touch mode)" : "")));
+    }
 
     OuyaMenu(Context context, Host host) {
         super(context);
@@ -1630,6 +1640,8 @@ final class OuyaMenu extends Dialog {
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         final int key = event.getKeyCode();
+        if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0)
+            logInput("key " + KeyEvent.keyCodeToString(key) + " source 0x" + Integer.toHexString(event.getSource()));
         // A (KEYCODE_BUTTON_B), L3, SELECT, the OUYA button (only its release arrives: KEYCODE_MENU), START: back;
         // the keyboard's F1 and Esc too (1.0.0, OuyaKeyboard)
         // (1.2.0-OUYA, the pages) A, BACK and Esc go back a page first, as B in the main app
@@ -1644,7 +1656,13 @@ final class OuyaMenu extends Dialog {
                 dismiss();
             return true;
         }
-        // O chooses
+        // O chooses; in touch mode (nothing focused, a device with a touch screen) it first shows where the focus is
+        View focused = getCurrentFocus();
+        if (key == KeyEvent.KEYCODE_BUTTON_A && (focused == null || focused.isInTouchMode())) {
+            if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0)
+                step(KeyEvent.KEYCODE_DPAD_DOWN);
+            return true;
+        }
         if (key == KeyEvent.KEYCODE_BUTTON_A)
             return super.dispatchKeyEvent(new KeyEvent(event.getDownTime(), event.getEventTime(), event.getAction(),
                     KeyEvent.KEYCODE_DPAD_CENTER, event.getRepeatCount()));
@@ -1668,6 +1686,9 @@ final class OuyaMenu extends Dialog {
         // one step each time it is pressed
         float hx = event.getAxisValue(MotionEvent.AXIS_HAT_X), hy = event.getAxisValue(MotionEvent.AXIS_HAT_Y);
         int px = hx < -0.5f ? -1 : hx > 0.5f ? 1 : 0, py = hy < -0.5f ? -1 : hy > 0.5f ? 1 : 0;
+        if ((px != hatX && px != 0) || (py != hatY && py != 0) || (sx != 0 && sx != stickX) || (sy != 0 && sy != stickY))
+            logInput(String.format(Locale.ROOT, "motion hat %.1f %.1f stick %.1f %.1f source 0x%x", hx, hy, x, y,
+                    event.getSource()));
         if (px != hatX && px != 0)
             step(px < 0 ? KeyEvent.KEYCODE_DPAD_LEFT : KeyEvent.KEYCODE_DPAD_RIGHT);
         if (py != hatY && py != 0)
@@ -1677,8 +1698,26 @@ final class OuyaMenu extends Dialog {
         return true;
     }
 
+    /**
+     * One step of the stick or a hat D-pad (the Retroid's). A key handed to the dialog's views does not move the
+     * focus (Android moves it only for a key that comes through its own input path) and does not leave touch mode,
+     * where nothing has the focus on a device with a touch screen (the owner's Retroid, 29.11.2026: the menu did not
+     * react). So the focus is moved here: the first step out of touch mode onto the page's first button, then on to
+     * the next button that way (the ScrollView scrolls to it).
+     */
     private void step(int keyCode) {
-        super.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, keyCode));
-        super.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, keyCode));
+        View focused = getCurrentFocus();
+        if (focused == null || focused.isInTouchMode()) {
+            View start = focused != null ? focused : page == HOME ? navigation[DISPLAY] : back;
+            if (start != null)
+                start.requestFocusFromTouch();
+            return;
+        }
+        final int direction = keyCode == KeyEvent.KEYCODE_DPAD_LEFT ? View.FOCUS_LEFT
+                : keyCode == KeyEvent.KEYCODE_DPAD_RIGHT ? View.FOCUS_RIGHT
+                : keyCode == KeyEvent.KEYCODE_DPAD_UP ? View.FOCUS_UP : View.FOCUS_DOWN;
+        View next = focused.focusSearch(direction);
+        if (next != null)
+            next.requestFocus(direction);
     }
 }
