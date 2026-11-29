@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <functional>
 #include <set>
+#include <string>
 #include <vector>
 
 namespace re4desk {
@@ -46,6 +47,11 @@ public:
   void Stick(const Held &held, float *x, float *y) const;
   void CStick(const Held &held, float *x, float *y) const;
   const std::vector<int> &Keys(int action) const { return keys_[action]; }
+  void Set(int action, const std::vector<int> &keys) { keys_[action] = keys; }
+  Kind GetKind() const { return kind_; }
+  // the settings' form: "action:key+key;..." (only the actions that have keys)
+  std::string Save() const;
+  void Load(const std::string &saved);
 
 private:
   Kind kind_ = kController;
@@ -61,6 +67,11 @@ public:
   // word of the frame before (re4_core_rumble: bit 4 a game menu, bit 6 the scope or the binoculars)
   Re4CorePad Pad(unsigned rumble);
   SDL_Gamepad *Gamepad() const { return pad_; }
+  // the player's mapping (the options' button mapping page; the defaults: ActionMap::Defaults)
+  ActionMap &KeyboardMap() { return keyboardMap_; }
+  ActionMap &PadMap() { return padMap_; }
+  // the held keys and the mouse's camera forgotten (the options opened or closed)
+  void Clear();
   float mouseSensitivity = 1.0f;
   bool invertVertical = false;
 

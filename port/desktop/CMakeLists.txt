@@ -12,6 +12,7 @@
 #   Vulkan headers (Apache-2.0)  RE4_VULKAN_HEADERS: a folder with vulkan/vulkan.h (Khronos Vulkan-Headers)
 #   Khronos GLES / KHR headers   RE4_KHR_HEADERS: GLES3/, GLES2/, KHR/ (only the renderer's GL types; nothing of GL runs)
 #   glslang (BSD/Apache, see the app's cmake/glslang.cmake): the Android NDK's copy (RE4_GLSLANG_DIR)
+#   Dear ImGui (MIT)             RE4_IMGUI: the source release imgui-<v> (github.com/ocornut/imgui), the menus
 cmake_minimum_required(VERSION 3.20)
 project(cubeevil4_desktop C CXX)
 
@@ -25,10 +26,12 @@ set(RE4_CORE_BUILD "" CACHE PATH "the core's Windows build folder (port/build/wh
 set(RE4_SDL3 "$ENV{HOME}/win-tools/SDL3-3.4.20/x86_64-w64-mingw32" CACHE PATH "SDL3 for mingw (x86_64-w64-mingw32 folder)")
 set(RE4_VULKAN_HEADERS "$ENV{HOME}/vk-tools/root/usr/include" CACHE PATH "Vulkan headers (vulkan/vulkan.h)")
 set(RE4_KHR_HEADERS "$ENV{HOME}/win-tools/khr-headers" CACHE PATH "Khronos GLES3/KHR headers")
+set(RE4_IMGUI "$ENV{HOME}/win-tools/imgui-1.93.0" CACHE PATH "Dear ImGui's source release")
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
 if(NOT RE4_GLSLANG_DIR)
     set(RE4_GLSLANG_DIR "$ENV{HOME}/Android/android-ndk-r28c/sources/third_party/shaderc/third_party/glslang")
 endif()
-foreach(need RE4_CORE_BUILD RE4_SDL3 RE4_VULKAN_HEADERS RE4_KHR_HEADERS)
+foreach(need RE4_CORE_BUILD RE4_SDL3 RE4_VULKAN_HEADERS RE4_KHR_HEADERS RE4_IMGUI)
     if(NOT ${need} OR NOT EXISTS "${${need}}")
         message(FATAL_ERROR "${need} not found (${${need}})")
     endif()
@@ -80,12 +83,48 @@ target_include_directories(re4_desktop_disc PUBLIC src "${RE4_APP_CPP}" "${RE4_P
 # (disc_rvz.cpp brings its own Windows stand-ins, ports/win_posix.h, as for the language pack tool)
 target_compile_options(re4_desktop_disc PRIVATE -O2)
 
+# Dear ImGui with its SDL3 and Vulkan backends (Vulkan's functions through the loader at run time, as the renderer)
+add_library(re4_imgui STATIC "${RE4_IMGUI}/imgui.cpp" "${RE4_IMGUI}/imgui_draw.cpp" "${RE4_IMGUI}/imgui_tables.cpp"
+    "${RE4_IMGUI}/imgui_widgets.cpp" "${RE4_IMGUI}/backends/imgui_impl_sdl3.cpp"
+    "${RE4_IMGUI}/backends/imgui_impl_vulkan.cpp")
+target_include_directories(re4_imgui PUBLIC "${RE4_IMGUI}" "${RE4_IMGUI}/backends")
+target_include_directories(re4_imgui SYSTEM PUBLIC "${RE4_SDL3}/include" "${RE4_VULKAN_HEADERS}")
+target_compile_definitions(re4_imgui PUBLIC IMGUI_IMPL_VULKAN_NO_PROTOTYPES IMGUI_DISABLE_OBSOLETE_FUNCTIONS)
+target_compile_options(re4_imgui PRIVATE -O2 -w)
+
+# the texts in the app's 11 languages: the Android app's strings_ingame.xml and the desktop's strings_desktop.xml
+file(GLOB re4_string_files "${RE4_PORT}/android-decomp/app/src/main/res/values*/strings_ingame.xml"
+    "${CMAKE_CURRENT_SOURCE_DIR}/res/strings/values*/strings_desktop.xml")
+add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/strings/strings_gen.h" "${CMAKE_CURRENT_BINARY_DIR}/strings/strings_gen.inc"
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/gen_strings.py"
+        "${RE4_PORT}/android-decomp/app/src/main/res" "${CMAKE_CURRENT_SOURCE_DIR}/res/strings"
+        "${CMAKE_CURRENT_BINARY_DIR}/strings"
+    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tools/gen_strings.py" ${re4_string_files}
+    COMMENT "the menus' texts (11 languages)")
+add_custom_target(re4_strings DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/strings/strings_gen.h")
+
 # the shell
-add_executable(CubeEvil4 WIN32 src/main.cpp src/input.cpp)
-target_include_directories(CubeEvil4 PRIVATE "${RE4_SDL3}/include" "${RE4_CORE_RUNTIME}")
+enable_language(RC)
+# the version of the Android app this build goes with (app/build.gradle versionName)
+file(STRINGS "${RE4_PORT}/android-decomp/app/build.gradle" re4_version_line REGEX "versionName[ ]+['\"][0-9.]+")
+string(REGEX MATCH "[0-9]+[.][0-9]+[.][0-9]+" RE4_DESKTOP_VERSION "${re4_version_line}")
+if(NOT RE4_DESKTOP_VERSION)
+    set(RE4_DESKTOP_VERSION "0.0.0")
+endif()
+string(REPLACE "." "," re4_version_commas "${RE4_DESKTOP_VERSION},0")
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/res/re4_version.h"
+    "#define RE4_VERSION ${re4_version_commas}
+#define RE4_VERSION_TEXT \"${RE4_DESKTOP_VERSION}\"
+")
+add_executable(CubeEvil4 WIN32 src/main.cpp src/input.cpp src/settings.cpp src/text.cpp src/text_shape.cpp src/ui.cpp
+    res/cubeevil4.rc)
+add_dependencies(CubeEvil4 re4_strings)
+set_source_files_properties(res/cubeevil4.rc PROPERTIES INCLUDE_DIRECTORIES "${CMAKE_CURRENT_BINARY_DIR}/res")
+target_compile_definitions(CubeEvil4 PRIVATE RE4_DESKTOP_VERSION="${RE4_DESKTOP_VERSION}")
+target_include_directories(CubeEvil4 PRIVATE "${RE4_SDL3}/include" "${RE4_CORE_RUNTIME}" "${CMAKE_CURRENT_BINARY_DIR}/strings")
 target_compile_options(CubeEvil4 PRIVATE -O2)
-target_link_libraries(CubeEvil4 PRIVATE re4_desktop_gx re4_desktop_disc "${RE4_SDL3}/lib/libSDL3.dll.a"
-    "${RE4_CORE_BUILD}/libre4_main.dll.a" "${RE4_CORE_BUILD}/libre4_platform.dll.a")
+target_link_libraries(CubeEvil4 PRIVATE re4_desktop_gx re4_desktop_disc re4_imgui "${RE4_SDL3}/lib/libSDL3.dll.a"
+    "${RE4_CORE_BUILD}/libre4_main.dll.a" "${RE4_CORE_BUILD}/libre4_platform.dll.a" shell32 ole32 uuid)
 target_link_options(CubeEvil4 PRIVATE -fuse-ld=lld)
 
 # the button mapping against the app's rules (tests/input_test.cpp)

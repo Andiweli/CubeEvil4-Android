@@ -231,6 +231,16 @@ enum class GxApi { kGl, kVulkan };
 struct GxCore;
 class TexPack;
 
+// The desktop shell's menus (port/desktop, Dear ImGui; Vulkan only): drawn by `GxUiHook` into the screen's pass of
+// each Present after the picture (`commandBuffer` a VkCommandBuffer); with a hook, Present shows also before the
+// game's first picture (the setup screens). GxVkHandles: what Dear ImGui's Vulkan backend needs of the renderer.
+using GxUiHook = void (*)(void *user, void *commandBuffer);
+struct GxVkHandles {
+  void *instance = nullptr, *physicalDevice = nullptr, *device = nullptr, *queue = nullptr;
+  std::uint64_t renderPass = 0;  // a VkRenderPass (a 64-bit handle also on 32-bit ABIs)
+  std::uint32_t queueFamily = 0, apiVersion = 0, minImages = 0, images = 0;
+};
+
 // Something the app draws over the presented picture (the minimap; GLES draws it itself, the Vulkan renderer in
 // its Present): vertices x y r g b a in a square's clip space (y up), drawn as `parts` in their order (triangles or
 // lines), the square at x, y (screen pixels from the bottom left, as GL's viewport), size pixels wide and high.
@@ -459,6 +469,9 @@ public:
   void SetPresentHook(GxPresentHook hook, void *user);
   // Drawn over the picture at the next Present, once (the Vulkan renderer; GL ignores it, the app draws it itself).
   void SetOverlay(const GxOverlay &overlay);
+  // The desktop shell's menus (GxUiHook above); GetVkHandles false without a Vulkan screen (no swapchain yet).
+  void SetUiHook(GxUiHook hook, void *user);
+  bool GetVkHandles(GxVkHandles *out) const;
   // "OpenGL ES 3.2 ..., Adreno (TM) 650" or "Vulkan 1.1.128 ..., driver ...": for the log and the error report.
   std::string ApiInfo() const;
   // The Vulkan renderer's line for the log since the last call (waits, submits, shaders and pipelines made); "" for GL.

@@ -19,6 +19,12 @@ SDL3 + Dear ImGui und dem Vulkan-Renderer (für macOS wiederverwendbar), zuerst 
 - **Geprüft am PC (29.11.2026, nativ unter Windows 11):** `re4_host.exe --self-test`, `--check-modules` (114 Module,
   0 offene Importe, 48 Stubs), `--runtime-test` 0 Fehler, `--core-test` 0 Fehler; Spiellauf mit den Debug-Discs:
   Titel, Debug-Start, r100, 3000 Bilder ohne Absturz. **Nicht geprüft:** Bild, Ton, Steuerung (die Hülle fehlt noch).
+- **Hülle `port/desktop` (29.11.2026):** `CubeEvil4.exe` mit SDL3, dem Vulkan-Renderer der App (`RE4_VK_DESKTOP`;
+  neu im Renderer nur `GxRenderer::SetUiHook`/`GetVkHandles`, Android unverändert) und den Menüs mit Dear ImGui
+  (Ersteinrichtung, Optionen mit Seitenleiste, Tastenbelegung; Bilder vom Projektinhaber freigegeben). Texte in den
+  11 Sprachen der App (`port/desktop/tools/gen_strings.py`, die App-Texte unverändert übernommen, eigene `desk_*`-Texte
+  in `port/desktop/res/strings`). Geprüft am PC: Einrichtung mit den EU-ISOs, Titel, Optionen, neues Spiel bis r100,
+  Leon läuft mit der Tastatur. Einzelheiten: `port/docs/windows-port.md`.
 
 ## Version 1.1.0 (in Arbeit, Branch `workthread`, Basis b37a9cf4 = Release 1.0.0, Tag 1.0.0; versionCode 124)
 

@@ -39,6 +39,61 @@ In `E:\Development\Android\builds\windows\core`: `re4_host.exe --self-test` (tra
 the r100 check's environment): title, debug start, r100, opening events, map, room module swap, 3000 frames, no
 crash; logic 1.8 ms, drawing 9.4 ms per frame (GX decode, no renderer yet).
 
-## Next
+## The desktop shell (port/desktop)
 
-SDL3 + Vulkan shell (pictures of the window and menus for the owner first), audio, input, disc import, menus.
+`CubeEvil4.exe`, cross-built in WSL as well (`port/desktop/CMakeLists.txt`; SDL3 3.4.20 from its mingw release,
+Vulkan headers, Khronos GLES/KHR headers for the renderer's types, glslang from the NDK sources):
+
+- the app's Vulkan renderer unchanged but for `RE4_VK_DESKTOP` (the window's surface from `src/vk_surface_win32.cpp`,
+  `vulkan-1.dll`); GLES stays an Android renderer (`src/gx_desktop.cpp`)
+- the core in the same process (`re4_core_reserve`, `re4_core_start`, GX chunks, sound into an SDL audio stream), the
+  app's defaults (`RE4_DEBUG_HUD=0`, `RE4_ROOM_MENU=0`), shader/pipeline cache beside the exe, the depth map
+- `src/input.cpp`: the app's ActionMap, CoreInput's triggers and sticks, the captured mouse (aim, camera, wheel zoom,
+  pointer in the game's menus); `tests/input_test.cpp` checks the mapping rules
+- `src/disc_import.cpp`: the app's GameCubeDisc / DiscInstaller / RVZ import (`--import-disc N IMAGE`)
+- `res/`: icon, version, manifest (UTF-8 code page, per-monitor DPI, long paths)
+- `package.sh`: the test folder `builds/windows/CubeEvil4-<version>-windows-x64` with licences and README (it
+  refuses a folder that holds `settings.ini` or `data\`: someone played from it)
+
+### Menus (29.11.2026, pictures approved by the owner: `builds/windows/design`, "Ja passt alles")
+
+Dear ImGui 1.93.0 (MIT, source release in `~/win-tools/imgui-1.93.0`, `RE4_IMGUI`) with its SDL3 and Vulkan
+backends, drawn into the renderer's screen pass: `GxRenderer::SetUiHook` / `GetVkHandles` (gx_gl.h; Vulkan only,
+Android draws no hook and is unchanged). `src/ui.cpp`:
+
+- **setup** at the first start (or after "Import other discs at the next start"): the two images (file dialog, drag
+  and drop of images or a folder, `InspectDisc`), the data folder (the user folder `%APPDATA%\CubeEvil4` by default,
+  portable beside the exe, another one), a new memory card or `.gci` files to take over (imported once the game has
+  its card), then the import on a thread of its own and the ready list
+- **options** over the paused game (`re4_core_pause`): F1 or SELECT (BACK/VIEW/SHARE); a sidebar (Continue, Graphics,
+  Picture and window, Controls, Audio, Cheats & Mods, Discs and data, Language, Source and updates, Save report,
+  Quit); arrow cells, switches and sliders as in the app; up/down choose, left/right change, Enter/A switch, Esc/B
+  back, LB/RB or Page Up/Down the page. The settings go to the renderer and the core with the app's setters
+  (`ApplySettings`); MSAA and the texture filter at the next start (`GxOptions` before Init); the internal resolution
+  with `RescaleHalves`; the picture formats 16:9, 4:3 (GC), 4:3, Stretched, Native as the app's `drawGx`
+  (`minimap_view.h`)
+- **button mapping**: the app's ActionMap for controller (X, Y, LB, RB, L3, R3 free) and keyboard/mouse (every key
+  but the arrows, Enter, Backspace, F1, F11); a key taken from another action swaps; Fire/Reload/Slash change their
+  second key
+- **error report**: the shell's and the core's log tails and the settings into `<data>\reports\CubeEvil4-report-<time>.txt`
+
+Esc stays the game's START (pause, skip) as in the app; F1/SELECT open the options (the approved picture showed
+"F1 / Esc", the app's behaviour kept).
+
+`src/settings.cpp`: `settings.ini` (key=value) in the user folder, or beside the exe when portable (its presence
+there makes the run portable). `CubeEvil4.log`, `CubeEvil4-core.log` beside it; the shader cache in the data folder,
+saved at Quit (`GxRenderer::Release`).
+
+**Texts** (`src/text.cpp`): English the source, the language follows Windows (or the options), English fallback.
+`tools/gen_strings.py` makes a C++ table at build time from the app's `strings_ingame.xml` (reused as they are) and
+`res/strings/values*/strings_desktop.xml` (the PC's own `desk_*` texts, all 11 languages) and checks them like
+`check_translations.py` (`gen_strings.py --check`). Dear ImGui shapes no scripts: `src/text_shape.cpp` joins Arabic
+(presentation forms B, lam-alef) and orders it right to left (the sidebar moves to the right), and puts Devanagari's
+short i before its consonant (conjuncts are drawn with a visible virama: not shaped). Fonts: Segoe UI with Segoe UI
+Symbol, Nirmala UI, Microsoft YaHei, Arial merged (Windows' own fonts, glyphs loaded as needed).
+
+Checks (29.11.2026, RTX 4060, portable test folder `builds/windows/uitest`): setup with the EU ISOs (dropped
+folder via `RE4_SETUP_DISC1`), import of both discs, "Start game" to the title (German from Windows), options open
+and close with F1/Esc, a key changed (saved), Arabic shown, 4:3 (GC) applied, report saved, Quit with the pipeline
+cache saved (219 KB at the next start), new game to r100 and Leon walking with the keyboard; `input_test` 23/23.
+Not checked: a controller in the menus, Hindi and Chinese on screen, the `.gci` import/export, full screen.

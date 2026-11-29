@@ -1,0 +1,31 @@
+// CubeEvil4.exe's resources: the app's icon (res/cubeevil4.ico, from drawable-nodpi/icon_cubeevil4.png), the version,
+// the manifest (cubeevil4.manifest). RE4_VERSION / RE4_VERSION_TEXT: re4_version.h, written by CMakeLists.txt.
+#include <winver.h>
+#include "re4_version.h"
+
+1 ICON "cubeevil4.ico"
+1 24 "cubeevil4.manifest"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION RE4_VERSION
+PRODUCTVERSION RE4_VERSION
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904b0"
+    BEGIN
+      VALUE "ProductName", "CubeEvil4"
+      VALUE "FileDescription", "CubeEvil4 for Windows"
+      VALUE "FileVersion", RE4_VERSION_TEXT
+      VALUE "ProductVersion", RE4_VERSION_TEXT
+      VALUE "OriginalFilename", "CubeEvil4.exe"
+      VALUE "LegalCopyright", "GPL-3.0; needs the player's own game discs"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END

@@ -1,0 +1,1984 @@
+// The desktop version's menus (ui.h), drawn with Dear ImGui into the Vulkan renderer's screen pass.
+#include "ui.h"
+
+#include "disc_import.h"
+#include "gx_core.h"
+#include "input.h"
+#include "re4_card_files.h"
+#include "re4_core.h"
+#include "settings.h"
+#include "text.h"
+
+#include "imgui.h"
+#include "imgui_internal.h"
+#include "imgui_impl_sdl3.h"
+#include "imgui_impl_vulkan.h"
+
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#endif
+
+#include <algorithm>
+#include <atomic>
+#include <cctype>
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <filesystem>
+#include <fstream>
+#include <functional>
+#include <map>
+#include <mutex>
+#include <thread>
+
+extern "C" void re4_desktop_log(const char *tag, const char *text);
+extern "C" int re4_desktop_log_tail(char *out, int size);
+
+namespace re4desk {
+
+using namespace re4str;
+using text::F;
+using text::T;
+using text::V;
+using text::VT;
+
+namespace {
+
+// --- the look of the pictures (builds/windows/design/style.css) ---------------------------------------------------
+const ImU32 kBg = IM_COL32(0x1a, 0x1e, 0x1c, 0xff);
+const ImU32 kBgDim = IM_COL32(0x10, 0x12, 0x11, 0xe8);
+const ImU32 kSide = IM_COL32(0x1f, 0x24, 0x22, 0xff);
+const ImU32 kCell = IM_COL32(0x22, 0x28, 0x26, 0xff);
+const ImU32 kCellHover = IM_COL32(0x2a, 0x31, 0x2e, 0xff);
+const ImU32 kLine = IM_COL32(0x33, 0x3a, 0x37, 0xff);
+const ImU32 kGold = IM_COL32(0xe0, 0xc0, 0x7a, 0xff);
+const ImU32 kGoldFill = IM_COL32(0x4a, 0x3f, 0x27, 0xff);
+const ImU32 kGoldDim = IM_COL32(0x8a, 0x76, 0x4b, 0xff);
+const ImU32 kText = IM_COL32(0xec, 0xea, 0xe4, 0xff);
+const ImU32 kTextDim = IM_COL32(0x9c, 0xa3, 0x9f, 0xff);
+const ImU32 kGreen = IM_COL32(0x7f, 0xc8, 0x7a, 0xff);
+const ImU32 kOrange = IM_COL32(0xf0, 0x9a, 0x4a, 0xff);
+
+enum Page { kGraphics, kWindow, kControls, kSound, kCheats, kData, kLanguage, kSource, kPages };
+
+// the settings' defaults (also ApplySettings)
+int setting(const Settings &s, const char *key) {
+  static const std::map<std::string, int> defaults = {
+      {"scale", 0},      {"aa", 2},        {"aniso", 4},       {"upscaler", 1},       {"shadows", 1},
+      {"bloom", 0},      {"dof", 1},       {"dofStatic", 0},   {"flares", 0},         {"sharpen", 0},
+      {"tvFilter", 0},   {"crt", 0},       {"colour", 0},      {"colourStrength", 2}, {"wordSharpen", 0},
+      {"view", 3},       {"aspect", 0},    {"fullscreen", 0},  {"music", 100},        {"effects", 100},
+      {"mouse", 100},    {"invert", 0},    {"autoAim", 0},     {"alwaysRun", 0},      {"aimSpeed", 100},
+      {"vibration", 1},  {"cheats", 0},    {"menuLanguage", -1}, {"gameLanguage", 0}, {"laser", 0},
+      {"setup", 0},
+  };
+  auto it = defaults.find(key);
+  return s.Int(key, it == defaults.end() ? 0 : it->second);
+}
+
+const int kViewPercent[] = {35, 50, 75, 100, 150};
+
+std::string decimal(double v) {
+  // "1.5" / "1,5" as the language writes it
+  char b[32];
+  if (std::fabs(v - std::round(v)) < 1e-6)
+    std::snprintf(b, sizeof(b), "%d", static_cast<int>(std::lround(v)));
+  else
+    std::snprintf(b, sizeof(b), "%.1f", v);
+  std::string s = b;
+  const std::string code = text::Code(text::Language());
+  if (code != "en" && code != "zh" && code != "hi")
+    std::replace(s.begin(), s.end(), '.', ',');
+  return s;
+}
+
+std::string nowStamp() {
+  const std::time_t t = std::time(nullptr);
+  std::tm tm{};
+#ifdef _WIN32
+  localtime_s(&tm, &t);
+#else
+  localtime_r(&t, &tm);
+#endif
+  char b[32];
+  std::strftime(b, sizeof(b), "%Y%m%d-%H%M%S", &tm);
+  return b;
+}
+
+std::string windowsPath(std::string p) {
+#ifdef _WIN32
+  std::replace(p.begin(), p.end(), '/', '\\');
+#endif
+  return p;
+}
+
+std::string fileName(const std::string &path) {
+  const size_t slash = path.find_last_of("/\\");
+  return slash == std::string::npos ? path : path.substr(slash + 1);
+}
+
+std::string fontsFolder() {
+#ifdef _WIN32
+  wchar_t w[MAX_PATH];
+  const UINT n = GetWindowsDirectoryW(w, MAX_PATH);
+  char s[MAX_PATH * 3] = "";
+  if (n)
+    WideCharToMultiByte(CP_UTF8, 0, w, static_cast<int>(n), s, sizeof(s) - 1, nullptr, nullptr);
+  return std::string(s) + "\\Fonts\\";
+#else
+  return "/usr/share/fonts/";
+#endif
+}
+
+bool exists(const std::string &path) {
+  std::error_code ec;
+  return std::filesystem::exists(std::filesystem::u8path(path), ec);
+}
+
+PFN_vkGetInstanceProcAddr gGetProc = nullptr;
+VkInstance gInstance = VK_NULL_HANDLE;
+
+PFN_vkVoidFunction loadVk(const char *name, void *) { return gGetProc ? gGetProc(gInstance, name) : nullptr; }
+
+void uiHook(void *user, void *commandBuffer) { static_cast<Ui *>(user)->Draw(commandBuffer); }
+
+// an image chosen in a file dialog of the setup (SDL calls back from its own thread)
+struct Chosen {
+  int slot = 0;  // 1, 2 a disc; 3 the data folder; 4 the setup's .gci files; 5 the options' import; 6 export folder
+  std::vector<std::string> paths;
+};
+
+} // namespace
+
+// --- the state behind the menus -------------------------------------------------------------------------------------
+
+struct Ui::Impl {
+  Ui *ui = nullptr;
+  SDL_Window *window = nullptr;
+  re4gx::GxRenderer *gx = nullptr;
+  Settings *settings = nullptr;
+  Paths *paths = nullptr;
+  Input *input = nullptr;
+  std::string version;
+  float scale = 1.0f;  // the display's scale (DPI)
+  ImFont *regular = nullptr, *bold = nullptr;
+  bool vkReady = false;
+  bool frame = false;  // Begin started a Dear ImGui frame
+  std::uint64_t renderPass = 0;
+  ImDrawData *drawData = nullptr;
+  int menuLanguageApplied = -2;
+
+  // notes over the game
+  std::string note;
+  double noteUntil = 0;
+
+  // keyboard / controller: the value cell that had the focus in the last frame and the steps asked for it
+  ImGuiID stepTarget = 0, stepTargetNow = 0;
+  int pendingStep = 0;
+  int pendingPage = 0;
+  bool closeAsked = false;
+  // the help line of the focused or hovered cell
+  std::string help;
+
+  // the options
+  int page = kGraphics;
+  bool quitAsked = false;
+  unsigned request = 0;
+  // the button mapping: the row waiting for a key (-1 none), its column (0 controller, 1 keyboard)
+  int bindAction = -1, bindColumn = 0;
+  std::string mapNote;
+
+  // the setup
+  int step = 0;
+  std::string disc[3];
+  DiscFacts facts[3];
+  std::string discError[3];
+  int folderChoice = 0;
+  std::string otherFolder;
+  int cardChoice = 0;
+  std::thread importer;
+  std::atomic<int> importDisc{0};
+  std::atomic<std::uint64_t> importDone{0}, importTotal{0};
+  std::atomic<bool> importFinished{false};
+  std::string importError;  // set by the import thread before importFinished
+  double importStart = 0;
+  bool importOk = false;
+
+  // file dialogs: their answers, taken in Begin
+  std::mutex chosenLock;
+  std::vector<Chosen> chosen;
+
+  // --- drawing helpers ---
+  float S(float v) const { return v * scale; }
+  void sectionTitle(const char *title);
+  void cellText(ImDrawList *dl, ImFont *font, float size, ImVec2 center, ImU32 colour, const char *s);
+  bool choice(const char *id, const char *label, const std::vector<std::string> &values, int *index, float width,
+              const char *helpText = nullptr, bool enabled = true);
+  bool toggle(const char *id, const char *label, bool on, float width, const char *helpText = nullptr,
+              const char *onText = nullptr, const char *offText = nullptr);
+  bool slider(const char *id, const char *label, int *value, int lo, int hi, int step, const std::string &shown,
+              float width, const char *helpText = nullptr);
+  bool button(const char *id, const char *label, float width, bool primary = false, bool enabled = true,
+              float height = 0);
+  void paragraph(const char *logical, float width, ImU32 colour = kTextDim);
+  void helpLine(float width);
+  // a pair of cells side by side
+  float pageWidth = 0;  // the page's width (set where a page starts: the cells of a row share it)
+  float half() const { return (pageWidth - S(12)) * 0.5f; }
+  void sameRow() { ImGui::SameLine(0, S(12)); }
+
+  bool setInt(const char *key, int v) {
+    if (setting(*settings, key) == v)
+      return false;
+    settings->SetInt(key, v);
+    settings->Save();
+    request |= kUiApply;
+    return true;
+  }
+
+  // pages
+  void pageGraphics();
+  void pageWindow();
+  void pageControls();
+  void pageSound();
+  void pageCheats();
+  void pageData();
+  void pageLanguage();
+  void pageSource();
+  void saveReport();
+  void quitDialog();
+  void mappingTable();
+  bool bindEvent(const SDL_Event &e);
+  std::string keyName(int key, bool pad) const;
+  void importCards(const std::vector<std::string> &files);
+  void exportCards(const std::string &folder);
+
+  // setup
+  void setupDiscs();
+  void setupFolder();
+  void setupImport();
+  void takeDisc(const std::string &path);
+  void openDialog(int slot);
+};
+
+// --- fonts and style ------------------------------------------------------------------------------------------------
+
+bool Ui::Init(SDL_Window *window, re4gx::GxRenderer *gx, Settings *settings, Paths *paths, Input *input,
+              const std::string &version) {
+  d_ = new Impl;
+  d_->ui = this;
+  d_->window = window;
+  d_->gx = gx;
+  d_->settings = settings;
+  d_->paths = paths;
+  d_->input = input;
+  d_->version = version;
+  d_->scale = std::max(1.0f, SDL_GetWindowDisplayScale(window));
+  text::SetLanguage(setting(*settings, "menuLanguage"));
+  d_->folderChoice = paths->portable ? 1 : 0;
+  d_->menuLanguageApplied = setting(*settings, "menuLanguage");
+
+  IMGUI_CHECKVERSION();
+  ImGui::CreateContext();
+  ImGuiIO &io = ImGui::GetIO();
+  io.IniFilename = nullptr;
+  io.LogFilename = nullptr;
+  io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_NavEnableGamepad;
+  ImGui_ImplSDL3_InitForVulkan(window);
+  // the controller goes to the menus through Event (left / right change values, B closes, LB / RB turn pages)
+  ImGui_ImplSDL3_SetGamepadMode(ImGui_ImplSDL3_GamepadMode_Manual, nullptr, 0);
+
+  // Segoe UI with the scripts it lacks merged in (glyphs loaded as they are needed)
+  const std::string fonts = fontsFolder();
+  auto add = [&](const char *file, bool merge, ImFont *into) -> ImFont * {
+    const std::string path = fonts + file;
+    if (!exists(path))
+      return nullptr;
+    ImFontConfig cfg;
+    cfg.MergeMode = merge;
+    (void)into;  // a merged font goes into the last one added
+    cfg.OversampleH = 2;
+    return io.Fonts->AddFontFromFileTTF(path.c_str(), 0.0f, &cfg);
+  };
+  auto family = [&](const char *main, const char *alt) -> ImFont * {
+    ImFont *f = add(main, false, nullptr);
+    if (!f && alt)
+      f = add(alt, false, nullptr);
+    if (!f)
+      return nullptr;
+    add("seguisym.ttf", true, f);
+    if (!add("Nirmala.ttf", true, f))
+      add("Nirmala.ttc", true, f);
+    add("msyh.ttc", true, f);
+    add("arial.ttf", true, f);
+    return f;
+  };
+  d_->regular = family("segoeui.ttf", "arial.ttf");
+  d_->bold = family("seguisb.ttf", "segoeuib.ttf");
+  if (!d_->regular)
+    d_->regular = io.Fonts->AddFontDefault();
+  if (!d_->bold)
+    d_->bold = d_->regular;
+  io.FontDefault = d_->regular;
+
+  ImGuiStyle &st = ImGui::GetStyle();
+  ImGui::StyleColorsDark(&st);
+  st.FontSizeBase = 17.0f;
+  st.FontScaleDpi = d_->scale;
+  st.WindowRounding = 0;
+  st.FrameRounding = 4;
+  st.WindowBorderSize = 0;
+  st.WindowPadding = ImVec2(0, 0);
+  st.ItemSpacing = ImVec2(12, 10);
+  st.ScrollbarSize = 10;
+  st.Colors[ImGuiCol_WindowBg] = ImGui::ColorConvertU32ToFloat4(kBg);
+  st.Colors[ImGuiCol_ChildBg] = ImVec4(0, 0, 0, 0);
+  st.Colors[ImGuiCol_Text] = ImGui::ColorConvertU32ToFloat4(kText);
+  st.Colors[ImGuiCol_NavCursor] = ImGui::ColorConvertU32ToFloat4(kGold);
+  st.Colors[ImGuiCol_ScrollbarGrab] = ImGui::ColorConvertU32ToFloat4(kLine);
+  st.Colors[ImGuiCol_PopupBg] = ImGui::ColorConvertU32ToFloat4(kSide);
+  st.Colors[ImGuiCol_ModalWindowDimBg] = ImVec4(0, 0, 0, 0.6f);
+  st.ScaleAllSizes(d_->scale);
+
+  // Vulkan's own loader for the backend (vulkan-1.dll is there: the renderer runs on it)
+#ifdef _WIN32
+  if (HMODULE vk = LoadLibraryW(L"vulkan-1.dll"))
+    gGetProc = reinterpret_cast<PFN_vkGetInstanceProcAddr>(
+        reinterpret_cast<void *>(GetProcAddress(vk, "vkGetInstanceProcAddr")));
+#endif
+  gx->SetUiHook(uiHook, this);
+  // the PC checks: the setup's images given beforehand (RE4_SETUP_DISC1 / RE4_SETUP_DISC2)
+  for (const char *name : {"RE4_SETUP_DISC1", "RE4_SETUP_DISC2"})
+    if (const char *image = std::getenv(name))
+      d_->takeDisc(image);
+  return gGetProc != nullptr;
+}
+
+void Ui::AfterPresent() {
+  re4gx::GxVkHandles h;
+  if (!d_->gx->GetVkHandles(&h))
+    return;
+  if (d_->vkReady && h.renderPass == d_->renderPass)
+    return;
+  if (d_->vkReady) {
+    // the screen's pass is new (another surface format): the backend's pipeline anew
+    ImGui_ImplVulkan_Shutdown();
+    d_->vkReady = false;
+  }
+  gInstance = static_cast<VkInstance>(h.instance);
+  if (!ImGui_ImplVulkan_LoadFunctions(h.apiVersion, loadVk, nullptr)) {
+    re4_desktop_log("ui", "Dear ImGui: the Vulkan functions could not be loaded");
+    return;
+  }
+  ImGui_ImplVulkan_InitInfo info{};
+  info.ApiVersion = h.apiVersion;
+  info.Instance = static_cast<VkInstance>(h.instance);
+  info.PhysicalDevice = static_cast<VkPhysicalDevice>(h.physicalDevice);
+  info.Device = static_cast<VkDevice>(h.device);
+  info.QueueFamily = h.queueFamily;
+  info.Queue = static_cast<VkQueue>(h.queue);
+  info.DescriptorPoolSize = 16;
+  // more vertex buffers than the swapchain has pictures in flight, so a resized swapchain never reuses one too early
+  info.MinImageCount = std::max<std::uint32_t>(2, h.minImages);
+  info.ImageCount = std::max<std::uint32_t>(8, h.images);
+  info.PipelineInfoMain.RenderPass = (VkRenderPass)(h.renderPass);
+  info.PipelineInfoMain.Subpass = 0;
+  info.PipelineInfoMain.MSAASamples = VK_SAMPLE_COUNT_1_BIT;
+  if (!ImGui_ImplVulkan_Init(&info)) {
+    re4_desktop_log("ui", "Dear ImGui: the Vulkan backend did not start");
+    return;
+  }
+  d_->renderPass = h.renderPass;
+  d_->vkReady = true;
+  re4_desktop_log("ui", "menus ready (Dear ImGui " IMGUI_VERSION ", Vulkan)");
+}
+
+void Ui::Draw(void *commandBuffer) {
+  if (d_->vkReady && d_->drawData && d_->drawData->TotalVtxCount > 0)
+    ImGui_ImplVulkan_RenderDrawData(d_->drawData, static_cast<VkCommandBuffer>(commandBuffer));
+  d_->drawData = nullptr;
+}
+
+// --- events ---------------------------------------------------------------------------------------------------------
+
+bool Ui::Event(const SDL_Event &e) {
+  Impl &d = *d_;
+  if (e.type == SDL_EVENT_DROP_FILE && !coreRunning) {
+    if (e.drop.data)
+      d.takeDisc(e.drop.data);
+    return true;
+  }
+  const bool menus = optionsOpen_ || !coreRunning;
+  if (!menus) {
+    // the game has the input; the menus only follow the mouse's position and the window
+    if (e.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED || e.type == SDL_EVENT_WINDOW_FOCUS_GAINED ||
+        e.type == SDL_EVENT_WINDOW_FOCUS_LOST)
+      ImGui_ImplSDL3_ProcessEvent(&e);
+    return false;
+  }
+  if (d.bindAction >= 0 && d.bindEvent(e))
+    return true;
+  ImGuiIO &io = ImGui::GetIO();
+  switch (e.type) {
+  case SDL_EVENT_KEY_DOWN:
+  case SDL_EVENT_KEY_UP: {
+    const bool down = e.type == SDL_EVENT_KEY_DOWN;
+    if (down && (e.key.key == SDLK_LEFT || e.key.key == SDLK_RIGHT) && d.stepTarget) {
+      d.pendingStep += e.key.key == SDLK_LEFT ? -1 : 1;
+      return true;
+    }
+    if ((e.key.key == SDLK_LEFT || e.key.key == SDLK_RIGHT) && d.stepTarget)
+      return true;
+    if (down && (e.key.key == SDLK_PAGEUP || e.key.key == SDLK_PAGEDOWN)) {
+      d.pendingPage += e.key.key == SDLK_PAGEUP ? -1 : 1;
+      return true;
+    }
+    if (down && e.key.key == SDLK_ESCAPE && optionsOpen_ && !e.key.repeat) {
+      d.closeAsked = true;
+      return true;
+    }
+    ImGui_ImplSDL3_ProcessEvent(&e);
+    return true;
+  }
+  case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+  case SDL_EVENT_GAMEPAD_BUTTON_UP: {
+    const bool down = e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN;
+    const auto b = static_cast<SDL_GamepadButton>(e.gbutton.button);
+    io.BackendFlags |= ImGuiBackendFlags_HasGamepad;
+    if ((b == SDL_GAMEPAD_BUTTON_DPAD_LEFT || b == SDL_GAMEPAD_BUTTON_DPAD_RIGHT) && d.stepTarget) {
+      if (down)
+        d.pendingStep += b == SDL_GAMEPAD_BUTTON_DPAD_LEFT ? -1 : 1;
+      return true;
+    }
+    if (b == SDL_GAMEPAD_BUTTON_LEFT_SHOULDER || b == SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER) {
+      if (down)
+        d.pendingPage += b == SDL_GAMEPAD_BUTTON_LEFT_SHOULDER ? -1 : 1;
+      return true;
+    }
+    if (b == SDL_GAMEPAD_BUTTON_EAST && optionsOpen_) {
+      if (down)
+        d.closeAsked = true;
+      return true;
+    }
+    ImGuiKey key = ImGuiKey_None;
+    switch (b) {
+    case SDL_GAMEPAD_BUTTON_SOUTH: key = ImGuiKey_GamepadFaceDown; break;
+    case SDL_GAMEPAD_BUTTON_EAST: key = ImGuiKey_GamepadFaceRight; break;
+    case SDL_GAMEPAD_BUTTON_DPAD_UP: key = ImGuiKey_GamepadDpadUp; break;
+    case SDL_GAMEPAD_BUTTON_DPAD_DOWN: key = ImGuiKey_GamepadDpadDown; break;
+    case SDL_GAMEPAD_BUTTON_DPAD_LEFT: key = ImGuiKey_GamepadDpadLeft; break;
+    case SDL_GAMEPAD_BUTTON_DPAD_RIGHT: key = ImGuiKey_GamepadDpadRight; break;
+    default: break;
+    }
+    if (key != ImGuiKey_None)
+      io.AddKeyEvent(key, down);
+    return true;
+  }
+  case SDL_EVENT_GAMEPAD_AXIS_MOTION: {
+    io.BackendFlags |= ImGuiBackendFlags_HasGamepad;
+    const float v = static_cast<float>(e.gaxis.value) / 32767.0f;
+    auto dead = [](float x) { return x > 0.35f ? std::min(1.0f, (x - 0.35f) / 0.5f) : 0.0f; };
+    if (e.gaxis.axis == SDL_GAMEPAD_AXIS_LEFTY) {
+      io.AddKeyAnalogEvent(ImGuiKey_GamepadLStickUp, dead(-v) > 0, dead(-v));
+      io.AddKeyAnalogEvent(ImGuiKey_GamepadLStickDown, dead(v) > 0, dead(v));
+    }
+    return true;
+  }
+  default:
+    ImGui_ImplSDL3_ProcessEvent(&e);
+    return true;
+  }
+}
+
+// --- frames ---------------------------------------------------------------------------------------------------------
+
+void Ui::Begin() {
+  Impl &d = *d_;
+  {
+    std::vector<Chosen> chosen;
+    {
+      std::lock_guard<std::mutex> lock(d.chosenLock);
+      chosen.swap(d.chosen);
+    }
+    for (const Chosen &c : chosen) {
+      if (c.paths.empty())
+        continue;
+      if (c.slot == 1 || c.slot == 2)
+        d.takeDisc(c.paths[0]);
+      else if (c.slot == 3) {
+        d.otherFolder = c.paths[0];
+        d.folderChoice = 2;
+      } else if (c.slot == 4) {
+        pendingCards = c.paths;
+        d.cardChoice = 1;
+      } else if (c.slot == 5)
+        d.importCards(c.paths);
+      else if (c.slot == 6)
+        d.exportCards(c.paths[0]);
+    }
+  }
+  const int lang = setting(*d.settings, "menuLanguage");
+  if (lang != d.menuLanguageApplied) {
+    text::SetLanguage(lang);
+    d.menuLanguageApplied = lang;
+  }
+  // nothing until the backend has the renderer's screen (the first Present makes it; AfterPresent)
+  d.frame = d.vkReady;
+  if (!d.frame)
+    return;
+  ImGui_ImplVulkan_NewFrame();
+  ImGui_ImplSDL3_NewFrame();
+  ImGui::GetIO().BackendFlags |= ImGuiBackendFlags_HasGamepad;
+  ImGui::NewFrame();
+  d.stepTargetNow = 0;
+  d.help.clear();
+  d.request = 0;
+}
+
+void Ui::End() {
+  Impl &d = *d_;
+  if (!d.frame)
+    return;
+  d.stepTarget = d.stepTargetNow;
+  d.pendingStep = 0;
+  d.pendingPage = 0;
+  d.closeAsked = false;
+  ImGui::Render();
+  d.drawData = ImGui::GetDrawData();
+  // the font's new glyphs to the GPU now, outside the renderer's pass
+  if (d.vkReady && d.drawData && d.drawData->Textures)
+    for (ImTextureData *tex : *d.drawData->Textures)
+      if (tex->Status != ImTextureStatus_OK)
+        ImGui_ImplVulkan_UpdateTexture(tex);
+  if (!d.vkReady)
+    d.drawData = nullptr;
+}
+
+void Ui::Note(const std::string &textLine, float seconds) {
+  d_->note = textLine;
+  d_->noteUntil = ImGui::GetTime() + seconds;
+}
+
+void Ui::Notes() {
+  Impl &d = *d_;
+  if (!d.frame)
+    return;
+  if (d.note.empty() || ImGui::GetTime() > d.noteUntil)
+    return;
+  const ImVec2 size = ImGui::GetIO().DisplaySize;
+  ImDrawList *dl = ImGui::GetForegroundDrawList();
+  const char *s = V(d.note);
+  const float size16 = ImGui::GetFontSize() * 0.94f;
+  const ImVec2 ts = d.regular->CalcTextSizeA(size16, FLT_MAX, 0, s);
+  const float pad = d.S(10);
+  const ImVec2 p0((size.x - ts.x) * 0.5f - pad, size.y - ts.y - d.S(40) - pad);
+  const ImVec2 p1(p0.x + ts.x + pad * 2, p0.y + ts.y + pad * 2);
+  const float fade = std::min(1.0f, static_cast<float>(d.noteUntil - ImGui::GetTime()) * 2.0f);
+  dl->AddRectFilled(p0, p1, IM_COL32(0x10, 0x12, 0x11, static_cast<int>(0xd8 * fade)), d.S(6));
+  dl->AddText(d.regular, size16, ImVec2(p0.x + pad, p0.y + pad),
+              IM_COL32(0xec, 0xea, 0xe4, static_cast<int>(0xff * fade)), s);
+}
+
+// --- the cells of the pictures --------------------------------------------------------------------------------------
+
+void Ui::Impl::sectionTitle(const char *title) {
+  ImGui::Dummy(ImVec2(0, S(4)));
+  ImDrawList *dl = ImGui::GetWindowDrawList();
+  const ImVec2 p = ImGui::GetCursorScreenPos();
+  const float w = ImGui::GetContentRegionAvail().x;
+  std::string upper = title;
+  // the Latin section titles in capitals, spaced (others as they are)
+  bool latin = true;
+  for (unsigned char c : upper)
+    if (c >= 0x80)
+      latin = false;
+  if (latin)
+    for (char &c : upper)
+      c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+  const char *s = V(upper);
+  const float size = ImGui::GetFontSize() * 0.78f;
+  const ImVec2 ts = bold->CalcTextSizeA(size, FLT_MAX, 0, s);
+  const bool rtl = text::RightToLeft();
+  const float x = rtl ? p.x + w - ts.x : p.x;
+  dl->AddText(bold, size, ImVec2(x, p.y), kTextDim, s);
+  const float ly = p.y + ts.y * 0.55f;
+  if (rtl)
+    dl->AddLine(ImVec2(p.x, ly), ImVec2(x - S(12), ly), kLine);
+  else
+    dl->AddLine(ImVec2(p.x + ts.x + S(12), ly), ImVec2(p.x + w, ly), kLine);
+  ImGui::Dummy(ImVec2(w, ts.y + S(2)));
+}
+
+void Ui::Impl::cellText(ImDrawList *dl, ImFont *font, float size, ImVec2 center, ImU32 colour, const char *s) {
+  const ImVec2 ts = font->CalcTextSizeA(size, FLT_MAX, 0, s);
+  dl->AddText(font, size, ImVec2(center.x - ts.x * 0.5f, center.y - ts.y * 0.5f), colour, s);
+}
+
+bool Ui::Impl::choice(const char *id, const char *label, const std::vector<std::string> &values, int *index,
+                      float width, const char *helpText, bool enabled) {
+  const float h = S(56);
+  ImGui::PushID(id);
+  ImGui::BeginDisabled(!enabled);
+  const ImVec2 p = ImGui::GetCursorScreenPos();
+  const bool pressed = ImGui::InvisibleButton("cell", ImVec2(width, h));
+  const ImGuiID cellId = ImGui::GetItemID();
+  const bool hovered = ImGui::IsItemHovered(), focused = ImGui::IsItemFocused();
+  ImGui::EndDisabled();
+  int step = 0;
+  if (pressed && enabled) {
+    const float mx = ImGui::GetIO().MousePos.x;
+    // a click on the left arrow steps back, anywhere else forward (Enter / A forward too)
+    step = (ImGui::GetIO().MouseReleased[0] || ImGui::GetIO().MouseClicked[0]) && mx < p.x + S(44) ? -1 : 1;
+  }
+  if (focused && enabled) {
+    stepTargetNow = cellId;
+    if (stepTarget == cellId && pendingStep)
+      step = pendingStep;
+  }
+  if ((focused || hovered) && helpText)
+    help = helpText;
+  const int n = static_cast<int>(values.size());
+  bool changed = false;
+  if (step && n > 0) {
+    const int next = std::max(0, std::min(n - 1, *index + step));
+    if (next != *index) {
+      *index = next;
+      changed = true;
+    }
+  }
+  ImDrawList *dl = ImGui::GetWindowDrawList();
+  const ImVec2 q(p.x + width, p.y + h);
+  dl->AddRectFilled(p, q, hovered ? kCellHover : kCell, S(5));
+  dl->AddRect(p, q, focused ? kGold : kLine, S(5), focused ? S(1.5f) : S(1));
+  const ImU32 arrow = enabled ? kText : kTextDim;
+  dl->AddLine(ImVec2(p.x + S(42), p.y + S(1)), ImVec2(p.x + S(42), q.y - S(1)), kLine);
+  dl->AddLine(ImVec2(q.x - S(42), p.y + S(1)), ImVec2(q.x - S(42), q.y - S(1)), kLine);
+  const float fs = ImGui::GetFontSize();
+  cellText(dl, bold, fs * 1.1f, ImVec2(p.x + S(21), p.y + h * 0.5f), *index > 0 ? arrow : kLine, "\xE2\x80\xB9");
+  cellText(dl, bold, fs * 1.1f, ImVec2(q.x - S(21), p.y + h * 0.5f), *index < n - 1 ? arrow : kLine, "\xE2\x80\xBA");
+  const float cx = p.x + width * 0.5f;
+  cellText(dl, regular, fs * 0.74f, ImVec2(cx, p.y + S(13)), kTextDim, V(label));
+  const std::string value = n > 0 && *index >= 0 && *index < n ? values[static_cast<size_t>(*index)] : "";
+  cellText(dl, bold, fs * 0.98f, ImVec2(cx, p.y + S(30)), enabled ? (*index > 0 || n == 1 ? kGold : kText) : kTextDim,
+           V(value));
+  // the dots below the value: one per choice, the chosen one gold
+  if (n > 1 && n <= 12) {
+    const float gap = S(8), r = S(2.2f);
+    float x = cx - gap * (n - 1) * 0.5f;
+    for (int i = 0; i < n; i++, x += gap)
+      dl->AddCircleFilled(ImVec2(x, p.y + S(46)), r, i == *index ? kGold : kLine);
+  }
+  ImGui::PopID();
+  return changed;
+}
+
+bool Ui::Impl::toggle(const char *id, const char *label, bool on, float width, const char *helpText, const char *onText,
+                      const char *offText) {
+  const float h = S(56);
+  ImGui::PushID(id);
+  const ImVec2 p = ImGui::GetCursorScreenPos();
+  const bool pressed = ImGui::InvisibleButton("cell", ImVec2(width, h));
+  const bool hovered = ImGui::IsItemHovered(), focused = ImGui::IsItemFocused();
+  if (focused) {
+    // left / right switch too
+    stepTargetNow = ImGui::GetItemID();
+  }
+  bool flip = pressed;
+  if (focused && stepTarget == ImGui::GetItemID() && pendingStep)
+    flip = (pendingStep > 0) != on;
+  if ((focused || hovered) && helpText)
+    help = helpText;
+  ImDrawList *dl = ImGui::GetWindowDrawList();
+  const ImVec2 q(p.x + width, p.y + h);
+  dl->AddRectFilled(p, q, on ? kGoldFill : (hovered ? kCellHover : kCell), S(5));
+  dl->AddRect(p, q, focused ? kGold : (on ? kGoldDim : kLine), S(5), focused ? S(1.5f) : S(1));
+  const float fs = ImGui::GetFontSize();
+  const float cx = p.x + width * 0.5f;
+  cellText(dl, regular, fs * 0.74f, ImVec2(cx, p.y + S(18)), on ? kGold : kTextDim, V(label));
+  cellText(dl, bold, fs * 0.98f, ImVec2(cx, p.y + S(37)), on ? kGold : kText,
+           V(on ? (onText ? onText : T(ingame_on)) : (offText ? offText : T(ingame_off))));
+  ImGui::PopID();
+  return flip;
+}
+
+bool Ui::Impl::slider(const char *id, const char *label, int *value, int lo, int hi, int step, const std::string &shown,
+                      float width, const char *helpText) {
+  const float h = S(52);
+  ImGui::PushID(id);
+  const ImVec2 p = ImGui::GetCursorScreenPos();
+  ImGui::InvisibleButton("cell", ImVec2(width, h));
+  const bool hovered = ImGui::IsItemHovered(), focused = ImGui::IsItemFocused(), active = ImGui::IsItemActive();
+  const float fs = ImGui::GetFontSize();
+  const float labelW = std::min(width * 0.36f, S(220));
+  const float x0 = p.x + labelW, x1 = p.x + width - S(70);
+  int v = *value;
+  if (active && ImGui::IsMouseDown(0) && x1 > x0) {
+    const float t = std::max(0.0f, std::min(1.0f, (ImGui::GetIO().MousePos.x - x0) / (x1 - x0)));
+    v = lo + static_cast<int>(std::lround(t * (hi - lo) / step)) * step;
+  }
+  if (focused) {
+    stepTargetNow = ImGui::GetItemID();
+    if (stepTarget == ImGui::GetItemID() && pendingStep)
+      v += pendingStep * step;
+  }
+  v = std::max(lo, std::min(hi, v));
+  const bool changed = v != *value;
+  *value = v;
+  if ((focused || hovered) && helpText)
+    help = helpText;
+  ImDrawList *dl = ImGui::GetWindowDrawList();
+  const ImVec2 q(p.x + width, p.y + h);
+  dl->AddRectFilled(p, q, hovered ? kCellHover : kCell, S(5));
+  dl->AddRect(p, q, focused ? kGold : kLine, S(5), focused ? S(1.5f) : S(1));
+  const char *l = V(label);
+  dl->AddText(bold, fs * 0.92f, ImVec2(p.x + S(16), p.y + (h - fs * 0.92f) * 0.5f - S(1)), kText, l);
+  const float y = p.y + h * 0.5f;
+  const float t = hi > lo ? static_cast<float>(v - lo) / static_cast<float>(hi - lo) : 0.0f;
+  dl->AddLine(ImVec2(x0, y), ImVec2(x1, y), kLine, S(3));
+  dl->AddLine(ImVec2(x0, y), ImVec2(x0 + (x1 - x0) * t, y), kGold, S(3));
+  dl->AddCircleFilled(ImVec2(x0 + (x1 - x0) * t, y), S(8), kGold);
+  const char *sv = V(shown);
+  const ImVec2 ts = regular->CalcTextSizeA(fs * 0.92f, FLT_MAX, 0, sv);
+  dl->AddText(regular, fs * 0.92f, ImVec2(q.x - S(16) - ts.x, y - ts.y * 0.5f), kText, sv);
+  ImGui::PopID();
+  return changed;
+}
+
+bool Ui::Impl::button(const char *id, const char *label, float width, bool primary, bool enabled, float height) {
+  const float h = height > 0 ? height : S(48);
+  ImGui::PushID(id);
+  ImGui::BeginDisabled(!enabled);
+  const ImVec2 p = ImGui::GetCursorScreenPos();
+  const bool pressed = ImGui::InvisibleButton("button", ImVec2(width, h));
+  const bool hovered = ImGui::IsItemHovered(), focused = ImGui::IsItemFocused();
+  ImGui::EndDisabled();
+  ImDrawList *dl = ImGui::GetWindowDrawList();
+  const ImVec2 q(p.x + width, p.y + h);
+  dl->AddRectFilled(p, q, primary && enabled ? kGoldFill : (hovered && enabled ? kCellHover : kCell), S(5));
+  dl->AddRect(p, q, focused ? kGold : (primary && enabled ? kGoldDim : kLine), S(5), focused ? S(1.5f) : S(1));
+  cellText(dl, bold, ImGui::GetFontSize() * 1.0f, ImVec2(p.x + width * 0.5f, p.y + h * 0.5f),
+           !enabled ? kTextDim : primary ? kGold : kText, V(label));
+  ImGui::PopID();
+  return pressed && enabled;
+}
+
+void Ui::Impl::paragraph(const char *logical, float width, ImU32 colour) {
+  // wrapped by words in the text's own order, then each line shaped (Arabic: right aligned)
+  ImDrawList *dl = ImGui::GetWindowDrawList();
+  const float size = ImGui::GetFontSize() * 0.9f;
+  const bool rtl = text::RightToLeft();
+  const ImVec2 p = ImGui::GetCursorScreenPos();
+  float y = p.y;
+  std::string all = logical ? logical : "";
+  size_t start = 0;
+  while (start <= all.size()) {
+    size_t nl = all.find('\n', start);
+    const std::string para = all.substr(start, nl == std::string::npos ? std::string::npos : nl - start);
+    std::string line;
+    size_t i = 0;
+    auto flush = [&](const std::string &l) {
+      const char *s = V(l);
+      const ImVec2 ts = regular->CalcTextSizeA(size, FLT_MAX, 0, s);
+      dl->AddText(regular, size, ImVec2(rtl ? p.x + width - ts.x : p.x, y), colour, s);
+      y += size * 1.3f;
+    };
+    while (i <= para.size()) {
+      size_t sp = para.find(' ', i);
+      const std::string word = para.substr(i, sp == std::string::npos ? std::string::npos : sp - i);
+      const std::string trial = line.empty() ? word : line + " " + word;
+      // CJK has no spaces: break inside the word by characters when it alone is too wide
+      if (regular->CalcTextSizeA(size, FLT_MAX, 0, V(trial)).x > width && !line.empty()) {
+        flush(line);
+        line = word;
+      } else {
+        line = trial;
+      }
+      while (regular->CalcTextSizeA(size, FLT_MAX, 0, V(line)).x > width && line.size() > 3) {
+        // cut at a character boundary that fits
+        size_t cut = line.size();
+        do {
+          cut--;
+          while (cut > 0 && (static_cast<unsigned char>(line[cut]) & 0xC0) == 0x80)
+            cut--;
+        } while (cut > 1 && regular->CalcTextSizeA(size, FLT_MAX, 0, V(line.substr(0, cut))).x > width);
+        flush(line.substr(0, cut));
+        line = line.substr(cut);
+      }
+      if (sp == std::string::npos)
+        break;
+      i = sp + 1;
+    }
+    if (!line.empty())
+      flush(line);
+    if (nl == std::string::npos)
+      break;
+    start = nl + 1;
+  }
+  ImGui::Dummy(ImVec2(width, y - p.y));
+}
+
+void Ui::Impl::helpLine(float width) {
+  if (!help.empty()) {
+    ImGui::Dummy(ImVec2(0, S(2)));
+    paragraph(help.c_str(), width);
+  }
+}
+
+// --- the options ----------------------------------------------------------------------------------------------------
+
+void Ui::OpenOptions() {
+  optionsOpen_ = true;
+  d_->note.clear();
+  d_->quitAsked = false;
+  d_->bindAction = -1;
+  ImGui::GetIO().ClearInputKeys();
+}
+
+unsigned Ui::Options() {
+  Impl &d = *d_;
+  if (!d.frame)
+    return 0;
+  if (d.pendingPage) {
+    d.page = (d.page + d.pendingPage + kPages) % kPages;
+    d.bindAction = -1;
+  }
+  const ImVec2 size = ImGui::GetIO().DisplaySize;
+  ImGui::SetNextWindowPos(ImVec2(0, 0));
+  ImGui::SetNextWindowSize(size);
+  ImGui::PushStyleColor(ImGuiCol_WindowBg, ImGui::ColorConvertU32ToFloat4(kBgDim));
+  ImGui::Begin("##options", nullptr,
+               ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings |
+                   ImGuiWindowFlags_NoBringToFrontOnFocus);
+  ImGui::PopStyleColor();
+  const float sideW = d.S(250), footH = d.S(40);
+  const bool rtl = text::RightToLeft();
+  const float sideX = rtl ? size.x - sideW : 0, pageX = rtl ? 0 : sideW;
+  ImDrawList *dl = ImGui::GetWindowDrawList();
+  dl->AddRectFilled(ImVec2(sideX, 0), ImVec2(sideX + sideW, size.y - footH), kSide);
+  dl->AddLine(ImVec2(rtl ? sideX : sideW, 0), ImVec2(rtl ? sideX : sideW, size.y - footH), kLine);
+
+  // the sidebar: the title, Continue, the pages, the report, Quit
+  ImGui::SetCursorScreenPos(ImVec2(sideX + d.S(14), d.S(18)));
+  ImGui::BeginChild("##side", ImVec2(sideW - d.S(28), size.y - footH - d.S(24)), ImGuiChildFlags_NavFlattened,
+                    ImGuiWindowFlags_NoScrollbar);
+  {
+    const float w = ImGui::GetContentRegionAvail().x;
+    ImDrawList *sl = ImGui::GetWindowDrawList();
+    const ImVec2 p = ImGui::GetCursorScreenPos();
+    sl->AddRectFilled(p, ImVec2(p.x + d.S(38), p.y + d.S(38)), IM_COL32(0xb4, 0x22, 0x22, 0xff), d.S(7));
+    d.cellText(sl, d.bold, ImGui::GetFontSize() * 1.1f, ImVec2(p.x + d.S(19), p.y + d.S(19)), kText, "4");
+    sl->AddText(d.bold, ImGui::GetFontSize() * 1.08f, ImVec2(p.x + d.S(50), p.y - d.S(2)), kText, "CubeEvil4");
+    // "CubeEvil4 Options": the brand stands in the first line already
+    std::string title = T(ingame_title);
+    const size_t brand = title.find("CubeEvil4");
+    if (brand != std::string::npos) {
+      title.erase(brand, 9);
+      while (!title.empty() && title.front() == ' ')
+        title.erase(0, 1);
+      while (!title.empty() && title.back() == ' ')
+        title.pop_back();
+    }
+    sl->AddText(d.bold, ImGui::GetFontSize() * 1.08f, ImVec2(p.x + d.S(50), p.y + d.S(19)), kText, V(title));
+    ImGui::Dummy(ImVec2(w, d.S(54)));
+    auto entry = [&](const char *id, const char *label, bool selected) {
+      ImGui::PushID(id);
+      const ImVec2 q = ImGui::GetCursorScreenPos();
+      const bool pressed = ImGui::InvisibleButton("e", ImVec2(w, d.S(40)));
+      const bool hovered = ImGui::IsItemHovered(), focused = ImGui::IsItemFocused();
+      if (selected) {
+        sl->AddRectFilled(q, ImVec2(q.x + w, q.y + d.S(40)), kGoldFill, d.S(5));
+        sl->AddRect(q, ImVec2(q.x + w, q.y + d.S(40)), focused ? kGold : kGoldDim, d.S(5));
+      } else if (hovered || focused) {
+        sl->AddRectFilled(q, ImVec2(q.x + w, q.y + d.S(40)), kCellHover, d.S(5));
+        if (focused)
+          sl->AddRect(q, ImVec2(q.x + w, q.y + d.S(40)), kGold, d.S(5));
+      }
+      const char *s = V(label);
+      const float fs = ImGui::GetFontSize();
+      const ImVec2 ts = d.regular->CalcTextSizeA(fs, FLT_MAX, 0, s);
+      sl->AddText(selected ? d.bold : d.regular, fs,
+                  ImVec2(rtl ? q.x + w - d.S(14) - ts.x : q.x + d.S(14), q.y + (d.S(40) - fs) * 0.5f - d.S(1)),
+                  selected ? kGold : kText, s);
+      ImGui::PopID();
+      return pressed;
+    };
+    if (entry("continue", (std::string("\xE2\x96\xB6  ") + T(desk_resume)).c_str(), false))
+      d.closeAsked = true;
+    ImGui::Dummy(ImVec2(0, d.S(2)));
+    sl->AddLine(ImGui::GetCursorScreenPos(), ImVec2(ImGui::GetCursorScreenPos().x + w, ImGui::GetCursorScreenPos().y),
+                kLine);
+    ImGui::Dummy(ImVec2(0, d.S(4)));
+    const Id names[kPages] = {ingame_graphics, desk_page_window, ingame_controls, ingame_audio,
+                              ingame_cheats,   desk_page_data,   desk_page_language, ingame_source};
+    for (int i = 0; i < kPages; i++)
+      if (entry(std::to_string(i).c_str(), T(names[i]), d.page == i)) {
+        d.page = i;
+        d.bindAction = -1;
+      }
+    ImGui::Dummy(ImVec2(0, d.S(2)));
+    sl->AddLine(ImGui::GetCursorScreenPos(), ImVec2(ImGui::GetCursorScreenPos().x + w, ImGui::GetCursorScreenPos().y),
+                kLine);
+    ImGui::Dummy(ImVec2(0, d.S(4)));
+    if (entry("report", T(ingame_report_save), false))
+      d.saveReport();
+    if (entry("quit", T(ingame_quit), false))
+      d.quitAsked = true;
+  }
+  ImGui::EndChild();
+
+  // the page
+  ImGui::SetCursorScreenPos(ImVec2(pageX + d.S(28), d.S(22)));
+  ImGui::BeginChild("##page", ImVec2(size.x - sideW - d.S(56), size.y - footH - d.S(30)), ImGuiChildFlags_NavFlattened);
+  d.pageWidth = ImGui::GetContentRegionAvail().x - d.S(14);  // (room for the scroll bar)
+  switch (d.page) {
+  case kGraphics: d.pageGraphics(); break;
+  case kWindow: d.pageWindow(); break;
+  case kControls: d.pageControls(); break;
+  case kSound: d.pageSound(); break;
+  case kCheats: d.pageCheats(); break;
+  case kData: d.pageData(); break;
+  case kLanguage: d.pageLanguage(); break;
+  case kSource: d.pageSource(); break;
+  default: break;
+  }
+  d.helpLine(ImGui::GetContentRegionAvail().x);
+  ImGui::Dummy(ImVec2(0, d.S(12)));
+  ImGui::EndChild();
+
+  // the footer: the keys
+  {
+    const float y = size.y - footH;
+    dl->AddRectFilled(ImVec2(0, y), ImVec2(size.x, size.y), kSide);
+    dl->AddLine(ImVec2(0, y), ImVec2(size.x, y), kLine);
+    float x = d.S(24);
+    const float fs = ImGui::GetFontSize() * 0.82f;
+    auto key = [&](const char *k, const char *what) {
+      const ImVec2 ks = d.bold->CalcTextSizeA(fs, FLT_MAX, 0, k);
+      const float cy = y + footH * 0.5f;
+      dl->AddRectFilled(ImVec2(x, cy - ks.y * 0.5f - d.S(3)), ImVec2(x + ks.x + d.S(12), cy + ks.y * 0.5f + d.S(3)),
+                        kCell, d.S(3));
+      dl->AddRect(ImVec2(x, cy - ks.y * 0.5f - d.S(3)), ImVec2(x + ks.x + d.S(12), cy + ks.y * 0.5f + d.S(3)), kLine,
+                  d.S(3));
+      dl->AddText(d.bold, fs, ImVec2(x + d.S(6), cy - ks.y * 0.5f), kText, k);
+      x += ks.x + d.S(18);
+      const char *w = V(what);
+      const ImVec2 ws = d.regular->CalcTextSizeA(fs, FLT_MAX, 0, w);
+      dl->AddText(d.regular, fs, ImVec2(x, cy - ws.y * 0.5f), kTextDim, w);
+      x += ws.x + d.S(26);
+    };
+    key("\xE2\x86\x91 \xE2\x86\x93", T(desk_footer_choose));
+    key("\xE2\x86\x90 \xE2\x86\x92", T(desk_footer_change));
+    key("Enter / A", T(desk_footer_toggle));
+    key("Esc / B", T(desk_footer_back));
+    key("LB / RB", T(desk_footer_page));
+    const char *m = VT(desk_footer_mouse);
+    dl->AddText(d.regular, fs, ImVec2(x, y + (footH - fs) * 0.5f), kTextDim, m);
+  }
+  if (d.quitAsked)
+    d.quitDialog();
+  ImGui::End();
+
+  unsigned out = d.request;
+  if (d.closeAsked && d.bindAction < 0 && !d.quitAsked) {
+    optionsOpen_ = false;
+    out |= kUiCloseOptions;
+  }
+  return out;
+}
+
+void Ui::Impl::quitDialog() {
+  ImGui::OpenPopup("##quit");
+  const ImVec2 size = ImGui::GetIO().DisplaySize;
+  ImGui::SetNextWindowPos(ImVec2(size.x * 0.5f, size.y * 0.5f), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+  ImGui::SetNextWindowSize(ImVec2(S(460), 0));
+  ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(S(24), S(22)));
+  ImGui::PushStyleColor(ImGuiCol_PopupBg, ImGui::ColorConvertU32ToFloat4(kSide));
+  if (ImGui::BeginPopupModal("##quit", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize)) {
+    const float w = ImGui::GetContentRegionAvail().x;
+    paragraph(T(ingame_end_question), w, kText);
+    ImGui::Dummy(ImVec2(0, S(8)));
+    const float bw = (w - S(12)) * 0.5f;
+    if (button("cancel", T(ingame_cancel), bw) || closeAsked) {
+      quitAsked = false;
+      closeAsked = false;
+      ImGui::CloseCurrentPopup();
+    }
+    sameRow();
+    if (button("end", T(ingame_end), bw, true))
+      request |= kUiQuit;
+    ImGui::EndPopup();
+  }
+  ImGui::PopStyleColor();
+  ImGui::PopStyleVar();
+}
+
+void Ui::Impl::pageGraphics() {
+  Settings &s = *settings;
+  sectionTitle(T(ingame_performance));
+  {
+    int view = setting(s, "view");
+    const std::vector<std::string> views = {T(ingame_view_very_short), T(ingame_view_short), T(ingame_view_medium),
+                                            T(ingame_view_normal), T(ingame_view_far)};
+    if (choice("view", T(ingame_potato_view), views, &view, half(), T(ingame_view_help)))
+      setInt("view", view);
+  }
+  sectionTitle(T(ingame_display));
+  {
+    // the internal resolution in halves of the GameCube's: 1x .. 6x
+    int screenH = 0;
+    SDL_GetWindowSizeInPixels(window, nullptr, &screenH);
+    const int halves = ScaleHalves(s, screenH);
+    std::vector<std::string> values;
+    for (int h = 2; h <= 12; h++)
+      values.push_back(decimal(h / 2.0) + "\xC3\x97  (" + std::to_string(640 * h / 2) + " \xC3\x97 " +
+                       std::to_string(448 * h / 2) + ")");
+    int index = halves - 2;
+    if (choice("scale", T(desk_internal_resolution), values, &index, half(), T(desk_internal_resolution_help))) {
+      setInt("scale", index + 2);
+      request |= kUiRescale;
+    }
+    sameRow();
+    int aa = setting(s, "aa");
+    const std::vector<std::string> aas = {T(ingame_off), "MSAA 2\xC3\x97", "MSAA 4\xC3\x97", "FXAA"};
+    const std::string aaHelp = std::string(T(ingame_fxaa_help)) + " " + T(desk_restart_needed);
+    if (choice("aa", T(desk_antialiasing), aas, &aa, half(), aaHelp.c_str()))
+      setInt("aa", aa);
+    int up = setting(s, "upscaler");
+    const std::vector<std::string> ups = {T(ingame_off), T(ingame_upscaler_sgsr), T(ingame_upscaler_fsr)};
+    if (choice("upscaler", T(ingame_upscaler), ups, &up, half(), T(ingame_upscaler_help)))
+      setInt("upscaler", up);
+    sameRow();
+    int aniso = setting(s, "aniso");
+    const std::vector<std::string> anis = {T(ingame_off), "2\xC3\x97", "4\xC3\x97", "8\xC3\x97", "16\xC3\x97"};
+    if (choice("aniso", T(ingame_texture_filter), anis, &aniso, half(), T(desk_restart_needed)))
+      setInt("aniso", aniso);
+    int shadows = setting(s, "shadows");
+    const std::vector<std::string> sh = {T(ingame_off), T(ingame_rt_shadows_figures), T(ingame_rt_shadows_objects)};
+    if (choice("shadows", T(ingame_rt_shadows), sh, &shadows, half(), T(ingame_rt_shadows_help)))
+      setInt("shadows", shadows);
+    sameRow();
+    int bloom = setting(s, "bloom");
+    const std::vector<std::string> bl = {T(ingame_off), T(ingame_dof_light), T(ingame_dof_strong)};
+    if (choice("bloom", T(ingame_bloom), bl, &bloom, half(), T(ingame_bloom_help)))
+      setInt("bloom", bloom);
+  }
+  sectionTitle(T(ingame_effects));
+  {
+    int dof = setting(s, "dof");
+    const std::vector<std::string> dofs = {T(ingame_off), T(ingame_dof_light), T(ingame_dof_strong)};
+    if (choice("dof", T(ingame_dof), dofs, &dof, half(), T(ingame_dof_help)))
+      setInt("dof", dof);
+    sameRow();
+    int focus = setting(s, "dofStatic");
+    const std::vector<std::string> foci = {T(ingame_dof_dynamic), T(ingame_dof_static)};
+    if (choice("focus", T(ingame_dof_focus), foci, &focus, half(), T(ingame_dof_help), dof > 0))
+      setInt("dofStatic", focus);
+    int flares = setting(s, "flares");
+    const std::vector<std::string> fl = {T(ingame_off), T(ingame_flares_lens), T(ingame_flares_both)};
+    if (choice("flares", T(ingame_flares), fl, &flares, half(), T(ingame_flares_help)))
+      setInt("flares", flares);
+    sameRow();
+    int sharpen = setting(s, "sharpen");
+    const std::vector<std::string> shp = {T(ingame_off), T(ingame_dof_light), T(ingame_dof_strong)};
+    if (choice("sharpen", T(ingame_sharpen), shp, &sharpen, half(), T(ingame_sharpen_help)))
+      setInt("sharpen", sharpen);
+    int colour = setting(s, "colour");
+    const std::vector<std::string> cols = {T(ingame_off), T(ingame_colour_warm), T(ingame_colour_horror)};
+    if (choice("colour", T(ingame_colour), cols, &colour, half(), T(ingame_colour_help)))
+      setInt("colour", colour);
+    sameRow();
+    int strength = setting(s, "colourStrength") - 1;
+    const std::vector<std::string> strs = {T(ingame_dof_light), T(ingame_dof_strong)};
+    if (choice("strength", T(ingame_colour_strength), strs, &strength, half(), T(ingame_colour_help), colour > 0))
+      setInt("colourStrength", strength + 1);
+    int crt = setting(s, "crt");
+    const std::vector<std::string> crts = {T(ingame_off), T(ingame_dof_light), T(ingame_dof_strong)};
+    if (choice("crt", T(ingame_crt), crts, &crt, half(), T(ingame_crt_help)))
+      setInt("crt", crt);
+    sameRow();
+    if (toggle("tv", T(ingame_tv_filter), setting(s, "tvFilter") != 0, half()))
+      setInt("tvFilter", setting(s, "tvFilter") ? 0 : 1);
+    if (toggle("words", T(ingame_sharper_text), setting(s, "wordSharpen") != 0, half(), T(ingame_sharper_text_help)))
+      setInt("wordSharpen", setting(s, "wordSharpen") ? 0 : 1);
+  }
+}
+
+void Ui::Impl::pageWindow() {
+  Settings &s = *settings;
+  sectionTitle(T(desk_page_window));
+  const bool full = setting(s, "fullscreen") != 0;
+  if (toggle("full", T(desk_fullscreen), full, half(), T(desk_hint), T(desk_fullscreen), T(desk_window))) {
+    setInt("fullscreen", full ? 0 : 1);
+    request |= kUiFullscreen;
+  }
+  sameRow();
+  const int formats[] = {0, 1, 3, 2, 5};
+  const std::vector<std::string> names = {"16:9", T(ingame_original_43), T(ingame_43_no_bars), T(ingame_stretched),
+                                          T(ingame_native)};
+  const int format = setting(s, "aspect");
+  int index = 0;
+  for (int i = 0; i < 5; i++)
+    if (formats[i] == format)
+      index = i;
+  if (choice("aspect", T(ingame_picture), names, &index, half()))
+    setInt("aspect", formats[index]);
+}
+
+std::string Ui::Impl::keyName(int key, bool pad) const {
+  if (key == kMouseLeft) return T(desk_mouse_left);
+  if (key == kMouseRight) return T(desk_mouse_right);
+  if (key == kMouseMiddle) return T(desk_mouse_middle);
+  if (key == kMouseBack) return T(desk_mouse_back);
+  if (key == kMouseForward) return T(desk_mouse_forward);
+  if (key >= kPadButton) {
+    SDL_GamepadType type = SDL_GAMEPAD_TYPE_XBOXONE;
+    if (SDL_Gamepad *g = input->Gamepad())
+      type = SDL_GetGamepadType(g);
+    const bool ps = type == SDL_GAMEPAD_TYPE_PS3 || type == SDL_GAMEPAD_TYPE_PS4 || type == SDL_GAMEPAD_TYPE_PS5;
+    const bool nintendo = type == SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO ||
+                          type == SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_PAIR;
+    if (key == kPadLeftTrigger) return ps ? "L2" : nintendo ? "ZL" : "LT";
+    if (key == kPadRightTrigger) return ps ? "R2" : nintendo ? "ZR" : "RT";
+    const auto b = static_cast<SDL_GamepadButton>(key - kPadButton);
+    switch (b) {
+    case SDL_GAMEPAD_BUTTON_SOUTH:
+    case SDL_GAMEPAD_BUTTON_EAST:
+    case SDL_GAMEPAD_BUTTON_WEST:
+    case SDL_GAMEPAD_BUTTON_NORTH: {
+      const SDL_GamepadButtonLabel l = input->Gamepad() ? SDL_GetGamepadButtonLabel(input->Gamepad(), b)
+                                                        : SDL_GetGamepadButtonLabelForType(type, b);
+      switch (l) {
+      case SDL_GAMEPAD_BUTTON_LABEL_A: return "A";
+      case SDL_GAMEPAD_BUTTON_LABEL_B: return "B";
+      case SDL_GAMEPAD_BUTTON_LABEL_X: return "X";
+      case SDL_GAMEPAD_BUTTON_LABEL_Y: return "Y";
+      case SDL_GAMEPAD_BUTTON_LABEL_CROSS: return "\xE2\x9C\x95";
+      case SDL_GAMEPAD_BUTTON_LABEL_CIRCLE: return "\xE2\x97\x8B";
+      case SDL_GAMEPAD_BUTTON_LABEL_SQUARE: return "\xE2\x96\xA1";
+      case SDL_GAMEPAD_BUTTON_LABEL_TRIANGLE: return "\xE2\x96\xB3";
+      default: break;
+      }
+      return b == SDL_GAMEPAD_BUTTON_SOUTH ? "A" : b == SDL_GAMEPAD_BUTTON_EAST ? "B" : b == SDL_GAMEPAD_BUTTON_WEST ? "X" : "Y";
+    }
+    case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER: return ps ? "L1" : nintendo ? "L" : "LB";
+    case SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER: return ps ? "R1" : nintendo ? "R" : "RB";
+    case SDL_GAMEPAD_BUTTON_LEFT_STICK: return "L3";
+    case SDL_GAMEPAD_BUTTON_RIGHT_STICK: return "R3";
+    case SDL_GAMEPAD_BUTTON_START: return ps ? "OPTIONS" : nintendo ? "+" : "START";
+    case SDL_GAMEPAD_BUTTON_BACK: return ps ? (type == SDL_GAMEPAD_TYPE_PS5 ? "CREATE" : "SHARE") : nintendo ? "\xE2\x88\x92" : "BACK / VIEW";
+    default: return "?";
+    }
+  }
+  (void)pad;
+  const char *n = SDL_GetScancodeName(static_cast<SDL_Scancode>(key));
+  return n && *n ? n : "?";
+}
+
+namespace {
+
+// the rows of the button mapping page (the app's ActionMap actions), whether the controller's / the keyboard's
+// column can be changed
+struct MapRow {
+  int action;
+  Id label;
+  bool padFree, keyFree;
+};
+const MapRow kRows[] = {
+    {kAction, ingame_act_action, false, true},       {kRun, ingame_act_run, false, true},
+    {kAim, ingame_act_aim, false, true},             {kFire, ingame_act_fire, false, true},
+    {kReload, ingame_act_reload, false, true},       {kKnife, ingame_act_knife, false, true},
+    {kSlash, ingame_act_slash, false, true},         {kAshley, ingame_act_ashley, true, true},
+    {kInventory, ingame_act_inventory, true, true},  {kMap, ingame_act_map, true, true},
+    {kOptions, ingame_act_options, false, true},     {kAppMenu, ingame_act_menu_app, false, false},
+    {kMoveForward, ingame_act_forward, false, true}, {kMoveBack, ingame_act_back, false, true},
+    {kMoveLeft, ingame_act_left, false, true},       {kMoveRight, ingame_act_right, false, true},
+    {kCUp, ingame_act_c_up, false, true},            {kCDown, ingame_act_c_down, false, true},
+    {kCLeft, ingame_act_c_left, false, true},        {kCRight, ingame_act_c_right, false, true},
+};
+
+// the controller's free buttons (the app: X, Y, L1, R1, L3, R3)
+bool padFreeButton(int key) {
+  const int b = key - kPadButton;
+  return b == SDL_GAMEPAD_BUTTON_WEST || b == SDL_GAMEPAD_BUTTON_NORTH || b == SDL_GAMEPAD_BUTTON_LEFT_SHOULDER ||
+         b == SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER || b == SDL_GAMEPAD_BUTTON_LEFT_STICK ||
+         b == SDL_GAMEPAD_BUTTON_RIGHT_STICK;
+}
+
+// the keyboard's fixed keys (the D-pad, confirm, back; the options and the window)
+bool keyboardFixed(int key) {
+  switch (key) {
+  case SDL_SCANCODE_UP: case SDL_SCANCODE_DOWN: case SDL_SCANCODE_LEFT: case SDL_SCANCODE_RIGHT:
+  case SDL_SCANCODE_RETURN: case SDL_SCANCODE_KP_ENTER: case SDL_SCANCODE_BACKSPACE: case SDL_SCANCODE_F1:
+  case SDL_SCANCODE_F11:
+    return true;
+  default:
+    return false;
+  }
+}
+
+bool combo(int action) { return action == kFire || action == kReload || action == kSlash; }
+
+// a new key for an action: a combination changes its second key; a single key swaps with the action that had it
+void assign(ActionMap &m, int action, int key) {
+  if (combo(action)) {
+    std::vector<int> k = m.Keys(action);
+    if (k.size() == 2 && k[0] != key) {
+      k[1] = key;
+      m.Set(action, k);
+    }
+    return;
+  }
+  const std::vector<int> old = m.Keys(action);
+  for (int a = 0; a < kActions; a++) {
+    if (a == action || combo(a))
+      continue;
+    const std::vector<int> &k = m.Keys(a);
+    if (k.size() == 1 && k[0] == key)
+      m.Set(a, old.size() == 1 ? old : std::vector<int>());
+  }
+  m.Set(action, {key});
+  // the combinations follow their first action's key
+  auto follow = [&](int a, int first) {
+    std::vector<int> k = m.Keys(a);
+    if (k.size() == 2 && m.Keys(first).size() == 1)
+      k[0] = m.Keys(first)[0];
+    m.Set(a, k);
+  };
+  follow(kFire, kAim);
+  follow(kReload, kAim);
+  follow(kSlash, kKnife);
+}
+
+} // namespace
+
+bool Ui::Impl::bindEvent(const SDL_Event &e) {
+  // the row waits for a key: Esc cancels; the keyboard column takes keys and mouse buttons, the controller's its
+  // free buttons
+  ActionMap &m = bindColumn == 0 ? input->PadMap() : input->KeyboardMap();
+  int key = 0;
+  if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat) {
+    if (e.key.scancode == SDL_SCANCODE_ESCAPE && bindAction != kOptions) {
+      bindAction = -1;
+      return true;
+    }
+    if (bindColumn == 0)
+      return true;
+    key = static_cast<int>(e.key.scancode);
+    if (keyboardFixed(key)) {
+      mapNote = T(ingame_map_fixed_key);
+      return true;
+    }
+  } else if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN && bindColumn == 1) {
+    key = e.button.button == SDL_BUTTON_LEFT ? kMouseLeft : e.button.button == SDL_BUTTON_RIGHT ? kMouseRight
+          : e.button.button == SDL_BUTTON_MIDDLE ? kMouseMiddle : e.button.button == SDL_BUTTON_X1 ? kMouseBack
+          : kMouseForward;
+  } else if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
+    if (e.gbutton.button == SDL_GAMEPAD_BUTTON_EAST) {
+      bindAction = -1;
+      return true;
+    }
+    if (bindColumn != 0)
+      return true;
+    key = kPadButton + e.gbutton.button;
+    if (!padFreeButton(key)) {
+      mapNote = T(ingame_map_fixed_key);
+      return true;
+    }
+  } else if (e.type == SDL_EVENT_KEY_UP || e.type == SDL_EVENT_MOUSE_BUTTON_UP || e.type == SDL_EVENT_GAMEPAD_BUTTON_UP ||
+             e.type == SDL_EVENT_MOUSE_MOTION || e.type == SDL_EVENT_GAMEPAD_AXIS_MOTION) {
+    return true;
+  } else {
+    return false;
+  }
+  if (!key)
+    return true;
+  assign(m, bindAction, key);
+  settings->SetStr(bindColumn == 0 ? "map.pad" : "map.kb", m.Save());
+  settings->Save();
+  mapNote.clear();
+  bindAction = -1;
+  return true;
+}
+
+void Ui::Impl::mappingTable() {
+  const float w = ImGui::GetContentRegionAvail().x;
+  const float c1 = w * 0.40f, c2 = w * 0.24f;
+  ImDrawList *dl = ImGui::GetWindowDrawList();
+  const float fs = ImGui::GetFontSize();
+  {
+    const ImVec2 p = ImGui::GetCursorScreenPos();
+    const float size = fs * 0.74f;
+    dl->AddText(bold, size, ImVec2(p.x + S(12), p.y), kTextDim, VT(desk_mapping_action));
+    dl->AddText(bold, size, ImVec2(p.x + c1 + S(12), p.y), kTextDim, VT(desk_mapping_controller));
+    dl->AddText(bold, size, ImVec2(p.x + c1 + c2 + S(12), p.y), kTextDim, VT(desk_mapping_keyboard));
+    ImGui::Dummy(ImVec2(w, size + S(4)));
+  }
+  auto keys = [&](const std::vector<int> &k, bool pad) {
+    std::string s;
+    for (size_t i = 0; i < k.size(); i++)
+      s += (i ? " + " : "") + keyName(k[i], pad);
+    return s.empty() ? std::string("\xE2\x80\x94") : s;
+  };
+  for (const MapRow &r : kRows) {
+    ImGui::PushID(r.action);
+    const ImVec2 p = ImGui::GetCursorScreenPos();
+    const float h = S(38);
+    dl->AddRectFilled(p, ImVec2(p.x + w, p.y + h), kCell, S(4));
+    dl->AddText(bold, fs * 0.9f, ImVec2(p.x + S(12), p.y + (h - fs * 0.9f) * 0.5f), kText, VT(r.label));
+    for (int col = 0; col < 2; col++) {
+      const float x = col == 0 ? p.x + c1 : p.x + c1 + c2;
+      const float cw = col == 0 ? c2 : w - c1 - c2;
+      const bool free = col == 0 ? r.padFree : r.keyFree;
+      ImGui::SetCursorScreenPos(ImVec2(x, p.y));
+      ImGui::PushID(col);
+      bool pressed = false;
+      if (free)
+        pressed = ImGui::InvisibleButton("k", ImVec2(cw, h));
+      else
+        ImGui::Dummy(ImVec2(cw, h));
+      const bool hovered = free && ImGui::IsItemHovered(), focused = free && ImGui::IsItemFocused();
+      ImGui::PopID();
+      const bool waiting = bindAction == r.action && bindColumn == col;
+      if (pressed) {
+        bindAction = r.action;
+        bindColumn = col;
+        mapNote.clear();
+      }
+      if (waiting)
+        dl->AddRectFilled(ImVec2(x, p.y), ImVec2(x + cw, p.y + h), kGoldFill, S(4));
+      else if (hovered || focused)
+        dl->AddRectFilled(ImVec2(x, p.y), ImVec2(x + cw, p.y + h), kCellHover, S(4));
+      if (focused)
+        dl->AddRect(ImVec2(x, p.y), ImVec2(x + cw, p.y + h), kGold, S(4));
+      std::string shown;
+      if (waiting) {
+        shown = T(desk_mapping_press);
+      } else if (col == 0) {
+        if (r.action >= kMoveForward && r.action <= kMoveRight)
+          shown = T(desk_left_stick);
+        else if (r.action >= kCUp && r.action <= kCRight)
+          shown = T(desk_right_stick);
+        else
+          shown = keys(input->PadMap().Keys(r.action), true);
+      } else {
+        shown = keys(input->KeyboardMap().Keys(r.action), false);
+      }
+      const char *sv = V(shown);
+      dl->AddText(free || waiting ? bold : regular, fs * 0.9f, ImVec2(x + S(12), p.y + (h - fs * 0.9f) * 0.5f),
+                  waiting ? kGold : (col == 1 && free ? kGold : kText), sv);
+      if (!free && !waiting) {
+        const ImVec2 ts = regular->CalcTextSizeA(fs * 0.9f, FLT_MAX, 0, sv);
+        dl->AddText(regular, fs * 0.74f, ImVec2(x + S(18) + ts.x, p.y + (h - fs * 0.74f) * 0.5f), kTextDim,
+                    VT(desk_mapping_fixed));
+      }
+    }
+    ImGui::SetCursorScreenPos(ImVec2(p.x, p.y + h + S(5)));
+    ImGui::Dummy(ImVec2(w, 0));
+    ImGui::PopID();
+  }
+}
+
+void Ui::Impl::pageControls() {
+  Settings &s = *settings;
+  {
+    const float third = (ImGui::GetContentRegionAvail().x - S(24)) / 3.0f;
+    SDL_Gamepad *g = input->Gamepad();
+    const std::vector<std::string> pad = {g ? std::string(SDL_GetGamepadName(g) ? SDL_GetGamepadName(g) : "?")
+                                            : std::string(T(desk_controller_none))};
+    int zero = 0;
+    choice("pad", T(ingame_map_controller), pad, &zero, third);
+    ImGui::SameLine(0, S(12));
+    if (toggle("vibration", T(ingame_vibration), setting(s, "vibration") != 0, third))
+      setInt("vibration", setting(s, "vibration") ? 0 : 1);
+    ImGui::SameLine(0, S(12));
+    if (toggle("autoaim", T(ingame_auto_aim), setting(s, "autoAim") != 0, third, T(ingame_auto_aim_help)))
+      setInt("autoAim", setting(s, "autoAim") ? 0 : 1);
+  }
+  sectionTitle(T(ingame_controller_config));
+  mappingTable();
+  if (!mapNote.empty())
+    paragraph(mapNote.c_str(), ImGui::GetContentRegionAvail().x, kOrange);
+  paragraph(T(desk_mapping_help), ImGui::GetContentRegionAvail().x);
+  if (button("reset", T(desk_mapping_reset), S(300))) {
+    input->PadMap() = ActionMap::Defaults(ActionMap::kController);
+    input->KeyboardMap() = ActionMap::Defaults(ActionMap::kKeyboard);
+    settings->Erase("map.pad");
+    settings->Erase("map.kb");
+    settings->Save();
+  }
+  sectionTitle(T(ingame_aiming_section));
+  {
+    int mouse = setting(s, "mouse");
+    if (slider("mouse", T(ingame_mouse_sensitivity), &mouse, 25, 300, 25, decimal(mouse / 100.0) + "\xC3\x97", half()))
+      setInt("mouse", mouse);
+    sameRow();
+    if (toggle("invert", T(ingame_aim_invert_v), setting(s, "invert") != 0, half()))
+      setInt("invert", setting(s, "invert") ? 0 : 1);
+    int speed = setting(s, "aimSpeed");
+    if (slider("speed", T(ingame_aim_speed), &speed, 50, 300, 10, std::to_string(speed) + " %", half(),
+               T(ingame_aim_help)))
+      setInt("aimSpeed", speed);
+    sameRow();
+    if (toggle("run", T(ingame_always_run), setting(s, "alwaysRun") != 0, half(), T(ingame_always_run_help)))
+      setInt("alwaysRun", setting(s, "alwaysRun") ? 0 : 1);
+  }
+  paragraph(T(ingame_keyboard_c_help), ImGui::GetContentRegionAvail().x);
+}
+
+void Ui::Impl::pageSound() {
+  Settings &s = *settings;
+  sectionTitle(T(ingame_volume));
+  const float w = ImGui::GetContentRegionAvail().x;
+  int music = setting(s, "music");
+  if (slider("music", T(ingame_music_volume), &music, 0, 100, 5, std::to_string(music) + " %", w, T(ingame_volume_help)))
+    setInt("music", music);
+  int effects = setting(s, "effects");
+  if (slider("effects", T(ingame_effects_volume), &effects, 0, 100, 5, std::to_string(effects) + " %", w,
+             T(ingame_volume_help)))
+    setInt("effects", effects);
+}
+
+void Ui::Impl::pageCheats() {
+  Settings &s = *settings;
+  sectionTitle(T(ingame_cheat_section_player));
+  const int bits = setting(s, "cheats");
+  struct Cheat {
+    int bit;
+    Id label;
+  };
+  const Cheat cheats[] = {{1, ingame_cheat_health}, {2, ingame_cheat_ammo}, {4, ingame_cheat_onehit},
+                          {8, ingame_cheat_qte}};
+  for (int i = 0; i < 4; i++) {
+    if (i % 2)
+      sameRow();
+    if (toggle(std::to_string(i).c_str(), T(cheats[i].label), (bits & cheats[i].bit) != 0, half(), T(desk_cheats_help)))
+      setInt("cheats", bits ^ cheats[i].bit);
+  }
+  sectionTitle(T(ingame_mods));
+  paragraph(T(desk_mods_later), ImGui::GetContentRegionAvail().x);
+}
+
+void Ui::Impl::pageData() {
+  sectionTitle(T(desk_folder));
+  const float w = ImGui::GetContentRegionAvail().x;
+  paragraph(F(desk_data_folder, {windowsPath(paths->dataDir)}).c_str(), w, kText);
+  if (button("open", T(desk_open_data_folder), S(300)))
+    OpenFolder(paths->dataDir);
+  sectionTitle(T(ingame_discs));
+  paragraph(F(desk_discs_release, {ui->release.empty() ? std::string("\xE2\x80\x94") : ReleaseTitle(ui->release)}).c_str(), w,
+            kText);
+  const bool again = setting(*settings, "setup") != 0;
+  if (toggle("again", T(desk_import_discs_pc), again, w, T(desk_restart_needed)))
+    setInt("setup", again ? 0 : 1);
+  sectionTitle(T(ingame_card));
+  if (button("import", T(desk_card_import), half()))
+    openDialog(5);
+  sameRow();
+  if (button("export", T(desk_card_export), half()))
+    openDialog(6);
+}
+
+void Ui::Impl::pageLanguage() {
+  Settings &s = *settings;
+  sectionTitle(T(desk_page_language));
+  std::vector<std::string> names = {T(desk_menu_language_windows)};
+  for (int i = 0; i < re4str::kLanguages; i++)
+    names.push_back(text::Endonym(i));
+  int menu = setting(s, "menuLanguage") + 1;
+  if (choice("menu", T(desk_menu_language), names, &menu, half()))
+    setInt("menuLanguage", menu - 1);
+  sameRow();
+  // the game's own language (the European discs: English, German, French, Spanish, Italian)
+  const bool european = ui->release == "eu";
+  const int codes[] = {0, 2, 3, 4, 5, 6};
+  const std::vector<std::string> games = {T(ingame_language_device), "English", "Deutsch", "Fran\xC3\xA7" "ais",
+                                          "Espa\xC3\xB1ol", "Italiano"};
+  int game = 0;
+  for (int i = 0; i < 6; i++)
+    if (codes[i] == setting(s, "gameLanguage"))
+      game = i;
+  if (choice("game", T(ingame_game_language), games, &game, half(),
+             european ? T(ingame_language_help) : T(desk_game_language_eu), european)) {
+    setInt("gameLanguage", codes[game]);
+    if (ui->coreRunning)
+      re4_core_restart_game(GameLanguage(s));
+  }
+}
+
+void Ui::Impl::pageSource() {
+  sectionTitle(T(ingame_source));
+  const float w = ImGui::GetContentRegionAvail().x;
+  paragraph(F(desk_version, {version}).c_str(), w, kText);
+  const char *url = "https://github.com/Andiweli/CubeEvil4-Android";
+  paragraph(F(ingame_source_line, {url}).c_str(), w);
+  if (button("open", T(desk_open_source), S(300)))
+    SDL_OpenURL(url);
+  ImGui::Dummy(ImVec2(0, S(6)));
+  paragraph("Dear ImGui (MIT), SDL 3 (zlib), llvm-mingw (Apache-2.0 with LLVM exception), glslang (BSD-3-Clause and "
+            "others), zstd (BSD), AMD FidelityFX FSR 1 (MIT), Qualcomm Snapdragon GSR (BSD-3-Clause): the folder "
+            "licences beside CubeEvil4.exe.",
+            w);
+}
+
+void Ui::Impl::saveReport() {
+  // the logs of this run, the settings and the graphics into reports\CubeEvil4-report-<time>.txt in the data folder
+  const std::string folder = paths->dataDir + "/reports";
+  MakeDirs(folder);
+  const std::string file = folder + "/CubeEvil4-report-" + nowStamp() + ".txt";
+  std::ofstream out(std::filesystem::u8path(file), std::ios::binary);
+  if (!out) {
+    ui->Note(F(ingame_report_failed, {windowsPath(file)}));
+    return;
+  }
+  out << "CubeEvil4 " << version << " for Windows - error report " << nowStamp() << "\r\n";
+  out << "graphics: " << ui->gpu << "\r\ndiscs: " << ui->release << "\r\n\r\n--- settings\r\n";
+  std::ifstream in(std::filesystem::u8path(settings->File()), std::ios::binary);
+  out << in.rdbuf() << "\r\n--- the shell's log\r\n";
+  std::vector<char> tail(256 * 1024);
+  const int n = re4_desktop_log_tail(tail.data(), static_cast<int>(tail.size()));
+  if (n > 0)
+    out.write(tail.data(), n);
+  out << "\r\n--- the game core's log\r\n";
+  const int m = re4_core_log_tail(tail.data(), static_cast<int>(tail.size()));
+  if (m > 0)
+    out.write(tail.data(), m);
+  out.close();
+  ui->Note(F(desk_report_saved_to, {windowsPath(file)}), 6.0f);
+  OpenFolder(folder);
+}
+
+void Ui::Impl::openDialog(int slot) {
+  auto callback = [](void *user, const char *const *files, int) {
+    auto *pair = static_cast<std::pair<Impl *, int> *>(user);
+    Chosen c;
+    c.slot = pair->second;
+    for (const char *const *f = files; f && *f; f++)
+      c.paths.push_back(*f);
+    {
+      std::lock_guard<std::mutex> lock(pair->first->chosenLock);
+      pair->first->chosen.push_back(c);
+    }
+    delete pair;
+  };
+  auto *user = new std::pair<Impl *, int>(this, slot);
+  if (slot == 3 || slot == 6) {
+    SDL_ShowOpenFolderDialog(callback, user, window, nullptr, false);
+  } else if (slot == 4 || slot == 5) {
+    static const SDL_DialogFileFilter gci[] = {{"GameCube saves (*.gci)", "gci"}};
+    SDL_ShowOpenFileDialog(callback, user, window, gci, 1, nullptr, true);
+  } else {
+    static const SDL_DialogFileFilter images[] = {{"GameCube disc images (*.iso, *.gcm, *.rvz)", "iso;gcm;rvz"},
+                                                  {"*", "*"}};
+    SDL_ShowOpenFileDialog(callback, user, window, images, 2, nullptr, false);
+  }
+}
+
+void Ui::Impl::importCards(const std::vector<std::string> &files) {
+  int imported = 0;
+  std::string last;
+  for (const std::string &f : files) {
+    std::ifstream in(std::filesystem::u8path(f), std::ios::binary);
+    std::vector<unsigned char> data((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    char note[256] = "";
+    const int r = re4_core_card_import(data.data(), static_cast<unsigned>(data.size()), 0, note, sizeof(note));
+    const std::string name = fileName(f);
+    if (r == RE4_CARD_OK) {
+      imported++;
+      last = F(ingame_imported, {name});
+    } else if (r == RE4_CARD_EXISTS) {
+      last = F(ingame_import_exists, {name});
+    } else if (r == RE4_CARD_BUSY) {
+      last = T(ingame_card_busy);
+    } else if (r == RE4_CARD_NOCARD) {
+      last = T(ingame_card_none);
+    } else if (r == RE4_CARD_NOSPACE) {
+      last = F(ingame_import_no_space, {name});
+    } else {
+      last = F(ingame_import_bad, {name, note});
+    }
+    re4_desktop_log("card", (name + ": " + std::to_string(r) + " " + note).c_str());
+  }
+  ui->Note(files.size() > 1 ? F(desk_cards_taken, {std::to_string(imported)}) + " · " + last : last, 6.0f);
+}
+
+void Ui::Impl::exportCards(const std::string &folder) {
+  Re4CardFile list[128];
+  const int n = re4_core_card_list(list, 128);
+  if (n < 0) {
+    ui->Note(n == RE4_CARD_BUSY ? T(ingame_card_busy) : T(ingame_card_none), 6.0f);
+    return;
+  }
+  int done = 0;
+  for (int i = 0; i < n; i++) {
+    char name[160] = "";
+    if (re4_core_card_file_name(list[i].index, name, sizeof(name)) < 0)
+      continue;
+    std::vector<unsigned char> data(RE4_GCI_HEADER + list[i].blocks * RE4_CARD_BLOCK);
+    char note[256] = "";
+    const int size = re4_core_card_export(list[i].index, data.data(), static_cast<unsigned>(data.size()), note,
+                                          sizeof(note));
+    if (size <= 0)
+      continue;
+    std::ofstream out(std::filesystem::u8path(folder + "/" + name), std::ios::binary);
+    out.write(reinterpret_cast<const char *>(data.data()), size);
+    if (out)
+      done++;
+  }
+  ui->Note(F(desk_card_exported, {std::to_string(done)}), 6.0f);
+}
+
+bool Ui::Binding() const { return optionsOpen_ && d_->bindAction >= 0; }
+
+bool Ui::TakeOverCards() {
+  Re4CardFile probe[1];
+  const int n = re4_core_card_list(probe, 1);
+  if (n == RE4_CARD_NOCARD || n == RE4_CARD_BUSY)
+    return false;
+  d_->importCards(pendingCards);
+  return true;
+}
+
+// --- the setup ------------------------------------------------------------------------------------------------------
+
+bool Ui::SetupWanted() const {
+  std::string r;
+  return !DiscsReady(d_->paths->dataDir, &r) || setting(*d_->settings, "setup") != 0;
+}
+
+void Ui::Impl::takeDisc(const std::string &path) {
+  // a folder: its images; an image: by the disc number it says
+  std::error_code ec;
+  const auto p = std::filesystem::u8path(path);
+  if (std::filesystem::is_directory(p, ec)) {
+    for (const auto &entry : std::filesystem::directory_iterator(p, ec)) {
+      std::string ext = entry.path().extension().u8string();
+      std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return std::tolower(c); });
+      if (ext == ".iso" || ext == ".gcm" || ext == ".rvz")
+        takeDisc(entry.path().u8string());
+    }
+    return;
+  }
+  DiscFacts f;
+  std::string error;
+  if (!InspectDisc(path, &f, &error)) {
+    // which slot: the first without a disc
+    const int slot = disc[1].empty() ? 1 : 2;
+    disc[slot] = path;
+    facts[slot] = DiscFacts();
+    discError[slot] = error;
+    return;
+  }
+  const int slot = f.disc == 2 ? 2 : 1;
+  disc[slot] = path;
+  facts[slot] = f;
+  discError[slot].clear();
+}
+
+unsigned Ui::Setup() {
+  Impl &d = *d_;
+  if (!d.frame)
+    return 0;
+  const ImVec2 size = ImGui::GetIO().DisplaySize;
+  ImGui::SetNextWindowPos(ImVec2(0, 0));
+  ImGui::SetNextWindowSize(size);
+  ImGui::Begin("##setup", nullptr,
+               ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
+  const float w = std::min(size.x - d.S(48), d.S(560));
+  ImGui::SetCursorScreenPos(ImVec2((size.x - w) * 0.5f, std::max(d.S(24), size.y * 0.08f)));
+  ImGui::BeginChild("##card", ImVec2(w, size.y - std::max(d.S(24), size.y * 0.08f) - d.S(16)),
+                    ImGuiChildFlags_NavFlattened);
+  d.pageWidth = ImGui::GetContentRegionAvail().x;
+  switch (d.step) {
+  case 0: d.setupDiscs(); break;
+  case 1: d.setupFolder(); break;
+  default: d.setupImport(); break;
+  }
+  ImGui::EndChild();
+  ImGui::End();
+  return d.request;
+}
+
+namespace {
+void heading(ImFont *bold, float scale, const char *title) {
+  ImDrawList *dl = ImGui::GetWindowDrawList();
+  const ImVec2 p = ImGui::GetCursorScreenPos();
+  dl->AddRectFilled(p, ImVec2(p.x + 44 * scale, p.y + 44 * scale), IM_COL32(0xb4, 0x22, 0x22, 0xff), 8 * scale);
+  const float fs = ImGui::GetFontSize();
+  const char *four = "4";
+  const ImVec2 ts = bold->CalcTextSizeA(fs * 1.3f, FLT_MAX, 0, four);
+  dl->AddText(bold, fs * 1.3f, ImVec2(p.x + 22 * scale - ts.x * 0.5f, p.y + 22 * scale - ts.y * 0.5f), kText, four);
+  const char *t = V(title);
+  const ImVec2 tt = bold->CalcTextSizeA(fs * 1.6f, FLT_MAX, 0, t);
+  dl->AddText(bold, fs * 1.6f, ImVec2(p.x + 58 * scale, p.y + 22 * scale - tt.y * 0.5f), kText, t);
+  ImGui::Dummy(ImVec2(0, 56 * scale));
+}
+} // namespace
+
+void Ui::Impl::setupDiscs() {
+  heading(bold, scale, T(desk_welcome));
+  const float w = ImGui::GetContentRegionAvail().x;
+  paragraph(T(desk_welcome_text), w, kText);
+  sectionTitle(T(desk_discs));
+  for (int n = 1; n <= 2; n++) {
+    ImGui::PushID(n);
+    ImDrawList *dl = ImGui::GetWindowDrawList();
+    const ImVec2 p = ImGui::GetCursorScreenPos();
+    const float h = S(76);
+    dl->AddRectFilled(p, ImVec2(p.x + w, p.y + h), kCell, S(6));
+    dl->AddRect(p, ImVec2(p.x + w, p.y + h), kLine, S(6));
+    const float fs = ImGui::GetFontSize();
+    const bool ok = !disc[n].empty() && discError[n].empty() && facts[n].disc == n;
+    std::string title = F(desk_disc, {std::to_string(n)});
+    if (ok)
+      title += "  \xE2\x9C\x93";
+    dl->AddText(bold, fs * 1.05f, ImVec2(p.x + S(16), p.y + S(10)), ok ? kText : kText, V(title));
+    std::string line1 = disc[n].empty() ? T(desk_disc_not_chosen) : windowsPath(disc[n]);
+    if (line1.size() > 60)
+      line1 = "\xE2\x80\xA6" + line1.substr(line1.size() - 58);
+    dl->AddText(regular, fs * 0.8f, ImVec2(p.x + S(16), p.y + S(33)), kTextDim, V(line1));
+    std::string line2;
+    ImU32 colour = kGreen;
+    if (!discError[n].empty()) {
+      line2 = discError[n];
+      colour = kOrange;
+    } else if (!disc[n].empty() && facts[n].disc != n) {
+      line2 = F(desk_disc, {std::to_string(facts[n].disc)});
+      colour = kOrange;
+    } else if (ok) {
+      line2 = F(desk_disc_detected, {ReleaseTitle(facts[n].release), facts[n].gameId});
+    }
+    if (!line2.empty())
+      dl->AddText(regular, fs * 0.8f, ImVec2(p.x + S(16), p.y + S(52)), colour, V(line2));
+    ImGui::SetCursorScreenPos(ImVec2(p.x + w - S(136), p.y + S(16)));
+    if (button("choose", disc[n].empty() ? T(desk_choose) : T(desk_change), S(120), disc[n].empty() && (n == 1 || !disc[1].empty()),
+               true, S(44)))
+      openDialog(n);
+    ImGui::SetCursorScreenPos(ImVec2(p.x, p.y + h + S(10)));
+    ImGui::Dummy(ImVec2(w, 0));
+    ImGui::PopID();
+  }
+  const bool both = !disc[1].empty() && !disc[2].empty() && discError[1].empty() && discError[2].empty() &&
+                    facts[1].disc == 1 && facts[2].disc == 2;
+  const bool same = both && facts[1].release == facts[2].release;
+  if (both && !same)
+    paragraph(F(desk_disc_mixed, {ReleaseTitle(facts[1].release), ReleaseTitle(facts[2].release)}).c_str(), w, kOrange);
+  paragraph((std::string(T(desk_drop)) + " " + T(desk_images_unchanged)).c_str(), w);
+  ImGui::Dummy(ImVec2(0, S(6)));
+  const float bw = (w - S(12)) * 0.5f;
+  if (button("cancel", T(ingame_cancel), bw))
+    request |= kUiQuit;
+  sameRow();
+  if (button("next", T(desk_next), bw, same, same))
+    step = 1;
+}
+
+void Ui::Impl::setupFolder() {
+  heading(bold, scale, T(desk_where));
+  const float w = ImGui::GetContentRegionAvail().x;
+  paragraph(T(desk_where_text), w, kText);
+  auto radio = [&](const char *id, const std::string &label, const std::string &below, bool on) {
+    ImGui::PushID(id);
+    const ImVec2 p = ImGui::GetCursorScreenPos();
+    const float fs = ImGui::GetFontSize();
+    const float h = below.empty() ? S(34) : S(50);
+    const bool pressed = ImGui::InvisibleButton("r", ImVec2(w, h));
+    const bool hovered = ImGui::IsItemHovered(), focused = ImGui::IsItemFocused();
+    ImDrawList *dl = ImGui::GetWindowDrawList();
+    if (hovered || focused)
+      dl->AddRectFilled(p, ImVec2(p.x + w, p.y + h), kCellHover, S(4));
+    if (focused)
+      dl->AddRect(p, ImVec2(p.x + w, p.y + h), kGold, S(4));
+    const ImVec2 c(p.x + S(16), p.y + S(17));
+    dl->AddCircle(c, S(8), on ? kGold : kTextDim, 0, S(1.5f));
+    if (on)
+      dl->AddCircleFilled(c, S(4.5f), kGold);
+    dl->AddText(regular, fs, ImVec2(p.x + S(34), p.y + S(17) - fs * 0.55f), kText, V(label));
+    if (!below.empty())
+      dl->AddText(regular, fs * 0.8f, ImVec2(p.x + S(34), p.y + S(30)), kTextDim, V(below));
+    ImGui::PopID();
+    return pressed;
+  };
+  sectionTitle(T(desk_folder));
+  if (radio("user", T(desk_folder_user), windowsPath(paths->userDir), folderChoice == 0))
+    folderChoice = 0;
+  if (radio("portable", T(desk_folder_portable), T(desk_folder_portable_help), folderChoice == 1))
+    folderChoice = 1;
+  if (radio("other", T(desk_folder_other), folderChoice == 2 ? windowsPath(otherFolder) : std::string(),
+            folderChoice == 2))
+    openDialog(3);
+  sectionTitle(T(desk_card));
+  if (radio("new", T(desk_card_new), "", cardChoice == 0)) {
+    cardChoice = 0;
+    ui->pendingCards.clear();
+  }
+  std::string taken;
+  if (cardChoice == 1 && !ui->pendingCards.empty())
+    taken = F(desk_cards_taken, {std::to_string(ui->pendingCards.size())});
+  if (radio("take", T(desk_card_take), taken, cardChoice == 1))
+    openDialog(4);
+  ImGui::Dummy(ImVec2(0, S(8)));
+  const float bw = (w - S(12)) * 0.5f;
+  if (button("back", T(desk_back), bw))
+    step = 0;
+  sameRow();
+  if (button("go", T(desk_set_up), bw, true)) {
+    ChooseDataFolder(paths, settings, folderChoice, otherFolder);
+    settings->SetInt("setup", 0);
+    settings->Save();
+    // both discs one after the other on a thread of their own
+    step = 2;
+    importOk = false;
+    importFinished = false;
+    importStart = ImGui::GetTime();
+    if (importer.joinable())
+      importer.join();
+    const std::string data = paths->dataDir, catalog = paths->exeDir + "/assets", d1 = disc[1], d2 = disc[2];
+    importer = std::thread([this, data, catalog, d1, d2]() {
+      std::string error;
+      bool ok = true;
+      for (int n = 1; n <= 2 && ok; n++) {
+        importDisc = n;
+        importDone = 0;
+        importTotal = 1;
+        DiscFacts f;
+        ok = ImportDisc(n == 1 ? d1 : d2, data, n, catalog,
+                        [this](const std::string &, std::uint64_t done, std::uint64_t total) {
+                          importDone = done;
+                          importTotal = total ? total : 1;
+                          return true;
+                        },
+                        &f, &error);
+        if (!ok)
+          error = F(desk_import_failed, {std::to_string(n), error});
+      }
+      importError = error;
+      importOk = ok;
+      importFinished = true;
+    });
+  }
+}
+
+void Ui::Impl::setupImport() {
+  heading(bold, scale, T(desk_almost));
+  const float w = ImGui::GetContentRegionAvail().x;
+  ImDrawList *dl = ImGui::GetWindowDrawList();
+  if (!importFinished) {
+    const int n = importDisc.load();
+    const double total = static_cast<double>(importTotal.load()), done = static_cast<double>(importDone.load());
+    // the two discs as one bar: disc 1 the first half
+    const double part = total > 0 ? std::min(1.0, done / total) : 0.0;
+    const double all = (std::max(1, n) - 1 + part) / 2.0;
+    paragraph(F(desk_reading, {std::to_string(std::max(1, n))}).c_str(), w, kText);
+    const ImVec2 p = ImGui::GetCursorScreenPos();
+    dl->AddRectFilled(p, ImVec2(p.x + w, p.y + S(8)), kLine, S(4));
+    dl->AddRectFilled(p, ImVec2(p.x + w * static_cast<float>(all), p.y + S(8)), kGold, S(4));
+    ImGui::Dummy(ImVec2(w, S(14)));
+    const double elapsed = ImGui::GetTime() - importStart;
+    const int left = all > 0.02 ? static_cast<int>(elapsed / all * (1.0 - all)) : 0;
+    paragraph(F(desk_progress, {std::to_string(static_cast<int>(all * 100)), std::to_string(left)}).c_str(), w);
+    return;
+  }
+  if (importer.joinable())
+    importer.join();
+  if (!importOk) {
+    paragraph(importError.c_str(), w, kOrange);
+    ImGui::Dummy(ImVec2(0, S(8)));
+    if (button("back", T(desk_back), w))
+      step = 0;
+    return;
+  }
+  DiscsReady(paths->dataDir, &ui->release);
+  sectionTitle(T(desk_ready));
+  const std::string check = "\xE2\x9C\x93  ";
+  paragraph((check + F(desk_ready_discs, {ReleaseTitle(ui->release)})).c_str(), w, kText);
+  paragraph((check + F(desk_ready_graphics, {ui->gpu})).c_str(), w, kText);
+  if (SDL_Gamepad *g = input->Gamepad())
+    paragraph((check + F(desk_ready_controller, {SDL_GetGamepadName(g) ? SDL_GetGamepadName(g) : "?"})).c_str(), w,
+              kText);
+  else
+    paragraph((check + T(desk_ready_no_controller)).c_str(), w, kText);
+  paragraph((check + T(desk_ready_keyboard)).c_str(), w, kText);
+  ImGui::Dummy(ImVec2(0, S(4)));
+  paragraph(T(desk_settings_any_time), w);
+  ImGui::Dummy(ImVec2(0, S(8)));
+  if (button("start", T(desk_start_game), w, true, true, S(56)))
+    request |= kUiStartGame;
+}
+
+// --- the settings to the renderer and the core ----------------------------------------------------------------------
+
+int ScaleHalves(const Settings &s, int screenHeight) {
+  const int chosen = setting(s, "scale");
+  if (chosen >= 2 && chosen <= 12)
+    return chosen;
+  // the smallest level whose 336 shown lines reach the screen's height (1080: 3.5x), at least 2x, at most 4x
+  int h = 4;
+  while (h < 8 && 336 * h / 2 < screenHeight)
+    h++;
+  return h;
+}
+
+int PictureFormat(const Settings &s) { return setting(s, "aspect"); }
+
+int GameLanguageOfWindows() {
+  const std::string code = text::Code(text::WindowsLanguage());
+  return code == "de" ? 3 : code == "fr" ? 4 : code == "es" ? 5 : code == "it" ? 6 : 2;
+}
+
+int GameLanguage(const Settings &s) {
+  const int chosen = setting(s, "gameLanguage");
+  return chosen >= 2 && chosen <= 6 ? chosen : GameLanguageOfWindows();
+}
+
+void ApplySettings(const Settings &s, re4gx::GxRenderer &gx, Input &input, bool coreRunning) {
+  // each setter only when its value changed (some drop textures or programs)
+  static std::map<std::string, int> sent;
+  auto changed = [&](const char *key, int v) {
+    auto it = sent.find(key);
+    if (it != sent.end() && it->second == v)
+      return false;
+    sent[key] = v;
+    return true;
+  };
+  const int aa = setting(s, "aa");
+  if (changed("fxaa", aa == 3)) gx.SetFxaa(aa == 3);
+  if (changed("upscaler", setting(s, "upscaler"))) gx.SetUpscaler(setting(s, "upscaler"));
+  if (changed("bloom", setting(s, "bloom"))) gx.SetBloom(setting(s, "bloom"));
+  if (changed("shadows", setting(s, "shadows"))) gx.SetShadows(setting(s, "shadows"));
+  const int colour = setting(s, "colour"), strength = setting(s, "colourStrength");
+  if (changed("colour", colour * 16 + strength)) gx.SetColour(colour, strength);
+  if (changed("crt", setting(s, "crt"))) gx.SetCrt(setting(s, "crt"));
+  if (changed("sharpen", setting(s, "sharpen"))) gx.SetSharpen(setting(s, "sharpen"));
+  if (changed("tvFilter", setting(s, "tvFilter"))) gx.SetTvFilter(setting(s, "tvFilter") != 0);
+  if (changed("wordSharpen", setting(s, "wordSharpen"))) gx.SetWordSharpen(setting(s, "wordSharpen") != 0);
+  const int flares = setting(s, "flares");
+  if (changed("flares", flares)) {
+    gx.SetFlares(flares > 0);
+    gx.SetFlareHalos(flares == 2);
+  }
+  const int dof = setting(s, "dof");
+  if (changed("dofStrong", dof == 2)) gx.SetDofStrong(dof == 2);
+  if (changed("dofStatic", setting(s, "dofStatic"))) gx.SetDofStatic(setting(s, "dofStatic") != 0);
+  input.mouseSensitivity = setting(s, "mouse") / 100.0f;
+  input.invertVertical = setting(s, "invert") != 0;
+  (void)coreRunning;
+  re4_core_set_dof(dof > 0);
+  const int view = std::max(0, std::min(4, setting(s, "view")));
+  re4_core_set_view_distance(kViewPercent[view]);
+  re4_core_set_sound_volume(std::max(0, std::min(100, setting(s, "music"))) |
+                            std::max(0, std::min(100, setting(s, "effects"))) << 8);
+  // the aim's bits (runtime/aim_options.cpp): invert, auto aim, always run, the vibration (bit 5: the game's own
+  // switch follows bit 4), the aim speed in percent from bit 8
+  const int aim = (setting(s, "invert") ? 1 : 0) | (setting(s, "autoAim") ? 2 : 0) | (setting(s, "alwaysRun") ? 4 : 0) |
+                  (setting(s, "vibration") ? 16 : 0) | 32 | std::max(50, std::min(300, setting(s, "aimSpeed"))) << 8;
+  re4_core_set_aim(aim);
+  re4_core_set_cheats(setting(s, "cheats") & 15);
+  re4_core_set_laser_colour(setting(s, "laser"));
+}
+
+} // namespace re4desk

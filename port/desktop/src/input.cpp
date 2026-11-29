@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 
 namespace re4desk {
 namespace {
@@ -141,6 +142,58 @@ void ActionMap::CStick(const Held &held, float *x, float *y) const {
   }
   *x = sx;
   *y = sy;
+}
+
+std::string ActionMap::Save() const {
+  std::string out;
+  for (int a = 0; a < kActions; a++) {
+    if (keys_[a].empty())
+      continue;
+    if (!out.empty())
+      out += ';';
+    out += std::to_string(a) + ':';
+    for (size_t k = 0; k < keys_[a].size(); k++)
+      out += (k ? "+" : "") + std::to_string(keys_[a][k]);
+  }
+  return out;
+}
+
+void ActionMap::Load(const std::string &saved) {
+  if (saved.empty())
+    return;
+  std::array<std::vector<int>, kActions> keys;
+  size_t start = 0;
+  while (start < saved.size()) {
+    size_t end = saved.find(';', start);
+    if (end == std::string::npos)
+      end = saved.size();
+    const std::string item = saved.substr(start, end - start);
+    const size_t colon = item.find(':');
+    if (colon != std::string::npos) {
+      const int a = std::atoi(item.substr(0, colon).c_str());
+      if (a >= 0 && a < kActions) {
+        size_t s = colon + 1;
+        while (s < item.size()) {
+          size_t e = item.find('+', s);
+          if (e == std::string::npos)
+            e = item.size();
+          keys[a].push_back(std::atoi(item.substr(s, e - s).c_str()));
+          s = e + 1;
+        }
+      }
+    }
+    start = end + 1;
+  }
+  keys_ = keys;
+}
+
+void Input::Clear() {
+  keyboard_.clear();
+  lookX_ = lookY_ = 0;
+  counts_.clear();
+  lastMoveMs_ = 0;
+  wheelRest_ = 0;
+  menuPointer_ = false;
 }
 
 Input::Input()

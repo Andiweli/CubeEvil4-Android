@@ -549,6 +549,9 @@ struct VkRenderer final : GxCore {
   // present, the presents' numbers, the screen's refresh period of this swapchain (0: not asked yet)
   GxPresentHook presentHook = nullptr;
   void *presentHookUser = nullptr;
+  // the desktop shell's menus (GxRenderer::SetUiHook)
+  GxUiHook uiHook = nullptr;
+  void *uiHookUser = nullptr;
   std::uint32_t presentId = 0;
   long long refreshNs = -1;
   std::vector<VkPastPresentationTimingGOOGLE> pastTimes;
@@ -4133,6 +4136,24 @@ struct VkRenderer final : GxCore {
   }
   // ---- the overlay (GxOverlay, the minimap): drawn in the screen's pass after the picture ----
   void SetOverlay(const GxOverlay &o) override { overlay = o; }
+  void SetUiHook(GxUiHook hook, void *user) override {
+    uiHook = hook;
+    uiHookUser = user;
+  }
+  bool GetVkHandles(GxVkHandles *out) const override {
+    if (!dev || !swapPass)
+      return false;
+    out->instance = vk.instance;
+    out->physicalDevice = vk.physical;
+    out->device = vk.device;
+    out->queue = vk.queue;
+    out->queueFamily = vk.family;
+    out->apiVersion = vk.apiVersion;
+    out->renderPass = (std::uint64_t)(swapPass);
+    out->images = static_cast<std::uint32_t>(swapImages.size());
+    out->minImages = std::min<std::uint32_t>(2, out->images);
+    return true;
+  }
   bool PresentTimes() const override { return dev && vk.displayTiming; }
   void SetPresentHook(GxPresentHook hook, void *user) override {
     presentHook = hook;
@@ -4486,7 +4507,7 @@ struct VkRenderer final : GxCore {
     }
   }
   bool Present(int x, int y, int w, int h, unsigned top, unsigned rows) override {
-    if (!haveXfb)
+    if (!haveXfb && !uiHook)
       return false;
     stats.presents++;
     LookAtSuboptimal();
@@ -4518,7 +4539,7 @@ struct VkRenderer final : GxCore {
       swapCheck = true;
     // the upscaler (1.1.0): the picture at the box's size before the swapchain's pass, then shown 1:1
     Image *up = nullptr;
-    if (!viBlack && screenW > 0 && screenH > 0) {
+    if (!viBlack && haveXfb && screenW > 0 && screenH > 0) {
       const float lines = static_cast<float>(xfbHeight ? xfbHeight : 1);
       const bool part = rows && top + rows <= xfbHeight;
       up = Upscale(ShownImage(), part ? static_cast<float>(top) / lines : 0.0f,
@@ -4538,7 +4559,7 @@ struct VkRenderer final : GxCore {
     pass = kOtherPass;
     boundPipeline = VK_NULL_HANDLE;
     scissorValid = false;
-    Image *xfb = up ? up : ShownImage();
+    Image *xfb = up ? up : haveXfb ? ShownImage() : nullptr;
     if (!viBlack && xfb && xfb->view && screenW > 0 && screenH > 0) {
       const VkViewport vp{0.0f, 0.0f, float(swapExtent.width), float(swapExtent.height), 0.0f, 1.0f};
       const VkRect2D sc{{0, 0}, swapExtent};
@@ -4575,6 +4596,16 @@ struct VkRenderer final : GxCore {
       }
       vkCmdDraw(cb, 4, 1, 0, 0);
       DrawOverlay(cb, pc + 4, swapPass, overlayPipe, screenW, screenH);
+    }
+    if (uiHook) {
+      // the desktop shell's menus over the picture, in the same pass (they bind their own pipeline and state)
+      const VkViewport vp{0.0f, 0.0f, float(swapExtent.width), float(swapExtent.height), 0.0f, 1.0f};
+      const VkRect2D sc{{0, 0}, swapExtent};
+      vkCmdSetViewport(cb, 0, 1, &vp);
+      vkCmdSetScissor(cb, 0, 1, &sc);
+      uiHook(uiHookUser, cb);
+      boundPipeline = VK_NULL_HANDLE;
+      scissorValid = false;
     }
     EndPass();
     const VkSemaphore done = renderSem[index];

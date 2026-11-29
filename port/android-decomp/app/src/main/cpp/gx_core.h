@@ -1019,6 +1019,9 @@ struct GxCore {
   // the screen to present to (Vulkan: an ANativeWindow; GL draws into the current context's) and its size in pixels
   virtual void SetWindow(void *, int, int) {}
   virtual void SetOverlay(const GxOverlay &) {}
+  // the desktop shell's menus (GxRenderer::SetUiHook; Vulkan only)
+  virtual void SetUiHook(GxUiHook, void *) {}
+  virtual bool GetVkHandles(GxVkHandles *) const { return false; }
   // the present times (GxRenderer::PresentTimes; Vulkan only)
   virtual bool PresentTimes() const { return false; }
   virtual void SetPresentHook(GxPresentHook, void *) {}
