@@ -4,6 +4,7 @@
 // project owner has seen pictures of them (port/docs/windows-port.md).
 //
 //   CubeEvil4.exe --data FOLDER [--scale N] [--size WxH] [--fullscreen] [--mute] [--shot FRAMES FILE.bmp]...
+//   CubeEvil4.exe --data FOLDER --import-disc N IMAGE    imports disc N (ISO, GCM or RVZ), then ends
 //
 // --shot: after FRAMES pictures, the game's picture (the display copy) into FILE.bmp; the run ends after the last
 // shot (the PC checks).
@@ -13,6 +14,7 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 
+#include "disc_import.h"
 #include "gx_core.h"
 #include "re4_core.h"
 #include "re4_gx_frame.h"
@@ -180,6 +182,8 @@ int main(int argc, char **argv) {
   std::string data, size = "1280x720";
   int scale = 2;
   bool fullscreen = false, mute = false;
+  int importNumber = 0;
+  std::string importImage;
   std::vector<std::pair<unsigned, std::string>> shots;
   for (int i = 1; i < argc; i++) {
     if (!std::strcmp(argv[i], "--data") && i + 1 < argc)
@@ -190,7 +194,11 @@ int main(int argc, char **argv) {
       size = argv[++i];
     else if (!std::strcmp(argv[i], "--fullscreen"))
       fullscreen = true;
-    else if (!std::strcmp(argv[i], "--mute"))
+    else if (!std::strcmp(argv[i], "--import-disc") && i + 2 < argc) {
+      importNumber = std::atoi(argv[i + 1]);
+      importImage = argv[i + 2];
+      i += 2;
+    } else if (!std::strcmp(argv[i], "--mute"))
       mute = true;
     else if (!std::strcmp(argv[i], "--shot") && i + 2 < argc) {
       const unsigned at = static_cast<unsigned>(std::atoi(argv[i + 1]));
@@ -202,6 +210,36 @@ int main(int argc, char **argv) {
   gLogFile = std::fopen((dir + "/CubeEvil4.log").c_str(), "w");
   if (data.empty())
     data = dir + "/data";
+  if (importNumber) {
+    // the disc import without a window (the setup screens call the same, disc_import.h)
+    re4desk::DiscFacts facts;
+    std::string error;
+    std::string lastPhase;
+    int lastPercent = -1;
+    const bool ok = re4desk::ImportDisc(
+        importImage, data, importNumber, dir + "/assets",
+        [&](const std::string &phase, std::uint64_t done, std::uint64_t total) {
+          const int percent = total ? static_cast<int>(done * 100 / total) : 0;
+          if (phase != lastPhase || percent / 10 != lastPercent / 10) {
+            char line[256];
+            std::snprintf(line, sizeof(line), "%s: %d %%", phase.c_str(), percent);
+            re4_desktop_log("import", line);
+            lastPhase = phase;
+            lastPercent = percent;
+          }
+          return true;
+        },
+        &facts, &error);
+    if (!ok) {
+      re4_desktop_log("import", ("failed: " + error).c_str());
+      quit(1);
+    }
+    std::string release;
+    const bool both = re4desk::DiscsReady(data, &release);
+    re4_desktop_log("import", ("disc " + std::to_string(facts.disc) + " of the " + re4desk::ReleaseTitle(facts.release) +
+                               " imported" + (both ? "; both discs ready" : "")).c_str());
+    quit(0);
+  }
   int width = 1280, height = 720;
   std::sscanf(size.c_str(), "%dx%d", &width, &height);
 
@@ -215,6 +253,15 @@ int main(int argc, char **argv) {
   if (!hwnd)
     fatal("no window handle");
 
+  // the app's defaults for the core (core_mode.cpp CoreBridge.start; a value set outside wins): no debug displays of
+  // the debug build, no room selection at "New Game", the core's log beside the shell's
+  auto setDefault = [](const char *name, const std::string &value) {
+    if (!std::getenv(name))
+      _putenv_s(name, value.c_str());
+  };
+  setDefault("RE4_DEBUG_HUD", "0");
+  setDefault("RE4_ROOM_MENU", "0");
+  setDefault("RE4_LOG_FILE", dir + "/CubeEvil4-core.log");
   // the core: MEM1 and the game's window first, then the renderer, then the game
   const std::string modules = dir + "/modules";
   if (!re4_core_reserve(data.c_str(), modules.c_str())) {
@@ -233,6 +280,13 @@ int main(int argc, char **argv) {
     fatal(text.c_str());
   }
   re4_desktop_log("shell", gx.ApiInfo().c_str());
+  // the shaders and pipelines of earlier runs (no stutter the second time), as the app's ShaderCache
+  const std::string cache = dir + "/shader-cache";
+  CreateDirectoryA(cache.c_str(), nullptr);
+  if (!gx.SetProgramCache(cache))
+    re4_desktop_log("shell", "no shader cache");
+  // the depth of pictures that peek at it (GXPeekZ: torches and glows stay behind walls)
+  gx.SetDepthSink([](const std::uint32_t *cells, std::uint32_t serial) { re4_core_gx_depth(cells, serial); });
   if (!re4_core_start()) {
     std::string text = std::string("The game could not start: ") + re4_core_message();
     fatal(text.c_str());
@@ -316,7 +370,7 @@ int main(int argc, char **argv) {
       std::vector<std::uint8_t> rgba;
       unsigned w = 0, h = 0;
       if (gx.ReadXfb(&rgba, &w, &h) && w && h) {
-        SDL_Surface *shot = SDL_CreateSurfaceFrom(static_cast<int>(w), static_cast<int>(h), SDL_PIXELFORMAT_ABGR8888,
+        SDL_Surface *shot = SDL_CreateSurfaceFrom(static_cast<int>(w), static_cast<int>(h), SDL_PIXELFORMAT_XBGR8888,
                                                   rgba.data(), static_cast<int>(w * 4));
         const bool saved = shot && SDL_SaveBMP(shot, it->second.c_str());
         SDL_DestroySurface(shot);

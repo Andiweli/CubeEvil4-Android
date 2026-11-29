@@ -73,10 +73,17 @@ target_compile_definitions(re4_desktop_gx PUBLIC RE4_VK_DESKTOP=1 RE4_GX_VULKAN=
 target_compile_options(re4_desktop_gx PRIVATE -O2 -Wno-unused-parameter)
 target_link_libraries(re4_desktop_gx PUBLIC re4_glslang pthread)
 
+# the disc import (the app's GameCubeDisc / DiscInstaller / RVZ reader)
+add_library(re4_desktop_disc STATIC src/disc_import.cpp "${RE4_APP_CPP}/disc_rvz.cpp"
+    "${RE4_APP_CPP}/third_party/zstd/zstddeclib.c" "${RE4_PORT}/src/sha256.cpp")
+target_include_directories(re4_desktop_disc PUBLIC src "${RE4_APP_CPP}" "${RE4_PORT}/include")
+# (disc_rvz.cpp brings its own Windows stand-ins, ports/win_posix.h, as for the language pack tool)
+target_compile_options(re4_desktop_disc PRIVATE -O2)
+
 # the shell
 add_executable(CubeEvil4 WIN32 src/main.cpp)
 target_include_directories(CubeEvil4 PRIVATE "${RE4_SDL3}/include" "${RE4_CORE_RUNTIME}")
 target_compile_options(CubeEvil4 PRIVATE -O2)
-target_link_libraries(CubeEvil4 PRIVATE re4_desktop_gx "${RE4_SDL3}/lib/libSDL3.dll.a"
+target_link_libraries(CubeEvil4 PRIVATE re4_desktop_gx re4_desktop_disc "${RE4_SDL3}/lib/libSDL3.dll.a"
     "${RE4_CORE_BUILD}/libre4_main.dll.a" "${RE4_CORE_BUILD}/libre4_platform.dll.a")
 target_link_options(CubeEvil4 PRIVATE -fuse-ld=lld)
