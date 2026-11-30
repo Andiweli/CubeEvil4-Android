@@ -1122,6 +1122,15 @@ bauen kann; RE4-Fixed master erst auf Wort des Koordinators. Ideen aus der Fork-
   (`ingame_map_no_code`, 11 Sprachen). Die Logs der drei Berichte zeigen keinen Belegungsfehler (GamePadPlus V3:
   Standard-Tasten, Belegung wie gespeichert angewandt). Tests: `ActionMapTests` (99 Prüfungen), `CoreMenuLayoutTest`
   (Lautstärke, fremde Taste, Taste ohne Code), App-Tests 261/0. Nicht auf einem Gerät geprüft.
+- **Vulkan: weniger Bilder in der Swapchain** (Analyse des Projektinhabers, Bericht 20261130-034706, Infinix X6880,
+  Mali-G57): „Vulkan screen: 1080x2436, 10 images“ und 15 081-mal in 7 min „BLASTBufferQueue: … Already acquired max
+  frames 7 max:5 + 2“. Androids Swapchain legt zu der erbetenen Zahl die Puffer des Compositors dazu (erbeten − 1 + seine
+  „undequeued“) und meldet ein Minimum, in dem sie schon stecken: `max(Minimum, 3)` zählte sie doppelt (6 erbeten → 10).
+  Jetzt Minimum + 1, höchstens 3 (Projektinhaber); lehnt der Treiber weniger als sein Minimum ab, das Minimum. Neue Zeile
+  „Vulkan swapchain images: N asked (the driver's minimum M, maximum X), K made“ (die Zeile „Vulkan screen“ bleibt).
+  FIFO und die Taktung (VK_GOOGLE_display_timing, gleichmäßiges Tempo) unverändert. Hinweis aus der Analyse: bei 60 Hz
+  zeichnet Vulkan ohne Pause (die Vsync-Taktung greift erst ab zwei Vsyncs je Bild), die Tiefe begrenzt nur die
+  Swapchain; das bleibt so. Am PC nur gebaut (die Prüfungen zeichnen ohne Bildschirm). Nicht auf einem Gerät geprüft.
 
 ### Sprachpakete: Nutzerbericht zu 1.2.1 (29.11.2026, Branch `lang-fixes-122` auf 06e4ec35, für 1.2.2)
 
