@@ -71,6 +71,10 @@
     <string name="ingame_hud_hz">Hz dello schermo</string>
     <string name="ingame_hud_time">H:M:S dall\'inizio</string>
     <string name="ingame_hud_help">H:M:S è il tempo di gioco del gioco stesso, conservato in ogni salvataggio come sul GameCube. Il tempo in questo menu o in background non conta.</string>
+    <string name="ingame_hud_temperature">Temperatura</string>
+    <string name="ingame_hud_battery">Livello batteria</string>
+    <string name="ingame_hud_battery_word">Batteria</string>
+    <string name="ingame_hud_temperature_help">Temperatura: quella del processore (CPU) dove Android permette alle app di leggerla, altrimenti quella della batteria («Batteria»). Gialla e rossa quando Android segnala che il dispositivo si scalda.</string>
     <string name="ingame_skip_intro">Salta l’intro</string>
     <string name="ingame_skip_intro_help">Salta l’intro: all’avvio il gioco va subito al menu del titolo, senza i loghi e l’avviso sulla salute (dal prossimo avvio).</string>
     <string name="ingame_photo_mode">Modalità foto</string>
@@ -130,6 +134,7 @@
     <string name="ingame_rt_shadows_why_memory">meno di 4 GB di memoria</string>
     <string name="ingame_resolution_line">Risoluzione: %1$d × %2$d pixel (livello %3$s) · schermo %4$d × %5$d · si applica alla chiusura del menu. I livelli più alti richiedono più potenza.</string>
     <string name="ingame_resolution_line_auto">Risoluzione: %1$d × %2$d pixel (livello %3$s, Dinamica) · schermo %4$d × %5$d · si applica alla chiusura del menu. Dinamica scende di un livello finché la GPU non tiene il passo.</string>
+    <string name="ingame_resolution_above60">Con 60 FPS questo livello è sopra %1$s×, il livello che il benchmark ha misurato per 60 FPS su questo dispositivo: 60 FPS possono scendere a 30 più e più volte. Dinamica mantiene 60 FPS più a lungo (fino a %1$s×, un livello più basso finché la GPU non regge).</string>
 
     <string name="ingame_controls">Comandi</string>
     <string name="ingame_touch_controls">Comandi touch</string>
@@ -155,7 +160,7 @@
     <string name="ingame_auto_aim_help">Mira automatica: quando alzi l’arma, il mirino salta sul nemico più vicino davanti a te e lo segue per un momento (l’aiuto alla mira del gioco).</string>
     <string name="ingame_always_run_help">Corri sempre: Leon corre ogni volta che ti muovi; tieni premuto il tasto corsa (es. B) per camminare.</string>
     <string name="ingame_body_turn">Gira Leon con mouse / area visuale</string>
-    <string name="ingame_body_turn_help">Gira Leon con mouse / area visuale: muovere il mouse o scorrere di lato nell’area visuale touch gira Leon; su e giù muove la telecamera come prima. La mira non cambia. «Velocità di rotazione», accanto, rende la rotazione di Leon più veloce o più lenta (1× come prima).</string>
+    <string name="ingame_body_turn_help">Gira Leon con mouse / area visuale: muovere il mouse, scorrere di lato nell’area visuale touch o spingere di lato la levetta destra del controller gira Leon; su e giù muove la telecamera come prima. La mira non cambia. «Velocità di rotazione», accanto, rende la rotazione di Leon più veloce o più lenta (1× come prima).</string>
     <string name="ingame_body_turn_speed">Velocità di rotazione</string>
     <string name="ingame_gentle_qte">QTE più facili (Professional)</string>
     <string name="ingame_gentle_qte_help">QTE più facili: in Professional gli eventi a pulsante danno lo stesso tempo e chiedono le stesse pressioni di Normal; danni e nemici restano quelli di Professional. Un dito sull’immagine preme subito i pulsanti di una richiesta, a ogni difficoltà.</string>
@@ -478,6 +483,7 @@
     <string name="ingame_map_fixed_key">Questo tasto è fisso (croce, conferma, indietro).</string>
     <string name="ingame_map_use_keyboard">Premi un tasto della tastiera.</string>
     <string name="ingame_map_use_controller">Premi un tasto del controller.</string>
+    <string name="ingame_map_no_code">Android non assegna a questo tasto alcun codice: non può essere associato.</string>
     <string name="ingame_map_fixed_keyboard">Fissi: le frecce sono la croce, Invio conferma, Backspace torna indietro.</string>
     <string name="ingame_map_fixed_controller">Fissi: lo stick sinistro muove, il destro guarda, la croce resta la croce.</string>
     <string name="ingame_map_default">Predefinito: %1$s</string>

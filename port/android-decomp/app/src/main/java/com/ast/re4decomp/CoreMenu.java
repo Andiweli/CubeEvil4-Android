@@ -269,6 +269,8 @@ final class CoreMenu extends Dialog {
   private int page, requestSerial;
   private boolean working, slotPresent;
   private TextView graphicsLine, cardLine, slotDetails, slotDate, slotStatus, cheatStatus;
+  // (1.2.2) under the resolution line: a fixed level with 60 FPS above the benchmark's 60 FPS level (showGraphics)
+  private TextView above60Hint;
   // Cheats & Mods, HD textures (mods()): the pack's line, the import button (Cancel while it runs)
   private TextView hdStatus;
   private Button hdImport;
@@ -903,7 +905,7 @@ final class CoreMenu extends Dialog {
   private void showPage(int next, boolean focus) {
     if (working) return;
     scrollY[page] = scroll.getScrollY(); page = next; ++requestSerial;
-    body.removeAllViews(); graphicsLine = null; cardLine = null; exportAll = null; cheatStatus = null;
+    body.removeAllViews(); graphicsLine = null; above60Hint = null; cardLine = null; exportAll = null; cheatStatus = null;
     hdStatus = null; hdImport = null;
     bindingButtons = null; controllerButton = null; mapStatus = null;
     if (next != CONTROLLER) { captureAction = -1; main.removeCallbacks(captureTimeout); }
@@ -1189,7 +1191,13 @@ final class CoreMenu extends Dialog {
         new int[] {1, 3, 0, 5, 2}, 0, Integer.MAX_VALUE);
     into = buttonsRow(resolution);
     resolutionChoices();
-    graphicsLine = groupText(resolution, ""); graphicsLine.setPadding(dp(MenuLayout.GAP), dp(4), dp(MenuLayout.GAP), dp(10)); showGraphics();
+    graphicsLine = groupText(resolution, ""); graphicsLine.setPadding(dp(MenuLayout.GAP), dp(4), dp(MenuLayout.GAP), dp(10));
+    // (1.2.2, the project owner: "Ja, Hinweis", 30.11.2026) a hint, no switch: a fixed level with 60 FPS above the level
+    // the benchmark measured for 60 FPS (a user's Infinix X6880: fixed 1.5x, the benchmark 1x; 60 FPS fell to 30 again
+    // and again), Dynamic named; in the menu's gold, under the resolution line
+    above60Hint = groupText(resolution, ""); above60Hint.setTextColor(GOLD);
+    above60Hint.setPadding(dp(MenuLayout.GAP), 0, dp(MenuLayout.GAP), dp(10));
+    showGraphics();
     // "Display resolution" (1.1.0): the size sent to the screen, the display's scaler stretches it (CoreActivity)
     // (1.1.0, the project owner's third menu round, 21.11.2026) side by side: display resolution | upscaler, MSAA | FXAA,
     // texture filter | sharper menu text
@@ -1359,7 +1367,8 @@ final class CoreMenu extends Dialog {
     LinearLayout hud = features;
     MenuLayout.Buttons hudRow = buttonsRow(hud);
     MenuLayout.Buttons parts = new MenuLayout.Buttons(getContext(), 2);
-    TextView hudHelp = text(s(R.string.ingame_hud_help), 15, false);
+    // (1.2.2) with a sentence on the temperature: whose it is, and its colours
+    TextView hudHelp = text(s(R.string.ingame_hud_help) + " " + s(R.string.ingame_hud_temperature_help), 15, false);
     hudHelp.setPadding(dp(MenuLayout.GAP), dp(4), dp(MenuLayout.GAP), dp(8));
     int fpsNow = CoreActivity.fpsPlace(graphics);
     selector(hudRow, R.string.ingame_info_hud, texts(fpsLabels), fpsNow, 0, next -> {
@@ -1377,6 +1386,9 @@ final class CoreMenu extends Dialog {
     hudBox(parts, R.string.ingame_hud_hz, InfoHud.HZ);
     hudBox(parts, R.string.ingame_resolution, InfoHud.RESOLUTION);
     hudBox(parts, R.string.ingame_hud_time, InfoHud.TIME);
+    // (1.2.2, wish of the project owner, 30.11.2026) the temperature and the battery, off until ticked (InfoHud)
+    hudBox(parts, R.string.ingame_hud_temperature, InfoHud.TEMPERATURE);
+    hudBox(parts, R.string.ingame_hud_battery, InfoHud.BATTERY);
     hud.addView(hudHelp);
     parts.setVisibility(fpsNow != 0 ? View.VISIBLE : View.GONE);
     hudHelp.setVisibility(fpsNow != 0 ? View.VISIBLE : View.GONE);
@@ -1384,7 +1396,8 @@ final class CoreMenu extends Dialog {
     help(R.string.ingame_skip_intro_help);
     help(R.string.ingame_photo_mode_help);
   }
-  /** One of the Information HUD's check boxes (InfoHud): on until cleared, the HUD takes it at once. */
+  /** One of the Information HUD's check boxes (InfoHud): on until cleared (the temperature and the battery off until
+   *  ticked), the HUD takes it at once. */
   private CheckBox hudBox(MenuLayout.Buttons parent, int label, String part) {
     CheckBox box = new CheckBox(getContext());
     box.setText(s(label)); box.setTextSize(15); box.setTextColor(FocusLook.text(ColorStateList.valueOf(INK)));
@@ -1856,7 +1869,9 @@ final class CoreMenu extends Dialog {
       cancelCapture();
       if (same) return;
     }
-    captureAction = action; captureFirst = 0; captureL = captureR = true;  // a trigger held now does not count
+    // (1.2.2) the triggers from their first press: a trigger that only moves its axis and jumps to full at once (no
+    // BUTTON_L2 / R2 key) counted only from its second press when they started as held
+    captureAction = action; captureFirst = 0; captureL = captureR = false;
     Button b = bindingButtons[action];
     b.setText(s(ActionMap.combination(action) ? R.string.ingame_map_hold : R.string.ingame_map_press));
     b.setSelected(true);
@@ -1912,13 +1927,25 @@ final class CoreMenu extends Dialog {
       if (event.getAction() == KeyEvent.ACTION_DOWN) cancelCapture();
       return true;
     }
-    if (event.getAction() != KeyEvent.ACTION_DOWN || event.getRepeatCount() > 0) return true;
-    boolean keyboard = !KeyEvent.isGamepadButton(key) && CoreActivity.keyboardDevice(event.getDevice());
+    // (1.2.2) a key as the game takes it (CoreActivity.dispatchKeyEvent): a keyboard's only when the device is no
+    // controller ("Force controller detection" makes a pad Android lists as a keyboard one), a controller's only from a
+    // controller or a gamepad button. Until 1.2.1 the controller page took any key: the phone's volume key or a
+    // headset's media key took the action, and in the game it never reached it
+    final boolean controllerKey = CoreActivity.controller(event) || KeyEvent.isGamepadButton(key);
+    boolean keyboard = !controllerKey && CoreActivity.keyboardDevice(event.getDevice());
     boolean wantKeyboard = mapKind == ActionMap.KIND_KEYBOARD;
-    if (keyboard != wantKeyboard) {
+    if (!wantKeyboard && !controllerKey && !keyboard && event.isSystem()) {
+      return false;  // the volume, a headset's play key: Android's, also while waiting
+    }
+    if (event.getAction() != KeyEvent.ACTION_DOWN || event.getRepeatCount() > 0) return true;
+    if (key == KeyEvent.KEYCODE_UNKNOWN) {
+      showMapStatus(s(R.string.ingame_map_no_code));  // (1.2.2) a button Android gives no key code: nothing to keep
+    } else if (keyboard != wantKeyboard) {
       showMapStatus(s(wantKeyboard ? R.string.ingame_map_use_keyboard : R.string.ingame_map_use_controller));
     } else if (wantKeyboard ? ActionMap.fixedKeyboardButton(key) != 0 : CoreInput.dpad(key) != 0) {
       showMapStatus(s(R.string.ingame_map_fixed_key));
+    } else if (!wantKeyboard && !controllerKey) {
+      showMapStatus(s(R.string.ingame_map_use_controller));
     } else {
       captured(wantKeyboard ? key : host.faceLabel(key));
     }
@@ -3063,6 +3090,14 @@ final class CoreMenu extends Dialog {
     return cap >= 2 && cap <= 8 ? cap : 2 * screen;
   }
 
+  /** (1.2.2) The benchmark's level for 60 FPS (halves) when 60 FPS is on and the chosen fixed level is above it (the
+   *  hint under the resolution; core_mode.cpp logs the same), else 0: Dynamic, 60 FPS off, no benchmark, at or below. */
+  static int fixedAbove60(SharedPreferences g) {
+    int chosen = scaleHalves(g), cap = g.getInt(DYN_CAP_60, 0);
+    boolean fixed = chosen >= 2 && chosen <= 8, measured = cap >= 2 && cap <= 8;
+    return g.getBoolean("smooth60", false) && fixed && measured && chosen > cap ? cap : 0;
+  }
+
   /** The resolution the chosen level gives. */
   private void showGraphics() {
     int chosen = scaleHalves(graphics), halves = chosen;
@@ -3076,6 +3111,12 @@ final class CoreMenu extends Dialog {
     graphicsLine.setText(String.format(Locale.ROOT, s(chosen == 0 ? R.string.ingame_resolution_line_auto
         : R.string.ingame_resolution_line), 640 * halves / 2, rows * halves / 2,
         scaleNumber(halves, Locale.getDefault()), screenWidth, screenHeight));
+    if (above60Hint != null) {
+      int cap = fixedAbove60(graphics);
+      above60Hint.setVisibility(cap != 0 ? View.VISIBLE : View.GONE);
+      if (cap != 0)
+        above60Hint.setText(getContext().getString(R.string.ingame_resolution_above60, scaleNumber(cap, Locale.getDefault())));
+    }
   }
 
   /**

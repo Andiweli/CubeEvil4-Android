@@ -1,0 +1,42 @@
+# Port patch (1.2.2, an idea from the fork check of 29.11.2026, necroxmar01-prog's patch 0957, rebuilt here): message
+# type 3 (the item names) is bound by MessageControl::gameInit only; on the title it is NULL. A text that jumps to an
+# item name (control code 0x11, Message::code11), as one of the European discs' Spanish OPTIONS texts did in that fork,
+# read through it (MessageData::getAddr: SIGSEGV in WidthCk). getAddr and getMesNum return 0 for a file not bound, and
+# code11 leaves such a jump out (the text goes on after it). Not reproduced with our build (the title's OPTIONS and
+# its pages in Spanish open), a guard only; with the file bound nothing changes.
+--- a/src/game/mes.cpp
++++ b/src/game/mes.cpp
+@@ -263,6 +263,10 @@
+ u16* MessageData::getAddr(int no, int data_type)
+ {
+     u32* tbl = (u32*) m_Data[data_type];
++    if (tbl == NULL) {
++        /* port (patch 0268): a message file not bound (type 3, the item names, only from MessageControl::gameInit on) */
++        return 0;
++    }
+     MesTblBlock* blk = mesBlock(tbl, m_language);
+ 
+     /* port: the European core table (etc/core.das CORE_MESSAGE, 173 messages instead of 153) has 15
+@@ -286,6 +290,10 @@
+ int MessageData::getMesNum(int data_type)
+ {
+     u32* tbl = (u32*) m_Data[data_type];
++    if (tbl == NULL) {
++        /* port (patch 0268): a message file not bound (type 3, the item names, only from MessageControl::gameInit on) */
++        return 0;
++    }
+     MesTblBlock* blk = mesBlock(tbl, m_language);
+ 
+     return blk->count;
+@@ -1674,6 +1682,11 @@
+             return 0;
+         }
+     }
++    /* port (patch 0268): an item name the text jumps to (code 0x11) while the item names are not bound (the title's
++       OPTIONS with the European discs' Spanish texts, before MessageControl::gameInit): the text goes on without it */
++    if (MesData.getAddr(no, 3) == NULL) {
++        return 0;
++    }
+     m_pRetAddr = m_pMes;
+     m_pRetFont = m_pFont;
+     m_pMes = MesData.getAddr(no, 3);

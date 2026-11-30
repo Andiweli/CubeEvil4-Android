@@ -69,6 +69,10 @@
 //                          pool held (inSscrn), the room's cuts 0..15 updated,
 //                          the pool given back (outSscrn 1); patch 0190
 //                          (03.11.2026)
+//   RE4_TEST_INSTANT_SLOT="title+N"  (1.2.2) N frames after the title's main menu waits, the instant slot of the
+//                          data folder (<data>/instant/slot-0.ce4save, a player's slot from a report) loaded as
+//                          the app's menu loads it (re4_instant_perform); once the loaded room runs: a line with
+//                          its save flags, Room_flg[0] and the Ganados alive (ids 0x10..0x20)
 //   RE4_TEST_INSTANT="free+N:save[,free+M:load]"  N frames after the player is
 //                          free, the app's instant save into a buffer of the run
 //                          (re4_instant_game_capture), M frames after it loaded
@@ -332,6 +336,7 @@ extern "C" int re4_core_room_outline(float* out, int maxEdges, unsigned* info); 
 extern "C" int re4_core_room_pickups(float* out, int max, unsigned* info);        // minimap.cpp (1.1.6)
 #include "pl_sub.h"
 #include "sce_sys.h"
+#include "sce.h"
 #include "flag_rsf.h"
 #include "em_set.h"
 #include "em_wrap.h"
@@ -795,6 +800,9 @@ bool g_benchBoot[4];         // RE4_TEST_BENCH "boot+N": frame N
 bool g_benchDone[4];         // RE4_TEST_BENCH "done+N": counted from the benchmark's first "done"
 long g_benchDoneAt = -1;     // that frame
 long g_titleAt = -1;         // the first frame the title's main menu waited
+long g_slotTitle = -1;       // RE4_TEST_INSTANT_SLOT "title+N" (1.2.2)
+long g_slotLoadedAt = -1;    // the frame it was loaded
+bool g_slotLogged;
 extern "C" int re4_bench_command(int what);
 extern "C" int re4_instant_play_seconds(void);  // runtime/instant_game.cpp (0.99.11)
 extern "C" int re4_instant_game_at_title(void);
@@ -2256,9 +2264,28 @@ void frame(unsigned n)
                 !hit ? "not found" : g_killHp > 0 ? "left with low life" : "killed", n, hit ? (double) hit->pos.x : 0.0, hit ? (double) hit->pos.y : 0.0,
                 hit ? (double) hit->pos.z : 0.0);
     }
-    if (g_titleAt < 0 && g_benchAt[0] >= 0 && re4_instant_game_at_title()) {
+    if (g_titleAt < 0 && (g_benchAt[0] >= 0 || g_slotTitle >= 0) && re4_instant_game_at_title()) {
         g_titleAt = (long) n;
         re4_log("run: the title's main menu waits at frame %u", n);
+    }
+    if (g_slotTitle >= 0 && g_titleAt >= 0 && (long) n == g_titleAt + g_slotTitle) {
+        Re4InstantInfo slot;
+        const int loaded = re4_instant_perform(RE4_INSTANT_LOAD, &slot);
+        re4_log("run: the data folder's instant slot loaded from the title (RE4_TEST_INSTANT_SLOT) at frame %u: %d (room "
+                "r%03x, chapter %u)", n, loaded, slot.room, slot.chapter);
+        g_slotLoadedAt = (long) n;
+    }
+    if (g_slotLoadedAt >= 0 && !g_slotLogged && (long) n > g_slotLoadedAt + 60 && g->Rno0 == 3 && live(pPL)) {
+        g_slotLogged = true;
+        unsigned rsf = 0;
+        for (int b = 0; b < 32; b++) {
+            if (RsfCheck(G_ROOM_ID, b)) {
+                rsf |= 1u << b;
+            }
+        }
+        re4_log("run: after the slot load at frame %u: r%03x, its save flags 0x%08x, Room_flg[0] 0x%08x, Ganados alive "
+                "(0x10..0x20) %d, Leon at (%.0f %.0f %.0f)", n, (unsigned) g->room_id, rsf, (unsigned) g->Room_flg[0],
+                SceCountEmAlive(0x10, 0x20), (double) pPL->pos.x, (double) pPL->pos.y, (double) pPL->pos.z);
     }
     if (g_benchDoneAt < 0 && g_benchFirst >= 0 && re4_bench_command(23) == 4) {
         g_benchDoneAt = (long) n;
@@ -2897,6 +2924,11 @@ void configure()
         if (sscanf(mm, "free+%ld:%255s", &g_minimapAfter, g_minimapFile) != 2) {
             re4_log("run: RE4_TEST_MINIMAP \"%s\" not understood (free+N:FILE)", mm);
             g_minimapAfter = -1;
+        }
+    }
+    if (const char* slot = getenv("RE4_TEST_INSTANT_SLOT")) {
+        if (strncmp(slot, "title+", 6) == 0) {
+            g_slotTitle = strtol(slot + 6, 0, 10);
         }
     }
     if (const char* instant = getenv("RE4_TEST_INSTANT")) {

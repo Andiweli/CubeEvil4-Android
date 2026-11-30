@@ -35,6 +35,10 @@ final class FramePacing {
   // written by the beat's thread, read by the UI thread (the menu's line, the FPS display)
   private volatile int every = 1;
   private int candidate = 1;
+  // (1.2.2) whether 60 a second is uneven at the measured rate (sixtyUneven): a change of it is a change too (a game
+  // mode switching the screen from 60 to 90 Hz keeps every() at 1; the log line then says what the rate means)
+  private volatile boolean uneven;
+  private boolean candidateUneven;
   private volatile double hz;
   // the beat: the vsync of the last step, the vsyncs counted since the start; the counts for the log
   private long stepAt = Long.MIN_VALUE;
@@ -62,17 +66,24 @@ final class FramePacing {
     Arrays.sort(sorted);
     hz = 1e9 / sorted[WINDOW / 2];
     final int want = everyFor(hz);
-    if (want == every) {
+    final boolean wantUneven = sixtyUneven(hz);
+    if (want == every && wantUneven == uneven) {
       candidate = want;
+      candidateUneven = wantUneven;
       return false;
     }
-    if (want != candidate) {
+    if (want != candidate || wantUneven != candidateUneven) {
       candidate = want;
+      candidateUneven = wantUneven;
       return false;
     }
     every = want;
+    uneven = wantUneven;
     return true;
   }
+
+  /** (1.2.2) 60 a second cannot be even at the measured rate (sixtyUneven), as of the last change. */
+  boolean uneven() { return uneven; }
 
   /**
    * 0.99.9 (frame pacing): whether 60 pictures a second cannot be shown evenly on a display of `hz` while 30 can (90

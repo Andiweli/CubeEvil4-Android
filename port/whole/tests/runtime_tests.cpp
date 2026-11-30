@@ -203,6 +203,30 @@ static void testLink()
     CHECK(dtors == 1);
     CHECK(OSUnlink(rel2) == 1);
 
+    // (1.2.2) A header the game freed without unlinking it (its archive gone, e.g. a cutscene's module) and the memory
+    // used again: OSLink and OSUnlink never follow its next / prev (until 1.2.1 the list in game memory: SIGSEGV).
+    {
+        unsigned char* a = rel + 0x5000;
+        unsigned char* b = rel + 0x5100;
+        unsigned char* c = rel + 0x5200;
+        writeDiscRel(a, kId);
+        writeDiscRel(b, kId);
+        writeDiscRel(c, kId);
+        CHECK(OSLink(a, 0) == 1);
+        CHECK(OSLink(b, 0) == 1);
+        memset(a, 0x5A, 0x4C);  // freed, an enemy's data over it: next / prev point nowhere
+        CHECK(OSLink(c, 0) == 1);
+        CHECK(OSUnlink(b) == 1);
+        CHECK(OSUnlink(c) == 1);
+        CHECK(OSUnlink(b) == 0);
+        CHECK(*(unsigned*) (unsigned long) (RE4_MEM1_BASE + 0x30C8) == (unsigned) (unsigned long) a);  // still listed
+        writeDiscRel(a, kId);  // a new module read to the same place
+        CHECK(OSLink(a, 0) == 1);
+        CHECK(OSUnlink(a) == 1);
+        CHECK(*(unsigned*) (unsigned long) (RE4_MEM1_BASE + 0x30C8) == 0);
+        CHECK(*(unsigned*) (unsigned long) (RE4_MEM1_BASE + 0x30CC) == 0);
+    }
+
     // Not a module of this game / not a REL header.
     writeDiscRel(rel2, 0xBEEF);
     CHECK(OSLink(rel2, 0) == 0);

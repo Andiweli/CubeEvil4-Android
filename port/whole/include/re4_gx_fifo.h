@@ -36,6 +36,7 @@ void re4_gx_put_shadow_lights(int count, const float* lights);
 /* Stage 6 (16.11.2026): the ambient, then `count` (1..3) lights of 15 floats each (runtime/rt_shadow.cpp lightParams:
  * kind, place or direction in view space, luminance, strength, fall-off, spot cone, softness). */
 void re4_gx_put_shadow_lights2(int count, const float* data);
+void re4_gx_put_shadow_lights3(int count, const float* data, const float* view);
 
 /* The register block at physical address `paddr` (0x0C000000 CP, 0x0C001000
  * PE, 0x0C003000 PI, 0x0C004000 MEM). */

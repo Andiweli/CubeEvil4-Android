@@ -203,6 +203,19 @@ extern "C" int re4_movie_subtitles(const void* head, int size, int channel)
     if (at < 0 || !walkTags(tags, at, n, channel, &chno, 0) || gSubUnit <= 0) {
         gSubCount = 0;
     }
+    // The Japanese mode with a language pack on the European discs (1.2.x): their movie has no channel for Japanese
+    // (language 0), but etc/movie.das has its Japanese lines (or the pack's, Korean), the same eleven as every
+    // language's. Their times are the German channel's (user report, 29.11.2026: no subtitles in the opening movie).
+    if (!gSubCount && at >= 0 && channel == 0) {
+        gSubUnit = 1;
+        chno = -1;
+        if (!walkTags(tags, at, n, 3, &chno, 0) || gSubUnit <= 0) {
+            gSubCount = 0;
+        }
+        if (gSubCount) {
+            re4_log("movie: none for language 0, the times of the German channel (3) for its lines");
+        }
+    }
     if (gSubCount) {
         re4_log("movie: %d subtitles for language %d (time unit %lld), the first at %lld", gSubCount, channel, gSubUnit,
                 gSubs[0].in);

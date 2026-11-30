@@ -71,6 +71,10 @@
     <string name="ingame_hud_hz">Hz de pantalla</string>
     <string name="ingame_hud_time">H:M:S desde el inicio</string>
     <string name="ingame_hud_help">H:M:S es el tiempo de juego del propio juego, que cada partida guardada conserva, como en GameCube. El tiempo en este menú o en segundo plano no cuenta.</string>
+    <string name="ingame_hud_temperature">Temperatura</string>
+    <string name="ingame_hud_battery">Nivel de batería</string>
+    <string name="ingame_hud_battery_word">Batería</string>
+    <string name="ingame_hud_temperature_help">Temperatura: la del procesador (CPU) donde Android deja que las apps la lean; si no, la de la batería («Batería»). Amarilla y roja cuando Android indica que el dispositivo se calienta.</string>
     <string name="ingame_skip_intro">Saltar la intro</string>
     <string name="ingame_skip_intro_help">Saltar la intro: al iniciar, el juego va directamente a su menú principal, sin los logotipos ni el aviso de salud (desde el próximo inicio).</string>
     <string name="ingame_photo_mode">Modo foto</string>
@@ -130,6 +134,7 @@
     <string name="ingame_rt_shadows_why_memory">menos de 4 GB de memoria</string>
     <string name="ingame_resolution_line">Resolución: %1$d × %2$d píxeles (nivel %3$s) · pantalla %4$d × %5$d · se aplica al cerrar el menú. Los niveles más altos requieren más potencia.</string>
     <string name="ingame_resolution_line_auto">Resolución: %1$d × %2$d píxeles (nivel %3$s, Dinámica) · pantalla %4$d × %5$d · se aplica al cerrar el menú. Dinámica baja un nivel mientras la GPU no da abasto.</string>
+    <string name="ingame_resolution_above60">Con 60 FPS este nivel está por encima de %1$s×, el nivel que el benchmark midió para 60 FPS en este dispositivo: 60 FPS pueden caer a 30 una y otra vez. Dinámica mantiene 60 FPS más tiempo (hasta %1$s×, un nivel menos mientras la GPU no da abasto).</string>
 
     <string name="ingame_controls">Controles</string>
     <string name="ingame_touch_controls">Controles táctiles</string>
@@ -155,7 +160,7 @@
     <string name="ingame_auto_aim_help">Apuntado automático: al levantar el arma, la mira salta al enemigo más cercano delante de ti y lo sigue un momento (la ayuda de puntería del propio juego).</string>
     <string name="ingame_always_run_help">Correr siempre: Leon corre siempre que te mueves; mantén el botón de correr (p. ej. B) para caminar.</string>
     <string name="ingame_body_turn">Girar a Leon con ratón / zona de vista</string>
-    <string name="ingame_body_turn_help">Girar a Leon con ratón / zona de vista: mover el ratón o deslizar de lado en la zona de vista táctil gira a Leon; arriba y abajo mueve la cámara como antes. Apuntar no cambia. «Velocidad de giro», a su lado, hace el giro de Leon más rápido o más lento (1× como antes).</string>
+    <string name="ingame_body_turn_help">Girar a Leon con ratón / zona de vista: mover el ratón, deslizar de lado en la zona de vista táctil o mover de lado el stick derecho del mando gira a Leon; arriba y abajo mueve la cámara como antes. Apuntar no cambia. «Velocidad de giro», a su lado, hace el giro de Leon más rápido o más lento (1× como antes).</string>
     <string name="ingame_body_turn_speed">Velocidad de giro</string>
     <string name="ingame_gentle_qte">QTE más suaves (Professional)</string>
     <string name="ingame_gentle_qte_help">QTE más suaves: en Professional, los eventos de botones dan tanto tiempo y piden tantas pulsaciones como en Normal; el daño y los enemigos siguen como en Professional. Un dedo en la imagen pulsa al instante los botones de un aviso, en cualquier dificultad.</string>
@@ -478,6 +483,7 @@
     <string name="ingame_map_fixed_key">Esta tecla es fija (cruceta, confirmar, volver).</string>
     <string name="ingame_map_use_keyboard">Pulsa una tecla del teclado.</string>
     <string name="ingame_map_use_controller">Pulsa una tecla del mando.</string>
+    <string name="ingame_map_no_code">Android no da a este botón ningún código de tecla: no se puede asignar.</string>
     <string name="ingame_map_fixed_keyboard">Fijo: las flechas son la cruceta, Intro confirma, Retroceso vuelve.</string>
     <string name="ingame_map_fixed_controller">Fijo: el stick izquierdo mueve, el derecho mira, la cruceta sigue siendo la cruceta.</string>
     <string name="ingame_map_default">Por defecto: %1$s</string>

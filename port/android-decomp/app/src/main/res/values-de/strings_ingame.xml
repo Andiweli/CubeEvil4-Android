@@ -71,6 +71,10 @@
     <string name="ingame_hud_hz">Display-Hz</string>
     <string name="ingame_hud_time">H:M:S ab Spielstart</string>
     <string name="ingame_hud_help">H:M:S ist die Spielzeit des Spiels, die jeder Spielstand behält, wie auf dem GameCube. Zeit in diesem Menü oder im Hintergrund zählt nicht.</string>
+    <string name="ingame_hud_temperature">Temperatur</string>
+    <string name="ingame_hud_battery">Akkustand</string>
+    <string name="ingame_hud_battery_word">Akku</string>
+    <string name="ingame_hud_temperature_help">Temperatur: die des Prozessors (CPU), wo Android sie Apps lesen lässt, sonst die des Akkus („Akku“). Gelb und rot, wenn Android meldet, dass das Gerät heiß wird.</string>
     <string name="ingame_skip_intro">Intro überspringen</string>
     <string name="ingame_skip_intro_help">Intro überspringen: Beim Start geht das Spiel sofort ins Titelmenü, ohne Logos und Gesundheitshinweis (ab dem nächsten Start).</string>
     <string name="ingame_photo_mode">Fotomodus</string>
@@ -130,6 +134,7 @@
     <string name="ingame_rt_shadows_why_memory">weniger als 4 GB Arbeitsspeicher</string>
     <string name="ingame_resolution_line">Auflösung: %1$d × %2$d Pixel (Stufe %3$s) · Bildschirm %4$d × %5$d · gilt, sobald das Menü schließt. Höhere Stufen brauchen mehr Leistung.</string>
     <string name="ingame_resolution_line_auto">Auflösung: %1$d × %2$d Pixel (Stufe %3$s, Dynamisch) · Bildschirm %4$d × %5$d · gilt, sobald das Menü schließt. Dynamisch geht eine Stufe tiefer, solange der Grafikchip nicht mitkommt.</string>
+    <string name="ingame_resolution_above60">Mit 60 FPS liegt diese Stufe über %1$s×, der Stufe, die der Benchmark auf diesem Gerät für 60 FPS gemessen hat: 60 FPS können immer wieder auf 30 fallen. Dynamisch hält 60 FPS länger (bis %1$s×, eine Stufe tiefer, solange die GPU nicht mitkommt).</string>
 
     <string name="ingame_controls">Steuerung</string>
     <string name="ingame_touch_controls">Touchsteuerung</string>
@@ -155,7 +160,7 @@
     <string name="ingame_auto_aim_help">Auto-Zielen: Beim Anlegen der Waffe springt das Ziel auf den nächsten Gegner vor dir und folgt ihm einen Moment (die eingebaute Zielhilfe des Spiels).</string>
     <string name="ingame_always_run_help">Immer laufen: Leon läuft, sobald du dich bewegst; halte die Lauftaste (z. B. B), um stattdessen zu gehen.</string>
     <string name="ingame_body_turn">Leon mit Maus / Blickfeld drehen</string>
-    <string name="ingame_body_turn_help">Leon mit Maus / Blickfeld drehen: Maus oder Wischen im Touch-Blickfeld seitwärts dreht Leon selbst; hoch und runter bewegt die Kamera wie bisher. Zielen bleibt unverändert. „Drehgeschwindigkeit“ daneben macht Leons Drehung schneller oder langsamer (1× wie bisher).</string>
+    <string name="ingame_body_turn_help">Leon mit Maus / Blickfeld drehen: Maus, Wischen im Touch-Blickfeld oder der rechte Stick des Controllers seitwärts dreht Leon selbst; hoch und runter bewegt die Kamera wie bisher. Zielen bleibt unverändert. „Drehgeschwindigkeit“ daneben macht Leons Drehung schneller oder langsamer (1× wie bisher).</string>
     <string name="ingame_body_turn_speed">Drehgeschwindigkeit</string>
     <string name="ingame_gentle_qte">Sanftere QTEs (Professional)</string>
     <string name="ingame_gentle_qte_help">Sanftere QTEs: In Professional lassen die Tastenaufforderungen so viel Zeit und brauchen so viele Drücke wie in Normal; Schaden und Gegner bleiben wie in Professional. Ein Finger auf dem Bild drückt die Tasten einer Aufforderung sofort, in jedem Schwierigkeitsgrad.</string>
@@ -475,6 +480,7 @@
     <string name="ingame_map_fixed_key">Diese Taste ist fest (Steuerkreuz, Bestätigen, Zurück).</string>
     <string name="ingame_map_use_keyboard">Drücke eine Taste der Tastatur.</string>
     <string name="ingame_map_use_controller">Drücke eine Taste des Controllers.</string>
+    <string name="ingame_map_no_code">Android gibt dieser Taste keinen Tastencode: sie kann nicht belegt werden.</string>
     <string name="ingame_map_fixed_keyboard">Fest: die Pfeiltasten sind das Steuerkreuz, Enter bestätigt, Rücktaste geht zurück.</string>
     <string name="ingame_map_fixed_controller">Fest: der linke Stick läuft, der rechte schaut, das Steuerkreuz bleibt das Steuerkreuz.</string>
     <string name="ingame_map_default">Standard: %1$s</string>

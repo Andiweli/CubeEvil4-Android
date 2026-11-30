@@ -1918,6 +1918,26 @@ void TestPictureHold() {
         "picture hold: not at 120 or 72 Hz");
 }
 
+// 1.2.2: 60 FPS on a screen a game mode holds at 90 Hz (picture_cadence.h SixtyScreen, a user's RedMagic 7S Pro): off
+// after the rate held a second there, on again a second after it went back to 60 or 120 Hz; a short blip changes
+// nothing, nor does an unknown period
+void TestSixtyScreen() {
+  const long long p60 = 16611295, p90 = 11074197, p120 = 8305648, p144 = 6944444;  // 60.2, 90.3, 120.4, 144 Hz
+  Check(!re4gx::SixtyScreen::Uneven(p60) && re4gx::SixtyScreen::Uneven(p90) && !re4gx::SixtyScreen::Uneven(p120) &&
+            !re4gx::SixtyScreen::Uneven(p144),
+        "60 FPS screen: uneven only at 85..95 Hz (not 60, 120, 144)");
+  re4gx::SixtyScreen s;
+  Check(!s.Note(0, 0.0) && !s.uneven, "60 FPS screen: unknown period: nothing");
+  Check(!s.Note(p60, 0.0) && !s.uneven, "60 FPS screen: 60 Hz: on");
+  Check(!s.Note(p90, 10.0) && !s.Note(p90, 10.5) && !s.uneven, "60 FPS screen: 90 Hz for half a second: still on");
+  Check(!s.Note(p60, 10.6) && !s.Note(p90, 10.7) && !s.Note(p90, 11.5) && !s.uneven,
+        "60 FPS screen: a blip back to 60 Hz starts the second anew");
+  Check(s.Note(p90, 11.8) && s.uneven, "60 FPS screen: 90 Hz held a second: off (an even 30)");
+  Check(!s.Note(p90, 20.0) && s.uneven, "60 FPS screen: stays off at 90 Hz");
+  Check(!s.Note(p120, 30.0) && s.uneven && s.Note(p120, 31.1) && !s.uneven,
+        "60 FPS screen: 120 Hz held a second: on again");
+}
+
 // 1.0.0: the display's vsync period (picture_cadence.h VsyncPeriod) from the vsyncs as the user's Xiaomi reported
 // them: 120 Hz, now and then one a fraction of a vsync after the one before (2.2 ms), and late callbacks (two vsyncs
 // and more). Until 1.0.0 the period fell to 2.2 ms ("448 Hz") and stayed there; the median stays at 120 Hz and
@@ -2150,6 +2170,80 @@ void TestWideLines() {
   Check(GxCore::WideLineMove(1, 1.0f) == 1.0f && GxCore::WideLineMove(2, 1.0f) == -1.0f &&
             GxCore::WideLineMove(3, 1.0f) == 2.0f && GxCore::WideLineMove(4, 1.0f) == -2.0f,
         "wide lines: the copies 1, -1, 2, -2 px across");
+}
+
+// (1.2.2) A parallel light's shadow map anchored to the world (GxCore::ShadowFitParallel with the camera's view
+// matrix): the same figure, the same light, three cameras (turned by 0, 17 and 41 degrees, moved): a point on the
+// ground falls on the same place within its map texel each time (the texels stay on the ground: no shimmer while the
+// camera turns); in the view's frame of before (no matrix) they did not.
+void TestShadowWorldGrid() {
+  using re4gx::GxCore;
+  const float Lw[3] = {0.29f, -0.92f, 0.26f};  // the direction the light travels (unit, world)
+  std::vector<float> world;
+  auto box = [&](float x, float z) {  // a figure: two triangles across, 1.8 m high
+    const float c[6][3] = {{x - 40, 0, z}, {x + 40, 0, z}, {x, 1800, z}, {x, 0, z - 40}, {x, 0, z + 40}, {x, 1700, z}};
+    for (auto &v : c)
+      world.insert(world.end(), v, v + 3);
+  };
+  box(1000.0f, 2000.0f);
+  box(1300.0f, 2600.0f);
+  const float ground[4][3] = {{1100, 0, 2100}, {900, 0, 1700}, {1500, 0, 2500}, {1210, 0, 2333}};
+  struct Cam {
+    float yaw, x, y, z;
+  } cams[3] = {{0.0f, 0, 1600, -2000}, {17.0f, 150, 1600, -1900}, {41.0f, -300, 1650, -1700}};
+  double texel[2][3][4][2];  // [anchored?][camera][point][u, v] in texels
+  float extent[2][3];
+  for (int anchored = 0; anchored < 2; anchored++) {
+    for (int k = 0; k < 3; k++) {
+      const float a = cams[k].yaw * 3.14159265f / 180.0f, ca = std::cos(a), sa = std::sin(a);
+      // world to view: turned by `a` about y, then moved to the camera
+      const float Rm[3][3] = {{ca, 0.0f, -sa}, {0.0f, 1.0f, 0.0f}, {sa, 0.0f, ca}};
+      const float C[3] = {cams[k].x, cams[k].y, cams[k].z};
+      float V[12];
+      for (int r = 0; r < 3; r++) {
+        for (int c = 0; c < 3; c++)
+          V[r * 4 + c] = Rm[r][c];
+        V[r * 4 + 3] = -(Rm[r][0] * C[0] + Rm[r][1] * C[1] + Rm[r][2] * C[2]);
+      }
+      auto toView = [&](const float *w, float *o) {
+        for (int r = 0; r < 3; r++)
+          o[r] = V[r * 4] * w[0] + V[r * 4 + 1] * w[1] + V[r * 4 + 2] * w[2] + V[r * 4 + 3];
+      };
+      std::vector<float> tris(world.size());
+      for (std::size_t i = 0; i < world.size(); i += 3)
+        toView(&world[i], &tris[i]);
+      float D[3];
+      for (int r = 0; r < 3; r++)
+        D[r] = Rm[r][0] * Lw[0] + Rm[r][1] * Lw[1] + Rm[r][2] * Lw[2];
+      GxCore::ShadowMapParams m{};
+      Check(GxCore::ShadowFitParallel(tris, tris.size() / 9, D, 2048, anchored ? V : nullptr, &m),
+            "shadow grid: the map fits");
+      extent[anchored][k] = m.extent;
+      for (int j = 0; j < 4; j++) {
+        float pv[3];
+        toView(ground[j], pv);
+        for (int c = 0; c < 2; c++) {
+          const double clip = m.row[c][0] * pv[0] + m.row[c][1] * pv[1] + m.row[c][2] * pv[2] + m.row[c][3];
+          texel[anchored][k][j][c] = (clip * 0.5 + 0.5) * m.size;
+        }
+      }
+    }
+  }
+  auto offGrid = [&](int anchored) {  // the most a point's place within its texel differs from camera 0's
+    double worst = 0.0;
+    for (int k = 1; k < 3; k++)
+      for (int j = 0; j < 4; j++)
+        for (int c = 0; c < 2; c++) {
+          const double d = texel[anchored][k][j][c] - texel[anchored][0][j][c];
+          worst = std::max(worst, std::fabs(d - std::floor(d + 0.5)));
+        }
+    return worst;
+  };
+  Check(extent[1][0] == extent[1][1] && extent[1][0] == extent[1][2], "shadow grid: the same map size for each camera");
+  Check(offGrid(1) < 0.02, "shadow grid: anchored to the world, a ground point keeps its place in its texel");
+  Check(offGrid(0) > 0.05, "shadow grid: in the view's frame (no view matrix) it did not (the test sees the shimmer)");
+  std::printf("shadow grid: a ground point's place in its texel moves by up to %.3f texels anchored, %.3f in the "
+              "view's frame\n", offGrid(1), offGrid(0));
 }
 
 void TestMadeMips(re4gx::GxApi api, const char *tag) {
@@ -6287,6 +6381,9 @@ void TestHdGroups(re4gx::GxApi api, const char *name) {
 }
 
 int main() {
+  // (1.2.2) the render thread's split timed in every chunk (GxCore times it in one chunk of kSplitEvery otherwise): the
+  // checks compare one chunk's split with its Run
+  setenv("RE4_GX_SPLIT", "1", 1);
   // the rules alone, without a GPU (RE4_CHECK_RULES=1: Dynamic and the benchmark's steps, quick to run)
   if (const char *rules = std::getenv("RE4_CHECK_RULES")) {
     if (*rules == '1') {
@@ -6299,6 +6396,7 @@ int main() {
       TestPictureCadence();  // (1.0.0: the pictures' pacing, no GPU either)
       TestVsyncPeriod();
       TestPictureHold();
+      TestSixtyScreen();  // (1.2.2)
       TestSmoothPacer();  // (1.0.0: the pauses' steps of 60 FPS, no GPU either)
       std::fprintf(stderr, "gx_gl_check (rules): %d failed\n", gFailures);
       return gFailures ? 1 : 0;
@@ -6330,6 +6428,7 @@ int main() {
   }
   TestMipFunctions();
   TestWideLines();
+  TestShadowWorldGrid();
   TestMadeMips(re4gx::GxApi::kGl, "GL");
   TestMaxAnisotropy(re4gx::GxApi::kGl, "GL");
   TestSoftAlpha(re4gx::GxApi::kGl, "GL");
@@ -6408,6 +6507,7 @@ int main() {
     TestPictureCadence();
     TestVsyncPeriod();
     TestPictureHold();
+    TestSixtyScreen();
     if (!poison) {
       TestPresentPacer();
       TestAutoSkip();

@@ -71,6 +71,10 @@
     <string name="ingame_hud_hz">Гц экрана</string>
     <string name="ingame_hud_time">Ч:М:С с начала игры</string>
     <string name="ingame_hud_help">Ч:М:С — собственное время игры, его хранит каждое сохранение, как на GameCube. Время в этом меню или в фоне не считается.</string>
+    <string name="ingame_hud_temperature">Температура</string>
+    <string name="ingame_hud_battery">Заряд батареи</string>
+    <string name="ingame_hud_battery_word">Батарея</string>
+    <string name="ingame_hud_temperature_help">Температура: процессора (CPU), где Android разрешает приложениям её читать, иначе батареи («Батарея»). Жёлтая и красная, когда Android сообщает, что устройство нагревается.</string>
     <string name="ingame_skip_intro">Пропустить вступление</string>
     <string name="ingame_skip_intro_help">Пропустить вступление: при запуске игра сразу открывает главное меню, без логотипов и предупреждения о здоровье (со следующего запуска).</string>
     <string name="ingame_photo_mode">Фоторежим</string>
@@ -130,6 +134,7 @@
     <string name="ingame_rt_shadows_why_memory">меньше 4 ГБ памяти</string>
     <string name="ingame_resolution_line">Разрешение: %1$d × %2$d пикс. (уровень %3$s) · экран %4$d × %5$d · применяется после закрытия меню. Более высокие уровни требуют больше ресурсов.</string>
     <string name="ingame_resolution_line_auto">Разрешение: %1$d × %2$d пикселей (динамическое, %3$s уровень) · разрешение %4$d × %5$d · применится после закрытия меню. Динамическое разрешение снижает уровень, пока видеокарта не успеет отрисовать нужную частоту кадров.</string>
+    <string name="ingame_resolution_above60">При 60 FPS этот уровень выше %1$s× — уровня, который бенчмарк измерил для 60 FPS на этом устройстве: 60 FPS могут снова и снова падать до 30. Динамическое дольше держит 60 FPS (до %1$s×, на уровень ниже, пока GPU не справляется).</string>
 
     <string name="ingame_controls">Управление</string>
     <string name="ingame_touch_controls">Сенсорное управление</string>
@@ -155,7 +160,7 @@
     <string name="ingame_auto_aim_help">Автоприцел: когда вы поднимаете оружие, прицел перескакивает на ближайшего врага впереди и ненадолго следует за ним (встроенная помощь прицеливания игры).</string>
     <string name="ingame_always_run_help">Всегда бежать: Леон бежит, как только вы двигаетесь; удерживайте кнопку бега (например, B), чтобы идти шагом.</string>
     <string name="ingame_body_turn">Поворот Леона мышью / зоной обзора</string>
-    <string name="ingame_body_turn_help">Поворот Леона мышью / зоной обзора: движение мыши или свайп вбок по сенсорной зоне обзора поворачивает Леона; вверх и вниз двигает камеру, как раньше. Прицеливание не меняется. «Скорость поворота» рядом делает поворот Леона быстрее или медленнее (1× как раньше).</string>
+    <string name="ingame_body_turn_help">Поворот Леона мышью / зоной обзора: движение мыши, свайп вбок по сенсорной зоне обзора или правый стик контроллера вбок поворачивает Леона; вверх и вниз двигает камеру, как раньше. Прицеливание не меняется. «Скорость поворота» рядом делает поворот Леона быстрее или медленнее (1× как раньше).</string>
     <string name="ingame_body_turn_speed">Скорость поворота</string>
     <string name="ingame_gentle_qte">Мягкие QTE (Professional)</string>
     <string name="ingame_gentle_qte_help">Мягкие QTE: в Professional события с кнопками дают столько же времени и требуют столько же нажатий, как в Normal; урон и враги остаются как в Professional. Палец на изображении сразу нажимает кнопки подсказки, на любой сложности.</string>
@@ -481,6 +486,7 @@
     <string name="ingame_map_fixed_key">Эта кнопка закреплена (крестовина, подтвердить, назад).</string>
     <string name="ingame_map_use_keyboard">Нажмите клавишу клавиатуры.</string>
     <string name="ingame_map_use_controller">Нажмите кнопку контроллера.</string>
+    <string name="ingame_map_no_code">Android не даёт этой кнопке кода клавиши: её нельзя назначить.</string>
     <string name="ingame_map_fixed_keyboard">Неизменно: стрелки — крестовина, Enter подтверждает, Backspace — назад.</string>
     <string name="ingame_map_fixed_controller">Неизменно: левый стик — движение, правый — обзор, крестовина остаётся крестовиной.</string>
     <string name="ingame_map_default">Стандарт: %1$s</string>

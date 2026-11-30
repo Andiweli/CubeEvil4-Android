@@ -310,15 +310,27 @@ public final class CoreInput {
    * mouse's and the look zone's movement sideways turns Leon himself (CoreBridge.bodyTurn; the core turns him while he
    * stands, walks or runs and drops it while he aims, climbs, in an event ...), as the PC version's mouse turning mods;
    * his tank controls stay. Up and down stays the camera's C stick; aiming stays as it is (the aim turns by the same
-   * movement there, CoreBridge.aimTurn and the touch aiming above). Controllers and their sticks do not change.
+   * movement there, CoreBridge.aimTurn and the touch aiming above). Since 1.2.2 (a player's wish with an Xbox
+   * controller, the project owner's "Ja, in 1.2.2") a controller's right stick sideways turns Leon too while no weapon is
+   * ready (stickTurnRate: CoreActivity turns him by it every vsync, the stick being held, not moved); its up and down
+   * stays the camera's. While a weapon is ready (aiming with the right stick, the alternate controls, "Move and aim") and
+   * in the game's menus the sticks stay as they were.
    */
   private boolean bodyTurn;
   private float turnX;  // the look zone's movement sideways since takeBodyTurn (shares, right positive)
+  // (1.2.2) Leon's turn by a controller's right stick: radians a second (left positive) at the last pad(); full
+  // deflection turns STICK_TURN_RADIANS a second (times the menu's "Turn speed", CoreActivity)
+  private volatile float stickTurn;
+  public static final float STICK_TURN_RADIANS = 3.0f;
 
   public void setBodyTurn(boolean on) {
     bodyTurn = on;
     turnX = 0;
+    stickTurn = 0;
   }
+
+  /** A controller's right stick held sideways as Leon's turn, radians a second (left positive); 0: none. Any thread. */
+  public float stickTurnRate() { return stickTurn; }
 
   public boolean bodyTurn() { return bodyTurn; }
 
@@ -394,6 +406,20 @@ public final class CoreInput {
       case KEYCODE_BUTTON_THUMBR: return APP_GX_DUMP;
       default: return APP_NONE;
     }
+  }
+
+  /**
+   * (1.2.2) Whether `keyCode` of `device` (a controller's id; the keyboard and the mouse: any, they are one) is the second
+   * key of a combination of its mapping whose first key is held now or whose hold is latched (ActionMap.secondOfHeld):
+   * CoreActivity then gives it to the game, not to the app function the same key has alone.
+   */
+  public boolean combinationSecond(int device, int keyCode, boolean keyboard) {
+    ActionMap m = mapping(keyboard);
+    if (m == null) return false;
+    Device d = devices.get(keyboard ? KEYBOARD : device);
+    if (d == null) return false;
+    return m.secondOfHeld(keyboard ? keyCode : faceLabel(keyCode), mappedHeld(d), latchLR && latchedR,
+        latchLR && latchedL);
   }
 
   /** What a key of a controller or of a keyboard does for the app now (its mapping's menu key; R3 without a function). */
@@ -753,6 +779,9 @@ public final class CoreInput {
     // controller aims with its right stick ("Controller aim with: Right Stick", or the alternate controls)
     final boolean moving = weaponReady && moveAimActive();
     final boolean rightAim = weaponReady && controllerAim == CONTROLLER_AIM_RIGHT;
+    // (1.2.2) "Turn Leon with mouse / look area": a controller's right stick sideways turns Leon, not the camera
+    final boolean stickTurns = bodyTurn && !weaponReady && !aiming && !menu;
+    float turnStick = 0;
     float mvX = 0, mvY = 0;
     int buttons = padB ? GC_B : 0;
     float lx = 0, ly = 0, rx = 0, ry = 0, lt = padL, rt = padR, fireR2 = 0;
@@ -795,6 +824,10 @@ public final class CoreInput {
           cX = 0;
           cY = d.ly;
         }
+        if (stickTurns && !d.keyboard) {
+          if (Math.abs(cX) > Math.abs(turnStick)) turnStick = cX;
+          cX = 0;
+        }
         if (mainX * mainX + mainY * mainY > lx * lx + ly * ly) {
           lx = mainX;
           ly = mainY;
@@ -826,6 +859,10 @@ public final class CoreInput {
         // weapons and the knife do not notice; its x stays at rest (a player's report, 16.11.2026: no zoom before)
         cX = 0;
         cY = d.ly;
+      }
+      if (stickTurns && !touch) {
+        if (Math.abs(cX) > Math.abs(turnStick)) turnStick = cX;
+        cX = 0;
       }
       if (moving && touch) {
         // "Move and aim": the move stick walks Leon; only the touch C stick aims as a stick (the touch area by swipes)
@@ -875,6 +912,7 @@ public final class CoreInput {
     }
     moveX = moving ? mvX : 0;
     moveY = moving ? -mvY : 0;  // (the sticks' y is down)
+    stickTurn = -turnStick * STICK_TURN_RADIANS;  // (the stick's x is right, a turn to the left positive)
     fire = alternate && fireR2 >= (fire ? FIRE_RELEASE : FIRE_PRESS);
     if (fire) buttons |= GC_A;
     // the triggers' digital L/R: only at the end stop, the game reads the analog

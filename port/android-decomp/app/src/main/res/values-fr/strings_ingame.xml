@@ -73,6 +73,10 @@
     <string name="ingame_hud_hz">Hz de l\'écran</string>
     <string name="ingame_hud_time">H:M:S depuis le début</string>
     <string name="ingame_hud_help">H:M:S est le temps de jeu du jeu lui-même, gardé dans chaque sauvegarde comme sur GameCube. Le temps passé dans ce menu ou en arrière-plan ne compte pas.</string>
+    <string name="ingame_hud_temperature">Température</string>
+    <string name="ingame_hud_battery">Niveau de batterie</string>
+    <string name="ingame_hud_battery_word">Batterie</string>
+    <string name="ingame_hud_temperature_help">Température\u00A0: celle du processeur (CPU) là où Android laisse les applis la lire, sinon celle de la batterie («\u00A0Batterie\u00A0»). Jaune puis rouge quand Android signale que l’appareil chauffe.</string>
     <string name="ingame_skip_intro">Passer l’intro</string>
     <string name="ingame_skip_intro_help">Passer l’intro : au démarrage, le jeu va directement à son menu titre, sans les logos ni l’avertissement de santé (au prochain démarrage).</string>
     <string name="ingame_photo_mode">Mode photo</string>
@@ -132,6 +136,7 @@
     <string name="ingame_rt_shadows_why_memory">moins de 4 Go de mémoire</string>
     <string name="ingame_resolution_line">Résolution\u00A0: %1$d × %2$d pixels (niveau %3$s) · écran %4$d × %5$d · s’applique à la fermeture du menu. Les niveaux plus élevés demandent plus de puissance.</string>
     <string name="ingame_resolution_line_auto">Résolution\u00A0: %1$d × %2$d pixels (niveau %3$s, Dynamique) · écran %4$d × %5$d · s’applique à la fermeture du menu. Dynamique descend d’un niveau tant que le GPU ne suit pas.</string>
+    <string name="ingame_resolution_above60">Avec 60 FPS, ce niveau dépasse %1$s×, le niveau que le benchmark a mesuré pour 60 FPS sur cet appareil : 60 FPS peuvent retomber à 30 encore et encore. Dynamique garde 60 FPS plus longtemps (jusqu’à %1$s×, un niveau plus bas tant que le GPU ne suit pas).</string>
 
     <string name="ingame_controls">Commandes</string>
     <string name="ingame_touch_controls">Commandes tactiles</string>
@@ -157,7 +162,7 @@
     <string name="ingame_auto_aim_help">Visée auto : quand tu lèves ton arme, la visée saute sur l’ennemi le plus proche devant toi et le suit un instant (l’aide à la visée du jeu).</string>
     <string name="ingame_always_run_help">Toujours courir : Leon court dès que tu te déplaces ; maintiens le bouton de course (par ex. B) pour marcher.</string>
     <string name="ingame_body_turn">Tourner Leon à la souris / zone de vue</string>
-    <string name="ingame_body_turn_help">Tourner Leon à la souris / zone de vue\u00A0: bouger la souris ou glisser de côté sur la zone de vue tactile fait tourner Leon\u00A0; haut et bas déplace la caméra comme avant. La visée ne change pas. «\u00A0Vitesse de rotation\u00A0», à côté, rend la rotation de Leon plus rapide ou plus lente (1× comme avant).</string>
+    <string name="ingame_body_turn_help">Tourner Leon à la souris / zone de vue\u00A0: bouger la souris, glisser de côté sur la zone de vue tactile ou pousser de côté le stick droit de la manette fait tourner Leon\u00A0; haut et bas déplace la caméra comme avant. La visée ne change pas. «\u00A0Vitesse de rotation\u00A0», à côté, rend la rotation de Leon plus rapide ou plus lente (1× comme avant).</string>
     <string name="ingame_body_turn_speed">Vitesse de rotation</string>
     <string name="ingame_gentle_qte">QTE plus doux (Professional)</string>
     <string name="ingame_gentle_qte_help">QTE plus doux\u00A0: en Professional, les séquences de boutons laissent autant de temps et demandent autant d’appuis qu’en Normal\u00A0; les dégâts et les ennemis restent ceux de Professional. Un doigt sur l’image appuie aussitôt sur les boutons d’une invite, dans toutes les difficultés.</string>
@@ -480,6 +485,7 @@
     <string name="ingame_map_fixed_key">Cette touche est fixe (croix, valider, retour).</string>
     <string name="ingame_map_use_keyboard">Appuyez sur une touche du clavier.</string>
     <string name="ingame_map_use_controller">Appuyez sur une touche de la manette.</string>
+    <string name="ingame_map_no_code">Android ne donne aucun code de touche à ce bouton\u00A0: il ne peut pas être attribué.</string>
     <string name="ingame_map_fixed_keyboard">Fixe : les flèches sont la croix, Entrée valide, Retour arrière revient.</string>
     <string name="ingame_map_fixed_controller">Fixe : le stick gauche déplace, le droit regarde, la croix reste la croix.</string>
     <string name="ingame_map_default">Par défaut : %1$s</string>

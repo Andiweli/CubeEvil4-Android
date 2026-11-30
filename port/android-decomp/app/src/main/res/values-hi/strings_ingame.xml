@@ -71,6 +71,10 @@
     <string name="ingame_hud_hz">डिस्प्ले Hz</string>
     <string name="ingame_hud_time">घं:मि:से गेम शुरू होने से</string>
     <string name="ingame_hud_help">घं:मि:से गेम का अपना खेल-समय है, जिसे हर सेव रखता है, जैसे GameCube पर। इस मेनू में या बैकग्राउंड में बिताया समय नहीं गिना जाता।</string>
+    <string name="ingame_hud_temperature">तापमान</string>
+    <string name="ingame_hud_battery">बैटरी स्तर</string>
+    <string name="ingame_hud_battery_word">बैटरी</string>
+    <string name="ingame_hud_temperature_help">तापमान: प्रोसेसर (CPU) का, जहाँ Android ऐप्स को इसे पढ़ने देता है, वरना बैटरी का (\"बैटरी\")। जब Android बताता है कि डिवाइस गरम हो रहा है, तो पीला और लाल।</string>
     <string name="ingame_skip_intro">इंट्रो छोड़ें</string>
     <string name="ingame_skip_intro_help">इंट्रो छोड़ें: शुरू होते ही गेम सीधे टाइटल मेनू पर जाता है, लोगो और स्वास्थ्य चेतावनी के बिना (अगली शुरुआत से)।</string>
     <string name="ingame_photo_mode">फ़ोटो मोड</string>
@@ -130,6 +134,7 @@
     <string name="ingame_rt_shadows_why_memory">4 GB से कम मेमोरी</string>
     <string name="ingame_resolution_line">रिज़ॉल्यूशन: %1$d × %2$d पिक्सेल (स्तर %3$s) · स्क्रीन %4$d × %5$d · मेनू बंद होने पर लागू होता है। ऊँचे स्तरों को ज़्यादा क्षमता चाहिए।</string>
     <string name="ingame_resolution_line_auto">रिज़ॉल्यूशन: %1$d × %2$d पिक्सेल (स्तर %3$s, डायनैमिक) · स्क्रीन %4$d × %5$d · मेनू बंद होने पर लागू होता है। जब तक GPU साथ नहीं दे पाता, डायनैमिक एक स्तर नीचे रहता है।</string>
+    <string name="ingame_resolution_above60">60 FPS के साथ यह स्तर %1$s× से ऊपर है, वह स्तर जो बेंचमार्क ने इस डिवाइस पर 60 FPS के लिए मापा: 60 FPS बार-बार 30 पर गिर सकता है। डायनैमिक 60 FPS को ज़्यादा देर तक रखता है (%1$s× तक, GPU के साथ न दे पाने पर एक स्तर नीचे)।</string>
 
     <string name="ingame_controls">नियंत्रण</string>
     <string name="ingame_touch_controls">टच नियंत्रण</string>
@@ -155,7 +160,7 @@
     <string name="ingame_auto_aim_help">ऑटो-निशाना: हथियार उठाते ही निशाना आपके सामने सबसे पास वाले दुश्मन पर चला जाता है और कुछ पल उसके साथ रहता है (गेम की अपनी निशाना-सहायता)।</string>
     <string name="ingame_always_run_help">हमेशा दौड़ें: चलते ही लियोन दौड़ता है; चलने के लिए दौड़ने वाला बटन (जैसे B) दबाए रखें।</string>
     <string name="ingame_body_turn">माउस / लुक क्षेत्र से लियोन घुमाएँ</string>
-    <string name="ingame_body_turn_help">माउस / लुक क्षेत्र से लियोन घुमाएँ: माउस हिलाने या टच लुक क्षेत्र पर बगल में स्वाइप करने से लियोन खुद घूमता है; ऊपर और नीचे पहले की तरह कैमरा हिलाता है। निशाना लगाना वैसा ही रहता है। बगल में \"घूमने की गति\" लियोन के घूमने को तेज़ या धीमा करती है (1× पहले जैसा)।</string>
+    <string name="ingame_body_turn_help">माउस / लुक क्षेत्र से लियोन घुमाएँ: माउस हिलाने, टच लुक क्षेत्र पर बगल में स्वाइप करने या कंट्रोलर की दाईं स्टिक को बगल में धकेलने से लियोन खुद घूमता है; ऊपर और नीचे पहले की तरह कैमरा हिलाता है। निशाना लगाना वैसा ही रहता है। बगल में \"घूमने की गति\" लियोन के घूमने को तेज़ या धीमा करती है (1× पहले जैसा)।</string>
     <string name="ingame_body_turn_speed">घूमने की गति</string>
     <string name="ingame_gentle_qte">आसान QTE (Professional)</string>
     <string name="ingame_gentle_qte_help">आसान QTE: Professional में क्विक-टाइम इवेंट उतना ही समय देते हैं और उतने ही दबाव माँगते हैं जितने Normal में; नुकसान और दुश्मन Professional जैसे ही रहते हैं। तस्वीर पर उंगली संकेत के बटन तुरंत दबा देती है, हर कठिनाई में।</string>
@@ -475,6 +480,7 @@
     <string name="ingame_map_fixed_key">यह कुंजी स्थिर है (D-पैड, पुष्टि, वापस)।</string>
     <string name="ingame_map_use_keyboard">कीबोर्ड की कोई कुंजी दबाएँ।</string>
     <string name="ingame_map_use_controller">कंट्रोलर की कोई कुंजी दबाएँ।</string>
+    <string name="ingame_map_no_code">Android इस बटन को कोई की कोड नहीं देता: इसे असाइन नहीं किया जा सकता।</string>
     <string name="ingame_map_fixed_keyboard">स्थिर: तीर कुंजियाँ D-पैड हैं, Enter पुष्टि करता है, Backspace वापस जाता है।</string>
     <string name="ingame_map_fixed_controller">स्थिर: बायाँ स्टिक चलाता है, दायाँ देखता है, D-पैड D-पैड ही रहता है।</string>
     <string name="ingame_map_default">डिफ़ॉल्ट: %1$s</string>

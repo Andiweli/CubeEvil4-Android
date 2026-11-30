@@ -229,6 +229,60 @@ public class CoreMenuLayoutTest {
     }
   }
 
+  /** (1.2.2, the project owner: "Ja, Hinweis") a fixed level with 60 FPS above the benchmark's 60 FPS level: a hint under
+   *  the resolution line naming that level and Dynamic; none for Dynamic, at or below the level, 60 FPS off, no
+   *  benchmark. */
+  @Test public void fixedLevelAboveTheBenchmarksSixtyGetsAHint() throws Exception {
+    CoreMenu.Host host = (CoreMenu.Host) Proxy.newProxyInstance(CoreMenu.Host.class.getClassLoader(),
+        new Class<?>[] {CoreMenu.Host.class}, (proxy, method, args) ->
+            method.getReturnType() == boolean.class ? Boolean.FALSE : method.getReturnType() == int.class ? 0
+            : method.getReturnType() == float.class ? (Object) 1f : method.getReturnType() == double.class ? (Object) 60.0 : null);
+    try (var controller = Robolectric.buildActivity(Activity.class).create()) {
+      Activity activity = controller.get();
+      android.content.SharedPreferences g = activity.getSharedPreferences(CoreActivity.GRAPHICS_PREFS, 0);
+      // the rule (core_mode.cpp logs the same): 60 FPS on, a fixed level, a benchmark level, the fixed one above it
+      g.edit().clear().putBoolean("smooth60", true).putInt(CoreMenu.DYN_CAP_60, 2).putInt("scaleHalves", 3).commit();
+      assertEquals(2, CoreMenu.fixedAbove60(g));
+      g.edit().putInt("scaleHalves", 2).commit();
+      assertEquals("at the level", 0, CoreMenu.fixedAbove60(g));
+      g.edit().putInt("scaleHalves", 0).commit();
+      assertEquals("Dynamic", 0, CoreMenu.fixedAbove60(g));
+      g.edit().putInt("scaleHalves", 4).putBoolean("smooth60", false).commit();
+      assertEquals("60 FPS off", 0, CoreMenu.fixedAbove60(g));
+      g.edit().putBoolean("smooth60", true).remove(CoreMenu.DYN_CAP_60).commit();
+      assertEquals("no benchmark", 0, CoreMenu.fixedAbove60(g));
+      g.edit().putInt(CoreMenu.DYN_CAP_60, 3).putInt(CoreMenu.DYN_CAP_30, 2).commit();
+      assertEquals("the 60 FPS level counts, not the 30 one", 3, CoreMenu.fixedAbove60(g));
+      // on the page: 1.5x over the benchmark's 1x shows it, the level in it; a step to 1x hides it, Dynamic too
+      g.edit().putInt(CoreMenu.DYN_CAP_60, 2).putInt("scaleHalves", 3).commit();
+      CoreMenu menu = new CoreMenu(activity, host, false, 1920, 1080);
+      Method show = CoreMenu.class.getDeclaredMethod("showPage", int.class, boolean.class); show.setAccessible(true);
+      show.invoke(menu, 1, false);
+      View root = (View) field(menu, "root");
+      measure(root, Math.round(960 * activity.getResources().getDisplayMetrics().density),
+          Math.round(300 * activity.getResources().getDisplayMetrics().density));
+      TextView hint = (TextView) field(menu, "above60Hint");
+      assertNotNull(hint);
+      assertEquals(View.VISIBLE, hint.getVisibility());
+      assertEquals(activity.getString(R.string.ingame_resolution_above60, "1"), hint.getText().toString());
+      assertTrue(hint.getText().toString().contains(activity.getString(R.string.ingame_dynamic)));
+      ArrowSelector res = selectorNamed(root, activity.getString(R.string.ingame_resolution));
+      res.step(-1);  // 1x
+      assertEquals(2, CoreMenu.scaleHalves(g));
+      assertEquals(View.GONE, hint.getVisibility());
+      res.step(-1);  // Dynamic
+      assertEquals(0, CoreMenu.scaleHalves(g));
+      assertEquals(View.GONE, hint.getVisibility());
+      res.step(1); res.step(1);  // 1x, 1.5x
+      assertEquals(View.VISIBLE, hint.getVisibility());
+      // 60 FPS off (the performance page), back on the display page: none
+      g.edit().putBoolean("smooth60", false).commit();
+      show.invoke(menu, 1, false);
+      hint = (TextView) field(menu, "above60Hint");
+      assertEquals(View.GONE, hint.getVisibility());
+    }
+  }
+
   private static int top(View v, View root) {
     int y = 0;
     for (View at = v; at != root && at != null; at = (View) at.getParent()) y += at.getTop();
@@ -586,6 +640,17 @@ public class CoreMenuLayoutTest {
       keys[ActionMap.MAP].performClick();
       menu.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_DPAD_UP));
       assertEquals(activity.getString(R.string.ingame_map_fixed_key), ((TextView) field(menu, "mapStatus")).getText().toString());
+      assertEquals(ActionMap.MAP, (int) (Integer) field(menu, "captureAction"));
+      // (1.2.2) the phone's volume key: Android's (not taken, the wait goes on); a key no controller sent: refused; a
+      // button without a key code: refused with its own words
+      assertFalse(menu.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN,
+          android.view.KeyEvent.KEYCODE_VOLUME_DOWN)));
+      assertEquals(ActionMap.MAP, (int) (Integer) field(menu, "captureAction"));
+      menu.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_SPACE));
+      assertEquals(activity.getString(R.string.ingame_map_use_controller),
+          ((TextView) field(menu, "mapStatus")).getText().toString());
+      menu.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_UNKNOWN));
+      assertEquals(activity.getString(R.string.ingame_map_no_code), ((TextView) field(menu, "mapStatus")).getText().toString());
       assertEquals(ActionMap.MAP, (int) (Integer) field(menu, "captureAction"));
       // the same button again: no change
       keys[ActionMap.MAP].performClick();

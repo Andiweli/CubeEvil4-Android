@@ -1049,6 +1049,241 @@ Sprachpaket von rechts nach links, Regeln und Format in `sprachpakete.md` („Ar
   pixelgleich wie vorher. Die Speicherkarten-Frage beim Start bleibt englisch (wie beim Russischen). Nicht
   geprüft: Gerät, Disc 2, Ada/Söldner-Texte, Android-Import der ZIP.
 
+## 1.2.2 (ab 29.11.2026, Branch `workthread-122` auf 1.2.1 = 06e4ec35)
+
+versionName 1.2.2, versionCode 135, Releasetext `port/android-decomp/docs/releases/v1.2.2.md`. Projektinhaber: „Übernimm
+für 1.2.2 (vorerst nur Lokal)“. Eigener Branch, weil der Projektinhaber 1.2.1 noch aus RE4-Fixed master = 06e4ec35
+bauen kann; RE4-Fixed master erst auf Wort des Koordinators. Ideen aus der Fork-Prüfung vom 29.11.2026
+(`reports/fork-checks/summary-2026-11-29.md`), selbst gebaut, kein Fork-Code.
+
+- **OSLink ohne die Modulliste im Spielspeicher** (Idee aus einem Fork, Tim-ui-boop 7f903fdc, selbst gebaut):
+  `runtime/os_link.cpp` lief bis 1.2.1 durch `__OSModuleInfoList` (MEM1+0x30C8) über `next`/`prev` der Kopfzeilen und
+  schrieb in die Kopfzeilen der Nachbarn. Das Spiel gibt den Speicher eines REL mit seinem Archiv frei, ohne es immer
+  abzumelden (Kirche r117: `pl11` der Filmsequenz; beim Verlassen lädt r118 sein Archiv an dieselbe Stelle); ein
+  späteres `OSLink` (r118: `em22`) folgte dann einem verwaisten `next` (SIGSEGV). Jetzt eine Tabelle des Ports
+  (Adresse, Modulname, bis 256, mit Sperre); `OSLink`/`OSUnlink` lesen und schreiben nur die übergebene Kopfzeile,
+  Kopf- und Endwort der Liste spiegeln die Tabelle. Neu im Laufzeittest `link`: eine Kopfzeile, deren Speicher
+  überschrieben wird, während sie gelistet ist, danach weitere Links/Unlinks (alter Code: SIGSEGV, Laufzeittest
+  exit 139; neu: ok). PC-Prüfung (i686, Debug-Disc): r117 mit More enemies, Koffer auf und zu („st1_3 relinked“), Tür
+  zu r118 (`pl11` gelinkt, r118 lädt darüber, `em22` gelinkt, Gegner kommen), kein Absturz. Nicht auf einem Gerät
+  geprüft.
+- **Patch 0268, Nachrichtendatei nicht gebunden** (Idee aus der Fork-Prüfung, necroxmar01-prog Patch 0957, selbst
+  gebaut): Nachrichtentyp 3 (Gegenstandsnamen) bindet erst `MessageControl::gameInit`; im Titel ist er NULL. Ein Text,
+  der mit Code 0x11 zu einem Gegenstandsnamen springt (`Message::code11`), las im Fork bei den spanischen OPTIONEN der
+  EU-Discs durch NULL (SIGSEGV in `WidthCk`). `getAddr`/`getMesNum` geben für eine nicht gebundene Datei 0 zurück,
+  `code11` lässt den Sprung dann aus. Bei uns nicht nachgestellt: Titel → OPCIONES, Steuerungsseite mit allen Zeilen
+  und zurück öffnen mit den EU-Discs auf Spanisch ohne Absturz (PC, i686; Bilder `builds\workthread-1.2.2\es-options\`);
+  nur eine Absicherung, mit gebundener Datei unverändert.
+- **Patch 0269, `readEm` gibt `Disp_flg` zurück** (Idee aus der Fork-Prüfung, Tim-ui-boop Patch 0258, selbst gebaut):
+  `readEm` (`read.cpp`) setzt `pG->Disp_flg` beim Laden eines Gegnermoduls auf 0xFFFFFFFF und stellt es auf jedem
+  Rückweg wieder her, außer wenn `pullEmModule` keinen freien Platz findet. Jetzt auch dort.
+- **Modell-/Teile-Speicher mit mehr Gegnern geprüft, keine Änderung** (Fork-Idee Tim-ui-boop Patch 0259: `cParts`/
+  `ModInfo` ×4 beim Zufallsgenerator): mit More enemies + Random enemies (Seeds 0x4242) in r101 r102 r103 r104 r105 r10a
+  r10f r200 r202 r207 r300 je 4000 Bilder (PC, i686, Debug-Disc) kein „Parts allocate was failed“, kein „cModelInfo
+  alloc failed“, kein modelInit-Fehler, kein Absturz; auch in den Fehlerberichten der Spieler (builds\workthread-1.1.8,
+  1.2.0) keiner. Die Pools bleiben, wie der Raum sie bemisst.
+- **Echtzeit-Schatten: Karte der parallelen Lichter an der Welt verankert** (Idee aus einem Fork, necroxmar01-prog
+  7949e338, selbst gebaut): `GxCore::ShadowFitParallel` legte Rahmen und Raster der Karte im Blickraum an (oben = oben
+  der Kamera, Mitte auf ganzen Texeln vom Kamera-Ursprung aus). Dreht sich die Kamera, lag das Raster jedes Bild anders
+  auf dem Boden und die Schattenkanten krochen um bis zu einen Texel (am Gerät mit 768er-Kacheln rund 2 cm). Jetzt
+  schickt der Kern mit den Lichtern die Blickmatrix der Kamera (`pG->Camera.v_mat`, Port-Befehl 0x06 statt 0x05,
+  `re4_gx_put_shadow_lights3`; `gx_decode.cpp` macht daraus `RE4_GX_OP_SHADOW` 0x20 | k mit 12 Wörtern mehr), und der
+  Renderer baut den Rahmen aus dem Oben der Welt und rastet Mitte und Tiefe in Weltkoordinaten (GLES und Vulkan, beide
+  über `GxCore`). Ältere Dumps (0x10) wie bisher. Punktlichter (Fackeln, Lampen) unverändert. PC-Prüfung:
+  - `gx_gl_check` neu `TestShadowWorldGrid` (drei Kameras, 0/17/41°, verschoben): ein Bodenpunkt bleibt verankert auf
+    0,001 Texel an seiner Stelle im Texel, im Blickraum wandert er bis 0,464.
+  - r100, Leon dreht sich (i686, Debug-Disc, `RE4_POTATO=96`), dieselben Dumps einmal verankert, einmal mit
+    `RE4_GX_SHADOW_VIEW_FRAME=1` wie 1.2.1, `RE4_GX_SHADOW_GRID_LOG=1`: der Welt-Ursprung bleibt verankert über 11
+    Bilder auf ≤ 0,005 Texel an derselben Stelle im Texel, wie 1.2.1 springt er (0,93 → 0,36 → 0,27 → 0,98 …).
+  - Bilder (Maske, grobe 256er-Karte, GLES und Vulkan) `builds\workthread-1.2.2\shadows\`; mit bloßem Auge kaum zu
+    sehen (unter einem Texel), die Zahlen zeigen es. Nicht auf einem Gerät geprüft.
+- **Weniger CPU-Zeit im Renderer (Issue 389, Projektinhaber: „Ja die 3 Punkte in 1.2.2“)**: Ideen aus dem Profiling
+  eines Spielers (POCO X6 Pro, Dimensity 8300; Prüfung `reports/issue-389-2026-11-29.md`), eigener Code. Beweis je
+  Schritt: dieselben 13 Dumps (r10f 7, r100 6; GLES und Vulkan; Schatten von Figuren und Gegenständen; Bild und Maske)
+  bytegleich wie vorher (52 Bilder), Zeiten am PC mit einem vorübergehenden Messfühler nur in der WSL-Kopie (Mittel der
+  Bilder 3–7, r10f, 364 Zeichnungen, 11 832 Schattendreiecke).
+  1. *Schatten auf einzelnen Ecken*: `ShadowCollect` schreibt die Dreiecksecken in einem Zug und sammelt dazu jede
+     benutzte Ecke einmal mit ihrer Anzahl (`shadowFitPts`/`shadowFitUses`, für Gegenstände `objectFit*`);
+     `ShadowFitParallel` und `ShadowFitPoint` rechnen auf diesen (~6-mal weniger Punkte; die Mitte der Richtungen eines
+     Punktlichts nach Anzahl gewichtet wie vorher), `widest()` mit dem kleinsten Kosinus und einer Wurzel. Fits 0,46 →
+     0,21 ms je Bild (GLES und Vulkan), Sammeln 0,29 → 0,27 ms. Bilder 52/52 gleich; Punktlicht (r11b, Fackel, 4 Bilder
+     GLES/Vulkan) 0 Pixel Unterschied. Nicht auf einem Gerät geprüft.
+  2. *Vulkan: Sets und Konstanten bleiben beim Wechsel zwischen GX-Pipelines* (`gx_vk.cpp SubmitDraw`): bis 1.2.1
+     setzte jeder Pipeline-Wechsel `boundUbo`/`boundTex`/`constantsValid` zurück, obwohl alle GX-Pipelines `gxLayout`
+     haben. Jetzt nur, wenn vorher keine GX-Pipeline gebunden war (`BindFixed`, die Einblendung, ein neuer Durchgang und
+     ein neuer Befehlspuffer setzen `boundPipeline` auf null). r10f je Bild: Push-Konstanten 113 → 26, Textur-Sets
+     265 → 256; die Bindezeit am PC (lavapipe) im Rauschen. Bilder 52/52 gleich, `gx_gl_check` 0 Fehler. Nicht auf einem
+     Gerät geprüft.
+  3. *Split nur jeden 16. Chunk*: `GxCore::Split` las ~6 900-mal je Chunk (r10f) die Uhr, nur für die Zeilen „GX render
+     thread split per chunk“ im Fehlerprotokoll. Jetzt misst `Run` einen Chunk von `kSplitEvery` (16) und zählt seine
+     Zeiten 16-fach (die Zeile mittelt über 300 Chunks: Bedeutung bleibt, etwas mehr Streuung); `RE4_GX_SPLIT=1` misst
+     jeden Chunk wie bis 1.2.1 (`gx_gl_check` setzt es: seine Prüfung vergleicht den Split eines Chunks mit seinem `Run`).
+     r10f: Uhrablesungen in den gemessenen Bildern 6 913 → 0 (mit `RE4_GX_SPLIT=1` 6 913). Bilder 52/52 gleich,
+     `gx_gl_check` 0 Fehler. Nicht auf einem Gerät geprüft.
+- **Rechter Stick dreht Leon** (Wunsch eines Spielers mit Xbox-Controller, motorola edge 60 fusion; Projektinhaber
+  „Ja, in 1.2.2“, Hilfetext-Bild „Ja, passt“): mit „Turn Leon with mouse / look area“ dreht die X-Achse des rechten
+  Sticks eines Controllers Leon (`CoreInput.pad`: `stickTurnRate`, volle Auslenkung 3 rad/s mal „Turn speed“, Totzone und
+  Reichweite des Menüs gelten; die C-Stick-Achse X dann 0, Y bleibt die Kamera); `CoreActivity.vsyncTick` schickt bei
+  jedem Vsync Rate × Zeit seit dem vorigen (höchstens 50 ms) über `CoreBridge.bodyTurn` (der Stick wird gehalten, nicht
+  bewegt: kein Ereignis je Bild). Unverändert, solange eine Waffe bereit ist (Zielen mit rechtem Stick, alternative
+  Steuerung, „Move and aim“, Zielen mit linkem Stick), in den Menüs des Spiels (der Koffer dreht Gegenstände mit dem
+  C-Stick), im App-Menü und Fotomodus; Tastatur und Maus wie bisher; der Kern verwirft eine Drehung beim Zielen, auf der
+  Leiter, in Ereignissen. Hilfetext in 11 Sprachen. Geprüft: `CoreInputTests` (an/aus, R gehalten, Zielen links,
+  Spielmenü), siehe Bericht für den PC-Lauf. Nicht auf einem Gerät geprüft.
+- **Tastenbelegung durchgeprüft (Meldungen „Probleme beim Belegen“, ohne Einzelheiten)**: die Seite und der Weg der Tasten
+  ins Spiel. Behoben: (1) Die Seite ordnete Tasten anders zu als das Spiel (`CoreActivity.controller`, „Force controller
+  detection“): jetzt wie `dispatchKeyEvent`. (2) Die Controller-Seite nahm jede Taste (Lautstärke, Headset-Tasten, die
+  das Spiel nie erreichen): jetzt nur Tasten eines Controllers oder Gamepad-Tasten; Systemtasten (`isSystem`) bleiben
+  Androids. (3) Eine App-Funktion (nächste/vorige Waffe, App-Menü) auf der zweiten Taste einer Kombination nahm die
+  Kombination weg (Nachladen = L2+R1 mit „Next weapon“ auf R1 lud nie nach): solange die erste Taste gehalten (oder
+  ihr Halten eingerastet) ist, gehört die Taste der Kombination, bis sie losgelassen wird
+  (`ActionMap.secondOfHeld`, `CoreInput.combinationSecond`, `CoreActivity.appFunction`). (4) „Next/Previous weapon“
+  auf einer Maustaste tat nichts: jetzt `CoreBridge.quickWeapon`. (5) Zielen oder Messer auf eine andere Taste: Feuern,
+  Nachladen, Stich nehmen ihre erste Taste mit (`ActionMap.assign`; bis 1.2.1 hielten beide Trigger Zielen und Messer,
+  bis drei Aktionen von Hand neu belegt waren). (6) Ein Trigger, der nur als Achse kommt und sofort voll ist, zählte
+  erst beim zweiten Druck. (7) Eine Taste ohne Tastencode (`KEYCODE_UNKNOWN`) bekommt eine eigene Meldung
+  (`ingame_map_no_code`, 11 Sprachen). Die Logs der drei Berichte zeigen keinen Belegungsfehler (GamePadPlus V3:
+  Standard-Tasten, Belegung wie gespeichert angewandt). Tests: `ActionMapTests` (99 Prüfungen), `CoreMenuLayoutTest`
+  (Lautstärke, fremde Taste, Taste ohne Code), App-Tests 261/0. Nicht auf einem Gerät geprüft.
+- **Vulkan: weniger Bilder in der Swapchain** (Analyse des Projektinhabers, Bericht 20261130-034706, Infinix X6880,
+  Mali-G57): „Vulkan screen: 1080x2436, 10 images“ und 15 081-mal in 7 min „BLASTBufferQueue: … Already acquired max
+  frames 7 max:5 + 2“. Androids Swapchain legt zu der erbetenen Zahl die Puffer des Compositors dazu (erbeten − 1 + seine
+  „undequeued“) und meldet ein Minimum, in dem sie schon stecken: `max(Minimum, 3)` zählte sie doppelt (6 erbeten → 10).
+  Jetzt Minimum + 1, höchstens 3 (Projektinhaber); lehnt der Treiber weniger als sein Minimum ab, das Minimum. Neue Zeile
+  „Vulkan swapchain images: N asked (the driver's minimum M, maximum X), K made“ (die Zeile „Vulkan screen“ bleibt).
+  FIFO und die Taktung (VK_GOOGLE_display_timing, gleichmäßiges Tempo) unverändert. Hinweis aus der Analyse: bei 60 Hz
+  zeichnet Vulkan ohne Pause (die Vsync-Taktung greift erst ab zwei Vsyncs je Bild), die Tiefe begrenzt nur die
+  Swapchain; das bleibt so. Am PC nur gebaut (die Prüfungen zeichnen ohne Bildschirm). Nicht auf einem Gerät geprüft.
+- **Sofortspeicher im Dorfkampf (r101), Patch 0270** (Bericht 20261130-171639 mit Sicherung, Infinix X6525B, 1.2.0:
+  „nach dem Laden des Sofortspeichers geht es nicht weiter, die Glocke kommt nicht, Leon steht allein in r101“): der
+  Sofortspeicher ist ein Schreibmaschinen-Speicherstand eines beliebigen Moments; bis 1.2.1 ließ er sich mitten im
+  Dorfkampf anlegen. Der Platz des Spielers (US-Discs): Raumflags 0x16e (Kampf läuft = Bit 6, beide Verstärkungswellen
+  = Bits 2/3, Hausereignis = Bit 8, keine Glocke = Bit 7 aus), aber kein Ganado (die Gegner gehören nicht zum
+  Speicherstand). `r101_checkEmNum` wartete dann auf 15/18 Abschüsse, die niemand bringen kann, oder auf sein
+  Zeitlimit (13 500 Bilder, 7,5 min); und die Glocke wäre dann abgestürzt: `R101Init` reserviert den Gegnermodul-Block,
+  aus dem das Glockenereignis spielt, nur vor dem Hausereignis (`r101_Event30`: `SearchEmModule(0x15)` null, SIGSEGV;
+  am PC mit der Reparatur ohne den zweiten Teil gesehen). Behoben: (1) `runtime/instant_game.cpp sequenceRunning`
+  lehnt das Sofortspeichern in r101 zwischen Angriff und Glocke ab (wie Del Lago und die Jetski-Flucht). (2) Patch 0270
+  (`src/st1/r101.cpp`): `R101Init` reserviert den Block auch, wenn der Raum mit laufendem Kampf und erledigtem
+  Hausereignis beginnt (nur ein solcher Platz kommt so an: während des Kampfs ist das Dorf zu, ein Tod setzt am
+  Raumeingang vor dem Kampf fort); und gleich nach dem Laden eines Platzes (erster Raum, erste 300 Bilder,
+  `re4_instant_fight_left`) läutet der Zähler die Glocke sofort mit dem eigenen `r101_startEvent30`, wenn die lebenden
+  Ganados die Abschüsse nicht bringen können und keine Welle mehr kommt. Jeder andere Start des Raums und der Zähler:
+  wie das Spiel. Prüfschalter `RE4_TEST_INSTANT_SLOT=title+N` (`runtime/state_trace.cpp`: lädt
+  `<Daten>/instant/slot-0.ce4save` N Bilder nach dem Titelmenü) und `RE4_TEST_NO_BELL=1` (Zustand wie bis 1.2.1).
+  Geprüft am PC (i686, US-Discs, der Platz aus der Sicherung): ohne Reparatur (`RE4_TEST_NO_BELL=1`) steht Leon ab
+  Bild 989 allein im Dorf, das Sofortspeichern dort wird abgelehnt (Grund 0x800); mit der Reparatur ohne den Init-Teil
+  Absturz in `r101_Event30`; mit beiden Teilen spielt das Glockenereignis (`evd/r101s30.evd`, Untertitel
+  `event001.uwf`), Raumflags danach 0x1ee (Glocke = Bit 7), Leon ab Bild 2 941 frei mit Anzeige, kein Absturz bis Bild
+  9 000; Kern-Tests i686 0 Fehler. Bilder `builds\workthread-1.2.2\r101-instant\`. Nicht auf einem Gerät geprüft.
+- **60 FPS mit „Use performance cores“: engeres Ziel für Androids Leistungshinweis; Protokoll sagt, ob die dynamische
+  Auflösung läuft** (Punkte 1, 4 und 5b des Projektinhabers, 30.11.2026; Berichte Issue 389 Nachtrag, 20261130-034706,
+  20261130-113123):
+  1. *POCO X6 Pro „the rest“ 8,5 ms statt 1,5 ms in 0.99.18*: „the rest“ im Split ist alles im Render-Thread außer den
+     gemessenen Arten, darunter das Ende jedes Draws (Aufzeichnen, Schatten sammeln, Lichtschein) und der ganze
+     Schattenmarker; 0.99.18 hatte keine Echtzeitschatten. Sein r10f: drei Schattenlichter (zwei Punktlichter, eine
+     Richtung), 24 627 Dreiecke. Die Punktlicht-Anpassung lief bis 1.2.1 je Dreiecksecke (Wurzel und Divisionen);
+     755cc5e2 rechnet auf den einzelnen Ecken: auf den Punktlicht-Dumps (r11b, Fackel; 870 Zeichnungen, 11 824
+     Schattendreiecke) 1,3 → 0,14 ms je Bild mit GLES, 0,9–1,6 → 0,36–0,55 ms mit Vulkan (PC, zweiter Durchlauf je
+     Dump; der kleinere Dump 0,25 → 0,14–0,24 ms; Messfühler nur in der WSL-Kopie, Skript `fitbench.sh`). Dazu die
+     Taktung: seine Logs zeigen 14,6 ms Arbeit je Bild gegen das Ziel 16,7 ms bei ~1 200 MHz und 140 lange Läufe bei
+     500–600 MHz: Android setzt den Takt so, dass die gemeldete Arbeit das Ziel gerade füllt, ein schwerer Chunk lief
+     dann im Niedrigtakt. Mit „Use performance cores“ und 60 FPS meldet `renderTargetFor` jetzt 11,1 ms (zwei Drittel
+     des Bildes, sein Vorschlag); „Default“ bleibt 16,7 / 33,3 ms. Kern 7 nicht dazu: 1.2.1 legt schon auf die Kerne
+     4–6, Kern 7 ist bei ihm auf 2 700 MHz begrenzt (unter 3 200 der mittleren), und seine Logs zeigen 0
+     Rückverlegungen; kein Beleg.
+  2. *FPS springen* (034706 Infinix X6880 Mali-G57, feste Skala 1,5x, Benchmark für 60 FPS: 1x; 113123 der POCO X6 Pro
+     aus Issue 389, feste Skala 2x, kein Benchmark): bei beiden geht das gleichmäßige Tempo nach seiner Regel (Entwurf
+     des Projektinhabers, unverändert) immer wieder auf „gleichmäßige 30“ und zurück. Beim POCO die CPU (Punkt 1),
+     beim Infinix die GPU: 13–17 ms je Bild bei 1,5x. Die dynamische Auflösung läuft nur mit der Skala „Dynamic“; die
+     Zeile „up to 3 / 2 halves“ vom Benchmark las sich, als liefe sie. Jetzt beim Start des Renderers „dynamic
+     resolution: off (the menu's fixed 1.5x)“, mit „; with 60 FPS the benchmark measured 1x here: Dynamic would draw
+     at that“, wenn die feste Skala über der Benchmark-Stufe für 60 liegt, und beim ersten Wechsel auf 30 einmal „60
+     FPS: the menu's fixed …x is above the benchmark's …x …“. Die Benchmark-Zeile endet mit „(benchmark; for the scale
+     "Dynamic")“.
+  3. *5b*: mit „Dynamic“ und 60 FPS deckelt `AutoLevel` auf die Benchmark-Stufe für 60 (`optCap60`), senkt unter Last
+     und meldet jeden Wechsel („dynamic resolution: …“, schon seit 0.99.x); geprüft in
+     `core_mode.cpp`/`gx_auto_level.h`. Geprüft: APK beider ABIs, App-Tests, Lint (siehe Bericht). Nicht auf einem Gerät
+     geprüft.
+- **Hinweis unter der Auflösung bei 60 FPS** (Projektinhaber zum Vorschlag aus Punkt 4: „Ja, Hinweis“, Bilder „Ja, passt“, 30.11.2026; kein
+  automatischer Wechsel): mit 60 FPS und einer festen Stufe über der Stufe, die der Benchmark für 60 FPS gemessen hat
+  (`dynamicCap60`), steht auf der Seite Grafik unter der Auflösungszeile in Gold „With 60 FPS this level is above 1×, the
+  level the benchmark measured for 60 FPS on this device: 60 FPS may drop to 30 again and again. Dynamic keeps 60 FPS
+  longer (up to 1×, a level lower while the GPU cannot keep up).“ (`CoreMenu.fixedAbove60`, dieselbe Regel wie die
+  Logzeile in `core_mode.cpp`). Kein Hinweis bei Dynamisch, auf oder unter der Stufe, ohne 60 FPS, ohne Benchmark; ein
+  Schritt am Auflösungswähler zeigt oder versteckt ihn sofort. Text `ingame_resolution_above60` in 11 Sprachen (der Name
+  „Dynamic“ wie auf dem Wähler). Test `CoreMenuLayoutTest.fixedLevelAboveTheBenchmarksSixtyGetsAHint`; Bilder
+  `builds\workthread-1.2.2\dynamic-hint\` (`CoreMenuShotTest.sixtyHintAsPictures` mit `RE4_MENU_SHOTS_60HINT`: Englisch
+  und Deutsch, 1,5× mit Hinweis, 1× und Dynamisch ohne, 360 und 900 px breit). Nicht auf einem Gerät geprüft.
+- **60 FPS auf einem 90-Hz-Bildschirm eines Spielmodus** (Bericht 20261130-174051, nubia NX709S = RedMagic 7S Pro,
+  Adreno 730, 1.2.1, Vulkan, Stufe 3, 60 FPS, „Even frame pacing“ an: „ruckelt mit 90 FPS im Balance-Modus, liest 90
+  bis 81 FPS; im Eco-Modus mit 60 Hz ruckelt es stark“): die App bittet um 60 Hz („surface frame rate: 60“), der Game
+  Space hält den Bildschirm trotzdem auf 90 Hz und wechselt beim Spielen zwischen 60, 90 und 120 Hz (Log: 60,2 → 120,4 →
+  90,3 → 120,4 → 60,2 Hz). Bei 90 Hz zeichnete die App bei jedem Vsync (`FramePacing.everyFor` 1), 60 Bilder in der
+  Sekunde wechseln dort zwischen einem und zwei Vsyncs (11 und 22 ms): kein gleichmäßiger Takt möglich, das Ruckeln. Neu
+  (`picture_cadence.h SixtyScreen`, `core_mode.cpp`): mit „Even frame pacing“ pausieren die Zwischenbilder, solange der
+  Bildschirm eine Sekunde lang bei 85–95 Hz läuft: gleichmäßige 30, drei Vsyncs je Bild (`PictureHold`, seit 1.0.0 für
+  90 Hz); läuft er eine Sekunde lang wieder bei 60 oder 120 Hz, wieder 60 FPS. Ohne „Even frame pacing“ wie bisher.
+  Logzeilen: der Kern „60 FPS: the screen runs at 90.3 Hz, where 60 pictures a second alternate one and two vsyncs: an
+  even 30 (three vsyncs a picture) while it stays there“ bzw. „… again: in-between pictures on“; die App meldet jetzt
+  auch einen Wechsel 60 → 90 Hz (bisher nur, wenn sich „jeder n-te Vsync“ änderte) mit „; 60 pictures a second cannot
+  be even at this rate …“ (`FramePacing.uneven`). 144 und 165 Hz bleiben, wie sie sind (dort ist weder 30 noch 60
+  gleichmäßig; die App zeichnet bei jedem zweiten Vsync). Eco-Modus (60 Hz): kein Fehler der App: der Game Space legt
+  die Threads auf die kleinen Kerne (Render-Thread „core 2 at 2016 MHz“), die GPU braucht bei Stufe 3 in r204 19,5–21 ms
+  je Bild, 60 FPS brauchen 16,7: gleichmäßige 30 nach der Regel des Projektinhabers und lange Läufe; Rat an den
+  Spieler: im Eco-Modus „Dynamic“ oder 2× oder 60 FPS aus. Geprüft: `gx_gl_check` (`TestSixtyScreen`),
+  `FramePacingTests` (4 089 Prüfungen), App-Tests, Lint. Nicht auf einem Gerät geprüft.
+- **Information HUD: Temperatur und Akkustand** (Wunsch des Projektinhabers, 30.11.2026: „Können wir ins FPS HUD noch
+  als 5. und 6. Option mit aufnehmen: CPU oder GPU Temperatur (was ist sinnvoller?) und den Akkustand als Akkusymbol mit
+  %-Stand darin“; Bilder „Ja passt perfekt“, beide aus, bis man sie anhakt). Zwei neue Kästchen unter dem Information
+  HUD: „Temperatur“ und „Akkustand“ (`InfoHud.TEMPERATURE` / `BATTERY`, aus bis angehakt; die ersten vier bleiben an,
+  bis man sie abwählt). Temperatur: die der CPU, der heißeste Sensor unter `/sys/class/thermal/thermal_zone*`, dessen
+  Typ eine CPU nennt (cpu-0-0-usr, cpuss, mtktscpu, BIG/MID/LITTLE, apc0/1, soc-thermal, tsens_tz_sensor*; nicht GPU,
+  Akku, Gehäuse, Modem, Ladechip und nicht Qualcomms „soc“ = Ladestand in %), wo Android einer App das Lesen erlaubt
+  (viele aktuelle Handys sperren es per SELinux); sonst die des Akkus (`ACTION_BATTERY_CHANGED`, ohne Berechtigung),
+  benannt: „CPU 47°C“ bzw. „Akku 36°C“. Eine GPU-Temperatur gibt Android Apps nicht (kein Aufruf; ein eigener Sensor
+  nur auf manchen Chips, dann neben den CPU-Sensoren), `HardwarePropertiesManager.getDeviceTemperatures` nur dem
+  Geräteinhaber (SecurityException), PowerManager/AThermal nur Status und Headroom (`ThermalWatch`). Farbe nach
+  Androids eigenem Urteil: gelb ab Status „moderate“ oder Headroom 0,85, rot ab „severe“ oder 1,0; °F nach der Region
+  des Handys (USA usw., Android 14: regionale Einstellung „mu“). Akkustand: Umriss in der HUD-Farbe, nach Ladestand
+  gefüllt, die % darin (`BatteryIcon`, ein ReplacementSpan über dem Text „78%“): grau, rot ab 15 % und weniger, grün mit
+  gelbem Blitz am Ladekabel. Gelesen auf einem eigenen Thread „RE4-HudSensors“ (`HudSensors`): die CPU alle 2 s, der
+  Akku alle 10 s, nur solange das HUD sie zeigt; ohne Akku (TV-Box) fallen beide Teile weg. Fehlerprotokoll: einmal
+  „info HUD temperature: the CPU's, the hottest of N sensors (…)“ bzw. „… cannot be read by apps on this device …: the
+  battery's instead“; thermal.txt jedes Berichts bekommt „Temperatures now: CPU …, battery …“ (auch mit HUD aus: zeigt
+  erstmals, welche Geräte °C lesen lassen). Hilfesatz `ingame_hud_temperature_help`, Texte `ingame_hud_temperature`,
+  `ingame_hud_battery`, `ingame_hud_battery_word` in 11 Sprachen (644 Texte). Tests `InfoHudTest` (Zeile mit sechs
+  Teilen, Temperaturtext, °F, Farben, Akku aus Androids Intent, CPU-Sensoren aus einem nachgebauten thermal-Ordner,
+  sechs Kästchen); Bilder `builds\workthread-1.2.2\hud-temp-battery\` (`InfoHudShotTest` mit `RE4_HUD_SHOTS`: 16:9
+  und 20:9, Zustände; `CoreMenuShotTest.hudTemperatureAndBatteryAsPictures` mit `RE4_MENU_SHOTS_HUDTEMP`, die Häkchen
+  dort mit `jumpDrawablesToCurrentState`, frühere Menübilder zeigten keine). Nicht auf einem Gerät geprüft (keins
+  angeschlossen); ob der Retroid die CPU-Sensoren lesen lässt, sagt die Logzeile.
+
+### Sprachpakete: Nutzerbericht zu 1.2.1 (29.11.2026, Branch `lang-fixes-122` auf 06e4ec35, für 1.2.2)
+
+Ein Tester (JP, KR, Arabisch): falsche Wörter in der Spalte „Mode“ der Schreibmaschinenliste (JP/KR), keine
+Untertitel im Vorfilm (JP/KR), französische im Vorfilm (Arabisch), leichtes Ruckeln im Vorfilm (JP/KR).
+- **Spalte „Mode“ (JP/KR):** Die Kartendatei der japanischen Fassung (im japanischen Modus geladen) hat PRO als
+  Einheit 0x23, immer sichtbar, und an 0x18 ein anderes Wort; `card.cpp dispSaveInfo` wählt im japanischen Modus nach
+  den game_mode-Werten der japanischen Fassung (1, 3, 5), das europäische Spiel speichert 3/5/6. Folge: jede Zeile ein
+  falsches Wort mit PRO darüber. `runtime/berserker.cpp japaneseModeUnits` (aus dem Haken von Patch 0255, nur EU-Discs
+  im japanischen Modus, nur wenn die Datei 0x23 hat): alle vier aus, dann EASY (0x22), NORMAL (0x17) oder PRO (0x23)
+  nach den europäischen Werten; das Berserker-Zeichen BSK kopiert dort 0x23. Geprüft am PC (Karte mit Leicht/Normal/
+  Profi/Berserker in den Dateien 1, 2, 4, 7; je Zeile die sichtbaren Einheiten im Protokoll): JP und KR je Zeile genau ein
+  Wort mit derselben Textur wie Englisch (EASY 78, NORMAL 2e, PRO 2f, BSK allein).
+- **Vorfilm JP/KR:** Der EU-`opening.sfd` hat keinen Untertitelkanal für Japanisch (Sprache 0); `etc/movie.das` hat
+  die japanischen Zeilen (bzw. die koreanischen des Pakets), dieselben elf. `runtime/movie_status.cpp`: ohne Kanal für
+  Sprache 0 die Zeiten des deutschen Kanals (3). Geprüft: JP „発端はアークレイ山地での猟奇殺人事件だった“, KR „발단은 아클레이
+  산지의 엽기 살인사건이었다“, gleichzeitig mit den französischen Zeilen.
+- **Vorfilm Arabisch:** Die Quelle hat keine Filmuntertitel, die EU-Discs keine englischen (Platz 1 leer). Das Werkzeug
+  (`buildArabic`) schreibt für sechssprachige Tabellen ohne arabische und ohne englische Zeilen leere Zeilen (nur die
+  Steuercodes) statt der französischen: `etc/movie.das` d0p0, dazu r102s00 und r11bs00. Arabisch-ZIP neu gebaut.
+- **Ruckeln:** am PC nicht nachvollziehbar (Vorfilm mit JP-Paket: keine Disc-Lesezugriffe, kein übersprungenes Bild,
+  Logik 1,3 ms statt 0,7 ms). Der japanische Modus lädt zu Raum- und Ereignisbeginn die japanischen Stage-/Ereignis-
+  Schriften (`*_j.fnt`) wie die japanische Fassung; ohne Geräteprotokoll nicht weiter eingrenzbar.
+- Nicht geprüft: Gerät. Bilder `builds/languages/fixes-122/` (die PC-Bilder schneiden die Spalte „Mode“ am Rand ab,
+  daher die Prüfung über das Protokoll).
+
 ## 1.2.1 (ab 29.11.2026, auf 1.2.0 = 255ad478)
 
 versionName 1.2.1, versionCode 134, Releasetext `port/android-decomp/docs/releases/v1.2.1.md`. 1.2.0 ist veröffentlicht

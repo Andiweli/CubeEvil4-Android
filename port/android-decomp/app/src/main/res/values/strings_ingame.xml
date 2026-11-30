@@ -80,6 +80,10 @@
     <string name="ingame_hud_hz">Display Hz</string>
     <string name="ingame_hud_time">H:M:S since game start</string>
     <string name="ingame_hud_help">H:M:S is the game\'s own play time, kept in every save as on the GameCube. Time in this menu or in the background does not count.</string>
+    <string name="ingame_hud_temperature">Temperature</string>
+    <string name="ingame_hud_battery">Battery level</string>
+    <string name="ingame_hud_battery_word">Battery</string>
+    <string name="ingame_hud_temperature_help">Temperature: the processor\'s (CPU) where Android lets apps read it, else the battery\'s (\"Battery\"). Yellow and red when Android says the device is getting hot.</string>
     <string name="ingame_skip_intro">Skip intro</string>
     <string name="ingame_skip_intro_help">Skip intro: at the start the game goes straight to its title menu, without the logos and the health warning (from the next start).</string>
     <string name="ingame_photo_mode">Photo mode</string>
@@ -140,6 +144,7 @@
     <string name="ingame_rt_shadows_why_memory">less than 4 GB of memory</string>
     <string name="ingame_resolution_line">Resolution: %1$d × %2$d pixels (level %3$s) · screen %4$d × %5$d · applies when the menu closes. Higher levels need more power.</string>
     <string name="ingame_resolution_line_auto">Resolution: %1$d × %2$d pixels (level %3$s, Dynamic) · screen %4$d × %5$d · applies when the menu closes. Dynamic goes a level lower while the GPU cannot keep up.</string>
+    <string name="ingame_resolution_above60">With 60 FPS this level is above %1$s×, the level the benchmark measured for 60 FPS on this device: 60 FPS may drop to 30 again and again. Dynamic keeps 60 FPS longer (up to %1$s×, a level lower while the GPU cannot keep up).</string>
 
     <!-- Controls -->
     <string name="ingame_controls">Controls</string>
@@ -166,7 +171,7 @@
     <string name="ingame_auto_aim_help">Auto aim: when you raise your weapon, the aim jumps to the nearest enemy in front of you and follows it for a moment (the game\'s own lock-on).</string>
     <string name="ingame_always_run_help">Always run: Leon runs whenever you move; hold the run button (e.g. B) to walk instead.</string>
     <string name="ingame_body_turn">Turn Leon with mouse / look area</string>
-    <string name="ingame_body_turn_help">Turn Leon with mouse / look area: moving the mouse or swiping the touch look area sideways turns Leon himself; up and down moves the camera as before. Aiming is unchanged. \"Turn speed\" beside it makes Leon\'s turn faster or slower (1× as before).</string>
+    <string name="ingame_body_turn_help">Turn Leon with mouse / look area: moving the mouse, swiping the touch look area or pushing the controller\'s right stick sideways turns Leon himself; up and down moves the camera as before. Aiming is unchanged. \"Turn speed\" beside it makes Leon\'s turn faster or slower (1× as before).</string>
     <string name="ingame_body_turn_speed">Turn speed</string>
     <string name="ingame_gentle_qte">Gentler QTEs (Professional)</string>
     <string name="ingame_gentle_qte_help">Gentler QTEs: in Professional the quick-time events give as much time and need as many presses as in Normal; damage and enemies stay Professional\'s. A finger on the picture presses a prompt\'s buttons at once, in every difficulty.</string>
@@ -493,6 +498,7 @@
     <string name="ingame_map_fixed_key">This key is fixed (D-pad, confirm, back).</string>
     <string name="ingame_map_use_keyboard">Press a key of the keyboard.</string>
     <string name="ingame_map_use_controller">Press a key of the controller.</string>
+    <string name="ingame_map_no_code">Android gives this button no key code: it cannot be assigned.</string>
     <string name="ingame_map_fixed_keyboard">Fixed: the arrows are the D-pad, Enter confirms, Backspace goes back.</string>
     <string name="ingame_map_fixed_controller">Fixed: the left stick moves, the right stick looks, the D-pad stays the D-pad.</string>
     <string name="ingame_map_default">Default: %1$s</string>

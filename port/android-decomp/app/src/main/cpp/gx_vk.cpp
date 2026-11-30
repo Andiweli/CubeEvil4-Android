@@ -557,6 +557,7 @@ struct VkRenderer final : GxCore {
   std::vector<VkPastPresentationTimingGOOGLE> pastTimes;
   std::vector<GxShownPicture> shownPictures;
   std::string swapLogged;         // the screen's line as last logged
+  std::string swapCountLogged;    // (1.2.2) the swapchain's image counts as last logged
   // every recording a number; done: the highest whose fence was seen signalled
   std::uint64_t serial = 0, done = 0;
   // the depth map for GXPeekZ (SnapshotDepth): its image, the pass, two read-back places
@@ -3323,11 +3324,17 @@ struct VkRenderer final : GxCore {
       return;
     if (pipeline != boundPipeline) {
       vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
+      // a pipeline of another layout before (BindFixed, the overlay, a new pass or command buffer: each of them sets
+      // boundPipeline to null): the sets and the constants again. From one GX pipeline to another they stay: every GX
+      // pipeline has gxLayout (CreateGxPipeline), and bound sets and push constants stay valid across pipelines of one
+      // layout (1.2.2, an idea from a user's profiling, issue 389: ~110 texture sets and constants a chunk again in
+      // r10f until then)
+      if (boundPipeline == VK_NULL_HANDLE) {
+        boundUbo = boundTex = VK_NULL_HANDLE;
+        constantsValid = false;
+      }
       boundPipeline = pipeline;
       stats.programSwitches++;
-      // (a pipeline of another layout before: the sets again)
-      boundUbo = boundTex = VK_NULL_HANDLE;
-      constantsValid = false;
     }
     if (efbViewportStale) {
       // the EFB pass's viewport again, now with a GX pipeline bound (efbViewportStale: why)
@@ -4390,7 +4397,13 @@ struct VkRenderer final : GxCore {
     extent.width = std::max(caps.minImageExtent.width, std::min(extent.width, std::max(caps.maxImageExtent.width, 1u)));
     extent.height =
         std::max(caps.minImageExtent.height, std::min(extent.height, std::max(caps.maxImageExtent.height, 1u)));
-    std::uint32_t images = std::max(caps.minImageCount, 3u);
+    // (1.2.2) the images asked for: the driver's minimum + 1, at most 3 (one shown, one waiting, one drawn). Android's
+    // own swapchain adds the compositor's buffers to what an app asks (the asked count - 1 + its undequeued buffers)
+    // and reports a minimum with them already in it: max(minimum, 3) until 1.2.1 counted them twice (a user's
+    // Infinix X6880, Mali-G57: "10 images", and at nearly every picture "BLASTBufferQueue: Already acquired max frames
+    // 7 max:5 + 2"; the queue up to 10 pictures deep). Should the driver refuse fewer than its minimum: that minimum.
+    const std::uint32_t asked = std::max(2u, std::min(caps.minImageCount + 1, 3u));
+    std::uint32_t images = asked;
     if (caps.maxImageCount)
       images = std::min(images, caps.maxImageCount);
     VkCompositeAlphaFlagBitsKHR alpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
@@ -4414,12 +4427,29 @@ struct VkRenderer final : GxCore {
     ci.compositeAlpha = alpha;
     ci.presentMode = VK_PRESENT_MODE_FIFO_KHR;  // waits for the display's refresh, as eglSwapBuffers
     ci.clipped = VK_TRUE;
-    if (!Check(vkCreateSwapchainKHR(dev, &ci, nullptr, &swapchain), "vkCreateSwapchainKHR"))
+    VkResult made = vkCreateSwapchainKHR(dev, &ci, nullptr, &swapchain);
+    if (made != VK_SUCCESS && images < caps.minImageCount) {
+      ci.minImageCount = images = caps.maxImageCount ? std::min(caps.minImageCount, caps.maxImageCount)
+                                                     : caps.minImageCount;
+      made = vkCreateSwapchainKHR(dev, &ci, nullptr, &swapchain);
+    }
+    if (!Check(made, "vkCreateSwapchainKHR"))
       return false;
     swapExtent = extent;
     vkGetSwapchainImagesKHR(dev, swapchain, &n, nullptr);
     swapImages.resize(n);
     vkGetSwapchainImagesKHR(dev, swapchain, &n, swapImages.data());
+    {
+      // (1.2.2) what was asked and what came (logged when it differs from the last)
+      char counts[160];
+      std::snprintf(counts, sizeof(counts),
+                    "Vulkan swapchain images: %u asked (the driver's minimum %u, maximum %u), %u made", images,
+                    caps.minImageCount, caps.maxImageCount, n);
+      if (swapCountLogged != counts) {
+        swapCountLogged = counts;
+        GXLOG("%s", counts);
+      }
+    }
     if (format.format != swapFormat || !swapPass) {
       if (swapPass)
         vkDestroyRenderPass(dev, swapPass, nullptr);
