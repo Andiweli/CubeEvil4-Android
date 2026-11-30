@@ -1153,6 +1153,35 @@ bauen kann; RE4-Fixed master erst auf Wort des Koordinators. Ideen aus der Fork-
   Absturz in `r101_Event30`; mit beiden Teilen spielt das Glockenereignis (`evd/r101s30.evd`, Untertitel
   `event001.uwf`), Raumflags danach 0x1ee (Glocke = Bit 7), Leon ab Bild 2 941 frei mit Anzeige, kein Absturz bis Bild
   9 000; Kern-Tests i686 0 Fehler. Bilder `builds\workthread-1.2.2\r101-instant\`. Nicht auf einem Gerät geprüft.
+- **60 FPS mit „Use performance cores“: engeres Ziel für Androids Leistungshinweis; Protokoll sagt, ob die dynamische
+  Auflösung läuft** (Punkte 1, 4 und 5b des Projektinhabers, 30.11.2026; Berichte Issue 389 Nachtrag, 20261130-034706,
+  20261130-113123):
+  1. *POCO X6 Pro „the rest“ 8,5 ms statt 1,5 ms in 0.99.18*: „the rest“ im Split ist alles im Render-Thread außer den
+     gemessenen Arten, darunter das Ende jedes Draws (Aufzeichnen, Schatten sammeln, Lichtschein) und der ganze
+     Schattenmarker; 0.99.18 hatte keine Echtzeitschatten. Sein r10f: drei Schattenlichter (zwei Punktlichter, eine
+     Richtung), 24 627 Dreiecke. Die Punktlicht-Anpassung lief bis 1.2.1 je Dreiecksecke (Wurzel und Divisionen);
+     755cc5e2 rechnet auf den einzelnen Ecken: auf den Punktlicht-Dumps (r11b, Fackel; 870 Zeichnungen, 11 824
+     Schattendreiecke) 1,3 → 0,14 ms je Bild mit GLES, 0,9–1,6 → 0,36–0,55 ms mit Vulkan (PC, zweiter Durchlauf je
+     Dump; der kleinere Dump 0,25 → 0,14–0,24 ms; Messfühler nur in der WSL-Kopie, Skript `fitbench.sh`). Dazu die
+     Taktung: seine Logs zeigen 14,6 ms Arbeit je Bild gegen das Ziel 16,7 ms bei ~1 200 MHz und 140 lange Läufe bei
+     500–600 MHz: Android setzt den Takt so, dass die gemeldete Arbeit das Ziel gerade füllt, ein schwerer Chunk lief
+     dann im Niedrigtakt. Mit „Use performance cores“ und 60 FPS meldet `renderTargetFor` jetzt 11,1 ms (zwei Drittel
+     des Bildes, sein Vorschlag); „Default“ bleibt 16,7 / 33,3 ms. Kern 7 nicht dazu: 1.2.1 legt schon auf die Kerne
+     4–6, Kern 7 ist bei ihm auf 2 700 MHz begrenzt (unter 3 200 der mittleren), und seine Logs zeigen 0
+     Rückverlegungen; kein Beleg.
+  2. *FPS springen* (034706 Infinix X6880 Mali-G57, feste Skala 1,5x, Benchmark für 60 FPS: 1x; 113123 der POCO X6 Pro
+     aus Issue 389, feste Skala 2x, kein Benchmark): bei beiden geht das gleichmäßige Tempo nach seiner Regel (Entwurf
+     des Projektinhabers, unverändert) immer wieder auf „gleichmäßige 30“ und zurück. Beim POCO die CPU (Punkt 1),
+     beim Infinix die GPU: 13–17 ms je Bild bei 1,5x. Die dynamische Auflösung läuft nur mit der Skala „Dynamic“; die
+     Zeile „up to 3 / 2 halves“ vom Benchmark las sich, als liefe sie. Jetzt beim Start des Renderers „dynamic
+     resolution: off (the menu's fixed 1.5x)“, mit „; with 60 FPS the benchmark measured 1x here: Dynamic would draw
+     at that“, wenn die feste Skala über der Benchmark-Stufe für 60 liegt, und beim ersten Wechsel auf 30 einmal „60
+     FPS: the menu's fixed …x is above the benchmark's …x …“. Die Benchmark-Zeile endet mit „(benchmark; for the scale
+     "Dynamic")“.
+  3. *5b*: mit „Dynamic“ und 60 FPS deckelt `AutoLevel` auf die Benchmark-Stufe für 60 (`optCap60`), senkt unter Last
+     und meldet jeden Wechsel („dynamic resolution: …“, schon seit 0.99.x); geprüft in
+     `core_mode.cpp`/`gx_auto_level.h`. Geprüft: APK beider ABIs, App-Tests, Lint (siehe Bericht). Nicht auf einem Gerät
+     geprüft.
 
 ### Sprachpakete: Nutzerbericht zu 1.2.1 (29.11.2026, Branch `lang-fixes-122` auf 06e4ec35, für 1.2.2)
 

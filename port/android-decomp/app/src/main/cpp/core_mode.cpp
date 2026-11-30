@@ -1119,6 +1119,8 @@ bool smoothTooSlow = false;
 // that started at the screen's level
 re4gx::AutoLevel autoLevel;
 bool autoLevelOn = false;
+int fixedAbove60 = 0;          // (1.2.2) a fixed scale above the benchmark's level for 60 FPS: that level (halves), 0 none
+bool fixedAbove60Said = false; // its hint logged for this renderer
 // The render thread off the slowest cores and Android's performance hint for it (decision of the
 // project owner, 23.10.2026; re4_cpu_info.h; the core does the same for the game thread): set up
 // with the first renderer of each render thread (Android starts a new one after the app was in
@@ -1129,12 +1131,20 @@ re4cpu::PerfHint renderHint;
 // and lowered the render core's clock, the pictures then came late on 120 Hz phones (user report 20.11.2026: the
 // render core at 0.8-1.8 GHz instead of 3.2, the steady rhythm set aside).
 long long renderHintTarget = 0;
-long long renderTargetFor(bool sixty) { return sixty ? 16666667LL : 33333333LL; }
 int renderPlaced = 0;  // the render thread set up
 // The menu's "Force Performance" (CoreBridge.setFastCores, wish of the project owner, 24.10.2026):
 // 1 "Use performance cores" (the render thread and, through the core, the game thread on the fast
 // cores with Android's performance hint), 0 "Default" (the default: Android decides).
 std::atomic<int> optFastCores{0};
+// (1.2.2) With "Use performance cores" and 60 FPS: two thirds of the picture's time, 11.1 ms. Android sets the core's
+// clock so that the reported work just fills the target: with 16.7 ms a picture of 14-15 ms work left no room at all,
+// a heavy chunk then ran at the low clock (a user's POCO X6 Pro, Dimensity 8300, HyperOS, r10f with three shadow
+// lights: the render thread at 1.2 of 3.2 GHz, 140 "GX long run"s of 25-54 ms at 500-600 MHz, 60 FPS falling to 30
+// 22 times in 18 minutes; with a tighter target his clocks held about 2.6 GHz). "Default" keeps 16.7 / 33.3 ms
+long long renderTargetFor(bool sixty) {
+  if (sixty) return optFastCores.load() == 1 ? 11111111LL : 16666667LL;
+  return 33333333LL;
+}
 int fastSent = -1;    // what the core was told last (-1: nothing yet)
 // The menu's Potato mode (CoreBridge.setPotato, decision of the project owner, 30.10.2026): bit 0 the weather
 // effects off, bit 1 the special effects off, since 0.99.3 bits 2..3 the particle effects (1 less, 2 none) and bit 4
@@ -2347,6 +2357,21 @@ bool drawGx() {
       }
     }
     const int dynTop = scale;  // Dynamic's highest level (the benchmark's check, mode 1, starts there too)
+    // (1.2.2) a fixed scale: no Dynamic (it neither lowers it under load nor caps it at the benchmark's level for 60
+    // pictures a second); said so, with that level when it is lower (a user's Infinix X6880: fixed 1.5x with 60 FPS, its
+    // GPU at 13-17 ms a picture, 60 FPS fell to 30 again and again, and the start's "up to 3 / 2 halves" line read as if
+    // Dynamic were on)
+    fixedAbove60 = 0;
+    fixedAbove60Said = false;
+    if (!autoLevelOn) {
+      const int cap60 = optCap60.load();
+      fixedAbove60 = optSmooth.load() && cap60 >= 2 && cap60 < scale ? cap60 : 0;
+      if (fixedAbove60)
+        LOG("dynamic resolution: off (the menu's fixed %sx); with 60 FPS the benchmark measured %sx here: Dynamic would "
+            "draw at that", ScaleName(scale).c_str(), ScaleName(cap60).c_str());
+      else
+        LOG("dynamic resolution: off (the menu's fixed %sx)", ScaleName(scale).c_str());
+    }
     // once per run: does this GPU compute the movie colours like the GameCube (gx_selfcheck.cpp;
     // the Galaxy A36 showed them green and brown)? Before any renderer, on a renderer of its own;
     // on wrong pixels it picks a way of writing the TEV's lerp that this GPU computes right.
@@ -2840,6 +2865,13 @@ bool drawGx() {
       paced = smoothPacer.Chunk(std::chrono::duration<double>(now.time_since_epoch()).count(), behind, &why);
       if (!why.empty())
         LOG("%s", why.c_str());
+      // (1.2.2) gone to an even 30 with a fixed scale above the benchmark's level for 60 pictures: once per renderer
+      if (!paced && smoothPacer.Off() && fixedAbove60 && !fixedAbove60Said) {
+        fixedAbove60Said = true;
+        LOG("60 FPS: the menu's fixed %sx is above the benchmark's %sx for 60 pictures a second on this device "
+            "(\"Dynamic\" would draw at %sx and keep 60 FPS longer)", ScaleName(gx->Halves()).c_str(),
+            ScaleName(fixedAbove60).c_str(), ScaleName(fixedAbove60).c_str());
+      }
     }
     if (smoothOn && !deferred && smoothPrev && !behind && paced && !path[0] && !seriesShot[0] && !gxHitShotsLeft) {
       between = gx->Interpolate(*smoothPrev, *chunk, 0.5f);
@@ -4381,7 +4413,9 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setDynamicCa
   const int a = cap30 >= 2 && cap30 <= 8 ? cap30 : 0, b = cap60 >= 2 && cap60 <= 8 ? cap60 : 0;
   const bool changed = optCap30.exchange(a) != a;
   if ((optCap60.exchange(b) != b || changed) && optScale.load() == 0) optSerial++;  // Dynamic starts anew
-  if (changed || a || b) LOG("dynamic resolution: up to %d / %d halves with 30 / 60 pictures a second (benchmark)", a, b);
+  if (changed || a || b)
+    LOG("dynamic resolution: up to %d / %d halves with 30 / 60 pictures a second (benchmark; for the scale \"Dynamic\")",
+        a, b);
 }
 
 // Minimap (the menu, wish of the project owner, 04.11.2026): the current room's outline at the picture's bottom left.
