@@ -131,6 +131,7 @@
     <string name="ingame_rt_shadows_why_memory">memori kurang dari 4 GB</string>
     <string name="ingame_resolution_line">Resolusi: %1$d × %2$d piksel (tingkat %3$s) · layar %4$d × %5$d · berlaku saat menu ditutup. Tingkat yang lebih tinggi butuh daya lebih besar.</string>
     <string name="ingame_resolution_line_auto">Resolusi: %1$d × %2$d piksel (tingkat %3$s, Dinamis) · layar %4$d × %5$d · berlaku saat menu ditutup. Dinamis turun satu tingkat selama GPU tidak sanggup mengikuti.</string>
+    <string name="ingame_resolution_above60">Dengan 60 FPS level ini di atas %1$s×, level yang diukur benchmark untuk 60 FPS di perangkat ini: 60 FPS bisa turun ke 30 berulang kali. Dinamis menjaga 60 FPS lebih lama (hingga %1$s×, satu level lebih rendah selama GPU tidak sanggup).</string>
 
     <string name="ingame_controls">Kontrol</string>
     <string name="ingame_touch_controls">Kontrol Sentuh</string>

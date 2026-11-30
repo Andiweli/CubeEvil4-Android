@@ -1182,6 +1182,16 @@ bauen kann; RE4-Fixed master erst auf Wort des Koordinators. Ideen aus der Fork-
      und meldet jeden Wechsel („dynamic resolution: …“, schon seit 0.99.x); geprüft in
      `core_mode.cpp`/`gx_auto_level.h`. Geprüft: APK beider ABIs, App-Tests, Lint (siehe Bericht). Nicht auf einem Gerät
      geprüft.
+- **Hinweis unter der Auflösung bei 60 FPS** (Projektinhaber zum Vorschlag aus Punkt 4: „Ja, Hinweis“, Bilder „Ja, passt“, 30.11.2026; kein
+  automatischer Wechsel): mit 60 FPS und einer festen Stufe über der Stufe, die der Benchmark für 60 FPS gemessen hat
+  (`dynamicCap60`), steht auf der Seite Grafik unter der Auflösungszeile in Gold „With 60 FPS this level is above 1×, the
+  level the benchmark measured for 60 FPS on this device: 60 FPS may drop to 30 again and again. Dynamic keeps 60 FPS
+  longer (up to 1×, a level lower while the GPU cannot keep up).“ (`CoreMenu.fixedAbove60`, dieselbe Regel wie die
+  Logzeile in `core_mode.cpp`). Kein Hinweis bei Dynamisch, auf oder unter der Stufe, ohne 60 FPS, ohne Benchmark; ein
+  Schritt am Auflösungswähler zeigt oder versteckt ihn sofort. Text `ingame_resolution_above60` in 11 Sprachen (der Name
+  „Dynamic“ wie auf dem Wähler). Test `CoreMenuLayoutTest.fixedLevelAboveTheBenchmarksSixtyGetsAHint`; Bilder
+  `builds\workthread-1.2.2\dynamic-hint\` (`CoreMenuShotTest.sixtyHintAsPictures` mit `RE4_MENU_SHOTS_60HINT`: Englisch
+  und Deutsch, 1,5× mit Hinweis, 1× und Dynamisch ohne, 360 und 900 px breit). Nicht auf einem Gerät geprüft.
 
 ### Sprachpakete: Nutzerbericht zu 1.2.1 (29.11.2026, Branch `lang-fixes-122` auf 06e4ec35, für 1.2.2)
 

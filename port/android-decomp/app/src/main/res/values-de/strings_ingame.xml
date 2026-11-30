@@ -130,6 +130,7 @@
     <string name="ingame_rt_shadows_why_memory">weniger als 4 GB Arbeitsspeicher</string>
     <string name="ingame_resolution_line">Auflösung: %1$d × %2$d Pixel (Stufe %3$s) · Bildschirm %4$d × %5$d · gilt, sobald das Menü schließt. Höhere Stufen brauchen mehr Leistung.</string>
     <string name="ingame_resolution_line_auto">Auflösung: %1$d × %2$d Pixel (Stufe %3$s, Dynamisch) · Bildschirm %4$d × %5$d · gilt, sobald das Menü schließt. Dynamisch geht eine Stufe tiefer, solange der Grafikchip nicht mitkommt.</string>
+    <string name="ingame_resolution_above60">Mit 60 FPS liegt diese Stufe über %1$s×, der Stufe, die der Benchmark auf diesem Gerät für 60 FPS gemessen hat: 60 FPS können immer wieder auf 30 fallen. Dynamisch hält 60 FPS länger (bis %1$s×, eine Stufe tiefer, solange die GPU nicht mitkommt).</string>
 
     <string name="ingame_controls">Steuerung</string>
     <string name="ingame_touch_controls">Touchsteuerung</string>

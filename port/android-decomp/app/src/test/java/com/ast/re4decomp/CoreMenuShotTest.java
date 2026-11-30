@@ -267,6 +267,69 @@ public class CoreMenuShotTest {
       }
     }
   }
+  /**
+   * (1.2.2, the project owner: "Ja, Hinweis") the display page with the hint under the resolution (a fixed level with
+   * 60 FPS above the benchmark's 60 FPS level: 1.5× over 1×) and without it (1×, Dynamic), English and German, a phone
+   * upright (360 px) and on its side (900 px): the page's top to below the resolution group, and the whole page; only
+   * with RE4_MENU_SHOTS_60HINT set to a folder.
+   */
+  @Test public void sixtyHintAsPictures() throws Exception {
+    String folder = System.getenv("RE4_MENU_SHOTS_60HINT");
+    Assume.assumeTrue(folder != null && !folder.isEmpty());
+    CoreMenu.Host host = (CoreMenu.Host) Proxy.newProxyInstance(CoreMenu.Host.class.getClassLoader(),
+        new Class<?>[] {CoreMenu.Host.class},
+        (proxy, method, args) -> method.getReturnType() == boolean.class ? Boolean.TRUE
+            : method.getReturnType() == float.class ? (Object) 1f : method.getReturnType() == int.class ? (Object) 0
+            : method.getReturnType() == double.class ? (Object) 60.0 : null);
+    new File(folder).mkdirs();
+    Method show = CoreMenu.class.getDeclaredMethod("showPage", int.class, boolean.class); show.setAccessible(true);
+    String[] states = {"shown-1.5x", "not-shown-1x", "not-shown-dynamic"};
+    int[] levels = {3, 2, 0};
+    for (String language : new String[] {"en", "de"}) {
+      try (var controller = Robolectric.buildActivity(Activity.class).create()) {
+        Activity activity = controller.get();
+        Configuration config = new Configuration(activity.getResources().getConfiguration());
+        config.setLocale(Locale.forLanguageTag(language));
+        activity.getResources().updateConfiguration(config, activity.getResources().getDisplayMetrics());
+        CoreMenuLayoutTest.setVersion(activity, "1.2.2-core");
+        android.content.SharedPreferences graphics = activity.getSharedPreferences(CoreActivity.GRAPHICS_PREFS,
+            android.content.Context.MODE_PRIVATE);
+        for (int s = 0; s < states.length; s++) {
+          // the Infinix X6880's settings (report 20261130-034706): 60 FPS, the benchmark's 3 / 2 halves
+          graphics.edit().clear().putBoolean("smooth60", true).putInt(CoreMenu.DYN_CAP_30, 3)
+              .putInt(CoreMenu.DYN_CAP_60, 2).putInt("scaleHalves", levels[s]).commit();
+          CoreMenu menu = new CoreMenu(activity, host, false, 1920, 1080);
+          Field rootField = CoreMenu.class.getDeclaredField("root"); rootField.setAccessible(true);
+          Field bodyField = CoreMenu.class.getDeclaredField("body"); bodyField.setAccessible(true);
+          Field hintField = CoreMenu.class.getDeclaredField("above60Hint"); hintField.setAccessible(true);
+          Field lineField = CoreMenu.class.getDeclaredField("graphicsLine"); lineField.setAccessible(true);
+          View root = (View) rootField.get(menu), body = (View) bodyField.get(menu);
+          root.setLayoutDirection(config.getLayoutDirection());
+          show.invoke(menu, 1, false);
+          View hint = (View) hintField.get(menu), line = (View) lineField.get(menu);
+          org.junit.Assert.assertEquals(states[s], s == 0 ? View.VISIBLE : View.GONE, hint.getVisibility());
+          for (int width : new int[] {360, 900}) {
+            picture(body, width, new File(folder, language + "-display-" + states[s] + "-" + width + "-page.png"));
+            // the top of the page down to the resolution group's end (its last line: the hint or the resolution line)
+            View last = hint.getVisibility() == View.VISIBLE ? hint : line;
+            int bottom = 0;
+            for (View at = last; at != body && at != null; at = (View) at.getParent()) bottom += at.getTop();
+            bottom += last.getHeight() + 24;
+            Bitmap picture = Bitmap.createBitmap(width, Math.min(bottom, body.getHeight()), Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(picture);
+            canvas.drawColor(0xff191f1c);
+            body.draw(canvas);
+            try (FileOutputStream out = new FileOutputStream(new File(folder,
+                language + "-display-" + states[s] + "-" + width + ".png"))) {
+              picture.compress(Bitmap.CompressFormat.PNG, 100, out);
+            }
+          }
+        }
+        graphics.edit().clear().commit();
+      }
+    }
+  }
+
   /** The focus on `b` as a controller puts it there (the body is not in a window here: focusable in touch mode). */
   private static void focus(Button b) {
     b.setFocusableInTouchMode(true);

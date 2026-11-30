@@ -140,6 +140,7 @@
     <string name="ingame_rt_shadows_why_memory">less than 4 GB of memory</string>
     <string name="ingame_resolution_line">Resolution: %1$d × %2$d pixels (level %3$s) · screen %4$d × %5$d · applies when the menu closes. Higher levels need more power.</string>
     <string name="ingame_resolution_line_auto">Resolution: %1$d × %2$d pixels (level %3$s, Dynamic) · screen %4$d × %5$d · applies when the menu closes. Dynamic goes a level lower while the GPU cannot keep up.</string>
+    <string name="ingame_resolution_above60">With 60 FPS this level is above %1$s×, the level the benchmark measured for 60 FPS on this device: 60 FPS may drop to 30 again and again. Dynamic keeps 60 FPS longer (up to %1$s×, a level lower while the GPU cannot keep up).</string>
 
     <!-- Controls -->
     <string name="ingame_controls">Controls</string>

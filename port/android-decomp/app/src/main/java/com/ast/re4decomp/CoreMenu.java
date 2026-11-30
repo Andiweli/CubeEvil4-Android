@@ -269,6 +269,8 @@ final class CoreMenu extends Dialog {
   private int page, requestSerial;
   private boolean working, slotPresent;
   private TextView graphicsLine, cardLine, slotDetails, slotDate, slotStatus, cheatStatus;
+  // (1.2.2) under the resolution line: a fixed level with 60 FPS above the benchmark's 60 FPS level (showGraphics)
+  private TextView above60Hint;
   // Cheats & Mods, HD textures (mods()): the pack's line, the import button (Cancel while it runs)
   private TextView hdStatus;
   private Button hdImport;
@@ -903,7 +905,7 @@ final class CoreMenu extends Dialog {
   private void showPage(int next, boolean focus) {
     if (working) return;
     scrollY[page] = scroll.getScrollY(); page = next; ++requestSerial;
-    body.removeAllViews(); graphicsLine = null; cardLine = null; exportAll = null; cheatStatus = null;
+    body.removeAllViews(); graphicsLine = null; above60Hint = null; cardLine = null; exportAll = null; cheatStatus = null;
     hdStatus = null; hdImport = null;
     bindingButtons = null; controllerButton = null; mapStatus = null;
     if (next != CONTROLLER) { captureAction = -1; main.removeCallbacks(captureTimeout); }
@@ -1189,7 +1191,13 @@ final class CoreMenu extends Dialog {
         new int[] {1, 3, 0, 5, 2}, 0, Integer.MAX_VALUE);
     into = buttonsRow(resolution);
     resolutionChoices();
-    graphicsLine = groupText(resolution, ""); graphicsLine.setPadding(dp(MenuLayout.GAP), dp(4), dp(MenuLayout.GAP), dp(10)); showGraphics();
+    graphicsLine = groupText(resolution, ""); graphicsLine.setPadding(dp(MenuLayout.GAP), dp(4), dp(MenuLayout.GAP), dp(10));
+    // (1.2.2, the project owner: "Ja, Hinweis", 30.11.2026) a hint, no switch: a fixed level with 60 FPS above the level
+    // the benchmark measured for 60 FPS (a user's Infinix X6880: fixed 1.5x, the benchmark 1x; 60 FPS fell to 30 again
+    // and again), Dynamic named; in the menu's gold, under the resolution line
+    above60Hint = groupText(resolution, ""); above60Hint.setTextColor(GOLD);
+    above60Hint.setPadding(dp(MenuLayout.GAP), 0, dp(MenuLayout.GAP), dp(10));
+    showGraphics();
     // "Display resolution" (1.1.0): the size sent to the screen, the display's scaler stretches it (CoreActivity)
     // (1.1.0, the project owner's third menu round, 21.11.2026) side by side: display resolution | upscaler, MSAA | FXAA,
     // texture filter | sharper menu text
@@ -3077,6 +3085,14 @@ final class CoreMenu extends Dialog {
     return cap >= 2 && cap <= 8 ? cap : 2 * screen;
   }
 
+  /** (1.2.2) The benchmark's level for 60 FPS (halves) when 60 FPS is on and the chosen fixed level is above it (the
+   *  hint under the resolution; core_mode.cpp logs the same), else 0: Dynamic, 60 FPS off, no benchmark, at or below. */
+  static int fixedAbove60(SharedPreferences g) {
+    int chosen = scaleHalves(g), cap = g.getInt(DYN_CAP_60, 0);
+    boolean fixed = chosen >= 2 && chosen <= 8, measured = cap >= 2 && cap <= 8;
+    return g.getBoolean("smooth60", false) && fixed && measured && chosen > cap ? cap : 0;
+  }
+
   /** The resolution the chosen level gives. */
   private void showGraphics() {
     int chosen = scaleHalves(graphics), halves = chosen;
@@ -3090,6 +3106,12 @@ final class CoreMenu extends Dialog {
     graphicsLine.setText(String.format(Locale.ROOT, s(chosen == 0 ? R.string.ingame_resolution_line_auto
         : R.string.ingame_resolution_line), 640 * halves / 2, rows * halves / 2,
         scaleNumber(halves, Locale.getDefault()), screenWidth, screenHeight));
+    if (above60Hint != null) {
+      int cap = fixedAbove60(graphics);
+      above60Hint.setVisibility(cap != 0 ? View.VISIBLE : View.GONE);
+      if (cap != 0)
+        above60Hint.setText(getContext().getString(R.string.ingame_resolution_above60, scaleNumber(cap, Locale.getDefault())));
+    }
   }
 
   /**

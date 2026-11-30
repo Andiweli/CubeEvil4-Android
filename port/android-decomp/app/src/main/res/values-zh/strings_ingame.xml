@@ -131,6 +131,7 @@
     <string name="ingame_rt_shadows_why_memory">内存少于 4 GB</string>
     <string name="ingame_resolution_line">分辨率：%1$d × %2$d 像素（等级 %3$s）· 屏幕 %4$d × %5$d · 关闭菜单后生效。等级越高，对性能要求越高。</string>
     <string name="ingame_resolution_line_auto">分辨率：%1$d × %2$d 像素（等级 %3$s，动态）· 屏幕 %4$d × %5$d · 关闭菜单后生效。动态模式会在 GPU 跟不上时降低一级。</string>
+    <string name="ingame_resolution_above60">开启 60 帧时，此级别高于 %1$s×，即性能测试在本设备上为 60 帧测得的级别：60 帧可能会一再降到 30 帧。动态可更长时间保持 60 帧（最高 %1$s×，GPU 跟不上时降低一级）。</string>
 
     <string name="ingame_controls">操作</string>
     <string name="ingame_touch_controls">触屏操作</string>

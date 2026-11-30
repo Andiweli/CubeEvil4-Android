@@ -130,6 +130,7 @@
     <string name="ingame_rt_shadows_why_memory">meno di 4 GB di memoria</string>
     <string name="ingame_resolution_line">Risoluzione: %1$d × %2$d pixel (livello %3$s) · schermo %4$d × %5$d · si applica alla chiusura del menu. I livelli più alti richiedono più potenza.</string>
     <string name="ingame_resolution_line_auto">Risoluzione: %1$d × %2$d pixel (livello %3$s, Dinamica) · schermo %4$d × %5$d · si applica alla chiusura del menu. Dinamica scende di un livello finché la GPU non tiene il passo.</string>
+    <string name="ingame_resolution_above60">Con 60 FPS questo livello è sopra %1$s×, il livello che il benchmark ha misurato per 60 FPS su questo dispositivo: 60 FPS possono scendere a 30 più e più volte. Dinamica mantiene 60 FPS più a lungo (fino a %1$s×, un livello più basso finché la GPU non regge).</string>
 
     <string name="ingame_controls">Comandi</string>
     <string name="ingame_touch_controls">Comandi touch</string>
