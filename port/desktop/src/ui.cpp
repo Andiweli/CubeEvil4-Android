@@ -91,7 +91,7 @@ int setting(const Settings &s, const char *key) {
       {"frameSkip", 0},  {"smooth60", 0},
       {"minimap", 0},    {"minimapPickups", 0}, {"photoMode", 0},
       {"hdTextures", 1}, {"hdHalf", 0},     {"hdCostumes", 1},  {"hdWeapons", 1},
-      {"fpsPlace", 0},   {"hudFps", 1},     {"hudHz", 1},       {"hudResolution", 1},  {"hudTime", 1},
+      {"fpsPlace", 0},   {"hudFps", 1},     {"hudHz", 1},       {"hudResolution", 1},  {"hudTime", 1},  {"hudTemperature", 0}, {"hudBattery", 0},
   };
   auto it = defaults.find(key);
   return s.Int(key, it == defaults.end() ? 0 : it->second);
@@ -751,22 +751,101 @@ void Ui::Notes() {
               IM_COL32(0xec, 0xea, 0xe4, static_cast<int>(0xff * fade)), s);
 }
 
-void Ui::Hud(int place, const std::string &line) {
+namespace {
+
+// (1.2.2) the battery's outline in the HUD's colour, filled by its level, the % inside; green with a yellow bolt before
+// it while plugged in, red at 15 % and below (the app's BatteryIcon, the same proportions): its width for the text size
+// `fs`, drawn when `dl` is given with its left edge at `x` and the text's line from `y` to `y + fs`
+float batteryIcon(ImDrawList *dl, ImFont *bold, float fs, float x, float y, int percent, bool plugged, ImU32 ink) {
+  percent = std::max(0, std::min(100, percent));
+  const std::string label = std::to_string(percent) + "%";
+  const float inner = fs * 0.78f;
+  const float tw = bold->CalcTextSizeA(inner, FLT_MAX, 0, label.c_str()).x;
+  const float boltW = plugged ? fs * 0.55f : 0, bodyW = tw + fs * 0.75f, nubW = fs * 0.16f;
+  const float width = boltW + bodyW + nubW + fs * 0.1f;
+  if (!dl)
+    return width;
+  const float mid = y + fs * 0.5f, h = fs * 0.9f, stroke = std::max(1.0f, fs * 0.09f);
+  if (plugged) {
+    const float bw = boltW * 0.8f, bt = mid - h * 0.5f, bh = h;
+    const ImVec2 bolt[6] = {ImVec2(x + bw * 0.62f, bt), ImVec2(x + bw * 0.05f, bt + bh * 0.58f),
+                            ImVec2(x + bw * 0.45f, bt + bh * 0.58f), ImVec2(x + bw * 0.32f, bt + bh),
+                            ImVec2(x + bw * 0.95f, bt + bh * 0.40f), ImVec2(x + bw * 0.55f, bt + bh * 0.40f)};
+    dl->AddConcavePolyFilled(bolt, 6, IM_COL32(0xFF, 0xD5, 0x4F, 0xFF));
+  }
+  const float left = x + boltW, right = left + bodyW;
+  const ImVec2 b0(left + stroke / 2, mid - h / 2), b1(right - stroke / 2, mid + h / 2);
+  const float r = h * 0.18f, inset = stroke * 1.4f;
+  const float fillW = (b1.x - b0.x - 2 * inset) * static_cast<float>(percent) / 100.0f;
+  if (fillW > 0) {
+    const ImU32 fill = plugged ? IM_COL32(0x35, 0xA0, 0x4A, 0xFF)
+                       : percent <= 15 ? IM_COL32(0xD8, 0x44, 0x3A, 0xFF) : IM_COL32(0x8A, 0x8A, 0x8A, 0xFF);
+    dl->AddRectFilled(ImVec2(b0.x + inset, b0.y + inset), ImVec2(b0.x + inset + fillW, b1.y - inset), fill, r * 0.6f);
+  }
+  dl->AddRect(b0, b1, ink, r, stroke);
+  const float nh = h * 0.42f;
+  dl->AddRectFilled(ImVec2(right, mid - nh / 2), ImVec2(right + nubW, mid + nh / 2), ink, nubW * 0.4f);
+  // the % in the middle, white with a dark edge
+  const ImVec2 at(left + (bodyW - tw) / 2, mid - inner * 0.5f);
+  const ImU32 shade = IM_COL32(0, 0, 0, 0xd0);
+  for (int dx = -1; dx <= 1; dx++)
+    for (int dy = -1; dy <= 1; dy++)
+      if (dx || dy)
+        dl->AddText(bold, inner, ImVec2(at.x + dx, at.y + dy), shade, label.c_str());
+  dl->AddText(bold, inner, at, IM_COL32(0xFF, 0xFF, 0xFF, 0xFF), label.c_str());
+  return width;
+}
+
+} // namespace
+
+void Ui::Hud(int place, const std::string &line, const HudExtra &extra) {
   // bottom left, bottom centre, top left, top centre (CoreActivity.FPS_PLACE)
   Impl &d = *d_;
-  if (!d.frame || place <= 0 || place > 4 || line.empty() || optionsOpen_)
+  const bool battery = extra.battery >= 0;
+  if (!d.frame || place <= 0 || place > 4 || (line.empty() && extra.temperature.empty() && !battery) || optionsOpen_)
     return;
   const ImVec2 size = ImGui::GetIO().DisplaySize;
   ImDrawList *dl = ImGui::GetForegroundDrawList();
-  const char *s = V(line);
   const float fs = ImGui::GetFontSize() * 0.9f;
-  const ImVec2 ts = d.regular->CalcTextSizeA(fs, FLT_MAX, 0, s);
+  // the parts: the line, the temperature in its colour, the battery's icon; " · " between them
+  const std::string gap = " \xC2\xB7 ";
+  std::string first = line, temperature;
+  if (!extra.temperature.empty())
+    temperature = (first.empty() ? "" : gap) + extra.temperature;
+  const std::string beforeIcon = battery && !(first.empty() && temperature.empty()) ? gap : "";
+  const float w1 = first.empty() ? 0 : d.regular->CalcTextSizeA(fs, FLT_MAX, 0, V(first)).x;
+  const float w2 = temperature.empty() ? 0 : d.regular->CalcTextSizeA(fs, FLT_MAX, 0, V(temperature)).x;
+  const float w3 = beforeIcon.empty() ? 0 : d.regular->CalcTextSizeA(fs, FLT_MAX, 0, V(beforeIcon)).x;
+  const float w4 = battery ? batteryIcon(nullptr, d.bold, fs, 0, 0, extra.battery, extra.plugged, kText) : 0;
+  const ImVec2 ts(w1 + w2 + w3 + w4, d.regular->CalcTextSizeA(fs, FLT_MAX, 0, "Hy").y);
   const float pad = d.S(6), margin = d.S(10);
   const bool top = place >= 3, centre = place == 2 || place == 4;
   const ImVec2 p0(centre ? (size.x - ts.x) * 0.5f - pad : margin, top ? margin : size.y - ts.y - pad * 2 - margin);
   const ImVec2 p1(p0.x + ts.x + pad * 2, p0.y + ts.y + pad * 2);
   dl->AddRectFilled(p0, p1, IM_COL32(0x10, 0x12, 0x11, 0xb0), d.S(4));
-  dl->AddText(d.regular, fs, ImVec2(p0.x + pad, p0.y + pad), kText, s);
+  float x = p0.x + pad;
+  const float y = p0.y + pad;
+  if (!first.empty())
+    dl->AddText(d.regular, fs, ImVec2(x, y), kText, V(first));
+  x += w1;
+  if (!temperature.empty()) {
+    // (the app's InfoHud.WARM / HOT)
+    const ImU32 colour = extra.heat >= 2 ? IM_COL32(0xFF, 0x6E, 0x5A, 0xFF)
+                         : extra.heat == 1 ? IM_COL32(0xFF, 0xD5, 0x4F, 0xFF) : kText;
+    if (!first.empty()) {
+      dl->AddText(d.regular, fs, ImVec2(x, y), kText, V(gap));
+      const float g = d.regular->CalcTextSizeA(fs, FLT_MAX, 0, V(gap)).x;
+      dl->AddText(d.regular, fs, ImVec2(x + g, y), colour, V(extra.temperature));
+    } else {
+      dl->AddText(d.regular, fs, ImVec2(x, y), colour, V(temperature));
+    }
+  }
+  x += w2;
+  if (!beforeIcon.empty())
+    dl->AddText(d.regular, fs, ImVec2(x, y), kText, V(beforeIcon));
+  x += w3;
+  if (battery)
+    batteryIcon(dl, d.bold, fs, x, y, extra.battery, extra.plugged, kText);
 }
 
 void Ui::Photo(float alpha, int mask, int effect, bool keyboard) {
@@ -1420,12 +1499,15 @@ void Ui::Impl::pageGraphics() {
     if (toggle("intro", T(ingame_skip_intro), setting(s, "skipIntro") != 0, half(), help.c_str()))
       setInt("skipIntro", setting(s, "skipIntro") ? 0 : 1);
     if (place != 0) {
-      const char *keys[] = {"hudFps", "hudHz", "hudResolution", "hudTime"};
-      const Id labels[] = {ingame_hud_fps, ingame_hud_hz, ingame_resolution, ingame_hud_time};
-      for (int i = 0; i < 4; i++) {
+      // (1.2.2) the temperature and the battery, off until ticked (the PC's own help: what Windows lets it read)
+      const char *keys[] = {"hudFps", "hudHz", "hudResolution", "hudTime", "hudTemperature", "hudBattery"};
+      const Id labels[] = {ingame_hud_fps, ingame_hud_hz, ingame_resolution, ingame_hud_time, ingame_hud_temperature,
+                           ingame_hud_battery};
+      const std::string hudHelp = std::string(T(ingame_hud_help)) + " " + T(desk_hud_temperature_help);
+      for (int i = 0; i < 6; i++) {
         if (i % 2)
           sameRow();
-        if (toggle(keys[i], T(labels[i]), setting(s, keys[i]) != 0, half(), T(ingame_hud_help)))
+        if (toggle(keys[i], T(labels[i]), setting(s, keys[i]) != 0, half(), i >= 4 ? hudHelp.c_str() : T(ingame_hud_help)))
           setInt(keys[i], setting(s, keys[i]) ? 0 : 1);
       }
     }
@@ -1618,7 +1700,8 @@ void assign(ActionMap &m, int action, int key) {
   // the combinations follow their first action's key
   auto follow = [&](int a, int first) {
     std::vector<int> k = m.Keys(a);
-    if (k.size() == 2 && m.Keys(first).size() == 1)
+    // (1.2.2, ActionMap.withKey) not when it would hold and press one key
+    if (k.size() == 2 && m.Keys(first).size() == 1 && k[1] != m.Keys(first)[0])
       k[0] = m.Keys(first)[0];
     m.Set(a, k);
   };

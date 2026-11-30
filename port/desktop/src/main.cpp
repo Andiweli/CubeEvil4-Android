@@ -18,6 +18,7 @@
 #include "disc_import.h"
 #include "gx_auto_level.h"
 #include "gx_core.h"
+#include "hud_sensors.h"
 #include "picture_cadence.h"
 #include "input.h"
 #include "minimap.h"
@@ -126,6 +127,40 @@ struct PictureState {
 
 // the minimap (the options' Graphics page): drawn by the renderer over each picture (SetOverlay before Present)
 re4desk::Minimap gMinimap;
+
+// (1.2.2) 60 FPS on a monitor faster than 60 Hz. The swapchain waits for the display (FIFO): each present is one
+// refresh at least, in order. The in-between picture and the game's picture went out one after the other, so on a
+// 120 Hz monitor they stayed 1 and 3 refreshes (8 and 25 ms) instead of 2 and 2. Now the in-between picture goes out
+// `copies` times (the refreshes of a sixtieth: 2 at 120 Hz, 2 at 144 Hz, 3 at 165 Hz, 4 at 240 Hz) and the game's
+// picture keeps the rest until the next. Where 60 a second cannot be even but 30 can (85..95 Hz, 150 Hz: an odd number
+// of refreshes per thirtieth), the in-between pictures pause there: an even 30, as the app's "Even frame pacing" (on by
+// default there; picture_cadence.h SixtyScreen). A line in the log at each change of the monitor's rate.
+struct SixtyPacing {
+  int hz = -1;          // the monitor's rate (rounded), -1 not known yet
+  int copies = 1;       // presents of each in-between picture
+  bool even30 = false;  // 60 FPS paused for this rate
+  void Note(float refresh) {
+    const int r = refresh > 0 ? static_cast<int>(std::lround(refresh)) : 0;
+    if (r == hz)
+      return;
+    hz = r;
+    copies = r > 0 ? std::max(1, static_cast<int>(std::lround(refresh / 60.0f))) : 1;
+    const float thirtieth = refresh / 30.0f;
+    const long n = std::lround(thirtieth);
+    even30 = r > 0 && n >= 3 && (n & 1) && std::fabs(thirtieth - static_cast<float>(n)) < 0.1f;
+    char line[200];
+    if (r <= 0)
+      std::snprintf(line, sizeof(line), "60 FPS pacing: the monitor's rate not known, the pictures as they come");
+    else if (even30)
+      std::snprintf(line, sizeof(line), "60 FPS pacing: the monitor at %d Hz, where 60 pictures a second alternate %ld "
+                                        "and %ld refreshes: an even 30 (%ld refreshes a picture) while it runs there",
+                    r, n / 2, n / 2 + 1, n);
+    else
+      std::snprintf(line, sizeof(line), "60 FPS pacing: the monitor at %d Hz, each in-between picture %d refresh%s",
+                    r, copies, copies == 1 ? "" : "es");
+    re4_desktop_log("shell", line);
+  }
+};
 
 void present(re4gx::GxRenderer &gx, PictureState &sent, int format, int width, int height, unsigned xh) {
   const bool xfbWide = gx.XfbWide();
@@ -466,6 +501,7 @@ int main(int argc, char **argv) {
   // frame skip and 60 FPS (the options' Performance page)
   re4gx::ChunkRate chunkRate;
   re4gx::AutoSkip autoSkip;
+  SixtyPacing sixtyPacing;
   const Re4GxChunk *kept = nullptr, *waiting = nullptr;  // the chunk for the next in-between picture, one to draw next
   bool recording = false;
   int cpuSkipSent = 0;
@@ -473,6 +509,8 @@ int main(int argc, char **argv) {
   unsigned hudChunks = 0, hudShown = 0;
   std::uint64_t hudSince = SDL_GetTicks();
   std::string hudLine;
+  re4desk::Ui::HudExtra hudExtra;
+  re4desk::HudSensors hudSensors;  // (1.2.2) the temperature and the battery, read on their thread while shown
   auto hudUpdate = [&]() {
     const std::uint64_t now = SDL_GetTicks();
     if (now - hudSince < 500)
@@ -513,6 +551,20 @@ int main(int argc, char **argv) {
       add(h);
     }
     hudLine = line;
+    // (1.2.2) the temperature and the battery (off until ticked; left out where the PC has none)
+    const bool place = settings.Int("fpsPlace", 0) != 0;
+    const bool wantT = place && settings.Int("hudTemperature", 0) != 0, wantB = place && settings.Int("hudBattery", 0) != 0;
+    hudSensors.Want(wantT, wantB);
+    const re4desk::HudReading reading = hudSensors.Read();
+    hudExtra = re4desk::Ui::HudExtra();
+    if (wantT && reading.hasTemperature) {
+      hudExtra.temperature = std::string(reading.source) + " " + re4desk::HudSensors::Degrees(reading.celsius);
+      hudExtra.heat = reading.heat;
+    }
+    if (wantB && reading.hasBattery) {
+      hudExtra.battery = reading.percent;
+      hudExtra.plugged = reading.plugged;
+    }
   };
   auto dropKept = [&]() {
     if (kept)
@@ -742,6 +794,7 @@ int main(int argc, char **argv) {
       photo.Tick(p);
       p = Re4CorePad{};
     }
+    input.StickTurn(!photo.Busy());
     re4_core_pad(&p);
     rumble = re4_core_rumble();
     if (input.Gamepad()) {
@@ -807,15 +860,21 @@ int main(int argc, char **argv) {
     // the title), then this one; it is kept for the next in-between picture
     hudChunks++;
     hudUpdate();
-    if (smoothOn && kept && !chunkRate.Sixty(t) && gx.Interpolate(*kept, *chunk, 0.5f)) {
+    if (smoothOn) {
+      const SDL_DisplayMode *mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window));
+      sixtyPacing.Note(mode ? mode->refresh_rate : 0.0f);
+    }
+    if (smoothOn && kept && !chunkRate.Sixty(t) && !sixtyPacing.even30 && gx.Interpolate(*kept, *chunk, 0.5f)) {
       hudShown++;
-      ui.Begin();
-      ui.Notes();
-      ui.Hud(settings.Int("fpsPlace", 0), hudLine);
-      ui.Photo(photo.Alpha(), photo.mask, photo.effect, photo.keyboardShown);
-      ui.End();
-      present(gx, pictureSent, re4desk::PictureFormat(settings), pw, ph, xfbHeight);
-      ui.AfterPresent();
+      for (int copy = 0; copy < sixtyPacing.copies; copy++) {
+        ui.Begin();
+        ui.Notes();
+        ui.Hud(settings.Int("fpsPlace", 0), hudLine, hudExtra);
+        ui.Photo(photo.Alpha(), photo.mask, photo.effect, photo.keyboardShown);
+        ui.End();
+        present(gx, pictureSent, re4desk::PictureFormat(settings), pw, ph, xfbHeight);
+        ui.AfterPresent();
+      }
     }
     dropKept();
     gx.Run(*chunk);
@@ -827,7 +886,7 @@ int main(int argc, char **argv) {
     hudShown++;
     ui.Begin();
     ui.Notes();
-    ui.Hud(settings.Int("fpsPlace", 0), hudLine);
+    ui.Hud(settings.Int("fpsPlace", 0), hudLine, hudExtra);
     ui.Photo(photo.Alpha(), photo.mask, photo.effect, photo.keyboardShown);
     ui.End();
     present(gx, pictureSent, re4desk::PictureFormat(settings), pw, ph, xfbHeight);

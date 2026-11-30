@@ -44,8 +44,17 @@ public:
   unsigned Setup();
   unsigned Options();
   void Notes();
-  // the Information HUD (the app's InfoHud): its line at the place the options chose (0 off), drawn over the picture
-  void Hud(int place, const std::string &line);
+  // the Information HUD (the app's InfoHud): its line at the place the options chose (0 off), drawn over the picture;
+  // (1.2.2) after it the temperature ("GPU 61°C", in yellow / red by `heat` 1 / 2) and the battery (its outline with
+  // the % inside, BatteryIcon; `battery` -1: none)
+  struct HudExtra {
+    std::string temperature;
+    int heat = 0;
+    int battery = -1;
+    bool plugged = false;
+  };
+  void Hud(int place, const std::string &line, const HudExtra &extra);
+  void Hud(int place, const std::string &line) { Hud(place, line, HudExtra()); }
   // photo mode's overlay (the app's PhotoMode view): its chips at the top left, the keys' or the controller's hint at
   // the bottom; `alpha` 0 none
   void Photo(float alpha, int mask, int effect, bool keyboard);

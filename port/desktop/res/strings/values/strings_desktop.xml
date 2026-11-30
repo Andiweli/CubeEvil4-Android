@@ -102,4 +102,5 @@
     <string name="desk_release_jp">Japanese release</string>
     <string name="desk_release_kr">Korean translation</string>
     <string name="desk_card_help">Export: your saves as .gci (for Dolphin or GameCube), or your saves and the instant save in one .zip. Import brings them back (.gci or .zip). Delete All Data empties the memory card and deletes the instant save.</string>
+    <string name="desk_hud_temperature_help">Temperature: the graphics card (GPU), where its driver lets programs read it (NVIDIA), else the processor area (CPU), where Windows reports it (many laptops); left out when neither can be read. Yellow near and red at the point where the chip slows itself down. Battery level: only on PCs with a battery.</string>
 </resources>

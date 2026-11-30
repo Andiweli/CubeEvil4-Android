@@ -91,4 +91,5 @@
     <string name="desk_release_jp">Versione giapponese</string>
     <string name="desk_release_kr">Traduzione coreana</string>
     <string name="desk_card_help">Esporta: i tuoi salvataggi come .gci (per Dolphin o GameCube), oppure i tuoi salvataggi e il salvataggio istantaneo in un unico .zip. L’importazione li riporta (.gci o .zip). «Elimina tutti i dati» svuota la memory card ed elimina il salvataggio istantaneo.</string>
+    <string name="desk_hud_temperature_help">Temperatura: quella della scheda grafica (GPU), dove il suo driver la fa leggere ai programmi (NVIDIA), altrimenti quella della zona del processore (CPU), dove Windows la riporta (molti portatili); assente se nessuna è leggibile. Gialla in prossimità e rossa al punto in cui il chip rallenta da solo. Livello batteria: solo sui PC con batteria.</string>
 </resources>

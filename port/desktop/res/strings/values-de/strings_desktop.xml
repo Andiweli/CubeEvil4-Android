@@ -91,4 +91,5 @@
     <string name="desk_release_jp">Japanische Version</string>
     <string name="desk_release_kr">Koreanische Übersetzung</string>
     <string name="desk_card_help">Exportieren: deine Spielstände als .gci (für Dolphin oder GameCube) oder deine Spielstände und den Instant-Spielstand in einer .zip. Der Import holt sie zurück (.gci oder .zip). „Alle Daten löschen“ leert die Speicherkarte und löscht den Instant-Spielstand.</string>
+    <string name="desk_hud_temperature_help">Temperatur: die der Grafikkarte (GPU), wo ihr Treiber Programme sie lesen lässt (NVIDIA), sonst die des Prozessorbereichs (CPU), wo Windows sie meldet (viele Laptops); fehlt, wenn keine lesbar ist. Gelb kurz vor und rot ab dem Punkt, an dem der Chip sich selbst bremst. Akkustand: nur auf PCs mit Akku.</string>
 </resources>

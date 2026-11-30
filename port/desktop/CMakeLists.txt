@@ -117,7 +117,7 @@ file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/res/re4_version.h"
     "#define RE4_VERSION ${re4_version_commas}
 #define RE4_VERSION_TEXT \"${RE4_DESKTOP_VERSION}\"
 ")
-add_executable(CubeEvil4 WIN32 src/main.cpp src/input.cpp src/langpacks.cpp src/minimap.cpp src/photo.cpp src/settings.cpp src/text.cpp src/text_shape.cpp src/ui.cpp
+add_executable(CubeEvil4 WIN32 src/main.cpp src/hud_sensors.cpp src/input.cpp src/langpacks.cpp src/minimap.cpp src/photo.cpp src/settings.cpp src/text.cpp src/text_shape.cpp src/ui.cpp
     res/cubeevil4.rc)
 add_dependencies(CubeEvil4 re4_strings)
 set_source_files_properties(res/cubeevil4.rc PROPERTIES INCLUDE_DIRECTORIES "${CMAKE_CURRENT_BINARY_DIR}/res")

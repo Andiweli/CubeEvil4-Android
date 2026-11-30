@@ -187,3 +187,23 @@ room's door areas ("door area: r100 area 0 -> r101"; for `RE4_TEST_PLACE` "area=
 the owner's settings: minimap, 60 FPS, shadows): the 1.2.1 ZIP crashes at r100's door area 0 (WER the same function),
 the fixed build goes r100 -> r101 -> r103 (r101's door to r102 is locked in the game until its key); Windows checks
 0 failed; the Android core builds on both ABIs (stubs as expected).
+
+1.2.2 (30.11.2026; workthread-122 at 71e081f1 merged, aa90f86c; owner "Ja passt" to the pictures in
+`builds\windows\ui-built\hud-temp-battery`): the Information HUD's temperature and battery as in the app
+(`src/hud_sensors.cpp`, `Ui::Hud`'s extra parts; both off until ticked, settings `hudTemperature` / `hudBattery`). What a
+normal program reads on Windows: the graphics card's temperature through NVIDIA's NVML (`nvml.dll` from the driver,
+System32 or NVIDIA Corporation\NVSMI, loaded at run time; yellow 10 degrees before the card's slowdown threshold, red
+at it; 78 / 88 when the driver gives none), else the ACPI thermal zones Windows reports as a performance counter
+("Thermal Zone Information", pdh.dll; shown as "CPU", yellow from 85, red from 95 or while "% Passive Limit" is under
+100); neither: left out, one log line. AMD (ADLX) and Intel (IGCL) are not read (no such card to test here). The
+battery: GetSystemPowerStatus (none: left out); °F where Windows' measurement system is the US one. Read on a thread
+of its own every 2 s while shown. PC checks: `RE4_TEST_BATTERY=PERCENT[,plugged]`. Help text `desk_hud_temperature_help`
+(11 languages). Also from 1.2.2 for the shell: the controller's right stick turns Leon with "Turn Leon with mouse"
+(no weapon ready, `Input::StickTurn`, 3 radians a second times the turn speed), the next / previous weapon's key is
+not taken while it is the second key of a held combination (`ActionMap::SecondOfHeld`, tests/input_test.cpp), a
+combination does not follow its first action onto its own second key, and 60 FPS on monitors faster than 60 Hz: the
+in-between picture presented round(Hz / 60) times (FIFO: each present one refresh; 2 at 120 / 144 Hz, 3 at 165,
+4 at 240), at 85..95 / 150 Hz an even 30 (the app's "Even frame pacing"), a log line per rate ("60 FPS pacing").
+Checked on the PC (RTX 4060, 60 Hz monitor): GPU temperature and the test battery in the HUD, DE / EN; Windows checks 0
+failed, Android core both ABIs. Not checked: the pacing at 90 / 120 / 144 Hz, a real battery, the ACPI zones, a
+controller's right stick.

@@ -43,6 +43,10 @@ public:
   // is held (or its aim / knife latched), and their second key then does nothing else
   using Held = std::function<bool(int key)>;
   std::uint16_t Buttons(const Held &held, bool aimLatched = false, bool knifeLatched = false) const;
+  // (1.2.2, ActionMap.secondOfHeld) whether `key` is the second key of a combination whose first key is held now (or
+  // whose aim / knife is latched): then it is that combination's, not a single action's (the next weapon on a key that
+  // is also reload's second made reload impossible)
+  bool SecondOfHeld(int key, const Held &held, bool aimLatched, bool knifeLatched) const;
   // the move keys' stick and the C stick's keys: x right, y down, -1..1
   void Stick(const Held &held, float *x, float *y) const;
   void CStick(const Held &held, float *x, float *y) const;
@@ -82,7 +86,14 @@ public:
   bool controllerAimRight = false, alternate = false, latchLR = false, latchB = false, moveAim = false;
   bool bodyTurn = false, quickWeapon = false, quickReload = true;
   float bodyTurnSpeed = 1.0f;
+  // (1.2.2, CoreInput.stickTurnRate) with "Turn Leon with mouse": a controller's right stick held sideways turns Leon
+  // while no weapon is ready; once a shown picture, by the time since the last call (at most 50 ms; `allowed` false: the
+  // photo mode or the options, no turn)
+  void StickTurn(bool allowed);
+  static constexpr float kStickTurnRadians = 3.0f;  // a second at full deflection (times the turn speed)
 private:
+  float stickTurn_ = 0;           // radians a second, left positive (the last Pad)
+  std::uint64_t stickTurnAt_ = 0; // SDL_GetTicksNS of the last StickTurn
   bool keyUsed(int key) const;
   bool latchedL_ = false, latchedR_ = false, latchedB_ = false, pressedL_ = false, pressedR_ = false, pressedB_ = false;
   bool fire_ = false, nextHeld_ = false, prevHeld_ = false;

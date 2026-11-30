@@ -55,6 +55,16 @@ int main() {
   expect("Y = Y (inventory)", press(pad, {kPadButton + SDL_GAMEPAD_BUTTON_NORTH}), kGcY);
   expect("R1 = Z (map)", press(pad, {kPadButton + SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER}), kGcZ);
   expect("START = START", press(pad, {kPadButton + SDL_GAMEPAD_BUTTON_START}), kGcStart);
+  // (1.2.2) the second key of a held combination is that combination's (not the next weapon's on the same key)
+  std::set<int> aimHeld = {kPadRightTrigger};
+  auto aimOn = [&](int k) { return aimHeld.count(k) != 0; };
+  auto none = [](int) { return false; };
+  expect("B with R2 held: reload's second key", pad.SecondOfHeld(b, aimOn, false, false) ? 1 : 0, 1);
+  expect("B alone: no combination's", pad.SecondOfHeld(b, none, false, false) ? 1 : 0, 0);
+  expect("B with aim latched: reload's second key", pad.SecondOfHeld(b, none, true, false) ? 1 : 0, 1);
+  expect("A with the knife latched: slash's second key", pad.SecondOfHeld(a, none, false, true) ? 1 : 0, 1);
+  expect("Q with right mouse held: no combination's", kb.SecondOfHeld(SDL_SCANCODE_Q, [](int k) { return k == kMouseRight; },
+                                                                     false, false) ? 1 : 0, 0);
   std::printf("%s (%d failed)\n", gFailed ? "SOME FAILED" : "all passed", gFailed);
   return gFailed ? 1 : 0;
 }

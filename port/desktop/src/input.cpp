@@ -139,6 +139,18 @@ std::uint16_t ActionMap::Buttons(const Held &held, bool aimLatched, bool knifeLa
   return out;
 }
 
+bool ActionMap::SecondOfHeld(int key, const Held &held, bool aimLatched, bool knifeLatched) const {
+  for (int a = 0; a < kActions; a++) {
+    const std::vector<int> &k = keys_[a];
+    if (kHold[a] < 0 || k.size() != 2 || k[1] != key)
+      continue;
+    const bool latched = kHold[a] == kAim ? aimLatched : kHold[a] == kKnife && knifeLatched;
+    if (latched || held(k[0]))
+      return true;
+  }
+  return false;
+}
+
 void ActionMap::Stick(const Held &held, float *x, float *y) const {
   auto on = [&](int a) { return keys_[a].size() == 1 && held(keys_[a][0]); };
   float sx = (on(kMoveRight) ? 1.0f : 0.0f) - (on(kMoveLeft) ? 1.0f : 0.0f);
@@ -436,6 +448,13 @@ Re4CorePad Input::Pad(unsigned rumble) {
   const bool weaponReady = std::lround(padL * 255.0f) >= kTriggerPressed || std::lround(padR * 255.0f) >= kTriggerPressed;
   const bool rightAim = weaponReady && !menu_ && (alt || controllerAimRight);
   const bool moving = weaponReady && !menu_ && moveAim;
+  // (1.2.2) "Turn Leon with mouse": the controller's right stick sideways turns Leon while no weapon is ready (its up
+  // and down stays the camera's; StickTurn turns him)
+  stickTurn_ = 0;
+  if (bodyTurn && pad_ && !weaponReady && !menu_) {
+    stickTurn_ = -rx * kStickTurnRadians;
+    rx = 0;
+  }
   float mvX = 0, mvY = 0;
   if (rightAim && pad_) {
     if (moving) {
@@ -479,11 +498,15 @@ Re4CorePad Input::Pad(unsigned rumble) {
     sentMoveY_ = moveY;
   }
   // the quick weapon switch's "Next weapon" / "Previous weapon" (the core refuses when it is off)
+  // (1.2.2) not a key that is the second of a held combination now (reload on aim + the next weapon's key)
   bool nextNow = false, prevNow = false;
-  for (int k : keyboardMap_.Keys(kNextWeapon)) nextNow |= held(k);
-  for (int k : padMap_.Keys(kNextWeapon)) nextNow |= padIs(k);
-  for (int k : keyboardMap_.Keys(kPrevWeapon)) prevNow |= held(k);
-  for (int k : padMap_.Keys(kPrevWeapon)) prevNow |= padIs(k);
+  const bool aimL = latchLR && latchedR_, knifeL = latchLR && latchedL_;
+  auto keyOn = [&](int k) { return held(k) && !keyboardMap_.SecondOfHeld(k, held, aimL, knifeL); };
+  auto padOn = [&](int k) { return padIs(k) && !padMap_.SecondOfHeld(k, padIs, aimL, knifeL); };
+  for (int k : keyboardMap_.Keys(kNextWeapon)) nextNow |= keyOn(k);
+  for (int k : padMap_.Keys(kNextWeapon)) nextNow |= padOn(k);
+  for (int k : keyboardMap_.Keys(kPrevWeapon)) prevNow |= keyOn(k);
+  for (int k : padMap_.Keys(kPrevWeapon)) prevNow |= padOn(k);
   if (!menu_ && nextNow && !nextHeld_) re4_core_quick_weapon(1, nullptr, 0, nullptr);
   if (!menu_ && prevNow && !prevHeld_) re4_core_quick_weapon(-1, nullptr, 0, nullptr);
   nextHeld_ = nextNow;
@@ -515,6 +538,15 @@ Re4CorePad Input::Pad(unsigned rumble) {
   p.triggerL = static_cast<uint8_t>(std::lround(lt * 255.0f));
   p.triggerR = static_cast<uint8_t>(std::lround(rt * 255.0f));
   return p;
+}
+
+void Input::StickTurn(bool allowed) {
+  const std::uint64_t now = SDL_GetTicksNS();
+  if (allowed && stickTurn_ != 0 && stickTurnAt_ != 0 && now > stickTurnAt_) {
+    const float dt = std::min(0.05f, static_cast<float>(now - stickTurnAt_) / 1e9f);
+    re4_core_body_turn(stickTurn_ * dt * bodyTurnSpeed);
+  }
+  stickTurnAt_ = now;
 }
 
 } // namespace re4desk
