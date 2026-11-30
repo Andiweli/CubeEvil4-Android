@@ -207,3 +207,9 @@ in-between picture presented round(Hz / 60) times (FIFO: each present one refres
 Checked on the PC (RTX 4060, 60 Hz monitor): GPU temperature and the test battery in the HUD, DE / EN; Windows checks 0
 failed, Android core both ABIs. Not checked: the pacing at 90 / 120 / 144 Hz, a real battery, the ACPI zones, a
 controller's right stick.
+
+1.2.2, shadow hair (30.11.2026; master 6f5f074e merged): the figures' hair, fur and lashes cast real-time shadows,
+cut to their texture's alpha (gx_core / gx_vk, the same files as Android; nothing of the shell changed). Checked on the
+PC: `gx_gl_check` GLES and Vulkan (lavapipe, WSL `~/re4-win/port/build/app-host-vk`) 0 failed, Windows checks 0
+failed; from the extracted ZIP (debug discs, r100, RTX 4060) `RE4_GX_SHADOW_TIME=1`: "14 cut parts (6222 corners, 28
+drawn), 2 light(s)", no crash. Not checked: the shadow's look on Windows (no picture with Leon's shadow in view).
