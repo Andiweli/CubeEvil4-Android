@@ -800,6 +800,20 @@ struct GxCore {
   struct ShadowLightParams {
     float lp[4], la[4], lb[4], lc[4];
   };
+  // (1.2.2, the project owner: "Prüfe bitte noch, ob Leons Schatten eine Glatze hat, es sieht im Spiel so aus") a
+  // figure's alpha-cut part: hair, fur, lashes, cloth with holes (an alpha test that throws texels away, the depth
+  // written). Its triangles go into the figures' maps cut by the same test on its texture (ShadowPass: the API's cut
+  // programs), so that the hair casts its own shape, not its cards' blocks. The game draws a figure's hair in its
+  // table of see-through things, sorted by depth after the mark (trans.cpp ExecOt 17; Leon's opaque parts are in
+  // table 11): the mark reads those ahead in the chunk (ShadowLookAhead). Such parts drawn before the mark (another
+  // figure's, r10f) are cut too; until 1.2.2 they cast their whole cards.
+  struct ShadowCut {
+    std::uint32_t first, corners;  // into shadowCutTris (five floats a corner: x, y, z in view space, s, t)
+    std::uint64_t key;             // the texture's key (resolved at the mark: tex)
+    unsigned tex;                  // the API's texture (ShadowMark), 0 none
+    float least;                   // the least alpha (0..1) the test keeps
+    bool shown;                    // drawn before the mark: in the EFB, so marked as the figure's pixels
+  };
   struct ShadowParams {
     ShadowMapParams tile[kShadowTiles];
     float tileInfo[kShadowTiles][4];  // corner in the atlas (x, y: 0 or 0.5), reach (view units), 1 when it casts
@@ -815,6 +829,7 @@ struct GxCore {
     float vp0[4], vp1[4], pr0[4], pr1[4];  // the scene's XF viewport and projection (kShadowMaskFs; vp1.z the scale)
     float markVp1[4];                // kShadowMarkVs's vp1: oy, zo, the EFB's width and height
     float look[4];                   // the darkest (1 - x), fade start, fade end (view units), half an atlas texel
+    std::size_t cutCorners;          // (1.2.2) shadowCutTris' corners (shadowCuts: the draws, each with its texture)
   };
   int shadowLevel = 0;               // 0 off, 1 the figures, 2 the figures and the objects
   bool shadowFailed = false;         // the pass failed on this driver: off for good (the menu's choice stays)
@@ -827,6 +842,24 @@ struct GxCore {
   // input; shadowUse is ShadowCollect's scratch (corners per vertex of one draw)
   std::vector<float> shadowFitPts, objectFitPts;
   std::vector<std::uint32_t> shadowFitUses, objectFitUses, shadowUse;
+  // (1.2.2) the figures' alpha-cut parts (ShadowCut), five floats a corner; the look-ahead's of the last real pass with
+  // their draws' keys (owner, place among its cuts, corners): the in-between picture of 60 FPS blends its own to them
+  std::vector<float> shadowCutTris, shadowCutBefore;
+  std::vector<ShadowCut> shadowCuts;
+  struct ShadowCutKey {
+    std::uint32_t owner[2], nth, corners, first;
+  };
+  std::vector<ShadowCutKey> shadowCutKeys, shadowCutKeysBefore;
+  // the alpha test (BP 0xF3) as the least alpha (0..255) it keeps when it keeps every alpha from there up; -1 when it
+  // keeps all (nothing cut) or is of another shape (drawn whole, as until 1.2.2), 256 when it keeps none
+  static int ShadowAlphaLeast(std::uint32_t alphaTest);
+  // one alpha-cut draw's triangles into shadowCutTris (view space with the matrices `pos`; the texture coordinates
+  // of the TEV's first stage), its vertices into the fit's; false when it has no such coordinates
+  bool ShadowCutCollect(const Re4GxDraw &d, const Re4GxChunk &chunk, const float (*pos)[4], std::uint32_t tref,
+                        std::uint64_t key, int least, bool shown);
+  // the figures' alpha-cut draws after the mark at `from` (the ops up to the chunk's end, read ahead: their matrices,
+  // tests, textures and owners, nothing run)
+  void ShadowLookAhead(const Re4GxChunk &chunk, std::uint32_t from);
   std::uint32_t shadowXf[12] = {};   // XF 0x101A..0x1025 of the last figure draw: the scene's viewport and projection
   bool shadowXfValid = false;
   // (1.2.2) the camera's view matrix of the last mark (1.2.2, 3 x 4: world to view): the parallel lights' maps are
@@ -853,7 +886,7 @@ struct GxCore {
   ShadowCone shadowCone[kShadowTiles] = {};
   std::vector<float> shadowDirs;     // ShadowFitPoint's scratch: the casters' directions from the light
   // the mark's op (stage 5: the lights; stages 1 to 4: one direction and strength): the parameters, then ShadowPass
-  void ShadowMark(const std::uint32_t *p, std::uint32_t n);
+  void ShadowMark(const std::uint32_t *p, std::uint32_t n, const Re4GxChunk &chunk, std::uint32_t next);
   virtual void ShadowPass(const ShadowParams &) {}
   // One op of the chunk at `at` (Run); the next op's place (the end when the op is cut off).
   std::uint32_t Op(const Re4GxChunk &chunk, std::uint32_t at);
