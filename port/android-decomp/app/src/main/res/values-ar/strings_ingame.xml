@@ -75,6 +75,10 @@
     <string name="ingame_hud_hz">هرتز الشاشة</string>
     <string name="ingame_hud_time">س:د:ث منذ بدء اللعبة</string>
     <string name="ingame_hud_help">س:د:ث هو وقت اللعب الخاص باللعبة، ويحتفظ به كل حفظ كما على GameCube. الوقت في هذه القائمة أو في الخلفية لا يُحتسب.</string>
+    <string name="ingame_hud_temperature">درجة الحرارة</string>
+    <string name="ingame_hud_battery">مستوى البطارية</string>
+    <string name="ingame_hud_battery_word">البطارية</string>
+    <string name="ingame_hud_temperature_help">درجة الحرارة: حرارة المعالج (CPU) حيث يسمح Android للتطبيقات بقراءتها، وإلا فحرارة البطارية («البطارية»). تصبح صفراء ثم حمراء عندما يُبلغ Android أن الجهاز يسخن.</string>
     <string name="ingame_skip_intro">&#x200F;تخطي المقدمة</string>
     <string name="ingame_skip_intro_help">&#x200F;تخطي المقدمة: عند البدء تنتقل اللعبة مباشرةً إلى قائمة العنوان، دون الشعارات وتحذير الصحة (من التشغيل التالي).</string>
     <string name="ingame_photo_mode">&#x200F;وضع التصوير</string>

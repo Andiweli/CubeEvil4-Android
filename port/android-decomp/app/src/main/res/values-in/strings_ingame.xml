@@ -72,6 +72,10 @@
     <string name="ingame_hud_hz">Hz layar</string>
     <string name="ingame_hud_time">J:M:D sejak awal permainan</string>
     <string name="ingame_hud_help">J:M:D adalah waktu bermain milik game itu sendiri, disimpan di setiap simpanan seperti di GameCube. Waktu di menu ini atau di latar belakang tidak dihitung.</string>
+    <string name="ingame_hud_temperature">Suhu</string>
+    <string name="ingame_hud_battery">Level baterai</string>
+    <string name="ingame_hud_battery_word">Baterai</string>
+    <string name="ingame_hud_temperature_help">Suhu: suhu prosesor (CPU) jika Android mengizinkan aplikasi membacanya, jika tidak suhu baterai (\"Baterai\"). Kuning dan merah saat Android menyatakan perangkat mulai panas.</string>
     <string name="ingame_skip_intro">Lewati intro</string>
     <string name="ingame_skip_intro_help">Lewati intro: saat mulai, game langsung ke menu judul tanpa logo dan peringatan kesehatan (mulai saat berikutnya dijalankan).</string>
     <string name="ingame_photo_mode">Mode foto</string>

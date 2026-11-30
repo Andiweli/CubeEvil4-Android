@@ -71,6 +71,10 @@
     <string name="ingame_hud_hz">Гц экрана</string>
     <string name="ingame_hud_time">Ч:М:С с начала игры</string>
     <string name="ingame_hud_help">Ч:М:С — собственное время игры, его хранит каждое сохранение, как на GameCube. Время в этом меню или в фоне не считается.</string>
+    <string name="ingame_hud_temperature">Температура</string>
+    <string name="ingame_hud_battery">Заряд батареи</string>
+    <string name="ingame_hud_battery_word">Батарея</string>
+    <string name="ingame_hud_temperature_help">Температура: процессора (CPU), где Android разрешает приложениям её читать, иначе батареи («Батарея»). Жёлтая и красная, когда Android сообщает, что устройство нагревается.</string>
     <string name="ingame_skip_intro">Пропустить вступление</string>
     <string name="ingame_skip_intro_help">Пропустить вступление: при запуске игра сразу открывает главное меню, без логотипов и предупреждения о здоровье (со следующего запуска).</string>
     <string name="ingame_photo_mode">Фоторежим</string>

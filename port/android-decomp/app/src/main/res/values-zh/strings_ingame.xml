@@ -72,6 +72,10 @@
     <string name="ingame_hud_hz">屏幕 Hz</string>
     <string name="ingame_hud_time">自游戏开始的 时:分:秒</string>
     <string name="ingame_hud_help">时:分:秒是游戏自身的游戏时间，与 GameCube 上一样保存在每个存档中。在此菜单中或在后台的时间不计入。</string>
+    <string name="ingame_hud_temperature">温度</string>
+    <string name="ingame_hud_battery">电池电量</string>
+    <string name="ingame_hud_battery_word">电池</string>
+    <string name="ingame_hud_temperature_help">温度：在 Android 允许应用读取时显示处理器（CPU）的温度，否则显示电池的温度（“电池”）。当 Android 提示设备发热时变为黄色和红色。</string>
     <string name="ingame_skip_intro">跳过开场</string>
     <string name="ingame_skip_intro_help">跳过开场：启动时游戏直接进入标题菜单，不显示标志和健康警告（下次启动起生效）。</string>
     <string name="ingame_photo_mode">拍照模式</string>

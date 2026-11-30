@@ -80,6 +80,10 @@
     <string name="ingame_hud_hz">Display Hz</string>
     <string name="ingame_hud_time">H:M:S since game start</string>
     <string name="ingame_hud_help">H:M:S is the game\'s own play time, kept in every save as on the GameCube. Time in this menu or in the background does not count.</string>
+    <string name="ingame_hud_temperature">Temperature</string>
+    <string name="ingame_hud_battery">Battery level</string>
+    <string name="ingame_hud_battery_word">Battery</string>
+    <string name="ingame_hud_temperature_help">Temperature: the processor\'s (CPU) where Android lets apps read it, else the battery\'s (\"Battery\"). Yellow and red when Android says the device is getting hot.</string>
     <string name="ingame_skip_intro">Skip intro</string>
     <string name="ingame_skip_intro_help">Skip intro: at the start the game goes straight to its title menu, without the logos and the health warning (from the next start).</string>
     <string name="ingame_photo_mode">Photo mode</string>

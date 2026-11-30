@@ -71,6 +71,10 @@
     <string name="ingame_hud_hz">डिस्प्ले Hz</string>
     <string name="ingame_hud_time">घं:मि:से गेम शुरू होने से</string>
     <string name="ingame_hud_help">घं:मि:से गेम का अपना खेल-समय है, जिसे हर सेव रखता है, जैसे GameCube पर। इस मेनू में या बैकग्राउंड में बिताया समय नहीं गिना जाता।</string>
+    <string name="ingame_hud_temperature">तापमान</string>
+    <string name="ingame_hud_battery">बैटरी स्तर</string>
+    <string name="ingame_hud_battery_word">बैटरी</string>
+    <string name="ingame_hud_temperature_help">तापमान: प्रोसेसर (CPU) का, जहाँ Android ऐप्स को इसे पढ़ने देता है, वरना बैटरी का (\"बैटरी\")। जब Android बताता है कि डिवाइस गरम हो रहा है, तो पीला और लाल।</string>
     <string name="ingame_skip_intro">इंट्रो छोड़ें</string>
     <string name="ingame_skip_intro_help">इंट्रो छोड़ें: शुरू होते ही गेम सीधे टाइटल मेनू पर जाता है, लोगो और स्वास्थ्य चेतावनी के बिना (अगली शुरुआत से)।</string>
     <string name="ingame_photo_mode">फ़ोटो मोड</string>

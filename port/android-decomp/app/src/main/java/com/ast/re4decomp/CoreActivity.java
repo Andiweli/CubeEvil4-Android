@@ -10,7 +10,6 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Color;
-import android.graphics.Typeface;
 import android.hardware.display.DisplayManager;
 import android.hardware.input.InputManager;
 import android.media.AudioAttributes;
@@ -393,6 +392,17 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
   // own counter shows the screen's rate, which is not the game's), the resolution, the game's play time
   private TextView fpsView;
   private String hudFps = "";  // the last second's FPS part (InfoHud), "-- FPS (Game)" until counted
+  // (1.2.2) the HUD's temperature and battery (HudSensors), read on a thread of their own while the HUD shows them;
+  // Android's heat (ThermalWatch's listener) colours the temperature
+  private final HudSensors hudSensors = HudSensors.forDevice();
+  private final ExecutorService hudSensorThread = Executors.newSingleThreadExecutor(r -> {
+    Thread t = new Thread(r, "RE4-HudSensors");
+    t.setDaemon(true);
+    return t;
+  });
+  private final java.util.concurrent.atomic.AtomicBoolean hudSensorsBusy = new java.util.concurrent.atomic.AtomicBoolean();
+  private volatile int heatStatus = -1;
+  private volatile float heatHeadroom = Float.NaN;
   // where it is (the menu's button, wish of the project owner, 05.11.2026: it covered the minimap): 0 off, 1 bottom
   // left, 2 bottom centre, 3 top left, 4 top centre; before 05.11.2026 the switch "fps" alone (on: bottom left)
   static final String FPS_PLACE = "fpsPlace";
@@ -444,6 +454,8 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     thermal.start(SystemClock.elapsedRealtime());
     // on to the renderer: Dynamic's step lines name the heat
     thermal.setListener((status, headroom) -> {
+      heatStatus = status;
+      heatHeadroom = headroom;
       try {
         CoreBridge.setThermal(status, headroom);
       } catch (UnsatisfiedLinkError e) {
@@ -575,14 +587,8 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     benchView.setVisibility(View.GONE);
     root.addView(benchView, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT,
         FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL));
-    fpsView = new TextView(this);
-    fpsView.setTypeface(Typeface.MONOSPACE);
-    fpsView.setTextSize(11);
-    fpsView.setTextColor(Color.WHITE);
-    fpsView.setBackgroundColor(0x60000000);
-    fpsView.setPadding(8, 2, 8, 2);
-    // bottom left and left to right in every language, Arabic too (the menu's switch says so)
-    fpsView.setTextDirection(View.TEXT_DIRECTION_LTR);
+    // bottom left and left to right in every language, Arabic too (the menu's switch says so; InfoHud.view)
+    fpsView = InfoHud.view(this);
     root.addView(fpsView, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT,
         FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.LEFT));
     // "Quick weapon switch" (1.1.7): the new weapon's name to the left of the life gauge (QuickWeaponLabel)
@@ -909,6 +915,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     if (destroyed) return;
     touchControls.update();
     updateFps();
+    readHudSensors();
     if (thermal != null) thermal.tick(SystemClock.elapsedRealtime());
     checkHang();
     checkCoreProcess();
@@ -963,11 +970,41 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
   private void showHud() {
     SharedPreferences g = getSharedPreferences(GRAPHICS_PREFS, MODE_PRIVATE);
     boolean time = InfoHud.shows(g, InfoHud.TIME);
+    // (1.2.2) the temperature (the CPU's, else the battery's) and the battery as last read (HudSensors)
+    boolean temperature = InfoHud.shows(g, InfoHud.TEMPERATURE), battery = InfoHud.shows(g, InfoHud.BATTERY);
+    HudSensors.Battery b = hudSensors.battery();
+    String heat = temperature ? InfoHud.temperature(hudSensors.cpuCelsius(),
+        b != null && hudSensors.cpuUnreadable() ? b.celsius : Float.NaN, getString(R.string.ingame_hud_battery_word),
+        InfoHud.fahrenheit(Locale.getDefault())) : "";
+    String charge = battery ? InfoHud.batteryText(b) : "";
     String text = InfoHud.line(InfoHud.shows(g, InfoHud.FPS), hudFps, InfoHud.shows(g, InfoHud.HZ), screenHz(),
         InfoHud.shows(g, InfoHud.RESOLUTION), resolution(),
-        time, time ? InfoHud.time(CoreBridge.cheatAction(InfoHud.PLAY_TIME_COMMAND)) : "");
-    fpsView.setText(text);
+        time, time ? InfoHud.time(CoreBridge.cheatAction(InfoHud.PLAY_TIME_COMMAND)) : "", temperature, heat,
+        battery, charge);
+    fpsView.setText(InfoHud.styled(text, heat, InfoHud.heat(heatStatus, heatHeadroom), charge, b));
     fpsView.setVisibility(fpsPlace != 0 && menuSupported && !text.isEmpty() ? View.VISIBLE : View.GONE);
+  }
+
+  /** (1.2.2) the HUD's temperature and battery read on their thread while it shows them (HudSensors; not in the
+   *  background or with the HUD off); one reading at a time. */
+  private void readHudSensors() {
+    if (fpsPlace == 0 || !menuSupported || !resumed) return;
+    SharedPreferences g = getSharedPreferences(GRAPHICS_PREFS, MODE_PRIVATE);
+    final boolean temperature = InfoHud.shows(g, InfoHud.TEMPERATURE), battery = InfoHud.shows(g, InfoHud.BATTERY);
+    if (!temperature && !battery) return;
+    if (!hudSensorsBusy.compareAndSet(false, true)) return;
+    final long now = SystemClock.elapsedRealtime();
+    try {
+      hudSensorThread.execute(() -> {
+        try {
+          hudSensors.read(getApplicationContext(), temperature, battery, now);
+        } finally {
+          hudSensorsBusy.set(false);
+        }
+      });
+    } catch (java.util.concurrent.RejectedExecutionException e) {
+      hudSensorsBusy.set(false);
+    }
   }
 
   /**
@@ -2534,6 +2571,8 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     String renderer = rendererText();
     String shaders = ShaderCache.describe(this);
     String heat = thermal != null ? thermal.report(SystemClock.elapsedRealtime()) : "not watched\n";
+    // (1.2.2) the CPU's and the battery's degrees now (HudSensors), where Android lets the app read them
+    heat += HudSensors.reportLine(this);
     if (map == null || map.isEmpty())
       return new String[][] {{"memory-card.txt", card.toString()}, {"controllers.txt", controllers}, {"disc-check.txt", discs},
           {"renderer.txt", renderer}, {"shader-cache.txt", shaders}, {"thermal.txt", heat}};
@@ -4412,6 +4451,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     main.removeCallbacksAndMessages(null);
     if (beatThread != null) beatThread.quitSafely();
     rooms.shutdownNow();
+    hudSensorThread.shutdownNow();
     super.onDestroy();
   }
 

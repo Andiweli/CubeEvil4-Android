@@ -330,6 +330,69 @@ public class CoreMenuShotTest {
     }
   }
 
+  // (1.2.2) the Information HUD's six boxes (the temperature and the battery new, all ticked) with its help: the page
+  // and the HUD's group, German and English, 360 and 900 wide; only with RE4_MENU_SHOTS_HUDTEMP set to a folder
+  @Test public void hudTemperatureAndBatteryAsPictures() throws Exception {
+    String folder = System.getenv("RE4_MENU_SHOTS_HUDTEMP");
+    Assume.assumeTrue(folder != null && !folder.isEmpty());
+    CoreMenu.Host host = (CoreMenu.Host) Proxy.newProxyInstance(CoreMenu.Host.class.getClassLoader(),
+        new Class<?>[] {CoreMenu.Host.class},
+        (proxy, method, args) -> method.getReturnType() == boolean.class ? Boolean.TRUE
+            : method.getReturnType() == float.class ? (Object) 1f : method.getReturnType() == int.class ? (Object) 0
+            : method.getReturnType() == double.class ? (Object) 60.0 : null);
+    new File(folder).mkdirs();
+    Method show = CoreMenu.class.getDeclaredMethod("showPage", int.class, boolean.class); show.setAccessible(true);
+    for (String language : new String[] {"en", "de"}) {
+      try (var controller = Robolectric.buildActivity(Activity.class).create()) {
+        Activity activity = controller.get();
+        Configuration config = new Configuration(activity.getResources().getConfiguration());
+        config.setLocale(Locale.forLanguageTag(language));
+        activity.getResources().updateConfiguration(config, activity.getResources().getDisplayMetrics());
+        CoreMenuLayoutTest.setVersion(activity, "1.2.2-core");
+        android.content.SharedPreferences graphics = activity.getSharedPreferences(CoreActivity.GRAPHICS_PREFS,
+            android.content.Context.MODE_PRIVATE);
+        graphics.edit().clear().putInt(CoreActivity.FPS_PLACE, 1).putBoolean(InfoHud.TEMPERATURE, true)
+            .putBoolean(InfoHud.BATTERY, true).commit();
+        CoreMenu menu = new CoreMenu(activity, host, false, 1920, 1080);
+        Field rootField = CoreMenu.class.getDeclaredField("root"); rootField.setAccessible(true);
+        Field bodyField = CoreMenu.class.getDeclaredField("body"); bodyField.setAccessible(true);
+        View root = (View) rootField.get(menu), body = (View) bodyField.get(menu);
+        root.setLayoutDirection(config.getLayoutDirection());
+        show.invoke(menu, 1, false);
+        String help = activity.getString(R.string.ingame_hud_help) + " "
+            + activity.getString(R.string.ingame_hud_temperature_help);
+        for (int width : new int[] {360, 900}) {
+          // the boxes' ticks at their end (their animation does not run here; the pictures of before showed none)
+          body.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+              View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+          body.layout(0, 0, width, body.getMeasuredHeight());
+          body.jumpDrawablesToCurrentState();
+          picture(body, width, new File(folder, language + "-display-hud-" + width + "-page.png"));
+          // the HUD's group: from its button's row down to its help
+          View button = firstButton(body, b -> b.getText().toString().startsWith(activity.getString(R.string.ingame_info_hud)));
+          View last = withText(body, help);
+          org.junit.Assert.assertNotNull("the HUD's button", button);
+          org.junit.Assert.assertNotNull("the HUD's help", last);
+          int top = 0, bottom = 0;
+          for (View at = (View) button.getParent(); at != body && at != null; at = (View) at.getParent()) top += at.getTop();
+          for (View at = last; at != body && at != null; at = (View) at.getParent()) bottom += at.getTop();
+          bottom += last.getHeight();
+          top = Math.max(0, top - 16);
+          bottom = Math.min(body.getHeight(), bottom + 16);
+          Bitmap picture = Bitmap.createBitmap(width, bottom - top, Bitmap.Config.ARGB_8888);
+          Canvas canvas = new Canvas(picture);
+          canvas.drawColor(0xff191f1c);
+          canvas.translate(0, -top);
+          body.draw(canvas);
+          try (FileOutputStream out = new FileOutputStream(new File(folder, language + "-display-hud-" + width + ".png"))) {
+            picture.compress(Bitmap.CompressFormat.PNG, 100, out);
+          }
+        }
+        graphics.edit().clear().commit();
+      }
+    }
+  }
+
   /** The focus on `b` as a controller puts it there (the body is not in a window here: focusable in touch mode). */
   private static void focus(Button b) {
     b.setFocusableInTouchMode(true);

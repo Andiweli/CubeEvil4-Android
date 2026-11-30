@@ -1367,7 +1367,8 @@ final class CoreMenu extends Dialog {
     LinearLayout hud = features;
     MenuLayout.Buttons hudRow = buttonsRow(hud);
     MenuLayout.Buttons parts = new MenuLayout.Buttons(getContext(), 2);
-    TextView hudHelp = text(s(R.string.ingame_hud_help), 15, false);
+    // (1.2.2) with a sentence on the temperature: whose it is, and its colours
+    TextView hudHelp = text(s(R.string.ingame_hud_help) + " " + s(R.string.ingame_hud_temperature_help), 15, false);
     hudHelp.setPadding(dp(MenuLayout.GAP), dp(4), dp(MenuLayout.GAP), dp(8));
     int fpsNow = CoreActivity.fpsPlace(graphics);
     selector(hudRow, R.string.ingame_info_hud, texts(fpsLabels), fpsNow, 0, next -> {
@@ -1385,6 +1386,9 @@ final class CoreMenu extends Dialog {
     hudBox(parts, R.string.ingame_hud_hz, InfoHud.HZ);
     hudBox(parts, R.string.ingame_resolution, InfoHud.RESOLUTION);
     hudBox(parts, R.string.ingame_hud_time, InfoHud.TIME);
+    // (1.2.2, wish of the project owner, 30.11.2026) the temperature and the battery, off until ticked (InfoHud)
+    hudBox(parts, R.string.ingame_hud_temperature, InfoHud.TEMPERATURE);
+    hudBox(parts, R.string.ingame_hud_battery, InfoHud.BATTERY);
     hud.addView(hudHelp);
     parts.setVisibility(fpsNow != 0 ? View.VISIBLE : View.GONE);
     hudHelp.setVisibility(fpsNow != 0 ? View.VISIBLE : View.GONE);
@@ -1392,7 +1396,8 @@ final class CoreMenu extends Dialog {
     help(R.string.ingame_skip_intro_help);
     help(R.string.ingame_photo_mode_help);
   }
-  /** One of the Information HUD's check boxes (InfoHud): on until cleared, the HUD takes it at once. */
+  /** One of the Information HUD's check boxes (InfoHud): on until cleared (the temperature and the battery off until
+   *  ticked), the HUD takes it at once. */
   private CheckBox hudBox(MenuLayout.Buttons parent, int label, String part) {
     CheckBox box = new CheckBox(getContext());
     box.setText(s(label)); box.setTextSize(15); box.setTextColor(FocusLook.text(ColorStateList.valueOf(INK)));

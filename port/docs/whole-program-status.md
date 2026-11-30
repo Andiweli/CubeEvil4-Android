@@ -1210,6 +1210,31 @@ bauen kann; RE4-Fixed master erst auf Wort des Koordinators. Ideen aus der Fork-
   je Bild, 60 FPS brauchen 16,7: gleichmäßige 30 nach der Regel des Projektinhabers und lange Läufe; Rat an den
   Spieler: im Eco-Modus „Dynamic“ oder 2× oder 60 FPS aus. Geprüft: `gx_gl_check` (`TestSixtyScreen`),
   `FramePacingTests` (4 089 Prüfungen), App-Tests, Lint. Nicht auf einem Gerät geprüft.
+- **Information HUD: Temperatur und Akkustand** (Wunsch des Projektinhabers, 30.11.2026: „Können wir ins FPS HUD noch
+  als 5. und 6. Option mit aufnehmen: CPU oder GPU Temperatur (was ist sinnvoller?) und den Akkustand als Akkusymbol mit
+  %-Stand darin“; Bilder „Ja passt perfekt“, beide aus, bis man sie anhakt). Zwei neue Kästchen unter dem Information
+  HUD: „Temperatur“ und „Akkustand“ (`InfoHud.TEMPERATURE` / `BATTERY`, aus bis angehakt; die ersten vier bleiben an,
+  bis man sie abwählt). Temperatur: die der CPU, der heißeste Sensor unter `/sys/class/thermal/thermal_zone*`, dessen
+  Typ eine CPU nennt (cpu-0-0-usr, cpuss, mtktscpu, BIG/MID/LITTLE, apc0/1, soc-thermal, tsens_tz_sensor*; nicht GPU,
+  Akku, Gehäuse, Modem, Ladechip und nicht Qualcomms „soc“ = Ladestand in %), wo Android einer App das Lesen erlaubt
+  (viele aktuelle Handys sperren es per SELinux); sonst die des Akkus (`ACTION_BATTERY_CHANGED`, ohne Berechtigung),
+  benannt: „CPU 47°C“ bzw. „Akku 36°C“. Eine GPU-Temperatur gibt Android Apps nicht (kein Aufruf; ein eigener Sensor
+  nur auf manchen Chips, dann neben den CPU-Sensoren), `HardwarePropertiesManager.getDeviceTemperatures` nur dem
+  Geräteinhaber (SecurityException), PowerManager/AThermal nur Status und Headroom (`ThermalWatch`). Farbe nach
+  Androids eigenem Urteil: gelb ab Status „moderate“ oder Headroom 0,85, rot ab „severe“ oder 1,0; °F nach der Region
+  des Handys (USA usw., Android 14: regionale Einstellung „mu“). Akkustand: Umriss in der HUD-Farbe, nach Ladestand
+  gefüllt, die % darin (`BatteryIcon`, ein ReplacementSpan über dem Text „78%“): grau, rot ab 15 % und weniger, grün mit
+  gelbem Blitz am Ladekabel. Gelesen auf einem eigenen Thread „RE4-HudSensors“ (`HudSensors`): die CPU alle 2 s, der
+  Akku alle 10 s, nur solange das HUD sie zeigt; ohne Akku (TV-Box) fallen beide Teile weg. Fehlerprotokoll: einmal
+  „info HUD temperature: the CPU's, the hottest of N sensors (…)“ bzw. „… cannot be read by apps on this device …: the
+  battery's instead“; thermal.txt jedes Berichts bekommt „Temperatures now: CPU …, battery …“ (auch mit HUD aus: zeigt
+  erstmals, welche Geräte °C lesen lassen). Hilfesatz `ingame_hud_temperature_help`, Texte `ingame_hud_temperature`,
+  `ingame_hud_battery`, `ingame_hud_battery_word` in 11 Sprachen (644 Texte). Tests `InfoHudTest` (Zeile mit sechs
+  Teilen, Temperaturtext, °F, Farben, Akku aus Androids Intent, CPU-Sensoren aus einem nachgebauten thermal-Ordner,
+  sechs Kästchen); Bilder `builds\workthread-1.2.2\hud-temp-battery\` (`InfoHudShotTest` mit `RE4_HUD_SHOTS`: 16:9
+  und 20:9, Zustände; `CoreMenuShotTest.hudTemperatureAndBatteryAsPictures` mit `RE4_MENU_SHOTS_HUDTEMP`, die Häkchen
+  dort mit `jumpDrawablesToCurrentState`, frühere Menübilder zeigten keine). Nicht auf einem Gerät geprüft (keins
+  angeschlossen); ob der Retroid die CPU-Sensoren lesen lässt, sagt die Logzeile.
 
 ### Sprachpakete: Nutzerbericht zu 1.2.1 (29.11.2026, Branch `lang-fixes-122` auf 06e4ec35, für 1.2.2)
 
