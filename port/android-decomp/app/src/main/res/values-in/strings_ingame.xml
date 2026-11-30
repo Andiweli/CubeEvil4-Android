@@ -471,6 +471,7 @@
     <string name="ingame_map_fixed_key">Tombol ini tetap (D-pad, konfirmasi, kembali).</string>
     <string name="ingame_map_use_keyboard">Tekan tombol pada keyboard.</string>
     <string name="ingame_map_use_controller">Tekan tombol pada controller.</string>
+    <string name="ingame_map_no_code">Android tidak memberi tombol ini kode tombol: tombol ini tidak bisa ditetapkan.</string>
     <string name="ingame_map_fixed_keyboard">Tetap: tombol panah adalah D-pad, Enter untuk konfirmasi, Backspace untuk kembali.</string>
     <string name="ingame_map_fixed_controller">Tetap: stik kiri untuk bergerak, stik kanan untuk melihat, D-pad tetap D-pad.</string>
     <string name="ingame_map_default">Bawaan: %1$s</string>

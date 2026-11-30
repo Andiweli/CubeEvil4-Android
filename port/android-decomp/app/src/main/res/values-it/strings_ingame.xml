@@ -478,6 +478,7 @@
     <string name="ingame_map_fixed_key">Questo tasto è fisso (croce, conferma, indietro).</string>
     <string name="ingame_map_use_keyboard">Premi un tasto della tastiera.</string>
     <string name="ingame_map_use_controller">Premi un tasto del controller.</string>
+    <string name="ingame_map_no_code">Android non assegna a questo tasto alcun codice: non può essere associato.</string>
     <string name="ingame_map_fixed_keyboard">Fissi: le frecce sono la croce, Invio conferma, Backspace torna indietro.</string>
     <string name="ingame_map_fixed_controller">Fissi: lo stick sinistro muove, il destro guarda, la croce resta la croce.</string>
     <string name="ingame_map_default">Predefinito: %1$s</string>

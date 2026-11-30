@@ -478,6 +478,7 @@
     <string name="ingame_map_fixed_key">Esta tecla es fija (cruceta, confirmar, volver).</string>
     <string name="ingame_map_use_keyboard">Pulsa una tecla del teclado.</string>
     <string name="ingame_map_use_controller">Pulsa una tecla del mando.</string>
+    <string name="ingame_map_no_code">Android no da a este botón ningún código de tecla: no se puede asignar.</string>
     <string name="ingame_map_fixed_keyboard">Fijo: las flechas son la cruceta, Intro confirma, Retroceso vuelve.</string>
     <string name="ingame_map_fixed_controller">Fijo: el stick izquierdo mueve, el derecho mira, la cruceta sigue siendo la cruceta.</string>
     <string name="ingame_map_default">Por defecto: %1$s</string>

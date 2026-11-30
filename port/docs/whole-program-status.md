@@ -1107,6 +1107,21 @@ bauen kann; RE4-Fixed master erst auf Wort des Koordinators. Ideen aus der Fork-
   C-Stick), im App-Menü und Fotomodus; Tastatur und Maus wie bisher; der Kern verwirft eine Drehung beim Zielen, auf der
   Leiter, in Ereignissen. Hilfetext in 11 Sprachen. Geprüft: `CoreInputTests` (an/aus, R gehalten, Zielen links,
   Spielmenü), siehe Bericht für den PC-Lauf. Nicht auf einem Gerät geprüft.
+- **Tastenbelegung durchgeprüft (Meldungen „Probleme beim Belegen“, ohne Einzelheiten)**: die Seite und der Weg der Tasten
+  ins Spiel. Behoben: (1) Die Seite ordnete Tasten anders zu als das Spiel (`CoreActivity.controller`, „Force controller
+  detection“): jetzt wie `dispatchKeyEvent`. (2) Die Controller-Seite nahm jede Taste (Lautstärke, Headset-Tasten, die
+  das Spiel nie erreichen): jetzt nur Tasten eines Controllers oder Gamepad-Tasten; Systemtasten (`isSystem`) bleiben
+  Androids. (3) Eine App-Funktion (nächste/vorige Waffe, App-Menü) auf der zweiten Taste einer Kombination nahm die
+  Kombination weg (Nachladen = L2+R1 mit „Next weapon“ auf R1 lud nie nach): solange die erste Taste gehalten (oder
+  ihr Halten eingerastet) ist, gehört die Taste der Kombination, bis sie losgelassen wird
+  (`ActionMap.secondOfHeld`, `CoreInput.combinationSecond`, `CoreActivity.appFunction`). (4) „Next/Previous weapon“
+  auf einer Maustaste tat nichts: jetzt `CoreBridge.quickWeapon`. (5) Zielen oder Messer auf eine andere Taste: Feuern,
+  Nachladen, Stich nehmen ihre erste Taste mit (`ActionMap.assign`; bis 1.2.1 hielten beide Trigger Zielen und Messer,
+  bis drei Aktionen von Hand neu belegt waren). (6) Ein Trigger, der nur als Achse kommt und sofort voll ist, zählte
+  erst beim zweiten Druck. (7) Eine Taste ohne Tastencode (`KEYCODE_UNKNOWN`) bekommt eine eigene Meldung
+  (`ingame_map_no_code`, 11 Sprachen). Die Logs der drei Berichte zeigen keinen Belegungsfehler (GamePadPlus V3:
+  Standard-Tasten, Belegung wie gespeichert angewandt). Tests: `ActionMapTests` (99 Prüfungen), `CoreMenuLayoutTest`
+  (Lautstärke, fremde Taste, Taste ohne Code), App-Tests 261/0. Nicht auf einem Gerät geprüft.
 
 ### Sprachpakete: Nutzerbericht zu 1.2.1 (29.11.2026, Branch `lang-fixes-122` auf 06e4ec35, für 1.2.2)
 

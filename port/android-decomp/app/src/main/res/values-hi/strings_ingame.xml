@@ -475,6 +475,7 @@
     <string name="ingame_map_fixed_key">यह कुंजी स्थिर है (D-पैड, पुष्टि, वापस)।</string>
     <string name="ingame_map_use_keyboard">कीबोर्ड की कोई कुंजी दबाएँ।</string>
     <string name="ingame_map_use_controller">कंट्रोलर की कोई कुंजी दबाएँ।</string>
+    <string name="ingame_map_no_code">Android इस बटन को कोई की कोड नहीं देता: इसे असाइन नहीं किया जा सकता।</string>
     <string name="ingame_map_fixed_keyboard">स्थिर: तीर कुंजियाँ D-पैड हैं, Enter पुष्टि करता है, Backspace वापस जाता है।</string>
     <string name="ingame_map_fixed_controller">स्थिर: बायाँ स्टिक चलाता है, दायाँ देखता है, D-पैड D-पैड ही रहता है।</string>
     <string name="ingame_map_default">डिफ़ॉल्ट: %1$s</string>

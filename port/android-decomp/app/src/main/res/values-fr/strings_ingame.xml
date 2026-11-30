@@ -480,6 +480,7 @@
     <string name="ingame_map_fixed_key">Cette touche est fixe (croix, valider, retour).</string>
     <string name="ingame_map_use_keyboard">Appuyez sur une touche du clavier.</string>
     <string name="ingame_map_use_controller">Appuyez sur une touche de la manette.</string>
+    <string name="ingame_map_no_code">Android ne donne aucun code de touche à ce bouton\u00A0: il ne peut pas être attribué.</string>
     <string name="ingame_map_fixed_keyboard">Fixe : les flèches sont la croix, Entrée valide, Retour arrière revient.</string>
     <string name="ingame_map_fixed_controller">Fixe : le stick gauche déplace, le droit regarde, la croix reste la croix.</string>
     <string name="ingame_map_default">Par défaut : %1$s</string>

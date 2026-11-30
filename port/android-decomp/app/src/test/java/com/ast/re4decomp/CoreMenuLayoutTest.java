@@ -587,6 +587,17 @@ public class CoreMenuLayoutTest {
       menu.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_DPAD_UP));
       assertEquals(activity.getString(R.string.ingame_map_fixed_key), ((TextView) field(menu, "mapStatus")).getText().toString());
       assertEquals(ActionMap.MAP, (int) (Integer) field(menu, "captureAction"));
+      // (1.2.2) the phone's volume key: Android's (not taken, the wait goes on); a key no controller sent: refused; a
+      // button without a key code: refused with its own words
+      assertFalse(menu.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN,
+          android.view.KeyEvent.KEYCODE_VOLUME_DOWN)));
+      assertEquals(ActionMap.MAP, (int) (Integer) field(menu, "captureAction"));
+      menu.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_SPACE));
+      assertEquals(activity.getString(R.string.ingame_map_use_controller),
+          ((TextView) field(menu, "mapStatus")).getText().toString());
+      menu.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_UNKNOWN));
+      assertEquals(activity.getString(R.string.ingame_map_no_code), ((TextView) field(menu, "mapStatus")).getText().toString());
+      assertEquals(ActionMap.MAP, (int) (Integer) field(menu, "captureAction"));
       // the same button again: no change
       keys[ActionMap.MAP].performClick();
       assertEquals(-1, (int) (Integer) field(menu, "captureAction"));

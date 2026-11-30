@@ -473,6 +473,7 @@
     <string name="ingame_map_fixed_key">此按键固定（十字键、确认、返回）。</string>
     <string name="ingame_map_use_keyboard">请按键盘上的按键。</string>
     <string name="ingame_map_use_controller">请按手柄上的按键。</string>
+    <string name="ingame_map_no_code">Android 没有为这个按键提供键码：无法分配。</string>
     <string name="ingame_map_fixed_keyboard">固定：方向键为十字键，回车确认，退格返回。</string>
     <string name="ingame_map_fixed_controller">固定：左摇杆移动，右摇杆观察，十字键仍为十字键。</string>
     <string name="ingame_map_default">默认：%1$s</string>

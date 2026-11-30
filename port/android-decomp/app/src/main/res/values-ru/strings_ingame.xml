@@ -481,6 +481,7 @@
     <string name="ingame_map_fixed_key">Эта кнопка закреплена (крестовина, подтвердить, назад).</string>
     <string name="ingame_map_use_keyboard">Нажмите клавишу клавиатуры.</string>
     <string name="ingame_map_use_controller">Нажмите кнопку контроллера.</string>
+    <string name="ingame_map_no_code">Android не даёт этой кнопке кода клавиши: её нельзя назначить.</string>
     <string name="ingame_map_fixed_keyboard">Неизменно: стрелки — крестовина, Enter подтверждает, Backspace — назад.</string>
     <string name="ingame_map_fixed_controller">Неизменно: левый стик — движение, правый — обзор, крестовина остаётся крестовиной.</string>
     <string name="ingame_map_default">Стандарт: %1$s</string>

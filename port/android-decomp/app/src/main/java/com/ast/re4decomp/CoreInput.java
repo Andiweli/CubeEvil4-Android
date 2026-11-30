@@ -408,6 +408,20 @@ public final class CoreInput {
     }
   }
 
+  /**
+   * (1.2.2) Whether `keyCode` of `device` (a controller's id; the keyboard and the mouse: any, they are one) is the second
+   * key of a combination of its mapping whose first key is held now or whose hold is latched (ActionMap.secondOfHeld):
+   * CoreActivity then gives it to the game, not to the app function the same key has alone.
+   */
+  public boolean combinationSecond(int device, int keyCode, boolean keyboard) {
+    ActionMap m = mapping(keyboard);
+    if (m == null) return false;
+    Device d = devices.get(keyboard ? KEYBOARD : device);
+    if (d == null) return false;
+    return m.secondOfHeld(keyboard ? keyCode : faceLabel(keyCode), mappedHeld(d), latchLR && latchedR,
+        latchLR && latchedL);
+  }
+
   /** What a key of a controller or of a keyboard does for the app now (its mapping's menu key; R3 without a function). */
   public int appFunctionOf(int keyCode, boolean keyboard) {
     ActionMap m = mapping(keyboard);

@@ -479,6 +479,7 @@
     <string name="ingame_map_fixed_key">Esta tecla é fixa (direcional, confirmar, voltar).</string>
     <string name="ingame_map_use_keyboard">Pressione uma tecla do teclado.</string>
     <string name="ingame_map_use_controller">Pressione uma tecla do controle.</string>
+    <string name="ingame_map_no_code">O Android não dá a este botão nenhum código de tecla: não pode ser atribuído.</string>
     <string name="ingame_map_fixed_keyboard">Fixo: as setas são o direcional, Enter confirma, Backspace volta.</string>
     <string name="ingame_map_fixed_controller">Fixo: o analógico esquerdo anda, o direito olha, o direcional continua sendo o direcional.</string>
     <string name="ingame_map_default">Padrão: %1$s</string>

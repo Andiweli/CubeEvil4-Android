@@ -1856,7 +1856,9 @@ final class CoreMenu extends Dialog {
       cancelCapture();
       if (same) return;
     }
-    captureAction = action; captureFirst = 0; captureL = captureR = true;  // a trigger held now does not count
+    // (1.2.2) the triggers from their first press: a trigger that only moves its axis and jumps to full at once (no
+    // BUTTON_L2 / R2 key) counted only from its second press when they started as held
+    captureAction = action; captureFirst = 0; captureL = captureR = false;
     Button b = bindingButtons[action];
     b.setText(s(ActionMap.combination(action) ? R.string.ingame_map_hold : R.string.ingame_map_press));
     b.setSelected(true);
@@ -1912,13 +1914,25 @@ final class CoreMenu extends Dialog {
       if (event.getAction() == KeyEvent.ACTION_DOWN) cancelCapture();
       return true;
     }
-    if (event.getAction() != KeyEvent.ACTION_DOWN || event.getRepeatCount() > 0) return true;
-    boolean keyboard = !KeyEvent.isGamepadButton(key) && CoreActivity.keyboardDevice(event.getDevice());
+    // (1.2.2) a key as the game takes it (CoreActivity.dispatchKeyEvent): a keyboard's only when the device is no
+    // controller ("Force controller detection" makes a pad Android lists as a keyboard one), a controller's only from a
+    // controller or a gamepad button. Until 1.2.1 the controller page took any key: the phone's volume key or a
+    // headset's media key took the action, and in the game it never reached it
+    final boolean controllerKey = CoreActivity.controller(event) || KeyEvent.isGamepadButton(key);
+    boolean keyboard = !controllerKey && CoreActivity.keyboardDevice(event.getDevice());
     boolean wantKeyboard = mapKind == ActionMap.KIND_KEYBOARD;
-    if (keyboard != wantKeyboard) {
+    if (!wantKeyboard && !controllerKey && !keyboard && event.isSystem()) {
+      return false;  // the volume, a headset's play key: Android's, also while waiting
+    }
+    if (event.getAction() != KeyEvent.ACTION_DOWN || event.getRepeatCount() > 0) return true;
+    if (key == KeyEvent.KEYCODE_UNKNOWN) {
+      showMapStatus(s(R.string.ingame_map_no_code));  // (1.2.2) a button Android gives no key code: nothing to keep
+    } else if (keyboard != wantKeyboard) {
       showMapStatus(s(wantKeyboard ? R.string.ingame_map_use_keyboard : R.string.ingame_map_use_controller));
     } else if (wantKeyboard ? ActionMap.fixedKeyboardButton(key) != 0 : CoreInput.dpad(key) != 0) {
       showMapStatus(s(R.string.ingame_map_fixed_key));
+    } else if (!wantKeyboard && !controllerKey) {
+      showMapStatus(s(R.string.ingame_map_use_controller));
     } else {
       captured(wantKeyboard ? key : host.faceLabel(key));
     }

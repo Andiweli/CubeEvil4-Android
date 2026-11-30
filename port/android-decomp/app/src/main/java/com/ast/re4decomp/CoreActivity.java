@@ -2638,7 +2638,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     askExit();
   }
 
-  private static boolean controller(android.view.InputEvent e) {
+  static boolean controller(android.view.InputEvent e) {
     // "Force controller detection" (1.1.0): an external device's keys are a controller's
     if (e instanceof KeyEvent && forcedController(e.getDevice(), ((KeyEvent) e).getKeyCode())) return true;
     // a keyboard's events carry the D-pad's source too when it has arrow keys (keyboardDevice)
@@ -2833,6 +2833,25 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     return out.toString();
   }
 
+  // (1.2.2) keys given to a combination at their press (the second key of one whose first is held): their release too
+  private final java.util.HashSet<Long> comboKeys = new java.util.HashSet<>();
+
+  /**
+   * The app function of a key now (CoreInput.appFunctionOf), none while it is the second key of a combination whose
+   * first key is held (or latched): pressed so, it stays the game's until it is let go (a player's mapping, 1.2.1:
+   * reload = L2 + R1 with "Next weapon" on R1 never reloaded). `device`: the controller's id, CoreInput.KEYBOARD for the
+   * keyboard and the mouse.
+   */
+  private int appFunction(int device, int code, boolean keyboard, boolean down, boolean first) {
+    final int function = input.appFunctionOf(code, keyboard);
+    if (function == CoreInput.APP_NONE) return function;
+    final long id = ((long) device << 32) | (code & 0xFFFFFFFFL);
+    if (first && input.combinationSecond(device, code, keyboard)) comboKeys.add(id);
+    if (!comboKeys.contains(id)) return function;
+    if (!down) comboKeys.remove(id);
+    return CoreInput.APP_NONE;
+  }
+
   @Override
   public boolean dispatchKeyEvent(KeyEvent e) {
     int code = e.getKeyCode();
@@ -2879,7 +2898,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       }
       return true;
     }
-    int function = input.appFunctionOf(code, keyboard);
+    int function = appFunction(keyboard ? CoreInput.KEYBOARD : e.getDeviceId(), code, keyboard, down, first);
     if (function != CoreInput.APP_NONE && first) {
       String what = function == CoreInput.APP_MENU ? "menu" : tools ? "graphics capture" : "nothing (tools off)";
       Log.i(TAG, "key " + KeyEvent.keyCodeToString(code) + " (" + code + ") -> app " + what);
@@ -3608,8 +3627,15 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       if ((changed & bit) == 0) continue;
       int code = ActionMap.mouseButton(bit);
       boolean down = (state & bit) != 0;
-      if (input.appFunctionOf(code, true) == CoreInput.APP_MENU) {
+      final int fn = appFunction(CoreInput.KEYBOARD, code, true, down, down);
+      if (fn == CoreInput.APP_MENU) {
         select(down);
+        continue;
+      }
+      // (1.2.2) "Next weapon" / "Previous weapon" on a mouse button (the page takes Mouse M, 4 and 5 for them; until
+      // 1.2.1 only the app menu's button was looked at here and the two did nothing)
+      if (fn == CoreInput.APP_NEXT_WEAPON || fn == CoreInput.APP_PREV_WEAPON) {
+        if (down && menu == null && !input.menu()) CoreBridge.quickWeapon(fn == CoreInput.APP_NEXT_WEAPON ? 1 : -1);
         continue;
       }
       input.keyboardKey(e.getDeviceId(), code, down);
