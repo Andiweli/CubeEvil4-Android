@@ -174,3 +174,16 @@ title "COMEÇAR / CARREGAR / OPÇÕES"), the ZIP export (valid, the system file 
 (a new formatted card), Clear shader cache. PC checks: `RE4_TEST_PHOTO=SECONDS`,
 `RE4_TEST_UI_ACTION=texpack:FILE|langpack:FILE|langchoose:ID|exportzip:FOLDER|wipe|shaders`. Not checked: the ZIP
 import back, a language pack's refusal on screen, the free photo camera moving, the texture pack seen in a room.
+
+Crash at the door r100 -> r101 (owner's report 30.11.2026, 1.2.1 ZIP): `captureModel` (runtime/core_bridge.cpp, the
+snapshot of every game frame) read a model's parts list while r100 was torn down. The pointer checks of the runtime
+(`inMem1`, `word`, `objSlot` in core_bridge.cpp, `inMem1` in dof.cpp, `live` in instant_game.cpp, minimap.cpp and
+state_trace.cpp, `inArray`, module_loader.cpp's window check) cast pointers to `unsigned long`: 32 bits on Windows
+(LLP64), so a stale pointer with high bits (0x1_8000xxxx) passed as MEM1 (WER: libre4_main.dll +0x1b66d6 / +0x1b6a26,
+both in captureModel). Now `uintptr_t` (the same type on Linux and Android, where `unsigned long` is pointer-wide:
+armeabi-v7a 32/32, arm64 64/64 - no bug there). Also: the shell set `RE4_LOG_FILE`, which the core never reads, so no
+core log was written; now `re4_log_file` (CubeEvil4-core.log beside CubeEvil4.log). `RE4_TEST_DOORS` also lists a
+room's door areas ("door area: r100 area 0 -> r101"; for `RE4_TEST_PLACE` "area=N"). Checked on the PC (debug discs,
+the owner's settings: minimap, 60 FPS, shadows): the 1.2.1 ZIP crashes at r100's door area 0 (WER the same function),
+the fixed build goes r100 -> r101 -> r103 (r101's door to r102 is locked in the game until its key); Windows checks
+0 failed; the Android core builds on both ABIs (stubs as expected).

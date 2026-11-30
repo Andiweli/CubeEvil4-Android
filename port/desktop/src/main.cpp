@@ -49,6 +49,7 @@
 #include <string>
 #include <vector>
 
+extern "C" void re4_log_file(const char *path);  // runtime/log.cpp
 extern "C" void re4_desktop_log(const char *tag, const char *text);
 extern "C" int re4_desktop_log_tail(char *out, int size);
 
@@ -409,7 +410,9 @@ int main(int argc, char **argv) {
   };
   setDefault("RE4_DEBUG_HUD", "0");
   setDefault("RE4_ROOM_MENU", "0");
-  setDefault("RE4_LOG_FILE", paths.configDir + "/CubeEvil4-core.log");
+  // the core's log beside the shell's (the app's CoreBridge.start: re4_log_file; an env variable the core never read
+  // until 1.2.1, so a crash left no core log)
+  re4_log_file((paths.configDir + "/CubeEvil4-core.log").c_str());
   setDefault("RE4_GAME_LANGUAGE", std::to_string(re4desk::GameLanguage(settings)));
   // the language packs (the app: RE4_LANGUAGE_PACK, _ID, _ON with the European discs; a restart may choose another)
   if (ui.release == "eu") {

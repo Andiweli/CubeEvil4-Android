@@ -20,6 +20,7 @@
 // Every pointer is checked against MEM1 / the game libraries first: the
 // snapshot may be taken in any state, also while a room is being built.
 #include "types.h"
+#include <cstdint>
 #include "em.h"
 #include "global.h"
 #include "model.h"
@@ -62,7 +63,7 @@ bool shapesWanted()
 
 bool inMem1(const void* p)
 {
-    unsigned long a = (unsigned long) p;
+    const uintptr_t a = (uintptr_t) p;  // (not unsigned long: 32 bits on Windows, the pointer cut)
     return a >= 0x80000000ul && a < 0x83000000ul;
 }
 
@@ -72,7 +73,7 @@ bool inMem1(const void* p)
 // float only from a word-aligned address, ARM64 reads the garbage without a fault)
 bool word(const void* p)
 {
-    return ((unsigned long) p & 3) == 0;
+    return ((uintptr_t) p & 3) == 0;
 }
 
 bool live(const void* p)
@@ -124,13 +125,13 @@ ScrollNote gScroll[kScrollSlots];
 // The ObjMgr slot of `obj`, or kScrollSlots.
 u32 objSlot(const void* obj)
 {
-    unsigned long arr = (unsigned long) ObjMgr.pArray;
-    unsigned long a = (unsigned long) obj;
+    uintptr_t arr = (uintptr_t) ObjMgr.pArray;
+    uintptr_t a = (uintptr_t) obj;
     u32 stride = ObjMgr.size;
     if (!live((const void*) arr) || stride == 0 || a < arr || (a - arr) % stride) {
         return kScrollSlots;
     }
-    unsigned long slot = (a - arr) / stride;
+    uintptr_t slot = (a - arr) / stride;
     return slot < ObjMgr.nArray && slot < kScrollSlots ? (u32) slot : kScrollSlots;
 }
 

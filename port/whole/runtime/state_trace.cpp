@@ -291,6 +291,7 @@
 //   die: area 0x05 id 0 on 1 trg 1: floor .. (corners), for 1    each area hit, at most 8
 //   pl: Leon's position is not a number in r21d (frame N, M frames after the room started)
 #include "types.h"
+#include <cstdint>
 #include "re4_mem1_map.h"
 #include "em.h"
 #include "em10.h"
@@ -419,7 +420,7 @@ extern "C" int re4_valid_port_ptr(const void* p);  // runtime/os_thread.cpp (pat
 
 bool live(const void* p)
 {
-    unsigned long a = (unsigned long) p;
+    const uintptr_t a = (uintptr_t) p;  // (not unsigned long: 32 bits on Windows, the pointer cut)
     // the managers and the player can live in the libraries (above MEM1) or in MEM1. Only those: a pointer above
     // MEM1 that is no library's nor a host stack's is not followed (1.1.0, the project owner, 20.11.2026: "Prüfe Raum
     // r333": in the ending's room r333 with the European discs Leon's Body pointed to 0x8c748a75 once the ending had
@@ -540,8 +541,8 @@ void logAreas()
 // x86_64, fault address = register + 8, the offset of cUnit::next).
 template <class T> bool inArray(const cManager<T>& m, const cUnit* u)
 {
-    unsigned long a = (unsigned long) u, base = (unsigned long) m.pArray;
-    return live(m.pArray) && m.size != 0 && a >= base && a < base + (unsigned long) m.nArray * m.size &&
+    uintptr_t a = (uintptr_t) u, base = (uintptr_t) m.pArray;
+    return live(m.pArray) && m.size != 0 && a >= base && a < base + (uintptr_t) m.nArray * m.size &&
            (a - base) % m.size == 0;
 }
 
@@ -2071,6 +2072,24 @@ void frame(unsigned n)
     // broken panes (flag bits 0x8000 >> pane), pane hits left, lock and chain life, the last damage kind and
     // its timer (the weapon checks of patch 0210)
     static const bool doors = getenv("RE4_TEST_DOORS") != 0;
+    // (with it, 30.11.2026, the Windows r100 -> r101 report: once a room runs, its door areas (AEV type 1, the room
+    // changes) with their number for RE4_TEST_PLACE "area=N", the room they lead to and where)
+    static unsigned doorAreasRoom = 0xFFFF;
+    if (doors && g->Rno0 == 3 && g->room_id != doorAreasRoom) {
+        doorAreasRoom = g->room_id;
+        for (int a = 0; a < 0x100; a++) {
+            SCE_AT_DATA* at = SceAtPtr(a);
+            if (!at || !live(at) || at->id != 1) {
+                continue;
+            }
+            Vec c;
+            AreaGetCenterPos(&c, &at->area);
+            re4_log("door area: r%03x area %d (enabled %d) -> r%x%02x at (%.0f %.0f %.0f), centre (%.0f %.0f %.0f)",
+                    (unsigned) g->room_id, a, at->be_flg & 1, (unsigned) at->door.next_stage_no,
+                    (unsigned) at->door.next_room_no, (double) at->door.next_pos.x, (double) at->door.next_pos.y,
+                    (double) at->door.next_pos.z, (double) c.x, (double) c.y, (double) c.z);
+        }
+    }
     if (doors) {
         static u32 seen[48][4];
         for (u32 i = 0; i < EmMgr.getArrayNum() && i < 48; i++) {

@@ -2,6 +2,7 @@
 // libre4_<name>.so. Modules call functions of sibling modules through
 // generated trampolines that end up in re4_resolve_import.
 #include "re4_runtime.h"
+#include <cstdint>
 
 #include <dlfcn.h>
 #include <stdio.h>
@@ -140,7 +141,7 @@ extern "C" void re4_module_window_reserve(void)
         if (at == MAP_FAILED) {
             continue;
         }
-        if ((unsigned long) at >= 0x80000000ul && (unsigned long) at + size > (unsigned long) at) {
+        if ((uintptr_t) at >= 0x80000000ul && (uintptr_t) at + size > (uintptr_t) at) {
             gWindow = (char*) at;
             re4_log("modules: window of %lu MB at %p, above 0x80000000", size >> 20, at);
             return;

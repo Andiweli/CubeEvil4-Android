@@ -63,7 +63,7 @@ unsigned gSlots;
 
 bool live(const void* p)
 {
-    const unsigned long a = (unsigned long) p;
+    const uintptr_t a = (uintptr_t) p;
     return p && ((a >= 0x80000000ul && a < 0x83000000ul) || re4_valid_port_ptr(p));
 }
 

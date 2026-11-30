@@ -22,6 +22,7 @@
 //    focus only from what lies deeper.
 //    RE4_DOF_AUTOFOCUS=0 leaves it out (the game's own picture only).
 #include "types.h"
+#include <cstdint>
 #include "global.h"
 #include "em.h"
 #include "model.h"
@@ -149,7 +150,7 @@ namespace {
 
 bool inMem1(const void* p)
 {
-    unsigned long a = (unsigned long) p;
+    const uintptr_t a = (uintptr_t) p;  // (not unsigned long: 32 bits on Windows, the pointer cut)
     return a >= 0x80000000ul && a < 0x83000000ul;
 }
 

@@ -1,6 +1,7 @@
 // Original typewriter payloads without its card screen or files. Compiled with game flags so
 // the same fixed-form structures are used on ARM32 and ARM64. All calls run on the game thread.
 #include "types.h"
+#include <cstdint>
 #include "global.h"
 #include "game.h"
 #include "em.h"
@@ -62,7 +63,7 @@ TITLE_WORK* gTitle;
 
 bool live(const void* p)
 {
-    const unsigned long address = (unsigned long) p;
+    const uintptr_t address = (uintptr_t) p;
     return p && ((address >= 0x80000000ul && address < 0x83000000ul) || re4_valid_port_ptr(p));
 }
 
