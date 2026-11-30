@@ -1485,6 +1485,27 @@ void GxCore::ShadowCollect(const Re4GxDraw &d, const Re4GxChunk &chunk) {
   const std::uint32_t z = bp[0x40];
   if (!(z & 1) || !((z >> 4) & 1) || d.stride < 12 || d.vertexCount == 0)
     return;  // the solid parts only: depth tested and written
+  // (1.2.2) a figure's alpha-cut part (hair, fur): cut by the same test on its texture in the map (ShadowCut); with
+  // no game texture to cut by (an EFB copy, no texture coordinates) whole, as before. PC checks:
+  // RE4_GX_SHADOW_NO_CUTS=1 as until 1.2.2 (such parts whole, none after the mark): an A/B on the same dump
+  static const bool noCuts = [] {
+    const char *v = std::getenv("RE4_GX_SHADOW_NO_CUTS");
+    return v && *v == '1';
+  }();
+  if (figure && !noCuts) {
+    const int least = ShadowAlphaLeast(bp[0xF3]);
+    if (least >= 256)
+      return;  // the test keeps nothing: nothing drawn
+    const std::uint32_t tref = bp[0x28];
+    const std::uint64_t key = boundKey[tref & 7];
+    if (least > 0 && ((tref >> 6) & 1) && key && !(key >> 63) &&
+        ShadowCutCollect(d, chunk, xf.posTex, tref, key, least, true)) {
+      for (int r = 0; r < 12; r++)
+        shadowXf[r] = xfReg[0x1A + r];
+      shadowXfValid = true;
+      return;
+    }
+  }
   unsigned mtxAt = 12;
   if (d.layout & RE4_GX_V_NORMAL)
     mtxAt += (d.layout & RE4_GX_V_BINORMAL_TANGENT) ? 36 : 12;
@@ -1560,6 +1581,219 @@ void GxCore::ShadowCollect(const Re4GxDraw &d, const Re4GxChunk &chunk) {
   for (int r = 0; r < 12; r++)
     shadowXf[r] = xfReg[0x1A + r];
   shadowXfValid = true;
+}
+
+int GxCore::ShadowAlphaLeast(std::uint32_t alphaTest) {
+  const int ref0 = static_cast<int>(alphaTest & 0xFF), ref1 = static_cast<int>((alphaTest >> 8) & 0xFF);
+  const unsigned c0 = (alphaTest >> 16) & 7, c1 = (alphaTest >> 19) & 7, op = (alphaTest >> 22) & 3;
+  auto compare = [](unsigned c, int a, int r) {
+    switch (c) {
+    case 0: return false;   // never
+    case 1: return a < r;
+    case 2: return a == r;
+    case 3: return a <= r;
+    case 4: return a > r;
+    case 5: return a != r;
+    case 6: return a >= r;
+    default: return true;   // always
+    }
+  };
+  int least = 256;
+  bool kept = false;
+  for (int a = 0; a < 256; a++) {
+    const bool x = compare(c0, a, ref0), y = compare(c1, a, ref1);
+    const bool keep = op == 0 ? (x && y) : op == 1 ? (x || y) : op == 2 ? (x != y) : (x == y);
+    if (keep && !kept) {
+      least = a;
+      kept = true;
+    } else if (!keep && kept) {
+      return -1;  // a hole above the least: not a cut of this shape (whole)
+    }
+  }
+  return least == 0 ? -1 : least;
+}
+
+bool GxCore::ShadowCutCollect(const Re4GxDraw &d, const Re4GxChunk &chunk, const float (*pos)[4], std::uint32_t tref,
+                              std::uint64_t key, int least, bool shown) {
+  const unsigned coord = (tref >> 3) & 7;
+  if ((d.primitive & 0xFF) != RE4_GX_TRIANGLES || !(d.layout & (RE4_GX_V_TEX0 << coord)) || d.stride < 12 ||
+      d.vertexCount == 0)
+    return false;
+  unsigned at = 12;
+  if (d.layout & RE4_GX_V_NORMAL)
+    at += (d.layout & RE4_GX_V_BINORMAL_TANGENT) ? 36 : 12;
+  at += ((d.layout & RE4_GX_V_COLOR0) ? 4 : 0) + ((d.layout & RE4_GX_V_COLOR1) ? 4 : 0);
+  unsigned uvAt = 0;
+  for (unsigned t = 0; t < 8; t++) {
+    if (t == coord)
+      uvAt = at;
+    at += (d.layout & (RE4_GX_V_TEX0 << t)) ? 8 : 0;
+  }
+  const unsigned mtxAt = at;
+  if (uvAt + 8 > d.stride)
+    return false;
+  // the corners in view space (as ShadowCollect), the figure's draw within kShadowRange of the camera by its centre
+  shadowVerts.resize(static_cast<std::size_t>(d.vertexCount) * 3);
+  double cx = 0.0, cy = 0.0, cz = 0.0;
+  for (std::uint32_t v = 0; v < d.vertexCount; v++) {
+    const std::uint8_t *vp = chunk.vertices + d.vertexOffset + static_cast<std::size_t>(v) * d.stride;
+    float p3[3];
+    std::memcpy(p3, vp, 12);
+    unsigned row = d.matrices[0] & 63;
+    if ((d.layout & RE4_GX_V_MATRIX) && mtxAt < d.stride)
+      row = vp[mtxAt] & 63;
+    if (row > 61)
+      row = 0;
+    float *e = &shadowVerts[static_cast<std::size_t>(v) * 3];
+    for (int r = 0; r < 3; r++)
+      e[r] = pos[row + r][0] * p3[0] + pos[row + r][1] * p3[1] + pos[row + r][2] * p3[2] + pos[row + r][3];
+    cx += e[0];
+    cy += e[1];
+    cz += e[2];
+  }
+  const double n = static_cast<double>(d.vertexCount);
+  cx /= n;
+  cy /= n;
+  cz /= n;
+  if (cx * cx + cy * cy + cz * cz > static_cast<double>(kShadowRange) * kShadowRange)
+    return true;  // too far: no shadow (taken)
+  const std::uint32_t corners = d.indexCount / 3 * 3;
+  const std::size_t before = shadowCutTris.size();
+  shadowCutTris.resize(before + static_cast<std::size_t>(corners) * 5);
+  float *o = shadowCutTris.data() + before;
+  shadowUse.assign(d.vertexCount, 0);
+  for (std::uint32_t i = 0; i < corners; i++) {
+    const std::uint32_t idx = chunk.indices[d.indexOffset + i];
+    if (idx >= d.vertexCount) {
+      shadowCutTris.resize(before);
+      return true;
+    }
+    const float *e = &shadowVerts[static_cast<std::size_t>(idx) * 3];
+    float uv[2];
+    std::memcpy(uv, chunk.vertices + d.vertexOffset + static_cast<std::size_t>(idx) * d.stride + uvAt, 8);
+    o[0] = e[0];
+    o[1] = e[1];
+    o[2] = e[2];
+    o[3] = uv[0];
+    o[4] = uv[1];
+    o += 5;
+    shadowUse[idx]++;
+  }
+  if (!corners)
+    return true;
+  for (std::uint32_t v = 0; v < d.vertexCount; v++) {
+    if (!shadowUse[v])
+      continue;
+    const float *e = &shadowVerts[static_cast<std::size_t>(v) * 3];
+    shadowFitPts.insert(shadowFitPts.end(), e, e + 3);
+    shadowFitUses.push_back(shadowUse[v]);
+  }
+  ShadowCut c{};
+  c.first = static_cast<std::uint32_t>(before / 5);
+  c.corners = corners;
+  c.key = key;
+  c.least = (static_cast<float>(least) - 0.5f) / 255.0f;  // (8-bit steps: half a step below)
+  c.shown = shown;
+  shadowCuts.push_back(c);
+  return true;
+}
+
+void GxCore::ShadowLookAhead(const Re4GxChunk &chunk, std::uint32_t from) {
+  // the state the draws after the mark will have, from the ops up to them (only read: nothing is run or drawn)
+  float pos[64][4];
+  std::memcpy(pos, xf.posTex, sizeof(pos));
+  std::uint32_t viewport = xfReg[0x1A], projection = xfReg[0x26];
+  std::uint32_t zmode = bp[0x40], alpha = bp[0xF3], tref = bp[0x28];
+  std::uint32_t owner[4];
+  std::memcpy(owner, ownerWords, sizeof(owner));
+  std::uint64_t keys[8];
+  std::memcpy(keys, boundKey, sizeof(keys));
+  std::vector<std::pair<std::uint64_t, std::uint32_t>> seen;  // each owner's cuts so far (their keys' nth)
+  for (std::uint32_t at = from; at < chunk.opWords;) {
+    const std::uint32_t head = chunk.ops[at], op = head & 0xFF, n = head >> 8;
+    const std::uint32_t *p = chunk.ops + at + 1;
+    if (at + 1 + n > chunk.opWords)
+      break;
+    at += 1 + n;
+    switch (op) {
+    case RE4_GX_OP_BP:
+      if (n >= 1) {
+        const unsigned reg = p[0] >> 24;
+        const std::uint32_t v = p[0] & 0xFFFFFF;
+        if (reg == 0x40)
+          zmode = v;
+        else if (reg == 0xF3)
+          alpha = v;
+        else if (reg == 0x28)
+          tref = v;
+      }
+      break;
+    case RE4_GX_OP_BP_STATE:
+      if (n > 0xF3) {
+        zmode = p[0x40] & 0xFFFFFF;
+        alpha = p[0xF3] & 0xFFFFFF;
+        tref = p[0x28] & 0xFFFFFF;
+      }
+      break;
+    case RE4_GX_OP_XF:
+      for (std::uint32_t i = 0; n >= 1 && i + 1 < n; i++) {
+        const std::uint32_t a = p[0] + i;
+        if (a < 0x100)
+          pos[a / 4][a % 4] = AsFloat(p[1 + i]);
+        else if (a == 0x101A)
+          viewport = p[1 + i];
+        else if (a == 0x1026)
+          projection = p[1 + i];
+      }
+      break;
+    case RE4_GX_OP_TEXTURE:
+      if (n * 4 >= sizeof(Re4GxTexture)) {
+        Re4GxTexture t;
+        std::memcpy(&t, p, sizeof(t));
+        keys[t.map & 7] = (t.flags & RE4_GX_TEX_COPY) ? (1ull << 63 | t.address)
+                                                      : static_cast<std::uint64_t>(t.keyHi) << 32 | t.keyLo;
+      }
+      break;
+    case RE4_GX_OP_OWNER:
+      if (n >= 4)
+        std::memcpy(owner, p, sizeof(owner));
+      break;
+    case RE4_GX_OP_SHADOW:
+      return;
+    case RE4_GX_OP_DRAW: {
+      if (n * 4 < sizeof(Re4GxDraw) || owner[2] == 0xFF || !(owner[2] & (RE4_GX_OWNER_FIGURE | RE4_GX_OWNER_PART)))
+        break;
+      Re4GxDraw d;
+      std::memcpy(&d, p, sizeof(d));
+      if ((d.primitive & 0xFF) != RE4_GX_TRIANGLES || (projection & 1) || !(AsFloat(viewport) * 2.0f >= 500.0f) ||
+          !(zmode & 1) || !((zmode >> 4) & 1) || !((tref >> 6) & 1))
+        break;
+      // only the alpha-cut parts: a whole part after the mark is not in the picture at the mark (left out as before)
+      const int least = ShadowAlphaLeast(alpha);
+      const std::uint64_t key = keys[tref & 7];
+      if (least <= 0 || least >= 256 || !key || (key >> 63))
+        break;
+      const std::size_t before = shadowCuts.size();
+      if (!ShadowCutCollect(d, chunk, pos, tref, key, least, false) || shadowCuts.size() == before)
+        break;
+      const std::uint64_t who = static_cast<std::uint64_t>(owner[0]) << 32 | owner[1];
+      std::uint32_t nth = 0;
+      bool found = false;
+      for (auto &w : seen)
+        if (w.first == who) {
+          nth = ++w.second;
+          found = true;
+          break;
+        }
+      if (!found)
+        seen.emplace_back(who, 0u);
+      shadowCutKeys.push_back({{owner[0], owner[1]}, nth, shadowCuts.back().corners, shadowCuts.back().first});
+      break;
+    }
+    default:
+      break;
+    }
+  }
 }
 
 // A parallel light's map along D (unit, view space) around `tris`: the light's frame (right R, up U, along D), the
@@ -1753,9 +1987,49 @@ bool GxCore::ShadowFitPoint(const std::vector<float> &pts, const std::vector<std
   return true;
 }
 
-void GxCore::ShadowMark(const std::uint32_t *p, std::uint32_t n) {
+void GxCore::ShadowMark(const std::uint32_t *p, std::uint32_t n, const Re4GxChunk &chunk, std::uint32_t next) {
   if (!shadowWanted || shadowFailed)
     return;
+  // (1.2.2) the figures' alpha-cut parts the game draws after the mark (their hair: ShadowLookAhead). In the in-between
+  // picture of 60 FPS halfway (interpT) from where the last real picture had them to where the next has them, as the
+  // blended matrices place the rest of the figure (the same draw: its owner, its place among the owner's cuts and its
+  // corners); the real picture keeps its own for the next in-between one
+  {
+    const std::size_t from = shadowCutTris.size();
+    shadowCutKeys.clear();
+    static const bool noCuts = [] {
+      const char *v = std::getenv("RE4_GX_SHADOW_NO_CUTS");
+      return v && *v == '1';
+    }();
+    if (!noCuts)
+      ShadowLookAhead(chunk, next);
+    if (interpPass) {
+      for (const ShadowCutKey &k : shadowCutKeys)
+        for (const ShadowCutKey &b : shadowCutKeysBefore)
+          if (b.owner[0] == k.owner[0] && b.owner[1] == k.owner[1] && b.nth == k.nth && b.corners == k.corners) {
+            float *now = shadowCutTris.data() + static_cast<std::size_t>(k.first) * 5;
+            const float *was = shadowCutBefore.data() + static_cast<std::size_t>(b.first) * 5;
+            for (std::uint32_t c = 0; c < k.corners; c++)
+              for (int r = 0; r < 3; r++)
+                now[c * 5 + r] = was[c * 5 + r] + (now[c * 5 + r] - was[c * 5 + r]) * interpT;
+            break;
+          }
+    } else {
+      shadowCutBefore.assign(shadowCutTris.begin() + static_cast<std::ptrdiff_t>(from), shadowCutTris.end());
+      shadowCutKeysBefore = shadowCutKeys;
+      for (ShadowCutKey &k : shadowCutKeysBefore)
+        k.first -= static_cast<std::uint32_t>(from / 5);
+    }
+    // each part's texture now (a key the game forgot since: left out)
+    std::size_t kept = 0;
+    for (ShadowCut &c : shadowCuts) {
+      auto it = textures.find(c.key);
+      c.tex = it != textures.end() ? it->second.id : 0;
+      if (c.tex)
+        shadowCuts[kept++] = c;
+    }
+    shadowCuts.resize(kept);
+  }
   ShadowParams s{};
   // the lights: stage 6's mark (2 + 15 k words: 0x10 | k, the ambient; since 1.2.2 0x20 | k and 12 words of the
   // camera's view matrix after the lights, then for each light its kind, place or
@@ -1837,19 +2111,32 @@ void GxCore::ShadowMark(const std::uint32_t *p, std::uint32_t n) {
     for (int i = 0; i < k; i++)
       parallel(i, p + 1 + 5 * i, AsFloat(p[4 + 5 * i]), AsFloat(p[5 + 5 * i]));
   }
+  // (the PC checks, 1.2.2) RE4_GX_SHADOW_TEST_DIR=x,y,z: the parallel lights travel along this view-space direction
+  // instead of the game's (a test light: a dump's figure shadow turned to where the camera sees it, e.g. the head's)
+  static const char *testDir = std::getenv("RE4_GX_SHADOW_TEST_DIR");
+  float testD[3] = {0.0f, -1.0f, 0.0f};
+  if (testDir && std::sscanf(testDir, "%f,%f,%f", &testD[0], &testD[1], &testD[2]) == 3) {
+    const float len = std::sqrt(testD[0] * testD[0] + testD[1] * testD[1] + testD[2] * testD[2]);
+    for (int i = 0; len > 1e-3f && i < k; i++)
+      for (int c = 0; s.light[i].lp[3] == 0.0f && c < 3; c++)
+        s.light[i].lp[c] = testD[c] / len;
+  }
   bool any = false;
   for (int i = 0; i < k; i++) {
     const ShadowLightParams &L = s.light[i];
     any = any || (L.la[0] != 0.0f && L.la[1] > 0.0f);
     soft[i] = std::isfinite(soft[i]) ? std::min(6.0f, std::max(1.0f, soft[i])) : 2.0f;
   }
-  if ((shadowTris.empty() && objectTris.empty()) || !shadowXfValid || !any) {
+  if ((shadowTris.empty() && shadowCuts.empty() && objectTris.empty()) || !shadowXfValid || !any) {
     shadowTris.clear();
     shadowFitPts.clear();
     shadowFitUses.clear();
     objectTris.clear();
     objectFitPts.clear();
     objectFitUses.clear();
+    shadowCutTris.clear();
+    shadowCuts.clear();
+    shadowCutKeys.clear();
     return;
   }
   // the scene's part of the EFB: the scissor now within the figures' viewport (as BloomRegion)
@@ -1874,6 +2161,9 @@ void GxCore::ShadowMark(const std::uint32_t *p, std::uint32_t n) {
       objectTris.clear();
       objectFitPts.clear();
       objectFitUses.clear();
+      shadowCutTris.clear();
+      shadowCuts.clear();
+      shadowCutKeys.clear();
       return;
     }
     s.region[0] = Lo(x0);
@@ -1911,7 +2201,7 @@ void GxCore::ShadowMark(const std::uint32_t *p, std::uint32_t n) {
       return L.lp[3] == 0.0f ? ShadowFitParallel(pts, triangles, L.lp, tile, anchor, m)
                              : ShadowFitPoint(pts, uses, triangles, L, static_cast<int>(m - s.tile), tile, m);
     };
-    bool casts = fit(shadowFitPts, shadowFitUses, shadowTris.size() / 9, &s.tile[fig]);
+    bool casts = fit(shadowFitPts, shadowFitUses, shadowTris.size() / 9 + shadowCuts.size(), &s.tile[fig]);
     if (gridLog && i == 0 && casts && L.lp[3] == 0.0f && shadowViewValid) {
       const ShadowMapParams &m = s.tile[fig];
       const float t[3] = {shadowView[3], shadowView[7], shadowView[11]};  // the world's origin in view space
@@ -1947,6 +2237,9 @@ void GxCore::ShadowMark(const std::uint32_t *p, std::uint32_t n) {
     objectTris.clear();
     objectFitPts.clear();
     objectFitUses.clear();
+    shadowCutTris.clear();
+    shadowCuts.clear();
+    shadowCutKeys.clear();
     return;
   }
   // the mask: a texel per GameCube pixel from 2x on (the shadows are soft; the apply pass smooths), else per texel
@@ -1981,6 +2274,7 @@ void GxCore::ShadowMark(const std::uint32_t *p, std::uint32_t n) {
   s.look[3] = 0.5f / static_cast<float>(s.atlas);
   s.figTriangles = shadowTris.size() / 9;
   s.objTriangles = s.tile[1].casts ? objectTris.size() / 9 : 0;
+  s.cutCorners = shadowCutTris.size() / 5;
   if (!shadowLogged) {
     shadowLogged = true;
     GXLOG("real-time shadows: first picture with them: %d light(s) (kinds %.0f %.0f %.0f), %zu triangles of the "
@@ -1989,13 +2283,16 @@ void GxCore::ShadowMark(const std::uint32_t *p, std::uint32_t n) {
           s.maskW, s.maskH);
   }
   ShadowPass(s);
-  stats.shadowTriangles = static_cast<unsigned>(s.figTriangles + s.objTriangles);
+  stats.shadowTriangles = static_cast<unsigned>(s.figTriangles + s.objTriangles + s.cutCorners / 3);
   shadowTris.clear();
   shadowFitPts.clear();
   shadowFitUses.clear();
   objectTris.clear();
   objectFitPts.clear();
   objectFitUses.clear();
+  shadowCutTris.clear();
+  shadowCuts.clear();
+  shadowCutKeys.clear();
 }
 const GxCore::BloomLook &GxCore::BloomLookOf(int level) {
   // light: the brightest parts only, a soft glow (two blurs, about 13 game pixels); strong: a little more of the
@@ -2155,7 +2452,7 @@ std::uint32_t GxCore::Op(const Re4GxChunk &chunk, std::uint32_t at) {
   case RE4_GX_OP_SHADOW:
     // the figures' real-time shadows go on the scene here (ShadowMark)
     if (n >= 4 && shadowWanted)
-      ShadowMark(p, n);
+      ShadowMark(p, n, chunk, at + 1 + n);
     break;
   case RE4_GX_OP_FORGET:
     // the real Run forgets (the in-between pass runs before it). A texture the core sends again in
@@ -2251,6 +2548,10 @@ void GxCore::Run(const Re4GxChunk &chunk) {
   // figures' draws are collected one by one (no merged draws in such a chunk)
   m.shadowWanted = m.shadowLevel > 0 && !m.shadowFailed && !m.skipDraws && !(chunk.flags & RE4_GX_CHUNK_STILL) &&
                    HasShadowMark(chunk);
+  if (!m.interpPass) {
+    m.shadowCutBefore.clear();
+    m.shadowCutKeysBefore.clear();
+  }
   if (m.shadowWanted) {
     m.shadowTris.clear();
     m.shadowFitPts.clear();
@@ -2258,6 +2559,9 @@ void GxCore::Run(const Re4GxChunk &chunk) {
     m.objectTris.clear();
     m.objectFitPts.clear();
     m.objectFitUses.clear();
+    m.shadowCutTris.clear();
+    m.shadowCuts.clear();
+    m.shadowCutKeys.clear();
     m.shadowXfValid = false;
   }
   if (m.mergeOn && m.BaseVertex() && !m.interpPass && !m.recordDraws && !m.skipDraws && !uploaded && !m.shadowWanted)

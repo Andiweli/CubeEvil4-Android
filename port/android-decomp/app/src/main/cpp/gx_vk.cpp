@@ -2529,6 +2529,10 @@ struct VkRenderer final : GxCore {
   VkFramebuffer shadowMarkFb = VK_NULL_HANDLE;
   VkImageView shadowMarkFbDepth = VK_NULL_HANDLE;  // the EFB depth view shadowMarkFb was made with
   VkSampler shadowCompare = VK_NULL_HANDLE;        // the map compared (sampler2DShadow), linear where it can
+  // (1.2.2) the figures' alpha-cut parts (ShadowCut): their pipelines (none: they cast nothing on this driver) and the
+  // textures read linearly and repeated
+  Fixed shadowCutFx, shadowCutMarkFx;
+  VkSampler shadowCutSampler = VK_NULL_HANDLE;
   VkFormat shadowFormat = VK_FORMAT_UNDEFINED;
   // Without MSAA the marks' pass tests against a copy of the EFB's depth (1.1.3), never the EFB's own: with the
   // EFB's depth image a depth attachment of the marks' framebuffer too, an Adreno 735 (Xiaomi Poco F6, driver
@@ -2549,7 +2553,7 @@ struct VkRenderer final : GxCore {
   // pushed back) or the marks' (test LEQUAL against the EFB's depth, not written, pulled forward; blended by the
   // larger, so that a figure's red and an object's green both stay)
   bool MakeShadowPipe(Fixed &f, const char *vsEs, const char *fsEs, VkRenderPass renderPass, bool map,
-                      std::string *error) {
+                      std::string *error, bool cut = false) {
     std::string vs, fs;
     f.constants = VulkanFixedProgram(vsEs, fsEs, &vs, &fs);
     std::string log;
@@ -2560,7 +2564,14 @@ struct VkRenderer final : GxCore {
         vkDestroyShaderModule(dev, v, nullptr);
       return false;
     }
+    // (1.2.2) a cut part's texture (kShadowCutFs's cut)
+    std::vector<VkDescriptorSetLayoutBinding> tb(f.constants.samplers.size());
+    for (std::size_t i = 0; i < tb.size(); i++)
+      tb[i] = {static_cast<std::uint32_t>(i), VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1,
+               VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, nullptr};
     auto dl = Make<VkDescriptorSetLayoutCreateInfo>(VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO);
+    dl.bindingCount = static_cast<std::uint32_t>(tb.size());
+    dl.pBindings = tb.empty() ? nullptr : tb.data();
     vkCreateDescriptorSetLayout(dev, &dl, nullptr, &f.setLayout);
     VkPushConstantRange range{VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0,
                               std::max(16u, f.constants.bytes)};
@@ -2579,13 +2590,14 @@ struct VkRenderer final : GxCore {
     stages[1].stage = VK_SHADER_STAGE_FRAGMENT_BIT;
     stages[1].module = m;
     stages[1].pName = "main";
-    const VkVertexInputBindingDescription bind{0, 12, VK_VERTEX_INPUT_RATE_VERTEX};
-    const VkVertexInputAttributeDescription attr{0, 0, VK_FORMAT_R32G32B32_SFLOAT, 0};
+    const VkVertexInputBindingDescription bind{0, cut ? 20u : 12u, VK_VERTEX_INPUT_RATE_VERTEX};
+    const VkVertexInputAttributeDescription attr[2] = {{0, 0, VK_FORMAT_R32G32B32_SFLOAT, 0},
+                                                       {1, 0, VK_FORMAT_R32G32_SFLOAT, 12}};
     auto vin = Make<VkPipelineVertexInputStateCreateInfo>(VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO);
     vin.vertexBindingDescriptionCount = 1;
     vin.pVertexBindingDescriptions = &bind;
-    vin.vertexAttributeDescriptionCount = 1;
-    vin.pVertexAttributeDescriptions = &attr;
+    vin.vertexAttributeDescriptionCount = cut ? 2 : 1;
+    vin.pVertexAttributeDescriptions = attr;
     auto ia = Make<VkPipelineInputAssemblyStateCreateInfo>(VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO);
     ia.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
     auto rs = Make<VkPipelineRasterizationStateCreateInfo>(VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO);
@@ -2692,7 +2704,52 @@ struct VkRenderer final : GxCore {
       GXLOG("real-time shadows (Vulkan): %s", error.c_str());
       return false;
     }
+    // (1.2.2) the alpha-cut parts' pipelines: without them the hair casts nothing, as before (the rest stays)
+    std::string cutError;
+    if (!MakeShadowPipe(shadowCutFx, fixed::kShadowCutVs, fixed::kShadowCutFs, shadowMapPass, true, &cutError, true) ||
+        !MakeShadowPipe(shadowCutMarkFx, fixed::kShadowCutMarkVs, fixed::kShadowCutMarkFs, shadowMarkPass, false,
+                        &cutError, true)) {
+      GXLOG("real-time shadows (Vulkan): the cut parts (hair casts no shadow): %s", cutError.c_str());
+      FreeFixed(shadowCutFx);
+      FreeFixed(shadowCutMarkFx);
+    } else {
+      auto cs = Make<VkSamplerCreateInfo>(VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO);
+      cs.magFilter = cs.minFilter = VK_FILTER_LINEAR;
+      cs.mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
+      cs.addressModeU = cs.addressModeV = cs.addressModeW = VK_SAMPLER_ADDRESS_MODE_REPEAT;
+      cs.maxLod = 0.25f;
+      if (!Check(vkCreateSampler(dev, &cs, nullptr, &shadowCutSampler), "vkCreateSampler (shadow cut)")) {
+        FreeFixed(shadowCutFx);
+        FreeFixed(shadowCutMarkFx);
+      }
+    }
     return true;
+  }
+
+  // (1.2.2) the figures' alpha-cut parts (ShadowCut) with `f` (`pc` its constants but the cut's least alpha), each
+  // cut by its texture (one the GPU reads now); `shownOnly`: only those in the EFB already (the marks)
+  int ShadowCuts(const Fixed &f, std::vector<std::uint8_t> pc, VkBuffer vb, VkDeviceSize offset, bool shownOnly) {
+    VkCommandBuffer cb = F().draw;
+    bool bound = false;
+    int drawn = 0;
+    for (const ShadowCut &c : shadowCuts) {
+      if (shownOnly && !c.shown)
+        continue;
+      const Image *img = ImageOf(c.tex);
+      if (!img || !img->view || img->layout != VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
+        continue;
+      const float least[4] = {c.least, 0.0f, 0.0f, 0.0f};
+      Put(pc, f, "cutAlpha", least);
+      const VkImageView view = img->view;
+      BindFixed(f, &view, &shadowCutSampler, 1, pc);
+      if (!bound) {
+        vkCmdBindVertexBuffers(cb, 0, 1, &vb, &offset);
+        bound = true;
+      }
+      vkCmdDraw(cb, c.corners, 1, c.first, 0);
+      drawn++;
+    }
+    return drawn;
   }
 
   // the depth atlas (2 x 2 tiles, stage 5) at its size
@@ -2775,12 +2832,20 @@ struct VkRenderer final : GxCore {
     VkDeviceSize at = 0;
     const std::size_t figTris = s.figTriangles, objTris = s.objTriangles;
     const std::size_t figBytes = figTris * 9 * sizeof(float), bytes = figBytes + objTris * 9 * sizeof(float);
-    if (!Alloc(fr.vertex, bytes, 64, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_INDEX_BUFFER_BIT, &blk, &at))
+    // (1.2.2) the alpha-cut parts' corners after them (five floats each)
+    const bool cuts = shadowCutFx.pipeline && shadowCutMarkFx.pipeline && shadowCutSampler && s.cutCorners &&
+                      !shadowCuts.empty();
+    const std::size_t cutBytes = cuts ? s.cutCorners * 5 * sizeof(float) : 0;
+    int cutsDrawn = 0;  // (the log: those whose texture the GPU reads now)
+    if (!Alloc(fr.vertex, bytes + cutBytes, 64, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_INDEX_BUFFER_BIT,
+               &blk, &at))
       return;
     if (figTris)
       std::memcpy(fr.vertex[blk].map + at, shadowTris.data(), figBytes);
     if (objTris)
       std::memcpy(fr.vertex[blk].map + at + figBytes, objectTris.data(), bytes - figBytes);
+    if (cuts)
+      std::memcpy(fr.vertex[blk].map + at + bytes, shadowCutTris.data(), cutBytes);
     const VkBuffer vb = fr.vertex[blk].buffer;
     const std::uint32_t figCorners = static_cast<std::uint32_t>(figTris * 3);
     const std::uint32_t objCorners = static_cast<std::uint32_t>(objTris * 3);
@@ -2838,7 +2903,18 @@ struct VkRenderer final : GxCore {
         BindFixed(shadowDepthFx, nullptr, nullptr, 0, pc);
         const VkDeviceSize offset = at + (m.objects ? figBytes : 0);
         vkCmdBindVertexBuffers(cb, 0, 1, &vb, &offset);
-        vkCmdDraw(cb, m.objects ? objCorners : figCorners, 1, 0, 0);
+        if (m.objects ? objCorners : figCorners)
+          vkCmdDraw(cb, m.objects ? objCorners : figCorners, 1, 0, 0);
+        // (1.2.2) the figures' alpha-cut parts into their tiles
+        if (cuts && !m.objects) {
+          std::vector<std::uint8_t> cpc(shadowCutFx.constants.bytes, 0);
+          Put(cpc, shadowCutFx, "lx", m.row[0]);
+          Put(cpc, shadowCutFx, "ly", m.row[1]);
+          Put(cpc, shadowCutFx, "lz", m.row[2]);
+          Put(cpc, shadowCutFx, "lw", m.row[3]);
+          Put(cpc, shadowCutFx, "glz", glz);
+          cutsDrawn += ShadowCuts(shadowCutFx, cpc, vb, at + bytes, false);
+        }
       }
       EndPass();
       map.layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;  // the pass's final layout
@@ -2900,6 +2976,18 @@ struct VkRenderer final : GxCore {
         const VkDeviceSize offset = at + (i ? figBytes : 0);
         vkCmdBindVertexBuffers(cb, 0, 1, &vb, &offset);
         vkCmdDraw(cb, corners, 1, 0, 0);
+      }
+      // (1.2.2) the alpha-cut parts the EFB has already (drawn before the mark) as the figure's, where kept
+      if (cuts) {
+        const float red[4] = {1.0f, 0.0f, 0.0f, 1.0f};
+        std::vector<std::uint8_t> cpc(shadowCutMarkFx.constants.bytes, 0);
+        Put(cpc, shadowCutMarkFx, "vp0", s.vp0);
+        Put(cpc, shadowCutMarkFx, "vp1", s.markVp1);
+        Put(cpc, shadowCutMarkFx, "pr0", s.pr0);
+        Put(cpc, shadowCutMarkFx, "pr1", s.pr1);
+        Put(cpc, shadowCutMarkFx, "glz", markGlz);
+        Put(cpc, shadowCutMarkFx, "mark", red);
+        ShadowCuts(shadowCutMarkFx, cpc, vb, at + bytes, true);
       }
       EndPass();
       shadowMarks.layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
@@ -2966,15 +3054,19 @@ struct VkRenderer final : GxCore {
     }
     stats.shadowPasses++;
     if (timed)
-      GXLOG("real-time shadows (Vulkan): %.2f ms recorded (CPU), %zu + %zu triangles (figures + objects), %d light(s), "
-            "atlas %d, mask %d x %d",
+      GXLOG("real-time shadows (Vulkan): %.2f ms recorded (CPU), %zu + %zu triangles (figures + objects), %zu cut "
+            "parts (%zu corners%s, %d drawn), %d light(s), atlas %d, mask %d x %d",
             std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - from).count(), figTris,
-            objTris, s.lights, s.atlas, s.maskW, s.maskH);
+            objTris, shadowCuts.size(), s.cutCorners, cuts ? "" : ", not drawn", cutsDrawn, s.lights, s.atlas, s.maskW,
+            s.maskH);
   }
 
   void ShadowRelease() {
-    for (Fixed *f : {&shadowDepthFx, &shadowMarkFx, &shadowMaskFx, &shadowApplyFx})
+    for (Fixed *f : {&shadowDepthFx, &shadowMarkFx, &shadowMaskFx, &shadowApplyFx, &shadowCutFx, &shadowCutMarkFx})
       FreeFixed(*f);
+    if (shadowCutSampler)
+      vkDestroySampler(dev, shadowCutSampler, nullptr);
+    shadowCutSampler = VK_NULL_HANDLE;
     FreeFixed(shadowSceneFx);
     for (Image *img : {&shadowAtlas, &shadowMarks, &shadowMask, &shadowScene})
       Destroy(*img);

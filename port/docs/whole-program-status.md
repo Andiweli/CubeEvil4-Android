@@ -1235,6 +1235,30 @@ bauen kann; RE4-Fixed master erst auf Wort des Koordinators. Ideen aus der Fork-
   und 20:9, Zustände; `CoreMenuShotTest.hudTemperatureAndBatteryAsPictures` mit `RE4_MENU_SHOTS_HUDTEMP`, die Häkchen
   dort mit `jumpDrawablesToCurrentState`, frühere Menübilder zeigten keine). Nicht auf einem Gerät geprüft (keins
   angeschlossen); ob der Retroid die CPU-Sensoren lesen lässt, sagt die Logzeile.
+- **Leons Echtzeitschatten hatte eine Glatze** (Projektinhaber, 30.11.2026: „Prüfe bitte noch, ob Leons Schatten eine
+  Glatze hat, es sieht im Spiel so aus“; Bilder: „Noch in 1.2.2“). Ursache (nicht neu in 1.2.2, seit Stufe 1 so): die
+  Schatten entstehen an der Marke des Kerns (Patch 0240, nach Tabelle 14); das Spiel zeichnet Leons Haare erst danach,
+  in seiner nach Tiefe sortierten Tabelle der durchsichtigen Teile (Owner-Tabelle 0x11). Probe r100: 33 feste
+  Leon-Zeichnungen vor der Marke (Alphatest „immer“), 14 danach mit Alphatest „Alpha > 0“ (0x64ff00), Tiefe geschrieben
+  (Haare, Fell, Wimpern). `ShadowCollect` sah nur die Zeichnungen vor der Marke: die Haare kamen nie in die
+  Schattenkarte, der Kopf warf nur die Kopfhaut. Dazu warfen ausgeschnittene Teile einer Figur vor der Marke (r10f, eine
+  andere Figur) ihre ganzen Karten (der Alphatest blieb unbeachtet). Neu (`gx_core.cpp/.h`): ausgeschnittene Teile der
+  Figuren (`ShadowCut`: Ecken mit Texturkoordinaten, Texturschlüssel, das kleinste Alpha, das der GX-Test behält:
+  `ShadowAlphaLeast`) kommen in die Karten der Figuren, nach dem Alpha ihrer Textur ausgeschnitten (GLES und Vulkan,
+  `kShadowCutVs/Fs`, `kShadowCutMarkVs/Fs`; vor der Marke gezeichnete auch als eigene Pixel der Figur markiert); die nach
+  der Marke liest die Marke im Chunk voraus (`ShadowLookAhead`: Matrizen, Alphatest, Tiefe, Texturen, Owner, nichts
+  ausgeführt); die Anpassung der Karten schließt ihre Ecken ein; im Zwischenbild von 60 FPS halb (interpT) zwischen dem
+  letzten echten Bild und dem nächsten; ein Texturschlüssel, der noch nicht geladen ist, fällt weg (nur im allerersten
+  Bild einer neuen Haartextur). Scheitern die Shader auf einem Treiber: eine Logzeile, die Haare werfen nichts wie
+  bisher. PC-Prüfungen: `RE4_GX_SHADOW_NO_CUTS=1` wie 1.2.1, `RE4_GX_SHADOW_MAP_FILE=<Pfad>` (Licht 0, Karte der
+  Figuren als PGM, GLES), `RE4_GX_SHADOW_TEST_DIR=x,y,z` (Testrichtung der parallelen Lichter); die Zeile von
+  `RE4_GX_SHADOW_TIME` zählt die Teile. Geprüft: `gx_gl_check` (`TestShadowAlphaLeast`), r100 mit geladenen Texturen
+  (`RE4_GX_AGAIN`): 14 Teile, GLES und Vulkan gleich (0 Pixel bei 2 % Toleranz), Vulkan-Aufzeichnung +0,09 ms. Bilder
+  `builds\workthread-1.2.2\shadow-hair\` (Ursache, Umriss aus Sicht des Lichts vorher/nachher mit Testlicht von der
+  Seite und mit der Sonne des Spiels, im Spiel GLES/Vulkan). Am PC zeigt kein Dump den Kopfschatten am Boden (die
+  Kamera steht hinter Leon; mit tiefem Testlicht fällt der Kopf jenseits von `kShadowReach`, 4 m hinter dem Werfer:
+  das kann bei tiefem Licht auch im Spiel den Kopf abschneiden, unverändert). Offen: Objekte mit ausgeschnittenen
+  Teilen (Blätter, Zäune bei „Characters and objects“) werfen weiter ganze Karten. Nicht auf einem Gerät geprüft.
 
 ### Sprachpakete: Nutzerbericht zu 1.2.1 (29.11.2026, Branch `lang-fixes-122` auf 06e4ec35, für 1.2.2)
 

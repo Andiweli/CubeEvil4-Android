@@ -2172,6 +2172,23 @@ void TestWideLines() {
         "wide lines: the copies 1, -1, 2, -2 px across");
 }
 
+// (1.2.2, "Leons Schatten hat eine Glatze") the alpha test as the least alpha a figure's cut part keeps in the shadow
+// map (GxCore::ShadowAlphaLeast; BP 0xF3: ref0, ref1, comp0 bits 16-18, comp1 bits 19-21, op bits 22-23): Leon's hair
+// (alpha > 0 or alpha > 255) keeps from 1; a test that keeps all or a window is not a cut; one that keeps none, 256
+void TestShadowAlphaLeast() {
+  using re4gx::GxCore;
+  auto reg = [](unsigned ref0, unsigned ref1, unsigned c0, unsigned c1, unsigned op) {
+    return ref0 | ref1 << 8 | c0 << 16 | c1 << 19 | op << 22;
+  };
+  Check(GxCore::ShadowAlphaLeast(0x64FF00) == 1, "shadow cuts: Leon's hair (greater 0 or greater 255) keeps from 1");
+  Check(GxCore::ShadowAlphaLeast(0x7F0000) == -1, "shadow cuts: always (the solid parts): no cut");
+  Check(GxCore::ShadowAlphaLeast(reg(128, 0, 6, 7, 0)) == 128, "shadow cuts: greater or equal 128 and always: 128");
+  Check(GxCore::ShadowAlphaLeast(reg(127, 0, 4, 0, 1)) == 128, "shadow cuts: greater 127 or never: 128");
+  Check(GxCore::ShadowAlphaLeast(reg(0, 0, 0, 0, 0)) == 256, "shadow cuts: never: keeps none");
+  Check(GxCore::ShadowAlphaLeast(reg(128, 0, 1, 7, 0)) == -1, "shadow cuts: less than 128 (a hole above): whole");
+  Check(GxCore::ShadowAlphaLeast(reg(10, 200, 4, 1, 0)) == -1, "shadow cuts: a window (10 < a < 200): whole");
+}
+
 // (1.2.2) A parallel light's shadow map anchored to the world (GxCore::ShadowFitParallel with the camera's view
 // matrix): the same figure, the same light, three cameras (turned by 0, 17 and 41 degrees, moved): a point on the
 // ground falls on the same place within its map texel each time (the texels stay on the ground: no shimmer while the
@@ -6429,6 +6446,7 @@ int main() {
   TestMipFunctions();
   TestWideLines();
   TestShadowWorldGrid();
+  TestShadowAlphaLeast();  // (1.2.2)
   TestMadeMips(re4gx::GxApi::kGl, "GL");
   TestMaxAnisotropy(re4gx::GxApi::kGl, "GL");
   TestSoftAlpha(re4gx::GxApi::kGl, "GL");
