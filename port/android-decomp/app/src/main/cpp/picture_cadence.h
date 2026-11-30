@@ -119,6 +119,43 @@ struct PictureHold {
   }
 };
 
+// 1.2.2 (a user's RedMagic 7S Pro, nubia NX709S: its Game Space held the screen at 90 Hz although the app asks for
+// 60 Hz, and switched between 60, 90 and 120 Hz while playing; "stuttering at 90 fps"): 60 pictures a second on a
+// screen of 85..95 Hz alternate one and two vsyncs (11 and 22 ms), an even rhythm cannot be had there. With "Even frame
+// pacing" the in-between pictures then pause: an even 30, three vsyncs a picture (PictureHold), until the screen runs at
+// a rate 60 divides again (60 or 120 Hz). The screen from VsyncPeriod's period; a change counts once it held kHoldS
+// (a screen that changes its rate settles first). Independent of Android (tools/test_gx_gl.cpp TestSixtyScreen).
+struct SixtyScreen {
+  static constexpr double kHoldS = 1.0;
+  bool uneven = false;     // 60 FPS paused for the screen's rate
+  bool candidate = false;  // the other state, seen since `since`
+  double since = -1.0;
+
+  // 60 pictures a second cannot be even on a screen of `period` (ns) while 30 can: 85..95 Hz (PictureHold's 3).
+  static bool Uneven(long long period) { return PictureHold::Target(period) == 3; }
+
+  // The screen's period at `t` seconds (0: not known yet, no change); true when `uneven` changed.
+  bool Note(long long period, double t) {
+    if (period <= 0)
+      return false;
+    const bool want = Uneven(period);
+    if (want == uneven) {
+      since = -1.0;
+      return false;
+    }
+    if (since < 0 || candidate != want) {
+      candidate = want;
+      since = t;
+      return false;
+    }
+    if (t - since < kHoldS)
+      return false;
+    uneven = want;
+    since = -1.0;
+    return true;
+  }
+};
+
 // The display's vsync period from the vsyncs Android reports (CoreBridge.vsync, the app's beat thread): the median of
 // the last 32 intervals, as the app's FramePacing measures it. Until 1.0.0 (0.99.9) the period followed each interval
 // a sixteenth and started over at any interval under half of it; a user's Xiaomi 2412DPC0AG (120 Hz LTPO, the 60 Hz

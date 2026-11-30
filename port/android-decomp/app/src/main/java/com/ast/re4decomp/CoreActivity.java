@@ -4011,8 +4011,11 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     picture.setRenderMode(renderMode);
     // 0.99.13: the pictures keep this grid on the screen too (each asks for its own vsync)
     CoreBridge.setPictureEvery(every);
-    Log.i(TAG, String.format(Locale.ROOT, "display at %.1f Hz: the picture drawn %s", pacing.hz(),
-        every > 1 ? "at every " + every + " vsyncs (the screen stayed faster than 60 Hz)" : "at each vsync"));
+    // (1.2.2) a screen where 60 a second cannot be even (90 Hz, a game mode holding it): what 60 FPS does there
+    Log.i(TAG, String.format(Locale.ROOT, "display at %.1f Hz: the picture drawn %s%s", pacing.hz(),
+        every > 1 ? "at every " + every + " vsyncs (the screen stayed faster than 60 Hz)" : "at each vsync",
+        pacing.uneven() ? "; 60 pictures a second cannot be even at this rate (the core's \"60 FPS:\" line says what "
+            + "60 FPS does here)" : ""));
   }
 
   /**

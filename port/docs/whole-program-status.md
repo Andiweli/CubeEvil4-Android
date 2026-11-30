@@ -1192,6 +1192,24 @@ bauen kann; RE4-Fixed master erst auf Wort des Koordinators. Ideen aus der Fork-
   „Dynamic“ wie auf dem Wähler). Test `CoreMenuLayoutTest.fixedLevelAboveTheBenchmarksSixtyGetsAHint`; Bilder
   `builds\workthread-1.2.2\dynamic-hint\` (`CoreMenuShotTest.sixtyHintAsPictures` mit `RE4_MENU_SHOTS_60HINT`: Englisch
   und Deutsch, 1,5× mit Hinweis, 1× und Dynamisch ohne, 360 und 900 px breit). Nicht auf einem Gerät geprüft.
+- **60 FPS auf einem 90-Hz-Bildschirm eines Spielmodus** (Bericht 20261130-174051, nubia NX709S = RedMagic 7S Pro,
+  Adreno 730, 1.2.1, Vulkan, Stufe 3, 60 FPS, „Even frame pacing“ an: „ruckelt mit 90 FPS im Balance-Modus, liest 90
+  bis 81 FPS; im Eco-Modus mit 60 Hz ruckelt es stark“): die App bittet um 60 Hz („surface frame rate: 60“), der Game
+  Space hält den Bildschirm trotzdem auf 90 Hz und wechselt beim Spielen zwischen 60, 90 und 120 Hz (Log: 60,2 → 120,4 →
+  90,3 → 120,4 → 60,2 Hz). Bei 90 Hz zeichnete die App bei jedem Vsync (`FramePacing.everyFor` 1), 60 Bilder in der
+  Sekunde wechseln dort zwischen einem und zwei Vsyncs (11 und 22 ms): kein gleichmäßiger Takt möglich, das Ruckeln. Neu
+  (`picture_cadence.h SixtyScreen`, `core_mode.cpp`): mit „Even frame pacing“ pausieren die Zwischenbilder, solange der
+  Bildschirm eine Sekunde lang bei 85–95 Hz läuft: gleichmäßige 30, drei Vsyncs je Bild (`PictureHold`, seit 1.0.0 für
+  90 Hz); läuft er eine Sekunde lang wieder bei 60 oder 120 Hz, wieder 60 FPS. Ohne „Even frame pacing“ wie bisher.
+  Logzeilen: der Kern „60 FPS: the screen runs at 90.3 Hz, where 60 pictures a second alternate one and two vsyncs: an
+  even 30 (three vsyncs a picture) while it stays there“ bzw. „… again: in-between pictures on“; die App meldet jetzt
+  auch einen Wechsel 60 → 90 Hz (bisher nur, wenn sich „jeder n-te Vsync“ änderte) mit „; 60 pictures a second cannot
+  be even at this rate …“ (`FramePacing.uneven`). 144 und 165 Hz bleiben, wie sie sind (dort ist weder 30 noch 60
+  gleichmäßig; die App zeichnet bei jedem zweiten Vsync). Eco-Modus (60 Hz): kein Fehler der App: der Game Space legt
+  die Threads auf die kleinen Kerne (Render-Thread „core 2 at 2016 MHz“), die GPU braucht bei Stufe 3 in r204 19,5–21 ms
+  je Bild, 60 FPS brauchen 16,7: gleichmäßige 30 nach der Regel des Projektinhabers und lange Läufe; Rat an den
+  Spieler: im Eco-Modus „Dynamic“ oder 2× oder 60 FPS aus. Geprüft: `gx_gl_check` (`TestSixtyScreen`),
+  `FramePacingTests` (4 089 Prüfungen), App-Tests, Lint. Nicht auf einem Gerät geprüft.
 
 ### Sprachpakete: Nutzerbericht zu 1.2.1 (29.11.2026, Branch `lang-fixes-122` auf 06e4ec35, für 1.2.2)
 

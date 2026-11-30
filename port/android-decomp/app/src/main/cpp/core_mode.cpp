@@ -1115,6 +1115,10 @@ re4gx::ChunkRate chunkRate;  // 60 FPS: the in-between pictures pause when the r
 unsigned gxBetweenDropped = 0;      // in-between pictures left out because the renderer was behind
 unsigned gxSkipped = 0;             // chunks left out since the start of this renderer
 bool smoothTooSlow = false;
+// (1.2.2) 60 FPS paused while the screen runs at 85..95 Hz with "Even frame pacing" (picture_cadence.h SixtyScreen):
+// an even 30 there, three vsyncs a picture; the render thread's
+re4gx::SixtyScreen sixtyScreen;
+bool smoothScreenOff = false;
 // "Dynamic" in the menu's resolution: the EFB level follows the GPU (gx_auto_level.h); on for a renderer
 // that started at the screen's level
 re4gx::AutoLevel autoLevel;
@@ -2593,7 +2597,22 @@ bool drawGx() {
   }
   // 60 FPS (experimental): records the draws while on; a chunk whose in-between picture is on
   // the screen runs now (it was taken, dumped and counted at the refresh before)
-  const bool smoothOn = optSmooth.load() != 0 && !smoothTooSlow;
+  // (1.2.2) a screen of 85..95 Hz (a game mode holding 90 Hz): an even 30 instead of 60 alternating one and two vsyncs,
+  // with "Even frame pacing"; back when the screen runs at 60 or 120 Hz again (a line each time)
+  {
+    const long long period = displayVsyncPeriod.load();
+    const double t = std::chrono::duration<double>(now.time_since_epoch()).count();
+    if (sixtyScreen.Note(period, t) || smoothScreenOff != (sixtyScreen.uneven && optEvenPacing.load())) {
+      const bool off = sixtyScreen.uneven && optEvenPacing.load();
+      if (off != smoothScreenOff && optSmooth.load())
+        LOG(off ? "60 FPS: the screen runs at %.1f Hz, where 60 pictures a second alternate one and two vsyncs: an even "
+                  "30 (three vsyncs a picture) while it stays there (\"Even frame pacing\")"
+                : "60 FPS: the screen at %.1f Hz again: in-between pictures on",
+            period > 0 ? 1e9 / period : 0.0);
+      smoothScreenOff = off;
+    }
+  }
+  const bool smoothOn = optSmooth.load() != 0 && !smoothTooSlow && !smoothScreenOff;
   gx->SetRecording(smoothOn);
   gx->SetFxaa(optFxaa.load() != 0);
   static const int sharpenEnv = getenv("RE4_GX_SHARPEN") ? atoi(getenv("RE4_GX_SHARPEN")) : 0;
@@ -3129,7 +3148,7 @@ bool drawGx() {
       sample.loadUs = st.loadUs;    // HD textures, shaders and pipelines made on this thread
       sample.pauses = smoothPacer.Offs();
       // (60 FPS given up for this renderer, smoothTooSlow: judged as 30 a second, as it then runs)
-      sample.sixty = optSmooth.load() != 0 && !smoothTooSlow;
+      sample.sixty = optSmooth.load() != 0 && !smoothTooSlow && !smoothScreenOff;
       // 60 FPS making in-between pictures now: a step up by them, not the fences
       sample.smooth = sample.sixty && !smoothPacer.Off();
       // a game menu (no in-between pictures by design), the game's own 60 a second (movies, the title)
@@ -3953,7 +3972,7 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_draw(JNIEnv 
   const long long began = displayVsyncAt.load();
   if (gxVulkan()) {
     // Vulkan presents itself in drawGx: the drawing's vsync before, its present times in the renderer's hook (1.1.0)
-    present::vkBefore(began, optSmooth.load() != 0 && !smoothTooSlow, gxBetweenDropped);
+    present::vkBefore(began, optSmooth.load() != 0 && !smoothTooSlow && !smoothScreenOff, gxBetweenDropped);
     static const void *hooked = nullptr;
     static bool told = false;
     if (gx && gx.get() != hooked) {
@@ -3966,7 +3985,8 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_draw(JNIEnv 
   }
   if (drawGx()) {
     // OpenGL ES: the swap comes after this (GLSurfaceView); Vulkan presents itself
-    if (!gxVulkan()) present::beforeSwap(began, optSmooth.load() != 0 && !smoothTooSlow, gxBetweenDropped);
+    if (!gxVulkan())
+      present::beforeSwap(began, optSmooth.load() != 0 && !smoothTooSlow && !smoothScreenOff, gxBetweenDropped);
     return;
   }
   if (gxVulkan() && !glContextLive) return;  // the Vulkan surface: no GL context for the bridge

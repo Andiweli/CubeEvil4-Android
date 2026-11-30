@@ -187,6 +187,18 @@ public final class FramePacingTests {
     check(!FramePacing.sixtyUneven(120) && !FramePacing.sixtyUneven(144) && !FramePacing.sixtyUneven(75));
     check(!FramePacing.sixtyUneven(0));
 
+    // 1.2.2: a game mode switches the screen from 60 to 90 Hz (the user's RedMagic 7S Pro): every() stays 1, the change
+    // still counts (the log line says 60 a second cannot be even there), after two measurements; back at 60 Hz the same
+    {
+      long[] t = {9_000_000_000L};
+      FramePacing g = new FramePacing();
+      check(run(g, 60, 3 * FramePacing.WINDOW, t) == 0 && !g.uneven());
+      check(run(g, 90.3, 3 * FramePacing.WINDOW, t) == 1 && g.every() == 1 && g.uneven());
+      check(run(g, 90.3, 200, t) == 0 && g.uneven());
+      check(run(g, 60.2, 3 * FramePacing.WINDOW, t) == 1 && g.every() == 1 && !g.uneven());
+      check(run(g, 120.4, 3 * FramePacing.WINDOW, t) == 1 && g.every() == 2 && !g.uneven());
+    }
+
     // the Retroid: 60 Hz, nothing changes
     long[] at = {1_000_000_000L};
     FramePacing p = new FramePacing();

@@ -1918,6 +1918,26 @@ void TestPictureHold() {
         "picture hold: not at 120 or 72 Hz");
 }
 
+// 1.2.2: 60 FPS on a screen a game mode holds at 90 Hz (picture_cadence.h SixtyScreen, a user's RedMagic 7S Pro): off
+// after the rate held a second there, on again a second after it went back to 60 or 120 Hz; a short blip changes
+// nothing, nor does an unknown period
+void TestSixtyScreen() {
+  const long long p60 = 16611295, p90 = 11074197, p120 = 8305648, p144 = 6944444;  // 60.2, 90.3, 120.4, 144 Hz
+  Check(!re4gx::SixtyScreen::Uneven(p60) && re4gx::SixtyScreen::Uneven(p90) && !re4gx::SixtyScreen::Uneven(p120) &&
+            !re4gx::SixtyScreen::Uneven(p144),
+        "60 FPS screen: uneven only at 85..95 Hz (not 60, 120, 144)");
+  re4gx::SixtyScreen s;
+  Check(!s.Note(0, 0.0) && !s.uneven, "60 FPS screen: unknown period: nothing");
+  Check(!s.Note(p60, 0.0) && !s.uneven, "60 FPS screen: 60 Hz: on");
+  Check(!s.Note(p90, 10.0) && !s.Note(p90, 10.5) && !s.uneven, "60 FPS screen: 90 Hz for half a second: still on");
+  Check(!s.Note(p60, 10.6) && !s.Note(p90, 10.7) && !s.Note(p90, 11.5) && !s.uneven,
+        "60 FPS screen: a blip back to 60 Hz starts the second anew");
+  Check(s.Note(p90, 11.8) && s.uneven, "60 FPS screen: 90 Hz held a second: off (an even 30)");
+  Check(!s.Note(p90, 20.0) && s.uneven, "60 FPS screen: stays off at 90 Hz");
+  Check(!s.Note(p120, 30.0) && s.uneven && s.Note(p120, 31.1) && !s.uneven,
+        "60 FPS screen: 120 Hz held a second: on again");
+}
+
 // 1.0.0: the display's vsync period (picture_cadence.h VsyncPeriod) from the vsyncs as the user's Xiaomi reported
 // them: 120 Hz, now and then one a fraction of a vsync after the one before (2.2 ms), and late callbacks (two vsyncs
 // and more). Until 1.0.0 the period fell to 2.2 ms ("448 Hz") and stayed there; the median stays at 120 Hz and
@@ -6376,6 +6396,7 @@ int main() {
       TestPictureCadence();  // (1.0.0: the pictures' pacing, no GPU either)
       TestVsyncPeriod();
       TestPictureHold();
+      TestSixtyScreen();  // (1.2.2)
       TestSmoothPacer();  // (1.0.0: the pauses' steps of 60 FPS, no GPU either)
       std::fprintf(stderr, "gx_gl_check (rules): %d failed\n", gFailures);
       return gFailures ? 1 : 0;
@@ -6486,6 +6507,7 @@ int main() {
     TestPictureCadence();
     TestVsyncPeriod();
     TestPictureHold();
+    TestSixtyScreen();
     if (!poison) {
       TestPresentPacer();
       TestAutoSkip();
