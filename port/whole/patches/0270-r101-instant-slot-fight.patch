@@ -1,0 +1,48 @@
+# Port patch (1.2.2, a user's report through the project owner, 30.11.2026: "after loading the instant save in r101 the
+# game doesn't continue, the bell scene doesn't come and Leon stands alone"): the port's instant slot is a typewriter
+# payload of any moment; until 1.2.1 it could be saved in the middle of the village fight (runtime/instant_game.cpp
+# sequenceRunning refuses that since 1.2.2). Such a slot keeps the room's flags (the fight on, both reinforcement waves
+# done, the house event done) but none of the fight's Ganados, so r101_checkEmNum waited for 15 / 18 kills nobody could
+# make, or for its time limit (13500 frames, 7.5 min); and the bell then crashed: R101Init reserves the enemy module
+# block the bell event plays out of only before the house event (r101_Event30: SearchEmModule(0x15) null, SIGSEGV).
+# Here R101Init reserves it also with the fight on and the house event done at the room's start (a state only such a
+# slot brings: the village is shut during the fight, a death continues from the room's entry), and right after such a
+# slot is loaded, when the Ganados alive cannot bring the kills and no wave can come, the counter rings the bell at once
+# with the game's own r101_startEvent30 (the bell event plays, the chapter goes on as after the fight). Any other start
+# of the room and the counter: as the game.
+--- a/src/st1/r101.cpp
++++ b/src/st1/r101.cpp
+@@ -208,6 +208,11 @@
+             }
+             SceAtDataSet_exec(8, SCE_LEVEL10, 0, (TaskFunc) r101_Event20, 0, 2);
+             SceExec(0x12, (TaskFunc) r101_DoorCk, 0, 0, SCE_PRIO_DEF_2, 0);
++        } else if (RsfCheck(G_ROOM_ID, 6)) {
++            /* port (patch 0270): the fight on and the house event done at the room's start (only an instant slot of
++               the port saved in the fight gets here): the enemy module block the bell event plays out of, as the
++               room reserves it above before the house event (r101_Event30: SearchEmModule(0x15) was null, SIGSEGV) */
++            EmReadSearch(0x15, 0, r101_work->evt30->getSize());
+         }
+         SceExec(0x12, (TaskFunc) r101_checkTowerBesieged, 0, 0, SCE_PRIO_DEF_2, 0);
+     } else {
+@@ -318,6 +323,7 @@
+     pG->Room_flg[0] |= 0x10000000;
+ }
+ 
++extern "C" int re4_instant_fight_left(int alive, int needed, int wavesDone); /* port (patch 0270) */
+ // Counts the killed enemies: the two reset waves, then the bell after 15 / 18 kills or a time limit.
+ static void r101_checkEmNum()
+ {
+@@ -326,6 +332,13 @@
+ 
+     SceSleep(10);
+     r101_work->emNum = SceCountEmAlive(0x10, 0x20);
++    /* port (patch 0270): an instant slot of the port saved in the middle of this fight keeps no Ganado and has the
++       waves done; right after its load, when the Ganados alive cannot bring the kills, the bell rings now (runtime/
++       instant_game.cpp re4_instant_fight_left) */
++    if (re4_instant_fight_left(r101_work->emNum, RsfCheck(G_ROOM_ID, 8) ? 18 : 15, RsfCheck(G_ROOM_ID, 2) != 0)) {
++        r101_startEvent30();
++        return;
++    }
+     for (;;) {
+         SceSleep(1);
+         if (pG->Room_flg[0] & 0x10000000) {

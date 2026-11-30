@@ -22,6 +22,7 @@
 #include "re4_instant.h"
 #include <dolphin/os.h>
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 
 extern int OptionOpenCheck();
@@ -58,6 +59,11 @@ SAVE_DATA_HEAD gHead;
 bool gClockPaused;
 bool gRestorePending;
 bool gRestoreFromTitle;
+// (1.2.2, patch 0270) a slot just installed: the first room it runs, for its first kFightFrames frames of play
+// (re4_instant_fight_left)
+bool gFightArmed;
+unsigned gFightRoom, gFightFrames;
+const unsigned kFightFrames = 300;
 TITLE_WORK* gTitle;
 
 bool live(const void* p)
@@ -101,6 +107,10 @@ bool room0(u32 bits)
 bool sequenceRunning()
 {
     switch (pG->room_id) {
+    case 0x101: // (1.2.2) the village fight: from the attack (bit 6) to the church bell (bit 7). Loaded in the middle the
+                // room counted kills of Ganados the slot does not keep (a user's slot of 1.2.0: none alive, both waves
+                // done, the bell only after 7.5 min of standing; patch 0270 repairs such slots)
+        return rsf(6) && !rsf(7);
     case 0x10B: // Del Lago: the room is the fight on the boat, from its start to the chapter end
     case 0x333: // the jet ski escape: the count-down runs from the door to the ending
         return true;
@@ -423,6 +433,9 @@ void installRestore()
     memcpy(pSaveData->pMr, gData + 0xE7D4, MerchantDataSize());
     memcpy(&gHide, gData + kHideAt, sizeof(gHide));
     gHidePending = gHide.magic == kHideMagic;
+    gFightArmed = true;
+    gFightRoom = 0xFFFF;
+    gFightFrames = 0;
     gHideWait = 0;
     // The system data (options, Mercenaries records) stays as it is: it belongs to the memory card, not to
     // the point in the game. The slot only keeps it for the file check.
@@ -450,6 +463,12 @@ extern "C" void re4_instant_title_tick(void* work)
 
 extern "C" int re4_instant_game_tick(void)
 {
+    if (gFightArmed && !gRestorePending) {
+        if (gFightRoom == 0xFFFF)
+            gFightRoom = pG->room_id;
+        if (pG->room_id != gFightRoom || ++gFightFrames > kFightFrames)
+            gFightArmed = false;
+    }
     if (gHidePending && !gRestorePending)
         restoreHide();
     if (!gRestorePending || gRestoreFromTitle)
@@ -462,4 +481,29 @@ extern "C" int re4_instant_game_tick(void)
     GameLoad();
     InitGameTime();
     return 1; // skip the old room's frame; GameContinue selected the original room-load path
+}
+
+// (1.2.2, patch 0270: r101_checkEmNum, the village fight's kill counter) A slot saved in the middle of the village fight
+// (possible until 1.2.1; sequenceRunning refuses it since): the slot keeps the room's flags but not the fight's Ganados,
+// and the reinforcement waves are flagged done, so the counter waited for kills nobody could make, or for its 7.5 min
+// (a user's Infinix X6525B, 1.2.0: "the bell scene doesn't come, Leon stands alone in r101"; the slot: bits 2 3 5 6 8,
+// no Ganado alive). Right after such a slot is loaded (the first room it runs, its first frames): 1, the church bell
+// now, as the counter rings it (r101_startEvent30), when the Ganados alive cannot bring the kills (`needed`) and no
+// wave can come (both done, or fewer than 5 alive to call the first). Else 0: the fight goes on as the game's.
+// RE4_TEST_NO_BELL=1 (PC checks): always 0, the room as until 1.2.1.
+extern "C" int re4_instant_fight_left(int alive, int needed, int wavesDone)
+{
+    static int noBell = -1;
+    if (noBell < 0) {
+        const char* v = getenv("RE4_TEST_NO_BELL");
+        noBell = v && *v == '1';
+    }
+    if (!gFightArmed || !pG || pG->room_id != gFightRoom)
+        return 0;
+    gFightArmed = false;
+    const bool stuck = alive < needed && (wavesDone || alive < 5);
+    re4_log("instant: a slot loaded in the village fight (r%03x): %d Ganados alive, %d kills for the bell, the waves %s: "
+            "%s", (unsigned) pG->room_id, alive, needed, wavesDone ? "done" : "to come",
+            !stuck ? "the fight goes on" : noBell ? "stuck, left so (RE4_TEST_NO_BELL)" : "the church bell now");
+    return stuck && !noBell;
 }

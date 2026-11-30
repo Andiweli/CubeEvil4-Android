@@ -1131,6 +1131,28 @@ bauen kann; RE4-Fixed master erst auf Wort des Koordinators. Ideen aus der Fork-
   FIFO und die Taktung (VK_GOOGLE_display_timing, gleichmäßiges Tempo) unverändert. Hinweis aus der Analyse: bei 60 Hz
   zeichnet Vulkan ohne Pause (die Vsync-Taktung greift erst ab zwei Vsyncs je Bild), die Tiefe begrenzt nur die
   Swapchain; das bleibt so. Am PC nur gebaut (die Prüfungen zeichnen ohne Bildschirm). Nicht auf einem Gerät geprüft.
+- **Sofortspeicher im Dorfkampf (r101), Patch 0270** (Bericht 20261130-171639 mit Sicherung, Infinix X6525B, 1.2.0:
+  „nach dem Laden des Sofortspeichers geht es nicht weiter, die Glocke kommt nicht, Leon steht allein in r101“): der
+  Sofortspeicher ist ein Schreibmaschinen-Speicherstand eines beliebigen Moments; bis 1.2.1 ließ er sich mitten im
+  Dorfkampf anlegen. Der Platz des Spielers (US-Discs): Raumflags 0x16e (Kampf läuft = Bit 6, beide Verstärkungswellen
+  = Bits 2/3, Hausereignis = Bit 8, keine Glocke = Bit 7 aus), aber kein Ganado (die Gegner gehören nicht zum
+  Speicherstand). `r101_checkEmNum` wartete dann auf 15/18 Abschüsse, die niemand bringen kann, oder auf sein
+  Zeitlimit (13 500 Bilder, 7,5 min); und die Glocke wäre dann abgestürzt: `R101Init` reserviert den Gegnermodul-Block,
+  aus dem das Glockenereignis spielt, nur vor dem Hausereignis (`r101_Event30`: `SearchEmModule(0x15)` null, SIGSEGV;
+  am PC mit der Reparatur ohne den zweiten Teil gesehen). Behoben: (1) `runtime/instant_game.cpp sequenceRunning`
+  lehnt das Sofortspeichern in r101 zwischen Angriff und Glocke ab (wie Del Lago und die Jetski-Flucht). (2) Patch 0270
+  (`src/st1/r101.cpp`): `R101Init` reserviert den Block auch, wenn der Raum mit laufendem Kampf und erledigtem
+  Hausereignis beginnt (nur ein solcher Platz kommt so an: während des Kampfs ist das Dorf zu, ein Tod setzt am
+  Raumeingang vor dem Kampf fort); und gleich nach dem Laden eines Platzes (erster Raum, erste 300 Bilder,
+  `re4_instant_fight_left`) läutet der Zähler die Glocke sofort mit dem eigenen `r101_startEvent30`, wenn die lebenden
+  Ganados die Abschüsse nicht bringen können und keine Welle mehr kommt. Jeder andere Start des Raums und der Zähler:
+  wie das Spiel. Prüfschalter `RE4_TEST_INSTANT_SLOT=title+N` (`runtime/state_trace.cpp`: lädt
+  `<Daten>/instant/slot-0.ce4save` N Bilder nach dem Titelmenü) und `RE4_TEST_NO_BELL=1` (Zustand wie bis 1.2.1).
+  Geprüft am PC (i686, US-Discs, der Platz aus der Sicherung): ohne Reparatur (`RE4_TEST_NO_BELL=1`) steht Leon ab
+  Bild 989 allein im Dorf, das Sofortspeichern dort wird abgelehnt (Grund 0x800); mit der Reparatur ohne den Init-Teil
+  Absturz in `r101_Event30`; mit beiden Teilen spielt das Glockenereignis (`evd/r101s30.evd`, Untertitel
+  `event001.uwf`), Raumflags danach 0x1ee (Glocke = Bit 7), Leon ab Bild 2 941 frei mit Anzeige, kein Absturz bis Bild
+  9 000; Kern-Tests i686 0 Fehler. Bilder `builds\workthread-1.2.2\r101-instant\`. Nicht auf einem Gerät geprüft.
 
 ### Sprachpakete: Nutzerbericht zu 1.2.1 (29.11.2026, Branch `lang-fixes-122` auf 06e4ec35, für 1.2.2)
 
