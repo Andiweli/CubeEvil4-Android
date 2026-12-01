@@ -508,6 +508,8 @@
     <string name="ingame_more_enemies_help">更多敌人：房间里的普通 Ganado 增加约四成，位置随机，任何难度均有效；从下一个房间开始。头目、特殊敌人和敌人波次保持不变；仅限主线剧情。难度 Berserker 始终包含此效果。</string>
     <string name="ingame_cheat_bloody">血腥模式</string>
     <string name="ingame_cheat_bloody_help">血腥模式：命中和倒下敌人留下的血泊会一直留在地上，直到你离开房间，而不是几秒后消失。最多同时保留 160 个血泊（开启 土豆模式的减少特效时更少）；最旧的先消失，其他特效永远不会不够用。</string>
+    <string name="ingame_cheat_neck_break">扭断脖子 (HUNK)</string>
+    <string name="ingame_cheat_neck_break_help">扭断脖子 (HUNK)：里昂像 The Mercenaries 中的 HUNK 一样，扭断踉跄的村民（Ganado）的脖子来终结，必定致死。寄生体露出时改为踢击；对跪地的村民或从背后，仍是原来的踢击或背摔。</string>
     <string name="ingame_dof_light">轻度</string>
     <string name="ingame_dof_strong">强烈</string>
     <string name="ingame_player_view">玩家视角</string>

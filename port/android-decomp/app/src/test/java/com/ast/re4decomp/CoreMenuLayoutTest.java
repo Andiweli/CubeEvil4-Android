@@ -695,6 +695,34 @@ public class CoreMenuLayoutTest {
     return null;
   }
 
+  // (1.2.2, GitHub issue 401) "Neck break (HUNK)": beside "Bloody mode", off by default, the host told at each press
+  @Test public void neckBreakSwitchBesideBloodyMode() throws Exception {
+    final java.util.List<Boolean> told = new java.util.ArrayList<>();
+    CoreMenu.Host host = (CoreMenu.Host) Proxy.newProxyInstance(CoreMenu.Host.class.getClassLoader(),
+        new Class<?>[] {CoreMenu.Host.class}, (proxy, method, args) -> {
+          if (method.getName().equals("neckBreakChanged")) told.add((Boolean) args[0]);
+          return method.getReturnType() == boolean.class ? Boolean.FALSE : method.getReturnType() == int.class ? 0
+              : method.getReturnType() == float.class ? (Object) 1f : method.getReturnType() == double.class ? (Object) 60.0 : null;
+        });
+    try (var controller = Robolectric.buildActivity(Activity.class).create()) {
+      Activity activity = controller.get();
+      activity.getSharedPreferences(CoreActivity.GAME_PREFS, 0).edit().clear().commit();
+      CoreMenu menu = new CoreMenu(activity, host, false, 1920, 1080);
+      Method show = CoreMenu.class.getDeclaredMethod("showPage", int.class, boolean.class); show.setAccessible(true);
+      show.invoke(menu, 5, false);
+      ViewGroup body = (ViewGroup) field(menu, "body");
+      Button neck = findButtonWith(body, activity.getString(R.string.ingame_cheat_neck_break));
+      Button bloody = findButtonWith(body, activity.getString(R.string.ingame_cheat_bloody));
+      assertNotNull(neck);
+      assertSame("beside Bloody mode", bloody.getParent(), neck.getParent());
+      assertFalse("off by default", neck.isSelected());
+      assertNotNull("its help", findText(body, activity.getString(R.string.ingame_cheat_neck_break_help)));
+      neck.performClick();
+      neck.performClick();
+      assertEquals(java.util.Arrays.asList(true, false), told);
+    }
+  }
+
   @Test public void cheatsPageSwitchesSendTheirBits() throws Exception {
     final int[] sent = {-1};
     final int[] enemySeed = {-1};

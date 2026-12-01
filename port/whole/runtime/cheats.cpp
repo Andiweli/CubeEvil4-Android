@@ -122,6 +122,9 @@ std::atomic<int> gQueued(0);   // a button pressed while the game ran (the hook 
 // state the last PlSetCostume ran with (-1 none yet)
 std::atomic<int> gJacket(-1);
 int gJacketSeen = -1;
+// the cheat "HUNK's neck break" (1.2.2, GitHub issue 401; re4_core_set_neck_break), -1 before RE4_NECK_BREAK was read
+std::atomic<int> gNeckBreak(-1);
+bool gNeckBreakLogged;
 int gHooked;
 // pl_type's names (the log, the story's player character)
 const char* const kCharName[8] = {"Leon", "Ashley", "Ada", "HUNK", "Krauser", "Wesker", "?", "?"};
@@ -503,6 +506,7 @@ void repairPartnerLife()
 
 void switchNow();
 void testJacket(unsigned frame);
+void neckBreakNow();
 
 void hook(unsigned frame)
 {
@@ -516,6 +520,7 @@ void hook(unsigned frame)
     }
     apply(wanted);
     testJacket(frame);
+    neckBreakNow();
     switchNow();
     int what = gQueued.exchange(0, std::memory_order_acq_rel);
     if (what) {
@@ -667,6 +672,49 @@ bool jacketWanted()
         j = v && *v == '1' ? 1 : 0;
     }
     return j == 1;
+}
+
+// The cheat "HUNK's neck break" (1.2.2, GitHub issue 401, the project owner: "401 bitte prüfen am pc - wenn es klappt
+// und ich es getestet habe noch in 1.2.2"): the app's choice (re4_core_set_neck_break), else RE4_NECK_BREAK=1
+bool neckBreakWanted()
+{
+    int n = gNeckBreak.load(std::memory_order_acquire);
+    if (n == -1) {
+        const char* v = getenv("RE4_NECK_BREAK");
+        n = v && *v == '1' ? 1 : 0;
+    }
+    return n == 1;
+}
+
+// Leon finishes a staggered Ganado as HUNK does (patch 0271, em10.cpp): in the story (not Ashley's part, not the extra
+// games), with HUNK's moves on the Ganados read (loadStandInSet(3): em/em60.drs, the file of The Mercenaries; the
+// story's Ganado files end at 0x2B3) and its three entries there: 0x2B9 Leon's grab, 0x2BA the Ganado's answer, 0x2BB
+// its sequence. Without them (a disc without the file) Leon kicks as ever
+bool neckBreakReady()
+{
+    return neckBreakWanted() && pG && pG->pl_type == 0 && storyGame() && gSetType == 3 &&
+           gSetEntry[0x2B9 - kSetLo] && gSetEntry[0x2BA - kSetLo] && gSetEntry[0x2BB - kSetLo];
+}
+
+void loadStandInSet(int type);
+
+// Every game frame: switched on while Leon plays, HUNK's moves read at once (once; a short read of the disc), the
+// Ganados' archives asked for the three entries (re4_story_ganado, re4_arc_stand_in); switched off, Leon's kick again.
+// A stand-in's own set is the room hook's (re4_story_char_room)
+void neckBreakNow()
+{
+    if (!pG || pG->pl_type != 0 || !storyGame()) {
+        return;
+    }
+    if (neckBreakWanted() && gSetType != 3 && gSetType != -3) {
+        loadStandInSet(3);
+    }
+    const bool ready = neckBreakReady();
+    re4_story_ganado = ready ? 1 : 0;
+    if (ready != gNeckBreakLogged) {
+        gNeckBreakLogged = ready;
+        re4_log("cheat: HUNK's neck break for Leon %s (r%03x)", ready ? "on" : "off", (unsigned) pG->room_id);
+    }
 }
 
 // It holds Leon in the brown jacket of chapter 1 (PlSetCostume, patch 0235): in the story only (the extra games keep
@@ -1743,8 +1791,10 @@ void re4_story_char_room(void)
         if (pG->pl_type == 2) {
             loadAdaGrips();
         }
+    } else if (pG->pl_type == 0 && neckBreakWanted()) {
+        loadStandInSet(3);  // (1.2.2, issue 401) HUNK's neck break for Leon: HUNK's moves on the Ganados (em60.drs)
     }
-    re4_story_ganado = standIn() && gSetType == pG->pl_type;
+    re4_story_ganado = (standIn() && gSetType == pG->pl_type) || neckBreakReady();
     // Krauser's bow (0.99.10): his own weapon while he plays the story, with the arrows up to 40 at each room
     // start; nobody else has a file for it. Wesker's silencer (0.99.10) the same way. Ashley's part keeps Leon's case
     // as it is
@@ -1943,6 +1993,23 @@ void re4_core_set_leon_jacket(int on)
     }
 }
 
+// Patch 0271 (em10.cpp em10ActEvtSetKick, em10KickAction): 1 when Leon finishes a staggered Ganado with HUNK's neck
+// break (the cheat on, his moves read: neckBreakReady), else 0 (his kick)
+int re4_neck_break_leon(void)
+{
+    return neckBreakReady() ? 1 : 0;
+}
+
+// The app (CoreBridge.setNeckBreak, 1.2.2): the cheat page's "HUNK's neck break" (any thread); the game frames read it
+// (neckBreakNow)
+void re4_core_set_neck_break(int on)
+{
+    const int now = on ? 1 : 0;
+    if (gNeckBreak.exchange(now, std::memory_order_acq_rel) != now) {
+        re4_log("core: HUNK's neck break for Leon %s", now ? "on" : "off");
+    }
+}
+
 // 1 when weapon number `no` is none of the stand-in's own: Leon's file is read (read.cpp ReadWepData),
 // the sub screen shows the character without a weapon (ss_model.cpp)
 int re4_story_char_leon_weapon(int no)
@@ -2019,6 +2086,20 @@ void* re4_story_char_wep_place(void)
 void* re4_arc_stand_in(const void* arc, unsigned int no, unsigned int v)
 {
     void* fallback = (void*) (size_t) (unsigned int) (v + (unsigned int) (size_t) arc);
+    // (1.2.2, issue 401, patch 0271) HUNK's neck break for Leon: only its three entries from HUNK's set (0x2B9 Leon's
+    // grab, 0x2BA the Ganado's answer, 0x2BB its sequence); everything else of the Ganados stays the story's
+    if (no - 0x2B9u <= 2u && pG && pG->pl_type == 0 && arc != (const void*) pG->pPlayer &&
+        ((const u32*) arc)[0] == 0x2BA && neckBreakReady()) {
+        u32 at = gSetEntry[no - kSetLo];
+        if (at) {
+            static u8 logged;
+            if (!(logged & (1 << (no - 0x2B9)))) {
+                logged |= (u8) (1 << (no - 0x2B9));
+                re4_log("cheat: Leon's neck break: Ganado archive index 0x%x from %s (HUNK's)", no, kStandInSet[1].file);
+            }
+            return (void*) (size_t) at;
+        }
+    }
     // a Ganado archive (0x2BA entries) while a stand-in plays the story: the character's own entry
     // (loadStandInSet). The entry whose data the game takes: an empty tag shares the next entry's (the last
     // with that offset); the melee block 0x2B4..0x2BD by its own number (the story's files lack it, em20's

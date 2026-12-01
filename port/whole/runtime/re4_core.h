@@ -398,6 +398,9 @@ void re4_core_move_aim(float x, float y);
 /* The cheat "Leon's jacket" (1.0, runtime/cheats.cpp, patch 0235): 1 Leon keeps the brown jacket of chapter 1 for
  * the whole story (the cheat page's "Costumes"; the special costume is the cheats' bit 256). Any thread. */
 void re4_core_set_leon_jacket(int on);
+/* (1.2.2, GitHub issue 401) the cheat "HUNK's neck break": Leon finishes a staggered Ganado with HUNK's neck break
+   (runtime/cheats.cpp, patch 0271); any thread */
+void re4_core_set_neck_break(int on);
 /* The mouse wheel (cores since 12.11.2026, 0.99.12; runtime/wheel_zoom.cpp): `notches` up (positive, zooms in) or
  * down, an eighth of the zoom each, handed to the game as a short push of the C stick while the scope or the
  * binoculars are up; dropped anywhere else. Any thread. */
