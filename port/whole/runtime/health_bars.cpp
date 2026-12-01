@@ -386,18 +386,17 @@ void quad(f32 x0, f32 y0, f32 x1, f32 y1, u8 r, u8 g, u8 b, u8 a)
     }
 }
 
-// The table 0x13 entry: every bar of the frame
-void draw(void* data)
+}  // namespace
+
+// (1.2.3) The HUD's flat quads as the bars draw them, also the aim sight's crosshair (laser_colour.cpp): begin with the
+// viewport's size and the number of quads, the quads (re4_hud_quad), end
+extern "C" void re4_hud_quads_begin(f32 vw, f32 vh, int quads)
 {
-    const Frame* f = (const Frame*) data;
-    if (!f || f->n <= 0) {
-        return;
-    }
     // as the game's Draw_tile (dbmodule.cpp Render_tile), with blending and without the depth test; the values are
     // the GX enums (the game's gx.h takes them as numbers)
     Mtx44 proj;
     Mtx m;
-    C_MTXOrtho(proj, 0.0f, f->vh, 0.0f, f->vw, 0.0f, -100.0f);
+    C_MTXOrtho(proj, 0.0f, vh, 0.0f, vw, 0.0f, -100.0f);
     GXSetProjection(proj, 1);                     // GX_ORTHOGRAPHIC
     PSMTXIdentity(m);
     GXLoadPosMtxImm(m, 0);                        // GX_PNMTX0
@@ -422,7 +421,29 @@ void draw(void* data)
     GXSetVtxDesc(0xB, 1);                         // GX_VA_CLR0, GX_DIRECT
     GXSetVtxAttrFmt(0, 9, 0, 4, 0);               // GX_POS_XY, GX_F32
     GXSetVtxAttrFmt(0, 0xB, 1, 5, 0);             // GX_CLR_RGBA, GX_RGBA8
-    GXBegin(0x80, 0, (u16) (f->n * 12));  // GX_QUADS
+    GXBegin(0x80, 0, (u16) (quads * 4));  // GX_QUADS
+}
+
+extern "C" void re4_hud_quad(f32 x0, f32 y0, f32 x1, f32 y1, u8 r, u8 g, u8 b, u8 a)
+{
+    quad(x0, y0, x1, y1, r, g, b, a);
+}
+
+extern "C" void re4_hud_quads_end(void)
+{
+    LightMgr.setFog();
+}
+
+namespace {
+
+// The table 0x13 entry: every bar of the frame
+void draw(void* data)
+{
+    const Frame* f = (const Frame*) data;
+    if (!f || f->n <= 0) {
+        return;
+    }
+    re4_hud_quads_begin(f->vw, f->vh, f->n * 3);
     for (int i = 0; i < f->n; i++) {
         const Bar& b = f->bar[i];
         const f32 x0 = b.x - b.w * 0.5f, x1 = b.x + b.w * 0.5f, y0 = b.y, y1 = b.y + b.h;
@@ -441,7 +462,7 @@ void draw(void* data)
         }
         quad(x0, y0, split, y1, r, g, bl, barA);
     }
-    LightMgr.setFog();
+    re4_hud_quads_end();
 }
 
 // For the pictures on the PC: RE4_TEST_HB_HP="F:HP[,F:HP...]": at game frame F the k-th nearest listed enemy (k the
@@ -926,8 +947,12 @@ bool re4_hb_enemy(const cEm* e)
     return listed(e->id) && !traderForm(e);
 }
 
-// Patch 0238 declares it at block scope in game.cpp (C++ linkage there)
+extern "C" void re4_aim_sight_frame(void);  // runtime/laser_colour.cpp (1.2.3)
+
+// Patch 0238 declares it at block scope in game.cpp (C++ linkage there); also the aim sight's crosshair (1.2.3), drawn
+// in the same table after the frame's laser sight was set up
 void re4_health_bars_call()
 {
+    re4_aim_sight_frame();
     re4_health_bars();
 }

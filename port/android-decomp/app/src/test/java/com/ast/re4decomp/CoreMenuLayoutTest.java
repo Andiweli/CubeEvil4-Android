@@ -725,11 +725,13 @@ public class CoreMenuLayoutTest {
 
   @Test public void cheatsPageSwitchesSendTheirBits() throws Exception {
     final int[] sent = {-1};
+    final java.util.List<Integer> actions = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
     final int[] enemySeed = {-1};
     final Boolean[] jacket = {null};
     CoreMenu.Host host = (CoreMenu.Host) Proxy.newProxyInstance(CoreMenu.Host.class.getClassLoader(),
         new Class<?>[] {CoreMenu.Host.class}, (proxy, method, args) -> {
           if (method.getName().equals("cheatsChanged")) sent[0] = (Integer) args[0];
+          if (method.getName().equals("cheatAction")) actions.add((Integer) args[0]);
           if (method.getName().equals("leonJacketChanged")) {
             jacket[0] = (Boolean) args[0];
             // as CoreActivity: the setting the button reads at its next press
@@ -751,13 +753,12 @@ public class CoreMenuLayoutTest {
       // extra games; random items and enemies; case, money)
       assertEquals(0, heading(body, activity, R.string.ingame_cheat_section_player));
       // (1.1.0, the project owner's fourth menu round, 21.11.2026) always two a row, beside side labels: Options (health |
-      // ammo, invisibility | one-hit kill, steady aim | costumes), Basic weapons (Handcannon | Killer7, Matilda |
-      // Chicago Typewriter), Explosives (Mine Thrower | rocket launcher)
+      // ammo, invisibility | one-hit kill, steady aim | costumes); (1.2.3, the project owner's items 6 and 7) Into the
+      // case: Weapon | Special weapon, Upgrade | Grenade (four selectors instead of the six weapon buttons)
       String[][] labels = {{"ingame_cheat_health", "ingame_cheat_ammo"}, {"ingame_cheat_invisible", "ingame_cheat_onehit"},
-          {"ingame_cheat_steady", "ingame_cheat_costume"}, {"ingame_cheat_handcannon", "ingame_cheat_killer7"},
-          {"ingame_cheat_matilda", "ingame_cheat_chicago"}, {"ingame_cheat_mine", "ingame_cheat_rocket"}};
-      int[] sides = {R.string.ingame_side_options, 0, 0, R.string.ingame_side_basic_weapons, 0,
-          R.string.ingame_side_explosive_weapons};
+          {"ingame_cheat_steady", "ingame_cheat_costume"}, {"ingame_cheat_pick_weapon", "ingame_cheat_pick_special"},
+          {"ingame_cheat_pick_upgrade", "ingame_cheat_pick_grenade"}};
+      int[] sides = {R.string.ingame_side_options, 0, 0, R.string.ingame_side_into_case, 0};
       ViewGroup[] rows = new ViewGroup[labels.length];
       for (int r = 0; r < labels.length; r++) {
         int first = activity.getResources().getIdentifier(labels[r][0], "string", activity.getPackageName());
@@ -842,14 +843,27 @@ public class CoreMenuLayoutTest {
       assertEquals(0, game.getInt(CoreActivity.ENEMY_SEED, -1));
       assertEquals(0, enemySeed[0]);
       assertNotNull(findText(body, activity.getString(R.string.ingame_cheat_random_enemies_help)));
-      Button killer7 = (Button) weapons.getChildAt(1);
-      // a button lights up for a moment after a press
-      killer7.performClick(); assertTrue(killer7.isSelected());
+      // (1.2.3) "Weapon": the Handgun first (the project owner's order), unlit; the middle puts the one shown into the case (0x100 + its id, on a
+      // thread of its own), ‹ / › only choose
+      ArrowSelector weapon = (ArrowSelector) weapons.getChildAt(0), special = (ArrowSelector) weapons.getChildAt(1);
+      assertEquals(activity.getString(R.string.ingame_item_handgun), weapon.valueText());
+      assertEquals(CoreMenu.PICK_WEAPONS.length, weapon.count());
+      assertFalse(weapon.isSelected());
+      weapon.step(1);
+      assertEquals(activity.getString(R.string.ingame_item_punisher), weapon.valueText());
+      assertTrue("choosing sends nothing", actions.isEmpty());
+      // a picker lights up for a moment after a press
+      weapon.performClick(); assertTrue(weapon.isSelected());
+      org.robolectric.shadows.ShadowLooper looper = org.robolectric.shadows.ShadowLooper.shadowMainLooper();
+      for (int n = 0; actions.isEmpty() && n < 200; n++) { Thread.sleep(5); looper.runOneTask(); }
+      assertEquals(java.util.Arrays.asList(CoreMenu.CHEAT_PUT + 0x21), actions);
       // the flash ends after CHEAT_FLASH_MS: the main looper's tasks one by one, at most 2000 (idleMainLooper ran for
       // ever in a full run, 11.11.2026, see TestLooper)
-      org.robolectric.shadows.ShadowLooper looper = org.robolectric.shadows.ShadowLooper.shadowMainLooper();
-      for (int n = 0; killer7.isSelected() && n < 2000; n++) looper.runOneTask();
-      assertFalse(killer7.isSelected());
+      for (int n = 0; weapon.isSelected() && n < 2000; n++) looper.runOneTask();
+      assertFalse(weapon.isSelected());
+      assertEquals(activity.getString(R.string.ingame_cheat_matilda), special.valueText());
+      special.step(-1);
+      assertEquals("round to the last", activity.getString(R.string.ingame_item_infinite_launcher), special.valueText());
       // the story's player character below the buttons (03.11.2026): its player type << 5, the switches kept
       // three a row without a row label (03.11.2026)
       assertNull(findText(body, "Play as"));

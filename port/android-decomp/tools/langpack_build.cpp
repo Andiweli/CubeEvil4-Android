@@ -728,6 +728,12 @@ int buildPatch(const std::string& name, const std::string& out, const std::strin
 // on the GameCube, Cyrillic in cells the font gets from langpack_cyrillic.bin), Russian in the French slot.
 
 // A PC table: its slots (6 to 8), or its one block. Messages as the GameCube's (big-endian) bytes.
+// A slot's table is {a word, count, offsets (the first right after them), messages}. Two things of the Arabic HD
+// Project's tables (1.2.3, user report "opening movie not Arabic"):
+// - the header's count is the number of slots; its offset list may be longer (8 words for 6 slots): the words after
+//   the slots are no slots (read as slots they made r104s01.mdt "not a message table");
+// - a slot may sit a few bytes after its offset in the header (etc/movie.udas: 8 bytes from the French slot on, the
+//   header's French slot holds zeros, read as 0 lines): then the table found there, before the next slot's offset.
 bool pcTable(const Bytes& b, std::vector<std::vector<Bytes>>& slots) {
   auto le = [&b](size_t o) -> uint32_t {
     return o + 4 <= b.size() ? uint32_t(b[o]) | uint32_t(b[o + 1]) << 8 | uint32_t(b[o + 2]) << 16 | uint32_t(b[o + 3]) << 24
@@ -737,9 +743,30 @@ bool pcTable(const Bytes& b, std::vector<std::vector<Bytes>>& slots) {
   uint32_t n = le(0), first = le(4);
   std::vector<uint32_t> offs;
   if (n >= 6 && n <= 8 && (first == 0x1C || first == 0x20 || first == 0x24)) {
-    for (uint32_t i = 0; i < (first - 4) / 4; i++) offs.push_back(le(4 + 4 * i));
+    for (uint32_t i = 0; i < std::min(n, (first - 4) / 4); i++) offs.push_back(le(4 + 4 * i));
   } else {
     offs.push_back(0);
+  }
+  // the lines of a table at o: its count when its first offset follows its offset list, 0 none, ~0 no table
+  auto lines = [&le](uint32_t o) -> uint32_t {
+    uint32_t c = le(o + 4);
+    return c == 0 ? 0u : c <= 5000 && le(o + 8) == 8 + 4 * c ? c : ~0u;
+  };
+  std::vector<uint32_t> heads(offs);
+  heads.push_back(uint32_t(b.size()));
+  std::sort(heads.begin(), heads.end());
+  for (uint32_t& o : offs) {
+    auto after = std::upper_bound(heads.begin(), heads.end(), o);
+    uint32_t next = after == heads.end() ? uint32_t(b.size()) : *after;
+    uint32_t c = lines(o);
+    for (uint32_t shift = 4; (c == 0 || c == ~0u) && shift <= 32 && o + shift + 8 <= next; shift += 4) {
+      uint32_t moved = lines(o + shift);
+      if (moved != 0 && moved != ~0u) {
+        fprintf(stderr, "PC table: a slot %u bytes after its offset %#x (%u lines)\n", shift, o, moved);
+        o += shift;
+        break;
+      }
+    }
   }
   std::vector<uint32_t> ends(offs);
   ends.push_back(uint32_t(b.size()));
@@ -1097,6 +1124,21 @@ std::vector<uint16_t> shaped(const std::vector<Item>& items) {
 const int kArgs[19] = {0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1};  // mes.cpp CommandArg
 bool lineEnd(uint16_t c) { return c == 0 || c == 1 || c == 3 || c == 4 || c == 8 || c == 9 || c == 0xE || c == 0xF; }
 
+// a message (the GameCube's byte order) sets colour c somewhere (code 6, mes.cpp)
+bool usesColour(const Bytes& m, uint16_t c) {
+  for (size_t i = 0; i + 1 < m.size();) {
+    uint16_t w = uint16_t(m[i] << 8 | m[i + 1]);
+    if (w < 19) {
+      if (w == 6 && i + 3 < m.size() && uint16_t(m[i + 2] << 8 | m[i + 3]) == c) return true;
+      if (w == 1) return false;
+      i += 2 * size_t(1 + kArgs[w]);
+    } else {
+      i += 2;
+    }
+  }
+  return false;
+}
+
 struct Token {
   bool code = false;
   uint16_t value = 0;            // the code, or the translation's cell
@@ -1105,7 +1147,8 @@ struct Token {
 };
 
 struct Stats {
-  int letters = 0, marks = 0, unknown = 0;
+  int letters = 0, marks = 0, unknown = 0, leftToRight = 0;  // leftToRight: lines without an Arabic letter
+  int colourOne = 0;  // the translation's colour 1 made the normal colour (Converter::message keepOne)
   std::map<uint16_t, int> unknownCells;
 };
 
@@ -1114,8 +1157,11 @@ class Converter {
   std::map<uint16_t, uint16_t> icons;  // the translation's other cells -> the GameCube's (from the English lines)
   Stats stats;
 
-  // one of the translation's messages (the GameCube's byte order) in reading order for our cells
-  Bytes message(const Bytes& m) {
+  // one of the translation's messages (the GameCube's byte order) in reading order for our cells. keepOne: the
+  // GameCube's own message uses colour 1 (the radio's pale green); else the translation's colour 1 is its "back to
+  // the normal colour" (after a name in colour 7): 0 here (1.2.3: the opening movie's lines turned pale green after
+  // the first name)
+  Bytes message(const Bytes& m, bool keepOne = true) {
     std::vector<Token> toks;
     for (size_t i = 0; i + 1 < m.size();) {
       Token t;
@@ -1124,6 +1170,10 @@ class Converter {
         t.code = true;
         t.value = c;
         for (int k = 0; k <= kArgs[c] && i + 1 < m.size(); k++, i += 2) t.words.push_back(uint16_t(m[i] << 8 | m[i + 1]));
+        if (c == 6 && !keepOne && t.words.size() > 1 && t.words[1] == 1) {
+          t.words[1] = 0;
+          stats.colourOne++;
+        }
       } else if (c >= 0xFF00) {  // not a glyph (0xFFFF): as it is
         t.code = true;
         t.value = 0xFFFF;
@@ -1243,6 +1293,7 @@ class Converter {
 
   void flush(std::vector<Token>& line, int& colour, std::vector<uint16_t>& out) {
     if (line.empty()) return;
+    int colourBefore = colour;
     std::vector<Item> items;
     bool choices = false;
     for (const Token& t : line) choices = choices || (t.code && t.value == 7);
@@ -1266,6 +1317,30 @@ class Converter {
       reversed(run, colour, items);
     }
     std::vector<uint16_t> s = shaped(items);
+    // a line without one of our Arabic cells is drawn left to right by the core (runtime/text_rtl.cpp decides per
+    // line): it keeps the translation's own order, else its digits and Latin letters come out mirrored (the opening
+    // movie's "1998..." showed as "...8991"). Only a line of glyphs (and colours): a code may insert a name or a
+    // number (an item's Arabic name), which the core measures with the line
+    bool rtl = false;
+    for (uint16_t w : s) rtl = rtl || (w >= 0x80 + kFirst && w < 0x80 + kFirst + 0x80);
+    for (const Token& t : line) rtl = rtl || (t.code && t.value != 6);
+    if (!rtl) {
+      colour = colourBefore;
+      std::vector<Item> plain;
+      for (const Token& t : line) {
+        if (t.code) {
+          Item code;
+          code.kind = 2;
+          code.words = t.words;
+          plain.push_back(code);
+          if (t.value == 6) colour = t.words.size() > 1 ? t.words[1] : 0;
+        } else {
+          this->items(t.value, plain);
+        }
+      }
+      s = shaped(plain);
+      stats.leftToRight++;
+    }
     out.insert(out.end(), s.begin(), s.end());
     line.clear();
   }
@@ -1612,6 +1687,13 @@ int buildArabic(const std::string& name, const std::string& out, const std::vect
         entries["patch/" + rel + "@file"][n] = re4lang::MakePatch(f, made);
         continue;
       }
+      // the typewriter's save and load screen (ss/Cmn/save_f.dat: the French slot's word pictures, no text tables;
+      // 1.2.2 showed "Chapitre / Sauv. / Temps / Tour"): the English one, as the menus
+      if (low == "ss/cmn/save_f.dat") {
+        std::string eng = rel.substr(0, rel.size() - 5) + "e.dat";
+        if (d->has(eng)) entries["base/" + rel][n] = Bytes(eng.begin(), eng.end());
+        continue;
+      }
       if (!menu && !text) continue;
       // menus: the English one of the same name is the base (its pictures); its tables get the Arabic lines
       std::string source = rel;
@@ -1688,7 +1770,9 @@ int buildArabic(const std::string& name, const std::string& out, const std::vect
           bool french = theirs[k] && (arabic::frenchLeft(made[k]) ||
                                       (frLines && k < frLines->size() && trimmed(made[k]) == trimmed((*frLines)[k])));
           if (theirs[k] && !french && !trimmed(made[k]).empty()) {
-            made[k] = conv.message(made[k]);
+            // the GameCube's own line (French slot, else English) with colour 1: the radio's colour, kept
+            const bool one = arabic::usesColour(own[k], 1) || (en && k < en->size() && arabic::usesColour((*en)[k], 1));
+            made[k] = conv.message(made[k], one);
             lines++;
           } else {
             made[k] = en && k < en->size() && !(*en)[k].empty() ? (*en)[k] : own[k];
@@ -1735,9 +1819,10 @@ int buildArabic(const std::string& name, const std::string& out, const std::vect
     unknown += b;
   }
   printf("%s: %.1f MB; %d PC files, %d tables (%d Arabic lines, %d English), %d menu files on English pictures, %d "
-         "tables not taken, %d PC files unreadable, %d button cells from the English lines; pictures left out:%s\n",
+         "tables not taken, %d PC files unreadable, %d button cells from the English lines, %d lines without an Arabic "
+         "letter kept left to right, %d colour-1 codes made the normal colour; pictures left out:%s\n",
          out.c_str(), z.size() / 1048576.0, files, tables, lines, english, menus, skipped, unreadable,
-         int(conv.icons.size()), unknown.empty() ? " none" : unknown.c_str());
+         int(conv.icons.size()), conv.stats.leftToRight, conv.stats.colourOne, unknown.empty() ? " none" : unknown.c_str());
   return 0;
 }
 
