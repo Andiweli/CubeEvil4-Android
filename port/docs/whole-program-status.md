@@ -1259,6 +1259,31 @@ bauen kann; RE4-Fixed master erst auf Wort des Koordinators. Ideen aus der Fork-
   Kamera steht hinter Leon; mit tiefem Testlicht fällt der Kopf jenseits von `kShadowReach`, 4 m hinter dem Werfer:
   das kann bei tiefem Licht auch im Spiel den Kopf abschneiden, unverändert). Offen: Objekte mit ausgeschnittenen
   Teilen (Blätter, Zäune bei „Characters and objects“) werfen weiter ganze Karten. Nicht auf einem Gerät geprüft.
+- **Cheat „Genickbruch (HUNK)“: Leon mit HUNKs Genickbruch** (GitHub-Issue 401; Projektinhaber, 01.12.2026: „401 bitte
+  prüfen am pc - wenn es klappt und ich es getestet habe noch in 1.2.2“, dann „Ja, mit rein“, sein Gerätetest folgt).
+  HUNK (pl_type 3) bekommt an einem taumelnden Ganado die Taste „NECK BREAKER“ (ACT_EXECUTE) und bricht ihm das Genick
+  (`em10KickAction` Fall 3: Dm_NeckBreak, R1 0x15, fängt ihn in `plem10NeckBreak`; Einträge 0x2B9/0x2BA/0x2BB des
+  Ganado-Archivs, immer tödlich); mit herausgekommenem Parasiten (pCore, pParasite, Be_flg 0x80) oder kniend tritt er, von
+  hinten Suplex. **Patch 0271** (`em10.cpp`, gebaut gegen em10.cpp mit allen Patches bis 0270): mit dem Cheat bekommt
+  Leon in der Geschichte genau das (Taste, Genickbruch; mit Parasit, kniend, von hinten wie bisher Tritt und Suplex).
+  Die Ganado-Dateien der Geschichte haben die drei Einträge nicht (sie enden bei 0x2B3); sie stehen in HUNKs
+  Mercenaries-Datei `em/em60.drs`, auf jeder Disc-Art (Debug, EU, US, JP, KR, Disc 1 und 2). `runtime/cheats.cpp`
+  liest sie wie für einen Stellvertreter (Patch 0197, `loadStandInSet(3)`, `re4_arc_stand_in`: nur 0x2B9..0x2BB, solange
+  Leon mit Cheat spielt; beim Einschalten im Raum sofort, ~108 KB); ohne sie antwortet `re4_neck_break_leon` 0 und Leon
+  tritt. Die zwei Töne des Spieler-Tonblocks sind HUNKs (SE 0x4D beim Griff fehlt in Leons Block, „Illegal SE“; seine
+  0x4C ist ein anderer Ton): mit Leon seine eigenen, 0x11/0x10 wie beim Start seines Tritts und Suplex, 0x3A/0x3B als
+  Knacken wie seine Treffer (Patch 0176). `lp64_int_casts.json`: vier em10.cpp-Stellen um die eingefügten Zeilen
+  verschoben (gleicher Text). Schalter: neuer Kernbefehl `kNeckBreak` = 57 (`re4_core_set_neck_break`; IPC-Client,
+  `coreproc.cpp`), App `CoreBridge.setNeckBreak`, `CoreActivity.NECK_BREAK`, im Menü unter „Gegner und Welt“ →
+  „Erweitert“ neben „Blutiger-Modus“, aus bis eingeschaltet; Texte `ingame_cheat_neck_break(_help)` in 11 Sprachen (646
+  Texte); PC: `RE4_NECK_BREAK=1`. Geprüft am PC (i686 -O2, `RE4_TEST_STUN`, A gedrückt): r103 Debug-Discs sowie EU-, US-
+  und JP-Discs (`disc-ri`): Taste NECK BREAKER, Ganado 1200 → 0 in 2/0x15, tot nach 130 Bildern, Leon nach 77 Bildern
+  frei mit Waffe in der Hand, 0 Abstürze, 0 „Invalid Seq“, 0 „Illegal SE“; r113 mit Ashley (STA 101), r202 Zealot 0x11
+  ebenso; Ganado mit Plaga (`RE4_TEST_HB_PLAGA`): KICK, Leon tritt; ohne Schalter KICK; HUNK als Spielfigur mit Schalter:
+  sein eigener Genickbruch, unverändert. Tests `CoreMenuLayoutTest.neckBreakSwitchBesideBloodyMode`, Bilder
+  `CoreMenuShotTest.neckBreakAsPictures` (`RE4_MENU_SHOTS_NECK`), `builds\workthread-1.2.2\neck-break\`. Nicht geprüft:
+  Inselsoldaten (in r300/r323 zum Testzeitpunkt keiner), Wasser, Gerät; Leons Töne nicht angehört. Das Windows-Menü
+  braucht denselben Schalter (Befehl 57).
 
 ### Sprachpakete: Nutzerbericht zu 1.2.1 (29.11.2026, Branch `lang-fixes-122` auf 06e4ec35, für 1.2.2)
 

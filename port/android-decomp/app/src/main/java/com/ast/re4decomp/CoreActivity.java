@@ -280,6 +280,8 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
   static int merchantBits(android.content.SharedPreferences g) {
     return (g.getBoolean(MERCHANT_WEAPONS, false) ? 1 : 0) | (g.getBoolean(MERCHANT_TUNES, false) ? 2 : 0);
   }
+  /** The cheat "Neck break (HUNK)" (1.2.2, GAME_PREFS; CoreBridge.setNeckBreak, patch 0271): off by default. */
+  static final String NECK_BREAK = "neckBreak";
   /** The cheat "Bloody mode" (1.1.3, GAME_PREFS; CoreBridge.setBloody, patch 0258): off by default. */
   static final String BLOODY = "bloodyMode";
   /** "More enemies" (1.1.0, GAME_PREFS; CoreBridge.setMoreEnemies): its seed, 0 off. */
@@ -742,6 +744,12 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       boolean bloody = getSharedPreferences(GAME_PREFS, MODE_PRIVATE).getBoolean(BLOODY, false);
       if (bloody) Log.i(TAG, "cheats: bloody mode on");
       CoreBridge.setBloody(bloody);
+      // the cheat "Neck break (HUNK)" (1.2.2; a test script's RE4_NECK_BREAK wins)
+      if (!settings.contains("RE4_NECK_BREAK=")) {
+        boolean neck = getSharedPreferences(GAME_PREFS, MODE_PRIVATE).getBoolean(NECK_BREAK, false);
+        if (neck) Log.i(TAG, "cheats: neck break (HUNK) on");
+        CoreBridge.setNeckBreak(neck);
+      }
       int merchant = merchantBits(getSharedPreferences(GAME_PREFS, MODE_PRIVATE));
       if (merchant != 0) Log.i(TAG, "cheats: merchant bits " + merchant);
       CoreBridge.setMerchantAll(merchant);
@@ -1700,6 +1708,12 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       getSharedPreferences(GAME_PREFS, MODE_PRIVATE).edit().putBoolean(BLOODY, on).apply();
       Log.i(TAG, "cheats: bloody mode " + (on ? "on" : "off"));
       CoreBridge.setBloody(on);
+    }
+
+    @Override public void neckBreakChanged(boolean on) {
+      getSharedPreferences(GAME_PREFS, MODE_PRIVATE).edit().putBoolean(NECK_BREAK, on).apply();
+      Log.i(TAG, "cheats: neck break (HUNK) " + (on ? "on" : "off"));
+      CoreBridge.setNeckBreak(on);
     }
 
     @Override public void healthBarsChanged(boolean on) {

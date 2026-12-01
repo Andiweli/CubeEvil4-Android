@@ -435,6 +435,10 @@ public final class CoreBridge {
   /** The cheat "Costumes · Leon's jacket" (1.0, runtime/cheats.cpp, patch 0235): Leon keeps the brown jacket of chapter
    *  1 for the whole story; the story's Leon changes at once (his room starts again where he stands). */
   public static native void setLeonJacket(boolean on);
+  /** The cheat "Neck break (HUNK)" (1.2.2, GitHub issue 401; runtime/cheats.cpp, patch 0271): Leon finishes a staggered
+   *  Ganado with HUNK's neck break from The Mercenaries (always fatal); with a parasite out, kneeling or from behind his
+   *  own kick and suplex. */
+  public static native void setNeckBreak(boolean on);
   /**
    * A tap on the picture at (x, y) pixels of the surface (CoreActivity): the core uses it in the
    * game's sub screens (runtime/menu_touch.cpp: tabs, the attache case, its command menu); cores

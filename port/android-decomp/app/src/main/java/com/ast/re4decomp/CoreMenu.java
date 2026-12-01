@@ -182,6 +182,8 @@ final class CoreMenu extends Dialog {
     void merchantChanged(boolean weapons, boolean on);
     /** The cheat "Bloody mode" (1.1.3, ENEMIES AND WORLD; CoreActivity.BLOODY holds it). */
     void bloodyChanged(boolean on);
+    /** The cheat "Neck break (HUNK)" (1.2.2, ENEMIES AND WORLD beside "Bloody mode"; CoreActivity.NECK_BREAK holds it). */
+    void neckBreakChanged(boolean on);
     /** "More enemies" (1.1.0, ENEMIES AND WORLD): a new seed each time it goes on, 0 off (CoreActivity.MORE_ENEMIES). */
     void moreEnemiesChanged(int seed);
     /** "Photo mode" switched on and photo mode not on yet: the header's button starts it (1.1.0, the way on touch). */
@@ -2449,11 +2451,16 @@ final class CoreMenu extends Dialog {
     MenuLayout.Buttons blood = cheatRow(advanced);
     toggle(blood, R.string.ingame_cheat_bloody, game.getBoolean(CoreActivity.BLOODY, false),
         on -> host.bloodyChanged(on));
+    // "Neck break (HUNK)" beside it (1.2.2, GitHub issue 401, the project owner: "noch in 1.2.2"): Leon finishes a
+    // staggered Ganado as HUNK does in The Mercenaries; off by default
+    toggle(blood, R.string.ingame_cheat_neck_break, game.getBoolean(CoreActivity.NECK_BREAK, false),
+        on -> host.neckBreakChanged(on));
     help(R.string.ingame_cheat_random_items_help);
     help(R.string.ingame_cheat_random_enemies_help);
     help(R.string.ingame_health_bars_help);
     help(R.string.ingame_more_enemies_help);
     help(R.string.ingame_cheat_bloody_help);
+    help(R.string.ingame_cheat_neck_break_help);
     help(R.string.ingame_cheats_help);
     playerCharacter();
     mods();

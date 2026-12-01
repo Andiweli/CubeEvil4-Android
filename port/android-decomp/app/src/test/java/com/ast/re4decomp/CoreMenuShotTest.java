@@ -393,6 +393,68 @@ public class CoreMenuShotTest {
     }
   }
 
+  // (1.2.2, GitHub issue 401) the cheat "Neck break (HUNK)" beside "Bloody mode" (on) with its help: the cheat page and
+  // its part from the row down to the help, German and English, 360 and 900 wide; only with RE4_MENU_SHOTS_NECK set to a
+  // folder
+  @Test public void neckBreakAsPictures() throws Exception {
+    String folder = System.getenv("RE4_MENU_SHOTS_NECK");
+    Assume.assumeTrue(folder != null && !folder.isEmpty());
+    CoreMenu.Host host = (CoreMenu.Host) Proxy.newProxyInstance(CoreMenu.Host.class.getClassLoader(),
+        new Class<?>[] {CoreMenu.Host.class},
+        (proxy, method, args) -> method.getReturnType() == boolean.class ? Boolean.TRUE
+            : method.getReturnType() == float.class ? (Object) 1f : method.getReturnType() == int.class ? (Object) 0
+            : method.getReturnType() == double.class ? (Object) 60.0 : null);
+    new File(folder).mkdirs();
+    Method show = CoreMenu.class.getDeclaredMethod("showPage", int.class, boolean.class); show.setAccessible(true);
+    for (String language : new String[] {"en", "de"}) {
+      try (var controller = Robolectric.buildActivity(Activity.class).create()) {
+        Activity activity = controller.get();
+        Configuration config = new Configuration(activity.getResources().getConfiguration());
+        config.setLocale(Locale.forLanguageTag(language));
+        activity.getResources().updateConfiguration(config, activity.getResources().getDisplayMetrics());
+        CoreMenuLayoutTest.setVersion(activity, "1.2.2-core");
+        android.content.SharedPreferences game = activity.getSharedPreferences(CoreActivity.GAME_PREFS,
+            android.content.Context.MODE_PRIVATE);
+        game.edit().clear().putBoolean(CoreActivity.NECK_BREAK, true).commit();
+        CoreMenu menu = new CoreMenu(activity, host, false, 1920, 1080);
+        Field rootField = CoreMenu.class.getDeclaredField("root"); rootField.setAccessible(true);
+        Field bodyField = CoreMenu.class.getDeclaredField("body"); bodyField.setAccessible(true);
+        View root = (View) rootField.get(menu), body = (View) bodyField.get(menu);
+        root.setLayoutDirection(config.getLayoutDirection());
+        show.invoke(menu, 5, false);
+        for (int width : new int[] {360, 900}) {
+          body.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+              View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+          body.layout(0, 0, width, body.getMeasuredHeight());
+          body.jumpDrawablesToCurrentState();
+          picture(body, width, new File(folder, language + "-cheats-" + width + "-page.png"));
+          // from the row of "Bloody mode" down to the neck break's help
+          View button = firstButton(body, b -> b.getText().toString().startsWith(activity.getString(R.string.ingame_cheat_bloody)));
+          View last = withText(body, activity.getString(R.string.ingame_cheat_neck_break_help));
+          org.junit.Assert.assertNotNull("the row", button);
+          org.junit.Assert.assertNotNull("the help", last);
+          org.junit.Assert.assertNotNull("the switch", firstButton(body,
+              b -> b.getText().toString().startsWith(activity.getString(R.string.ingame_cheat_neck_break))));
+          int top = 0, bottom = 0;
+          for (View at = (View) button.getParent(); at != body && at != null; at = (View) at.getParent()) top += at.getTop();
+          for (View at = last; at != body && at != null; at = (View) at.getParent()) bottom += at.getTop();
+          bottom += last.getHeight();
+          top = Math.max(0, top - 16);
+          bottom = Math.min(body.getHeight(), bottom + 16);
+          Bitmap picture = Bitmap.createBitmap(width, bottom - top, Bitmap.Config.ARGB_8888);
+          Canvas canvas = new Canvas(picture);
+          canvas.drawColor(0xff191f1c);
+          canvas.translate(0, -top);
+          body.draw(canvas);
+          try (FileOutputStream out = new FileOutputStream(new File(folder, language + "-cheats-neck-" + width + ".png"))) {
+            picture.compress(Bitmap.CompressFormat.PNG, 100, out);
+          }
+        }
+        game.edit().clear().commit();
+      }
+    }
+  }
+
   /** The focus on `b` as a controller puts it there (the body is not in a window here: focusable in touch mode). */
   private static void focus(Button b) {
     b.setFocusableInTouchMode(true);

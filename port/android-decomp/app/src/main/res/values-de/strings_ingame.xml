@@ -510,6 +510,8 @@
     <string name="ingame_more_enemies_help">Mehr Gegner: Etwa 40 Prozent mehr der gewöhnlichen Ganados eines Raums, an zufälligen Stellen, auf jeder Schwierigkeitsstufe; ab dem nächsten Raum. Bosse, besondere Gegner und Wellen bleiben, wie sie sind; nur in der Geschichte. Die Schwierigkeitsstufe Berserker hat sie immer.</string>
     <string name="ingame_cheat_bloody">Blutiger-Modus</string>
     <string name="ingame_cheat_bloody_help">Blutiger-Modus: Die Blutlachen von Treffern und gefallenen Gegnern bleiben auf dem Boden liegen, bis du den Raum verlässt, statt nach ein paar Sekunden zu verblassen. Bis zu 160 Lachen gleichzeitig (weniger mit den reduzierten Effekten des Potato-Modus); die ältesten verschwinden zuerst, damit andere Effekte nie zu kurz kommen.</string>
+    <string name="ingame_cheat_neck_break">Genickbruch (HUNK)</string>
+    <string name="ingame_cheat_neck_break_help">Genickbruch (HUNK): Leon erledigt einen taumelnden Ganado mit HUNKs Genickbruch aus The Mercenaries – immer tödlich. Ist der Parasit draußen, tritt er; einen knienden Ganado oder einen von hinten erledigt er wie bisher mit Tritt oder Suplex.</string>
     <string name="ingame_dof_light">Leicht</string>
     <string name="ingame_dof_strong">Stark</string>
     <string name="ingame_player_view">Spielersicht</string>
