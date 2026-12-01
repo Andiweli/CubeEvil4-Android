@@ -255,7 +255,7 @@ class Disc {
     for (fs::recursive_directory_iterator it(root, fs::directory_options::follow_directory_symlink, ec), end;
          !ec && it != end; it.increment(ec)) {
       if (!it->is_regular_file(ec)) continue;
-      std::string r = fs::relative(it->path(), root, ec).generic_u8string();
+      std::string r = it->path().lexically_relative(root).generic_u8string();  // (not through the links)
       files_[r] = {0, uint32_t(it->file_size(ec)), r};
     }
     return true;
@@ -832,6 +832,43 @@ bool cyrillicFont(const Bytes& font, const Bytes& letters, Bytes& out) {
   return true;
 }
 
+const int kCodeArgs[19] = {0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1};  // mes.cpp CommandArg
+
+// a message (the GameCube's byte order) sets colour c somewhere (code 6, mes.cpp)
+bool usesColour(const Bytes& m, uint16_t c) {
+  for (size_t i = 0; i + 1 < m.size();) {
+    uint16_t w = uint16_t(m[i] << 8 | m[i + 1]);
+    if (w < 19) {
+      if (w == 6 && i + 3 < m.size() && uint16_t(m[i + 2] << 8 | m[i + 3]) == c) return true;
+      if (w == 1) return false;
+      i += 2 * size_t(1 + kCodeArgs[w]);
+    } else {
+      i += 2;
+    }
+  }
+  return false;
+}
+
+// (1.2.3) a translation's line (the GameCube's byte order) with its colour 1 made 0: the PC translations switch back
+// to the normal colour with 1 (after a name in colour 7), on the GameCube the radio's pale green; `count` the codes
+Bytes colourOneNormal(const Bytes& m, int& count) {
+  Bytes b = m;
+  for (size_t i = 0; i + 1 < b.size();) {
+    uint16_t w = uint16_t(b[i] << 8 | b[i + 1]);
+    if (w < 19) {
+      if (w == 6 && i + 3 < b.size() && b[i + 2] == 0 && b[i + 3] == 1) {
+        b[i + 3] = 0;
+        count++;
+      }
+      if (w == 1) break;
+      i += 2 * size_t(1 + kCodeArgs[w]);
+    } else {
+      i += 2;
+    }
+  }
+  return b;
+}
+
 int buildPc(const std::string& name, const std::string& out, const std::vector<std::string>& euPaths,
             const std::string& pcRoot, const std::string& letters, const std::string& tempDir) {
   namespace fs = std::filesystem;
@@ -855,7 +892,7 @@ int buildPc(const std::string& name, const std::string& out, const std::vector<s
   int unreadable = 0;
   for (const auto& e : fs::recursive_directory_iterator(pcRoot)) {
     if (!e.is_regular_file()) continue;
-    std::string rel = fs::relative(e.path(), pcRoot).generic_string(), file = e.path().filename().string();
+    std::string rel = e.path().lexically_relative(pcRoot).generic_string(), file = e.path().filename().string();
     std::string low = lower(rel), lf = lower(file);
     if (lf.size() < 4 || lf.compare(lf.size() - 4, 4, ".mdt") != 0) continue;
     std::vector<std::string> p;
@@ -911,11 +948,18 @@ int buildPc(const std::string& name, const std::string& out, const std::vector<s
     fclose(f);
   }
   std::map<std::string, std::map<int, Bytes>> entries;
-  int tables = 0, lines = 0, english = 0, menus = 0, skipped = 0;
+  int tables = 0, lines = 0, english = 0, menus = 0, skipped = 0, colourOne = 0;
   for (auto& d : eu) {
     int n = d->number();
     for (const std::string& rel : d->list()) {
       std::string low = lower(rel);
+      // (1.2.3) the typewriter's save and load screen (ss/Cmn/save_f.dat: the French slot's word pictures): the English
+      // one, as the menus (until 1.2.2 "Chapitre / Sauv. / Temps / Tour")
+      if (low == "ss/cmn/save_f.dat") {
+        std::string eng = rel.substr(0, rel.size() - 5) + "e.dat";
+        if (d->has(eng)) entries["base/" + rel][n] = Bytes(eng.begin(), eng.end());
+        continue;
+      }
       bool menu = low.compare(0, 7, "ss/fra/") == 0;
       bool text = (low.compare(0, 2, "st") == 0 && low.find(".das") != std::string::npos) ||
                   low.compare(0, 4, "evd/") == 0 ||
@@ -948,6 +992,7 @@ int buildPc(const std::string& name, const std::string& out, const std::vector<s
         auto it = pc.find({lower(rel), t.first});
         bool six = t.second.size() == 6;
         std::vector<Bytes> made;
+        std::vector<bool> theirs;  // the line is the translation's
         const std::vector<Bytes>& own = six ? t.second[kSlot].msgs : t.second[0].msgs;
         const std::vector<Bytes>* en = six ? &t.second[kEnglish].msgs : nullptr;
         if (it != pc.end()) {
@@ -956,16 +1001,19 @@ int buildPc(const std::string& name, const std::string& out, const std::vector<s
           const std::vector<Bytes>* pcEn = slots.size() > 2 ? &slots[1] : nullptr;
           if (ru.size() == own.size()) {
             made = ru;
+            theirs.assign(made.size(), true);
           } else if (ru.size() > own.size() && (!six || !pcEn)) {
             made.assign(ru.begin(), ru.begin() + long(own.size()));  // the PC version's extra lines come last
+            theirs.assign(made.size(), true);
           } else if (six && pcEn && pcEn->size() == ru.size() && en->size() == own.size()) {
             std::vector<Bytes> a, b;
             for (const auto& m : *pcEn) a.push_back(trimmed(m));
             for (const auto& m : *en) b.push_back(trimmed(m));
             std::vector<int> at = align(a, b);  // for each European line the PC line it equals
             made = *en;
+            theirs.assign(made.size(), false);
             for (size_t k = 0; k < made.size(); k++) {
-              if (at[k] >= 0) made[k] = ru[size_t(at[k])];
+              if (at[k] >= 0) made[k] = ru[size_t(at[k])], theirs[k] = true;
               else english++;
             }
           } else {
@@ -979,6 +1027,10 @@ int buildPc(const std::string& name, const std::string& out, const std::vector<s
         if (made.empty()) continue;
         for (size_t k = 0; k < made.size(); k++) {  // a line without bytes: the English one (or the table's own)
           if (made[k].empty()) made[k] = en && k < en->size() && !(*en)[k].empty() ? (*en)[k] : own[k];
+          // (1.2.3) the translation's colour 1 the normal colour where the European line sets no colour 1 (the radio's)
+          else if (k < theirs.size() && theirs[k] && !(k < own.size() && usesColour(own[k], 1)) &&
+                   !(en && k < en->size() && usesColour((*en)[k], 1)))
+            made[k] = colourOneNormal(made[k], colourOne);
         }
         re4lang::SlotTable slot = six ? t.second[kSlot] : t.second[0];
         slot.msgs = made;
@@ -1013,8 +1065,8 @@ int buildPc(const std::string& name, const std::string& out, const std::vector<s
     return 1;
   }
   printf("%s: %.1f MB; %d tables (%d lines, %d English), %d menu files on English pictures, %d tables not taken, %d PC "
-         "tables unreadable\n",
-         out.c_str(), z.size() / 1048576.0, tables, lines, english, menus, skipped, unreadable);
+         "tables unreadable, %d colour-1 codes made the normal colour\n",
+         out.c_str(), z.size() / 1048576.0, tables, lines, english, menus, skipped, unreadable, colourOne);
   return 0;
 }
 
@@ -1123,21 +1175,6 @@ std::vector<uint16_t> shaped(const std::vector<Item>& items) {
 
 const int kArgs[19] = {0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1};  // mes.cpp CommandArg
 bool lineEnd(uint16_t c) { return c == 0 || c == 1 || c == 3 || c == 4 || c == 8 || c == 9 || c == 0xE || c == 0xF; }
-
-// a message (the GameCube's byte order) sets colour c somewhere (code 6, mes.cpp)
-bool usesColour(const Bytes& m, uint16_t c) {
-  for (size_t i = 0; i + 1 < m.size();) {
-    uint16_t w = uint16_t(m[i] << 8 | m[i + 1]);
-    if (w < 19) {
-      if (w == 6 && i + 3 < m.size() && uint16_t(m[i + 2] << 8 | m[i + 3]) == c) return true;
-      if (w == 1) return false;
-      i += 2 * size_t(1 + kArgs[w]);
-    } else {
-      i += 2;
-    }
-  }
-  return false;
-}
 
 struct Token {
   bool code = false;
@@ -1422,7 +1459,7 @@ class PcSource {
     if (fs::is_directory(p, ec)) {
       root_ = path;
       for (const auto& e : fs::recursive_directory_iterator(p, ec)) {
-        if (e.is_regular_file()) names_.push_back(fs::relative(e.path(), p).generic_u8string());
+        if (e.is_regular_file()) names_.push_back(e.path().lexically_relative(p).generic_u8string());
       }
       return true;
     }
@@ -1771,7 +1808,7 @@ int buildArabic(const std::string& name, const std::string& out, const std::vect
                                       (frLines && k < frLines->size() && trimmed(made[k]) == trimmed((*frLines)[k])));
           if (theirs[k] && !french && !trimmed(made[k]).empty()) {
             // the GameCube's own line (French slot, else English) with colour 1: the radio's colour, kept
-            const bool one = arabic::usesColour(own[k], 1) || (en && k < en->size() && arabic::usesColour((*en)[k], 1));
+            const bool one = usesColour(own[k], 1) || (en && k < en->size() && usesColour((*en)[k], 1));
             made[k] = conv.message(made[k], one);
             lines++;
           } else {
