@@ -86,7 +86,7 @@ int setting(const Settings &s, const char *key) {
       {"deadZone", 0},   {"stickRange", 100}, {"controllerAim", 0}, {"alternate", 0},  {"latchLR", 0},
       {"latchB", 0},     {"quickReload", 1}, {"leonJacket", 0},  {"stack", 0},          {"merchant", 0},
       {"enemySeed", 0},  {"moreEnemies", 0}, {"healthBars", 0},  {"bloody", 0},         {"weather", 1},
-      {"neckBreak", 0},
+      {"neckBreak", 0},  {"aimSight", 0},
       {"special", 1},    {"particles", 0},  {"shadowsLight", 1}, {"psx", 0},           {"musicOn", 1},
       {"effectsOn", 1},  {"skipIntro", 0},
       {"frameSkip", 0},  {"smooth60", 0},
@@ -281,6 +281,11 @@ struct Ui::Impl {
               float width, const char *helpText = nullptr);
   bool button(const char *id, const char *label, float width, bool primary = false, bool enabled = true,
               float height = 0);
+  // (1.2.3) an action selector (the app's ArrowSelector.setAction): its name small on top, the value below; the arrows
+  // (and left / right) only choose, a click in the middle (Enter, A) does the action: true then. `lit` while it shows
+  // that it was done (the app's flash)
+  bool picker(const char *id, const char *label, const std::vector<std::string> &values, int *index, float width,
+              bool lit, bool enabled = true);
   void paragraph(const char *logical, float width, ImU32 colour = kTextDim);
   void helpLine(float width);
   // a pair of cells side by side
@@ -362,6 +367,14 @@ struct Ui::Impl {
   std::string slotDetails, slotDate, slotStatus;
   std::string cheatNote;
   Id cheatLabel = ingame_cheats;
+  // the cheat's name for its answer and whether an owned item is raised to its highest levels (CoreMenu.cheatAction:
+  // the weapon buttons, the special weapons of "Into the case")
+  std::string cheatName;
+  bool cheatRaises = false;
+  // (1.2.3) "Into the case": the four selectors' items shown and when their light goes out (ImGui time)
+  int pickAt[4] = {0, 0, 0, 0};
+  double pickLitUntil[4] = {0, 0, 0, 0};
+  void cheatPicker(int which, const char *id, Id label, float width);
   void instantShow(int result, const Re4InstantInfo &info);
   // the texture pack's import (a copy on a thread of its own, as the app's TexturePacks.importPack)
   std::thread texWork;
@@ -1090,6 +1103,65 @@ bool Ui::Impl::button(const char *id, const char *label, float width, bool prima
            !enabled ? kTextDim : primary ? kGold : kText, V(label));
   ImGui::PopID();
   return pressed && enabled;
+}
+
+bool Ui::Impl::picker(const char *id, const char *label, const std::vector<std::string> &values, int *index,
+                      float width, bool lit, bool enabled) {
+  const float h = S(56);
+  place(width);
+  const bool rtl = text::RightToLeft();
+  ImGui::PushID(id);
+  ImGui::BeginDisabled(!enabled);
+  const ImVec2 p = ImGui::GetCursorScreenPos();
+  const bool pressed = ImGui::InvisibleButton("cell", ImVec2(width, h));
+  const ImGuiID cellId = ImGui::GetItemID();
+  const bool hovered = ImGui::IsItemHovered(), focused = ImGui::IsItemFocused();
+  ImGui::EndDisabled();
+  int step = 0;
+  bool act = false;
+  if (pressed && enabled) {
+    // a click on an arrow chooses (the back arrow left; right in Arabic), in the middle (or Enter / A) the action
+    const float mx = ImGui::GetIO().MousePos.x;
+    const bool mouse = ImGui::GetIO().MouseReleased[0] || ImGui::GetIO().MouseClicked[0];
+    const bool left = mouse && mx < p.x + S(44), right = mouse && mx > p.x + width - S(44);
+    if (left || right)
+      step = (left != rtl) ? -1 : 1;
+    else
+      act = true;
+  }
+  if (focused && enabled) {
+    stepTargetNow = cellId;
+    if (stepTarget == cellId && pendingStep)
+      step = rtl ? -pendingStep : pendingStep;
+  }
+  const int n = static_cast<int>(values.size());
+  if (step && n > 0)
+    *index = std::max(0, std::min(n - 1, *index + step));
+  ImDrawList *dl = ImGui::GetWindowDrawList();
+  const ImVec2 q(p.x + width, p.y + h);
+  dl->AddRectFilled(p, q, lit ? kGoldFill : (hovered ? kCellHover : kCell), S(5));
+  dl->AddRect(p, q, focused ? kGold : (lit ? kGoldDim : kLine), S(5), focused ? S(1.5f) : S(1));
+  const ImU32 arrow = enabled ? kText : kTextDim;
+  dl->AddLine(ImVec2(p.x + S(42), p.y + S(1)), ImVec2(p.x + S(42), q.y - S(1)), kLine);
+  dl->AddLine(ImVec2(q.x - S(42), p.y + S(1)), ImVec2(q.x - S(42), q.y - S(1)), kLine);
+  const float fs = ImGui::GetFontSize();
+  const bool back = *index > 0, forward = *index < n - 1;
+  cellText(dl, bold, fs * 1.1f, ImVec2(p.x + S(21), p.y + h * 0.5f), (rtl ? forward : back) ? arrow : kLine,
+           "\xE2\x80\xB9");
+  cellText(dl, bold, fs * 1.1f, ImVec2(q.x - S(21), p.y + h * 0.5f), (rtl ? back : forward) ? arrow : kLine,
+           "\xE2\x80\xBA");
+  const float cx = p.x + width * 0.5f;
+  cellText(dl, regular, fs * 0.74f, ImVec2(cx, p.y + S(13)), lit ? kGold : kTextDim, V(label));
+  const std::string value = n > 0 && *index >= 0 && *index < n ? values[static_cast<size_t>(*index)] : "";
+  cellText(dl, bold, fs * 0.98f, ImVec2(cx, p.y + S(30)), !enabled ? kTextDim : lit ? kGold : kText, V(value));
+  if (n > 1 && n <= 16) {
+    const float gap = S(8), r = S(2.2f);
+    float x = cx - gap * (n - 1) * 0.5f;
+    for (int i = 0; i < n; i++, x += gap)
+      dl->AddCircleFilled(ImVec2(x, p.y + S(46)), r, (rtl ? n - 1 - i : i) == *index ? kGold : kLine);
+  }
+  ImGui::PopID();
+  return act && enabled;
 }
 
 void Ui::Impl::paragraph(const char *logical, float width, ImU32 colour) {
@@ -1967,6 +2039,14 @@ void Ui::Impl::pageControls() {
                                              T(ingame_laser_yellow)};
     if (choice("laser", T(ingame_laser_section), lasers, &laser, half()))
       setInt("laser", laser);
+    // (1.2.3) beside the colour: the aim sight, the game's laser beam, its dot only, a small crosshair or none
+    // (runtime/laser_colour.cpp, patch 0272; the app's CoreMenu, AIM_SIGHT)
+    sameRow();
+    int sight = std::max(0, std::min(3, setting(s, "aimSight")));
+    const std::vector<std::string> sights = {T(ingame_aim_sight_beam), T(ingame_aim_sight_dot),
+                                             T(ingame_aim_sight_cross), T(ingame_off)};
+    if (choice("sight", T(ingame_aim_sight), sights, &sight, half(), T(ingame_aim_sight_help)))
+      setInt("aimSight", sight);
   }
   sectionTitle(T(ingame_controller_config));
   mappingTable();
@@ -2021,7 +2101,75 @@ void Ui::Impl::cheatButton(const char *id, int what, Id label, float width) {
   // a one-shot cheat (re4_core_cheat_action): the core does it while the menu holds the game
   if (button(id, T(label), width, false, workDone.load() == 0 && ui->coreRunning)) {
     cheatLabel = label;
+    cheatName = T(label);
+    cheatRaises = what == 1 || (what >= 5 && what <= 9);
     startWork(2, what);
+  }
+}
+
+namespace {
+// (1.2.3) "Into the case" (CoreMenu PICK_*; runtime/cheats.cpp: the core's action 0x100 + the item): the four lists in
+// the app's order, the Handgun first (the project owner, 01.12.2026)
+constexpr int kCheatPut = 0x100;
+struct PickList {
+  std::vector<int> ids;
+  std::vector<Id> names;
+};
+const PickList &pickList(int which) {
+  static const PickList lists[4] = {
+      {{0x23, 0x21, 0x30, 0x25, 0x27, 0x36, 0x2C, 0x2E, 0x94, 0x2D, 0x2F, 0x29, 0x2A, 0x35},
+       {ingame_item_handgun, ingame_item_punisher, ingame_item_tmp, ingame_item_red9, ingame_item_blacktail,
+        ingame_cheat_mine, ingame_item_shotgun, ingame_item_rifle, ingame_item_riot_gun, ingame_item_striker,
+        ingame_item_rifle_semi, ingame_item_broken_butterfly, ingame_cheat_killer7, ingame_cheat_rocket}},
+      {{0x03, 0x34, 0x37, 0x6D},
+       {ingame_cheat_matilda, ingame_cheat_chicago, ingame_cheat_handcannon, ingame_item_infinite_launcher}},
+      {{0x3F, 0x42, 0x43, 0x44, 0x45, 0xC5, 0xAA},
+       {ingame_item_silencer, ingame_item_stock_red9, ingame_item_stock_tmp, ingame_item_scope_rifle,
+        ingame_item_scope_semi, ingame_item_scope_infrared, ingame_item_scope_mine}},
+      {{0x0E, 0x02, 0x01}, {ingame_item_flash_grenade, ingame_item_incendiary, ingame_item_hand_grenade}},
+  };
+  return lists[which];
+}
+} // namespace
+
+void Ui::Impl::cheatPicker(int which, const char *id, Id label, float width) {
+  // a selector of "Into the case": the arrows choose, the middle (Enter, A) puts the item shown into the case once and
+  // lights the cell up for a moment (the app's CoreMenu.cheatPicker, CHEAT_FLASH_MS)
+  const PickList &list = pickList(which);
+  std::vector<std::string> names;
+  for (Id n : list.names)
+    names.push_back(T(n));
+  int &at = pickAt[which];
+  at = std::max(0, std::min(static_cast<int>(names.size()) - 1, at));
+  const double now = ImGui::GetTime();
+  // the PC checks: RE4_TEST_PICK="W:I,W:I,..." presses selector W (0 Weapon .. 3 Grenade) with item I shown, one
+  // after the other, each once the answer to the one before has come (as a click in its middle)
+  static std::vector<std::pair<int, int>> testPicks = [] {
+    std::vector<std::pair<int, int>> v;
+    if (const char *e = std::getenv("RE4_TEST_PICK"))
+      for (const char *c = e; *c;) {
+        int w = 0, i = 0, used = 0;
+        if (std::sscanf(c, "%d:%d%n", &w, &i, &used) != 2 || used <= 0)
+          break;
+        v.emplace_back(w, i);
+        c += used;
+        if (*c == ',')
+          c++;
+      }
+    return v;
+  }();
+  bool testPress = false;
+  if (!testPicks.empty() && testPicks.front().first == which && workDone.load() == 0 && ui->coreRunning) {
+    at = std::max(0, std::min(static_cast<int>(names.size()) - 1, testPicks.front().second));
+    testPicks.erase(testPicks.begin());
+    testPress = true;
+  }
+  if (picker(id, T(label), names, &at, width, now < pickLitUntil[which], workDone.load() == 0 && ui->coreRunning) ||
+      testPress) {
+    pickLitUntil[which] = now + 0.6;
+    cheatName = names[static_cast<size_t>(at)];
+    cheatRaises = which == 1;  // a special weapon owned already: raised
+    startWork(2, kCheatPut + list.ids[static_cast<size_t>(at)]);
   }
 }
 
@@ -2031,6 +2179,8 @@ void Ui::Impl::pageCheats() {
   static int testCheat = std::getenv("RE4_TEST_CHEAT_UI") ? std::atoi(std::getenv("RE4_TEST_CHEAT_UI")) : 0;
   if (testCheat > 0 && workDone.load() == 0 && ui->coreRunning) {
     cheatLabel = ingame_cheat_money;
+    cheatName = T(cheatLabel);
+    cheatRaises = testCheat == 1 || (testCheat >= 5 && testCheat <= 9);
     startWork(2, testCheat);
     testCheat = 0;
   }
@@ -2061,17 +2211,16 @@ void Ui::Impl::pageCheats() {
       setBits(costume == 2 ? (bits | kSpecialCostume) : (bits & ~kSpecialCostume));
     }
   }
-  // WEAPONS: each at its highest levels
+  // WEAPONS (1.2.3, the project owner's items 6 and 7): "Into the case", four selectors instead of the six weapon
+  // buttons; a weapon at its base levels, a special weapon at its highest (CoreMenu.cheatPicker)
   sectionTitle(T(ingame_cheat_section_weapons));
-  cheatButton("handcannon", 5, ingame_cheat_handcannon, half());
+  paragraph(T(ingame_side_into_case), ImGui::GetContentRegionAvail().x, kTextDim);
+  cheatPicker(0, "pickweapon", ingame_cheat_pick_weapon, half());
   sameRow();
-  cheatButton("killer7", 1, ingame_cheat_killer7, half());
-  cheatButton("matilda", 9, ingame_cheat_matilda, half());
+  cheatPicker(1, "pickspecial", ingame_cheat_pick_special, half());
+  cheatPicker(2, "pickupgrade", ingame_cheat_pick_upgrade, half());
   sameRow();
-  cheatButton("chicago", 6, ingame_cheat_chicago, half());
-  cheatButton("mine", 8, ingame_cheat_mine, half());
-  sameRow();
-  cheatButton("rocket", 7, ingame_cheat_rocket, half());
+  cheatPicker(3, "pickgrenade", ingame_cheat_pick_grenade, half());
   // GENERAL & INVENTORY: automatic QTEs, the extra games; the case, the money; stack items, refill; the merchant
   sectionTitle(T(ingame_cheat_section_game));
   bitToggle("qte", ingame_cheat_qte, 8);
@@ -2474,15 +2623,16 @@ void Ui::Impl::takeWork() {
     }
     return;
   }
-  const std::string label = T(cheatLabel);
+  const std::string label = cheatName.empty() ? std::string(T(cheatLabel)) : cheatName;
   if (result == 1) cheatNote = F(ingame_cheat_done, {label});
   else if (result == 2 && what == 10) cheatNote = T(ingame_cheat_refill_full);
-  else if (result == 2 && (what == 1 || (what >= 5 && what <= 9))) cheatNote = F(ingame_cheat_raised, {label});
+  else if (result == 2 && cheatRaises) cheatNote = F(ingame_cheat_raised, {label});
   else if (result == 2) cheatNote = F(ingame_cheat_already, {label});
   else if (result == 0) cheatNote = T(ingame_cheat_not_now);
   else if (result == -1) cheatNote = T(ingame_cheat_no_room);
   else if (result == 3) cheatNote = T(ingame_cheat_queued);
   else cheatNote = T(ingame_cheat_unsupported);
+  re4_desktop_log("ui", ("cheat note: " + cheatNote).c_str());
 }
 
 void Ui::Impl::instantShow(int result, const Re4InstantInfo &info) {
@@ -3430,7 +3580,14 @@ void ApplySettings(const Settings &s, re4gx::GxRenderer &gx, Input &input, bool 
   re4_core_set_aim(static_cast<int>(aim));
   re4_core_set_cheats(setting(s, "cheats"));
   re4_core_set_leon_jacket(setting(s, "leonJacket") != 0);
-  re4_core_set_laser_colour(std::max(0, std::min(3, setting(s, "laser"))));
+  {
+    // the colour in bits 0..3, (1.2.3) the aim sight in bits 4..7 (CoreActivity.laserSight; a test's RE4_LASER_MODE
+    // wins)
+    int sight = std::max(0, std::min(3, setting(s, "aimSight")));
+    if (const char *m = std::getenv("RE4_LASER_MODE"); m && *m >= '0' && *m <= '3')
+      sight = *m - '0';
+    re4_core_set_laser_colour(std::max(0, std::min(3, setting(s, "laser"))) | sight << 4);
+  }
   re4_core_set_gentle_qte(setting(s, "gentleQte") != 0);
   // the cheat "Neck break (HUNK)" (1.2.2; a test's RE4_NECK_BREAK wins, as in CoreActivity)
   if (!std::getenv("RE4_NECK_BREAK"))

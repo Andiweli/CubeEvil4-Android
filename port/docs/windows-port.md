@@ -255,3 +255,21 @@ their place after the vblank steady once locked; the HUD "30 FPS (Spiel) · 60 F
 passed (Windows and WSL). Not checked: a monitor above 60 Hz (none here), G-Sync / FreeSync, the 144 / 165 Hz
 pattern on a real monitor. With G-Sync the filled queue keeps the monitor at its top rate (an even 180 there); on a
 144 / 165 Hz G-Sync monitor presents timed to the game's clock would be even, not done.
+
+## 1.2.3: Android 1.2.3 merged (aim sight, "Into the case")
+
+Master 8b5a3481 (Android 1.2.3, vc 136) merged into `windows` on top of the pacing fix 7c684863; the version comes
+from build.gradle (1.2.3).
+
+- Controls, PLAYER VIEW: "Aim sight" beside the laser's colour (Laser beam / Laser dot / Crosshair / Off), help line
+  as the app, key `aimSight` (0), sent with the colour as `colour | sight << 4` (`re4_core_set_laser_colour`, patch
+  0272); a test's `RE4_LASER_MODE` wins.
+- Cheats, WEAPONS: the six weapon buttons replaced by "Into the case": four selectors (Weapon, Special weapon,
+  Upgrade, Grenade), the lists and their order as CoreMenu.PICK_*; the arrows (and left / right) only choose, a click
+  in the middle (Enter, A) puts the item shown in once (the core's action 0x100 + the item) and lights the cell for
+  0.6 s. The answers as the app: done, "already" (a weapon in the case), "raised" (a special weapon owned), no room.
+  The selectors' items are not saved (the app's neither). `RE4_TEST_PICK="W:I,..."` presses them for the PC checks;
+  the answer goes to the log ("cheat note: ...").
+- Texts: the app's strings_ingame.xml (all 11 languages through gen_strings), no new desktop texts.
+- Vulkan "Save bandwidth" (92aecee6, part clears no longer folded into a load-op CLEAR): only with `bwSave`, which the
+  Windows shell never sets (no menu switch, desktop GPUs do not tile); the shared gx_vk.cpp has the fix all the same.
