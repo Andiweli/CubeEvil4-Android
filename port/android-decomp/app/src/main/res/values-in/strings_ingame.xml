@@ -22,6 +22,11 @@
     <string name="ingame_laser_blue">Biru</string>
     <string name="ingame_laser_green">Hijau</string>
     <string name="ingame_laser_yellow">Kuning</string>
+    <string name="ingame_aim_sight">Bantuan bidik</string>
+    <string name="ingame_aim_sight_beam">Sinar laser</string>
+    <string name="ingame_aim_sight_dot">Titik laser</string>
+    <string name="ingame_aim_sight_cross">Tanda silang</string>
+    <string name="ingame_aim_sight_help">Bantuan bidik: sinar laser bawaan game, hanya titiknya pada sasaran, tanda silang kecil di tempat tembakan mengenai, atau tidak ada. Membidik dan kunci sasaran tetap sama.</string>
     <string name="ingame_postprocessing">Pascaproses</string>
     <string name="ingame_effects">Efek</string>
     <string name="ingame_optional_features">Opsional</string>

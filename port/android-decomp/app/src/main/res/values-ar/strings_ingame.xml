@@ -25,6 +25,11 @@
     <string name="ingame_laser_blue">أزرق</string>
     <string name="ingame_laser_green">أخضر</string>
     <string name="ingame_laser_yellow">أصفر</string>
+    <string name="ingame_aim_sight">مساعد التصويب</string>
+    <string name="ingame_aim_sight_beam">شعاع الليزر</string>
+    <string name="ingame_aim_sight_dot">نقطة الليزر</string>
+    <string name="ingame_aim_sight_cross">علامة تصويب</string>
+    <string name="ingame_aim_sight_help">مساعد التصويب: شعاع الليزر الأصلي في اللعبة، أو نقطته على الهدف فقط، أو علامة تصويب صغيرة حيث تذهب الطلقة، أو لا شيء. التصويب والتثبيت على الهدف لا يتغيران.</string>
     <string name="ingame_postprocessing">المعالجة اللاحقة</string>
     <string name="ingame_effects">التأثيرات</string>
     <string name="ingame_optional_features">اختياري</string>

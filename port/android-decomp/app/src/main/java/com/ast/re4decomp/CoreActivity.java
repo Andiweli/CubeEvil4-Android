@@ -149,6 +149,15 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
   }
   // the laser sight's colour (CoreMenu, CONTROLS, LASER SIGHT; wish of the project owner, 04.11.2026): 0 the game's red
   static final String LASER_COLOUR = "laserColour";
+  // (1.2.3, wish of the project owner, 01.12.2026) the aim sight beside it: 0 the laser beam (the game's), 1 the laser
+  // dot only, 2 a crosshair, 3 off; sent with the colour (laserSight)
+  static final String AIM_SIGHT = "aimSight";
+  /** The laser sight for CoreBridge.setLaserColour: the colour in bits 0..3, the aim sight in bits 4..7. */
+  static int laserSight(SharedPreferences input) {
+    int colour = Math.max(0, Math.min(3, input.getInt(LASER_COLOUR, 0)));
+    int sight = Math.max(0, Math.min(3, input.getInt(AIM_SIGHT, 0)));
+    return colour | sight << 4;
+  }
   // the menu's slider of gyro aiming (GyroAim.setSensitivity, a float, 1 = as before)
   static final String GYRO_SENSITIVITY = "gyroSensitivity";
   // the menu's switches "Invert vertical" / "Invert horizontal" of gyro aiming (GyroAim.setInvert; off)
@@ -698,7 +707,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       CoreBridge.setViewDistance(CoreBridge.VIEW_PERCENT[CoreBridge.viewDistance(g)]);
       CoreBridge.setMinimap(g.getBoolean("minimap", false));
       CoreBridge.setMinimapPickups(g.getInt(CoreMenu.MINIMAP_PICKUPS, 0));
-      CoreBridge.setLaserColour(getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).getInt(LASER_COLOUR, 0));
+      CoreBridge.setLaserColour(laserSight(getSharedPreferences(INPUT_PREFS, MODE_PRIVATE)));
       CoreBridge.setMerge(g.getBoolean("mergeDraws", false));
       CoreBridge.setFarCamera(getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).getBoolean(FAR_CAMERA, false));
       CoreBridge.setFov(fovOffset(getSharedPreferences(INPUT_PREFS, MODE_PRIVATE)));

@@ -22,6 +22,11 @@
     <string name="ingame_laser_blue">Azul</string>
     <string name="ingame_laser_green">Verde</string>
     <string name="ingame_laser_yellow">Amarelo</string>
+    <string name="ingame_aim_sight">Auxílio de mira</string>
+    <string name="ingame_aim_sight_beam">Feixe laser</string>
+    <string name="ingame_aim_sight_dot">Ponto laser</string>
+    <string name="ingame_aim_sight_cross">Retícula</string>
+    <string name="ingame_aim_sight_help">Auxílio de mira: o feixe laser do jogo, só o seu ponto no alvo, uma pequena retícula onde vai o tiro, ou nada. A mira e o travamento continuam iguais.</string>
     <string name="ingame_postprocessing">Pós-processamento</string>
     <string name="ingame_effects">Efeitos</string>
     <string name="ingame_optional_features">Opcional</string>

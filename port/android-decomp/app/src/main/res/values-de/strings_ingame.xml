@@ -21,6 +21,11 @@
     <string name="ingame_laser_blue">Blau</string>
     <string name="ingame_laser_green">Grün</string>
     <string name="ingame_laser_yellow">Gelb</string>
+    <string name="ingame_aim_sight">Zielhilfe</string>
+    <string name="ingame_aim_sight_beam">Laserstrahl</string>
+    <string name="ingame_aim_sight_dot">Laserpunkt</string>
+    <string name="ingame_aim_sight_cross">Fadenkreuz</string>
+    <string name="ingame_aim_sight_help">Zielhilfe: der Laserstrahl des Spiels, nur sein Punkt auf dem Ziel, ein kleines Fadenkreuz dort, wo der Schuss hingeht, oder nichts. Zielen und Anvisieren bleiben gleich.</string>
     <string name="ingame_postprocessing">Nachbearbeitung</string>
     <string name="ingame_effects">Effekte</string>
     <string name="ingame_optional_features">Optional</string>

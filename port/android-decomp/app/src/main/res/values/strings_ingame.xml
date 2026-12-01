@@ -30,6 +30,11 @@
     <string name="ingame_laser_blue">Blue</string>
     <string name="ingame_laser_green">Green</string>
     <string name="ingame_laser_yellow">Yellow</string>
+    <string name="ingame_aim_sight">Aim sight</string>
+    <string name="ingame_aim_sight_beam">Laser beam</string>
+    <string name="ingame_aim_sight_dot">Laser dot</string>
+    <string name="ingame_aim_sight_cross">Crosshair</string>
+    <string name="ingame_aim_sight_help">Aim sight: the game\'s laser beam, only its dot on what you aim at, a small crosshair where the shot goes, or nothing. Aiming and the lock-on stay the same.</string>
     <string name="ingame_postprocessing">Post-processing</string>
     <string name="ingame_effects">Effects</string>
     <string name="ingame_optional_features">Optional</string>

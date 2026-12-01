@@ -21,6 +21,11 @@
     <string name="ingame_laser_blue">Blu</string>
     <string name="ingame_laser_green">Verde</string>
     <string name="ingame_laser_yellow">Giallo</string>
+    <string name="ingame_aim_sight">Aiuto mira</string>
+    <string name="ingame_aim_sight_beam">Raggio laser</string>
+    <string name="ingame_aim_sight_dot">Punto laser</string>
+    <string name="ingame_aim_sight_cross">Mirino a croce</string>
+    <string name="ingame_aim_sight_help">Aiuto mira: il raggio laser del gioco, solo il suo punto sul bersaglio, un piccolo mirino a croce dove va il colpo, oppure niente. La mira e l\'aggancio restano uguali.</string>
     <string name="ingame_postprocessing">Post-elaborazione</string>
     <string name="ingame_effects">Effetti</string>
     <string name="ingame_optional_features">Facoltativo</string>

@@ -21,6 +21,11 @@
     <string name="ingame_laser_blue">Синий</string>
     <string name="ingame_laser_green">Зелёный</string>
     <string name="ingame_laser_yellow">Жёлтый</string>
+    <string name="ingame_aim_sight">Прицел</string>
+    <string name="ingame_aim_sight_beam">Лазерный луч</string>
+    <string name="ingame_aim_sight_dot">Лазерная точка</string>
+    <string name="ingame_aim_sight_cross">Перекрестие</string>
+    <string name="ingame_aim_sight_help">Прицел: лазерный луч игры, только его точка на цели, небольшое перекрестие там, куда идёт выстрел, или ничего. Прицеливание и захват цели не меняются.</string>
     <string name="ingame_postprocessing">Постобработка</string>
     <string name="ingame_effects">Эффекты</string>
     <string name="ingame_optional_features">Дополнительно</string>

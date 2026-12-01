@@ -23,6 +23,11 @@
     <string name="ingame_laser_blue">Bleu</string>
     <string name="ingame_laser_green">Vert</string>
     <string name="ingame_laser_yellow">Jaune</string>
+    <string name="ingame_aim_sight">Aide à la visée</string>
+    <string name="ingame_aim_sight_beam">Rayon laser</string>
+    <string name="ingame_aim_sight_dot">Point laser</string>
+    <string name="ingame_aim_sight_cross">Réticule</string>
+    <string name="ingame_aim_sight_help">Aide à la visée : le rayon laser du jeu, seulement son point sur la cible, un petit réticule là où part le tir, ou rien. La visée et le verrouillage restent les mêmes.</string>
     <string name="ingame_postprocessing">Post-traitement</string>
     <string name="ingame_effects">Effets</string>
     <string name="ingame_optional_features">Facultatif</string>

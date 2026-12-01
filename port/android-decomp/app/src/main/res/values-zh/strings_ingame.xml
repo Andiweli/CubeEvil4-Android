@@ -22,6 +22,11 @@
     <string name="ingame_laser_blue">蓝色</string>
     <string name="ingame_laser_green">绿色</string>
     <string name="ingame_laser_yellow">黄色</string>
+    <string name="ingame_aim_sight">瞄准辅助</string>
+    <string name="ingame_aim_sight_beam">激光束</string>
+    <string name="ingame_aim_sight_dot">激光点</string>
+    <string name="ingame_aim_sight_cross">十字准星</string>
+    <string name="ingame_aim_sight_help">瞄准辅助：游戏原有的激光束、仅显示目标上的激光点、在子弹落点显示小十字准星，或不显示。瞄准和锁定不变。</string>
     <string name="ingame_postprocessing">后期处理</string>
     <string name="ingame_effects">效果</string>
     <string name="ingame_optional_features">可选</string>

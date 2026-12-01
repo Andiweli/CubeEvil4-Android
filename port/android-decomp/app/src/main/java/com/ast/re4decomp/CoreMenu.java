@@ -1641,14 +1641,23 @@ final class CoreMenu extends Dialog {
         }, CoreMenu::degrees);
     view[1].setContentDescription(s(R.string.ingame_fov));
     // the laser sight's colour, beam and dot (wish of the project owner, 04.11.2026)
-    into = buttonsRow(labelledOptions(R.string.ingame_laser_section));
+    MenuLayout.Buttons laserRow = buttonsRow(labelledOptions(R.string.ingame_laser_section));
+    into = laserRow;
     rowChoices(new String[] {s(R.string.ingame_laser_red), s(R.string.ingame_laser_blue),
         s(R.string.ingame_laser_green), s(R.string.ingame_laser_yellow)}, new int[] {0, 1, 2, 3},
         input.getInt(CoreActivity.LASER_COLOUR, 0), 4, colour -> {
           input.edit().putInt(CoreActivity.LASER_COLOUR, colour).apply();
-          CoreBridge.setLaserColour(colour);
+          CoreBridge.setLaserColour(CoreActivity.laserSight(input));
         });
-    help(R.string.ingame_far_camera_help); help(R.string.ingame_fov_help);
+    // (1.2.3, wish of the project owner, 01.12.2026) beside the colour: the aim sight, the game's laser beam, its dot
+    // only, a small crosshair or none (runtime/laser_colour.cpp, patch 0272)
+    selector(laserRow, R.string.ingame_aim_sight, new String[] {s(R.string.ingame_aim_sight_beam),
+        s(R.string.ingame_aim_sight_dot), s(R.string.ingame_aim_sight_cross), s(R.string.ingame_off)},
+        Math.max(0, Math.min(3, input.getInt(CoreActivity.AIM_SIGHT, 0))), 0, step -> {
+          input.edit().putInt(CoreActivity.AIM_SIGHT, step).apply();
+          CoreBridge.setLaserColour(CoreActivity.laserSight(input));
+        });
+    help(R.string.ingame_far_camera_help); help(R.string.ingame_fov_help); help(R.string.ingame_aim_sight_help);
     // the button mapping in a section of its own (the fourth menu round): "Map buttons and keys", the side label "Assign"
     heading(R.string.ingame_mapping_section);
     controllerButton = cellAction(buttonsRow(labelledOptions(R.string.ingame_side_assign)),

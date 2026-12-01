@@ -21,6 +21,11 @@
     <string name="ingame_laser_blue">नीला</string>
     <string name="ingame_laser_green">हरा</string>
     <string name="ingame_laser_yellow">पीला</string>
+    <string name="ingame_aim_sight">निशाना सहायक</string>
+    <string name="ingame_aim_sight_beam">लेज़र किरण</string>
+    <string name="ingame_aim_sight_dot">लेज़र बिंदु</string>
+    <string name="ingame_aim_sight_cross">क्रॉसहेयर</string>
+    <string name="ingame_aim_sight_help">निशाना सहायक: खेल की लेज़र किरण, लक्ष्य पर केवल उसका बिंदु, जहाँ गोली जाएगी वहाँ एक छोटा क्रॉसहेयर, या कुछ नहीं। निशाना लगाना और लॉक-ऑन वैसे ही रहते हैं।</string>
     <string name="ingame_postprocessing">पोस्ट-प्रोसेसिंग</string>
     <string name="ingame_effects">इफ़ेक्ट्स</string>
     <string name="ingame_optional_features">वैकल्पिक</string>
