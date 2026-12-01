@@ -213,3 +213,13 @@ cut to their texture's alpha (gx_core / gx_vk, the same files as Android; nothin
 PC: `gx_gl_check` GLES and Vulkan (lavapipe, WSL `~/re4-win/port/build/app-host-vk`) 0 failed, Windows checks 0
 failed; from the extracted ZIP (debug discs, r100, RTX 4060) `RE4_GX_SHADOW_TIME=1`: "14 cut parts (6222 corners, 28
 drawn), 2 light(s)", no crash. Not checked: the shadow's look on Windows (no picture with Leon's shadow in view).
+
+1.2.2, neck break (01.12.2026; master 22264894 merged as 77093364, GitHub issue 401): the cheat "Neck break (HUNK)"
+on the Cheats & Mods page under ENEMIES AND WORLD beside "Bloody mode" (the app's texts and help line, 11 languages),
+settings key `neckBreak`, off by default, sent with every settings apply (`re4_core_set_neck_break`; a test's
+`RE4_NECK_BREAK` wins, as in CoreActivity). Checked on the PC from the extracted ZIP (debug discs, r103, switch on in
+settings.ini, `RE4_TEST_STUN="free+90:12"` (r103's Ganados are 0x12), A pressed): HUNK's three entries read from
+em/em60.drs, the Ganado 1200 -> 0 in 2/0x15, dead after 130 frames, Leon free after 77 frames, 0 "Invalid Seq" /
+"Illegal SE"; the menu entry in German (builds\windows\ui-built\neck-break). Windows checks 0 failed (runtime-test's
+real-clock vsync check failed once under load, passed twice after), Android core both ABIs 0 failed. Not checked: the
+sounds heard, a real controller's A, the help line shown.

@@ -86,6 +86,7 @@ int setting(const Settings &s, const char *key) {
       {"deadZone", 0},   {"stickRange", 100}, {"controllerAim", 0}, {"alternate", 0},  {"latchLR", 0},
       {"latchB", 0},     {"quickReload", 1}, {"leonJacket", 0},  {"stack", 0},          {"merchant", 0},
       {"enemySeed", 0},  {"moreEnemies", 0}, {"healthBars", 0},  {"bloody", 0},         {"weather", 1},
+      {"neckBreak", 0},
       {"special", 1},    {"particles", 0},  {"shadowsLight", 1}, {"psx", 0},           {"musicOn", 1},
       {"effectsOn", 1},  {"skipIntro", 0},
       {"frameSkip", 0},  {"smooth60", 0},
@@ -2095,7 +2096,7 @@ void Ui::Impl::pageCheats() {
     setInt("merchant", merchant ^ 2);
   if (!cheatNote.empty())
     paragraph(cheatNote.c_str(), ImGui::GetContentRegionAvail().x, kGold);
-  // ENEMIES AND WORLD: random items and enemies; health bars, more enemies; bloody mode
+  // ENEMIES AND WORLD: random items and enemies; health bars, more enemies; bloody mode, neck break
   sectionTitle(T(ingame_cheat_section_world));
   if (toggle("items", T(ingame_cheat_random_items), (bits & kRandomItems) != 0, half(),
              T(ingame_cheat_random_items_help))) {
@@ -2114,6 +2115,12 @@ void Ui::Impl::pageCheats() {
     setInt("moreEnemies", setting(s, "moreEnemies") ? 0 : newSeed(1));
   if (toggle("bloody", T(ingame_cheat_bloody), setting(s, "bloody") != 0, half(), T(ingame_cheat_bloody_help)))
     flip("bloody");
+  // "Neck break (HUNK)" beside it (1.2.2, GitHub issue 401; CoreMenu's place): Leon finishes a staggered Ganado as
+  // HUNK does; off by default
+  sameRow();
+  if (toggle("neck", T(ingame_cheat_neck_break), setting(s, "neckBreak") != 0, half(),
+             T(ingame_cheat_neck_break_help)))
+    flip("neckBreak");
   // PLAYER CHARACTER: Leon; Ada, HUNK; Krauser, Wesker (a warning before any but Leon)
   sectionTitle(T(ingame_cheat_character));
   {
@@ -3425,6 +3432,9 @@ void ApplySettings(const Settings &s, re4gx::GxRenderer &gx, Input &input, bool 
   re4_core_set_leon_jacket(setting(s, "leonJacket") != 0);
   re4_core_set_laser_colour(std::max(0, std::min(3, setting(s, "laser"))));
   re4_core_set_gentle_qte(setting(s, "gentleQte") != 0);
+  // the cheat "Neck break (HUNK)" (1.2.2; a test's RE4_NECK_BREAK wins, as in CoreActivity)
+  if (!std::getenv("RE4_NECK_BREAK"))
+    re4_core_set_neck_break(setting(s, "neckBreak") != 0);
   if (changed("enemySeed", setting(s, "enemySeed"))) re4_core_set_enemy_random(setting(s, "enemySeed"));
   if (changed("moreEnemies", setting(s, "moreEnemies"))) re4_core_set_more_enemies(setting(s, "moreEnemies"));
   // the quick weapon switch (CoreActivity.quickWeaponHow): on, grenades; no swipe on a PC (8), the D-pad as chosen
