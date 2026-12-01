@@ -2354,6 +2354,45 @@ final class CoreMenu extends Dialog {
       cheatAction(what, label);
     });
   }
+  /** (1.2.3) The core's action that puts item `id` into the case (runtime/cheats.cpp re4CheatPerform: 0x100 + id). */
+  static final int CHEAT_PUT = 0x100;
+  /** "Weapon": the merchant's weapons, weakest to strongest (the firepower at level 1, em_dm_val.cpp WeaponLevelTbl), the
+   *  Handgun first (the project owner, 01.12.2026: "Tausche mit Pistole und TMP in der Reihung"): Handgun, Punisher, TMP, Red9, Blacktail, Mine Thrower, Shotgun, Rifle, Riot Gun, Striker, Rifle (semi-auto), Broken
+   *  Butterfly, Killer7, Rocket Launcher; every disc has them all (the check of 01.12.2026, builds\workthread-1.2.3\
+   *  item67-data). As a found one: base levels, its magazine full. */
+  static final int[] PICK_WEAPONS = {0x23, 0x21, 0x30, 0x25, 0x27, 0x36, 0x2C, 0x2E, 0x94, 0x2D, 0x2F, 0x29, 0x2A, 0x35};
+  static final int[] PICK_WEAPON_NAMES = {R.string.ingame_item_handgun, R.string.ingame_item_punisher,
+      R.string.ingame_item_tmp, R.string.ingame_item_red9, R.string.ingame_item_blacktail, R.string.ingame_cheat_mine,
+      R.string.ingame_item_shotgun, R.string.ingame_item_rifle, R.string.ingame_item_riot_gun, R.string.ingame_item_striker,
+      R.string.ingame_item_rifle_semi, R.string.ingame_item_broken_butterfly, R.string.ingame_cheat_killer7,
+      R.string.ingame_cheat_rocket};
+  /** "Special weapon": what the game gives only for a finished game or an extra game (no merchant sells it): Matilda,
+   *  Chicago Typewriter, Handcannon, the infinite rocket launcher; at their highest levels as the buttons before. */
+  static final int[] PICK_SPECIALS = {0x03, 0x34, 0x37, 0x6D};
+  static final int[] PICK_SPECIAL_NAMES = {R.string.ingame_cheat_matilda, R.string.ingame_cheat_chicago,
+      R.string.ingame_cheat_handcannon, R.string.ingame_item_infinite_launcher};
+  /** "Upgrade": the parts (a loose part, put on in the case as one bought): silencer, the Red9's and the TMP's stock,
+   *  the rifles' scopes, the infrared scope, the Mine Thrower's scope. */
+  static final int[] PICK_UPGRADES = {0x3F, 0x42, 0x43, 0x44, 0x45, 0xC5, 0xAA};
+  static final int[] PICK_UPGRADE_NAMES = {R.string.ingame_item_silencer, R.string.ingame_item_stock_red9,
+      R.string.ingame_item_stock_tmp, R.string.ingame_item_scope_rifle, R.string.ingame_item_scope_semi,
+      R.string.ingame_item_scope_infrared, R.string.ingame_item_scope_mine};
+  /** "Grenade": flash, incendiary, hand grenade. */
+  static final int[] PICK_GRENADES = {0x0E, 0x02, 0x01};
+  static final int[] PICK_GRENADE_NAMES = {R.string.ingame_item_flash_grenade, R.string.ingame_item_incendiary,
+      R.string.ingame_item_hand_grenade};
+  /** A selector of the cheat page's "Into the case" (1.2.3): its name small on top, the item big below; ‹ / › choose,
+   *  the middle (or A) puts the item shown into the case and lights the cell up for a moment. */
+  private ArrowSelector cheatPicker(MenuLayout.Buttons parent, int name, int[] ids, int[] names) {
+    ArrowSelector a = new ArrowSelector(getContext(), s(name), texts(names), 0, 0);
+    style(a); a.finishLook();
+    a.setAction(i -> {
+      a.flash(true); main.postDelayed(() -> a.flash(false), CHEAT_FLASH_MS);
+      cheatAction(CHEAT_PUT + ids[i], s(names[i]), ids == PICK_SPECIALS);
+    });
+    parent.addButton(a);
+    return a;
+  }
   /** The cheat switches with "Random items" on (with `seed`, 0 .. 2^20 - 1) or off (no seed). */
   static int withRandomItems(int bits, boolean on, int seed) {
     bits &= ~(RANDOM_ITEMS_BIT | SEED_BITS);
@@ -2388,16 +2427,16 @@ final class CoreMenu extends Dialog {
     // the special costumes, out of the player character's section (the project owner, 16.11.2026)
     costumeSwitch(player3);
     heading(R.string.ingame_cheat_section_weapons);
-    LinearLayout basic = labelledOptions(R.string.ingame_side_basic_weapons);
-    MenuLayout.Buttons weapons = cheatRow(basic);
-    cheatButton(weapons, 5, R.string.ingame_cheat_handcannon);
-    cheatButton(weapons, 1, R.string.ingame_cheat_killer7);
-    MenuLayout.Buttons weapons2 = cheatRow(basic);
-    cheatButton(weapons2, 9, R.string.ingame_cheat_matilda);
-    cheatButton(weapons2, 6, R.string.ingame_cheat_chicago);
-    MenuLayout.Buttons launchers = cheatRow(labelledOptions(R.string.ingame_side_explosive_weapons));
-    cheatButton(launchers, 8, R.string.ingame_cheat_mine);
-    cheatButton(launchers, 7, R.string.ingame_cheat_rocket);
+    // (1.2.3, the project owner's items 6 and 7, 01.12.2026) instead of the six weapon buttons ("Basic weapons",
+    // "Explosives"): four selectors, ‹ / › choose, the middle (or A) puts the item shown into the case once and lights
+    // the cell up for a moment as the buttons did (runtime/cheats.cpp, the core's action CHEAT_PUT + the item)
+    LinearLayout intoCase = labelledOptions(R.string.ingame_side_into_case);
+    MenuLayout.Buttons picks = cheatRow(intoCase);
+    cheatPicker(picks, R.string.ingame_cheat_pick_weapon, PICK_WEAPONS, PICK_WEAPON_NAMES);
+    cheatPicker(picks, R.string.ingame_cheat_pick_special, PICK_SPECIALS, PICK_SPECIAL_NAMES);
+    MenuLayout.Buttons picks2 = cheatRow(intoCase);
+    cheatPicker(picks2, R.string.ingame_cheat_pick_upgrade, PICK_UPGRADES, PICK_UPGRADE_NAMES);
+    cheatPicker(picks2, R.string.ingame_cheat_pick_grenade, PICK_GRENADES, PICK_GRENADE_NAMES);
     // the switch "Automatic QTEs" and the button "Unlock extra games" (Assignment Ada, The Mercenaries), half the
     // row each (wish of the project owner, 29.10.2026)
     heading(R.string.ingame_cheat_section_game);
@@ -2923,6 +2962,10 @@ final class CoreMenu extends Dialog {
   }
   /** The game is held while the menu is open: the core does a button at once and answers. */
   private void cheatAction(int what, int label) {
+    cheatAction(what, s(label), what == 1 || (what >= 5 && what <= 9));
+  }
+  /** `raises`: an item already owned is raised to its highest levels (the weapon buttons, the special weapons). */
+  private void cheatAction(int what, String name, boolean raises) {
     if (working) return;
     final int serial = requestSerial;
     new Thread(() -> {
@@ -2943,10 +2986,10 @@ final class CoreMenu extends Dialog {
           return;
         }
         String text;
-        if (done == 1) text = getContext().getString(R.string.ingame_cheat_done, s(label));
+        if (done == 1) text = getContext().getString(R.string.ingame_cheat_done, name);
         else if (done == 2 && what == 10) text = s(R.string.ingame_cheat_refill_full);
-        else if (done == 2 && (what == 1 || (what >= 5 && what <= 9))) text = getContext().getString(R.string.ingame_cheat_raised, s(label));
-        else if (done == 2) text = getContext().getString(R.string.ingame_cheat_already, s(label));
+        else if (done == 2 && raises) text = getContext().getString(R.string.ingame_cheat_raised, name);
+        else if (done == 2) text = getContext().getString(R.string.ingame_cheat_already, name);
         else if (done == 0) text = s(R.string.ingame_cheat_not_now);
         else if (done == -1) text = s(R.string.ingame_cheat_no_room);
         else if (done == 3) text = s(R.string.ingame_cheat_queued);

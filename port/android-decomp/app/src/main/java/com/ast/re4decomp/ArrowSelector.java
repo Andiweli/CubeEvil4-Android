@@ -27,6 +27,9 @@ import android.widget.Button;
  * <p>"Confirm" (the game language, whose change restarts the game): ‹ / › and L1 / R1 only show the next value
  * (an arrow before it); the middle or A takes it; leaving the cell shows the value in force again.
  *
+ * <p>"Action" (1.2.3, the cheat page's "Into the case"): ‹ / › and L1 / R1 only choose; the middle or A does the action
+ * with the value shown, each time; lit only for a moment after it (flash), as the menu's one-time buttons.
+ *
  * <p>Steps that are not allowed (the graphics chip's limits) are passed over. A Button, so it sits in the menu's grids,
  * takes their look and focus and is found by its text as the buttons were.
  */
@@ -39,8 +42,8 @@ final class ArrowSelector extends Button {
   private final boolean[] allowed;
   private final int defaultIndex;
   private int index, committed, offIndex = -1;
-  private boolean confirm;
-  private Listener listener;
+  private boolean confirm, lit;
+  private Listener listener, action;
   private float touchX = -1f;
   private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
@@ -77,6 +80,18 @@ final class ArrowSelector extends Button {
 
   /** Changes only on confirmation (the middle or A), see the class. */
   void setConfirm(boolean on) { confirm = on; }
+
+  /** An action (see the class): the middle or A calls it with the step shown; ‹ / › only choose. */
+  void setAction(Listener action) {
+    this.action = action;
+    refresh();
+  }
+
+  /** An action's light (after it was done, for a moment). */
+  void flash(boolean on) {
+    lit = on;
+    refresh();
+  }
 
   int index() { return index; }
 
@@ -115,9 +130,9 @@ final class ArrowSelector extends Button {
     }
     if (at == index || !allowed[at]) return false;
     index = at;
-    if (!confirm) committed = at;
+    if (!confirm || action != null) committed = at;
     refresh();
-    if (!confirm && listener != null) listener.changed(index);
+    if (!confirm && action == null && listener != null) listener.changed(index);
     return true;
   }
 
@@ -143,7 +158,7 @@ final class ArrowSelector extends Button {
     t.setSpan(new StyleSpan(index != committed ? Typeface.BOLD_ITALIC : Typeface.BOLD), from, t.length(),
         Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
     setText(t);
-    setSelected(index != offIndex);
+    setSelected(action != null ? lit : index != offIndex);
     setContentDescription((name.isEmpty() ? "" : name + ", ") + values[index]);
     invalidate();
   }
@@ -168,6 +183,7 @@ final class ArrowSelector extends Button {
     boolean back = x >= 0f && x < arrowWidth(), ahead = x >= 0f && x > getWidth() - arrowWidth();
     if (back) step(-1);
     else if (ahead) step(1);
+    else if (action != null) { if (isEnabled()) action.changed(index); }
     else if (confirm) take();
     else step(1);
     return true;

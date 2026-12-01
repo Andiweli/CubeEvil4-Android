@@ -160,10 +160,56 @@ const Gift* gift(int what)
     return 0;
 }
 
+// ---- "Into the case" (1.2.3, the project owner's items 6 and 7, 01.12.2026) -----------------------------------------
+// The cheat page's four selectors (CoreMenu PICK_*): the app's action 0x100 + an item puts that item into the case
+// once, as the game puts a found item in (putIn: PutInCase, its kind's slots first, else a free place; no room, no
+// item). Every disc kind has all of them and each was put in, equipped and fired on the PC (debug, EU, US, JP, KR;
+// builds\workthread-1.2.3\item67-data). Weapon: as found, its base levels and its magazine full; a weapon already in the
+// case is not given twice. Special weapon: at the highest levels the weapon buttons gave it (kGifts; an owned one is
+// raised to them). Upgrade (a loose part, put on in the case) and grenade: one more each time.
+enum { kPickWeapon, kPickSpecial, kPickPart, kPickGrenade };
+struct Pick {
+    u16 id;
+    u8 kind;
+    u8 gift;  // the weapon button whose levels it takes (kGifts; 0: none)
+    const char* name;
+};
+const Pick kPicks[] = {
+    {0x23, kPickWeapon, 0, "Handgun"}, {0x21, kPickWeapon, 0, "Punisher"}, {0x30, kPickWeapon, 0, "TMP"},
+    {0x25, kPickWeapon, 0, "Red9"}, {0x27, kPickWeapon, 0, "Blacktail"}, {0x36, kPickWeapon, 0, "Mine Thrower"},
+    {0x2C, kPickWeapon, 0, "Shotgun"}, {0x2E, kPickWeapon, 0, "Rifle"}, {0x94, kPickWeapon, 0, "Riot Gun"},
+    {0x2D, kPickWeapon, 0, "Striker"}, {0x2F, kPickWeapon, 0, "Rifle (semi-auto)"},
+    {0x29, kPickWeapon, 0, "Broken Butterfly"}, {0x2A, kPickWeapon, 0, "Killer7"},
+    {0x35, kPickWeapon, 0, "Rocket Launcher"},
+    {0x03, kPickSpecial, 9, "Matilda"}, {0x34, kPickSpecial, 6, "Chicago Typewriter"},
+    {0x37, kPickSpecial, 5, "Handcannon"}, {0x6D, kPickSpecial, 7, "Infinite Launcher"},
+    {0x3F, kPickPart, 0, "Silencer"}, {0x42, kPickPart, 0, "Stock (Red9)"}, {0x43, kPickPart, 0, "Stock (TMP)"},
+    {0x44, kPickPart, 0, "Scope (Rifle)"}, {0x45, kPickPart, 0, "Scope (semi-auto rifle)"},
+    {0xC5, kPickPart, 0, "Infrared Scope"}, {0xAA, kPickPart, 0, "Scope (Mine Thrower)"},
+    {0x0E, kPickGrenade, 0, "Flash Grenade"}, {0x02, kPickGrenade, 0, "Incendiary Grenade"},
+    {0x01, kPickGrenade, 0, "Hand Grenade"},
+};
+
+const Pick* pick(int what)
+{
+    if (what < 0x100 || what > 0x1FF) {
+        return 0;
+    }
+    for (const Pick& k : kPicks) {
+        if (k.id == (u16) (what & 0xFF)) {
+            return &k;
+        }
+    }
+    return 0;
+}
+
 const char* actionName(int what)
 {
     if (const Gift* g = gift(what)) {
         return g->name;
+    }
+    if (const Pick* k = pick(what)) {
+        return k->name;
     }
     switch (what) {
     case 2:
@@ -1356,6 +1402,51 @@ void re4_item_random(SCE_AT_ITEM* w, void* head, SCE_AT_DATA* work)
 int re4_story_ganado;
 }
 
+// "Into the case" (kPicks): 1 put in, 2 owned already (a special weapon: raised), -1 no room, 0 not one of them
+static int putPick(const Pick* k)
+{
+    if (k->kind == kPickPart || k->kind == kPickGrenade) {
+        if (!putIn(k->id, 0)) {
+            re4_log("cheat: %s: no room in the case", k->name);
+            return -1;
+        }
+        re4_log("cheat: %s put into the case (%u of it now)", k->name, (unsigned) ItemMgr.num(k->id));
+        return 1;
+    }
+    const Gift* g = k->gift ? gift(k->gift) : 0;
+    cItem* p = ItemMgr.search(k->id);
+    int result = 1;
+    if (p) {
+        if (!g) {
+            re4_log("cheat: %s already in the case", k->name);
+            return 2;
+        }
+        result = 2;  // a special weapon owned already: raised to the button's levels
+    } else {
+        if (!putIn(k->id, 0) || !(p = ItemMgr.search(k->id))) {
+            re4_log("cheat: %s: no room in the case", k->name);
+            return -1;
+        }
+    }
+    if (g && g->level[0]) {
+        p->setPowerLevel(g->level[0] - 1);
+        p->setSpeedLevel(g->level[1] - 1);
+        p->setReloadLevel(g->level[2] - 1);
+        p->setBulletLevel(g->level[3] - 1);
+    }
+    // the magazine full (0x8000: endless, patch 0146; the shop's own store, ss_shop.cpp)
+    const u16 full = WeaponId2ChargeNum(k->id, p->getBulletLevel() + 1);
+    if (full != 0xFF) {
+        p->bullet = (u16) ((p->bullet & 0xE000) | (full & 0x1FFF));
+    }
+    if (ItemMgr.weapon() == p) {
+        ItemMgr.arm(p);
+    }
+    re4_log("cheat: %s %s (levels 0x%04x, %d rounds)", k->name, result == 2 ? "raised" : "put into the case", p->lv,
+            p->bullet & 0x1FFF);
+    return result;
+}
+
 int re4CheatPerform(int what)
 {
     // the extra games: the system flags only, at any time (the title, Ada's and HUNK's games too)
@@ -1374,6 +1465,9 @@ int re4CheatPerform(int what)
         re4_log("cheat: %s not now (player type %d, game step %d, sub screen %d)", actionName(what), pG->pl_type,
                 pG->Rno0, StaFlagChk(pG, STA_SUB_SCRN) ? 1 : 0);
         return 0;
+    }
+    if (const Pick* k = pick(what)) {
+        return putPick(k);  // (1.2.3) "Into the case"
     }
     int result = 1;
     switch (what) {

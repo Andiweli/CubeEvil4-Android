@@ -28,6 +28,19 @@ import org.robolectric.annotation.GraphicsMode;
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = 33, application = Application.class, shadows = CoreMenuLayoutTest.Bridge.class, qualifiers = "w960dp-h540dp-land-mdpi")
 public class CoreMenuShotTest {
+  /** The arrow selector named `name` under `v` (null: none). */
+  static ArrowSelector findSelector(View v, String name) {
+    if (v instanceof ArrowSelector && name.equals(((ArrowSelector) v).nameText())) return (ArrowSelector) v;
+    if (v instanceof android.view.ViewGroup) {
+      android.view.ViewGroup g = (android.view.ViewGroup) v;
+      for (int i = 0; i < g.getChildCount(); i++) {
+        ArrowSelector a = findSelector(g.getChildAt(i), name);
+        if (a != null) return a;
+      }
+    }
+    return null;
+  }
+
   @Test public void pagesAsPictures() throws Exception {
     String folder = System.getenv("RE4_MENU_SHOTS");
     Assume.assumeTrue(folder != null && !folder.isEmpty());
@@ -128,6 +141,38 @@ public class CoreMenuShotTest {
           }
         }
         graphics.edit().remove(CoreBridge.VIEW_DISTANCE).apply();
+        // (1.2.3) the cheat page's "Into the case": its four pickers at some steps (the long names), the last one lit as
+        // after a press: <language>-cheat-picks-N.png, the section alone
+        show.invoke(menu, 5, false);
+        {
+          int width = 900;
+          body.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+              View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+          body.layout(0, 0, width, body.getMeasuredHeight());
+          java.util.List<ArrowSelector> picks = new java.util.ArrayList<>();
+          String[] pickNames = {activity.getString(R.string.ingame_cheat_pick_weapon),
+              activity.getString(R.string.ingame_cheat_pick_special), activity.getString(R.string.ingame_cheat_pick_upgrade),
+              activity.getString(R.string.ingame_cheat_pick_grenade)};
+          for (String n : pickNames) picks.add(findSelector(body, n));
+          int[][] steps = {{0, 0, 0, 0}, {10, 1, 4, 1}, {11, 2, 6, 2}, {3, 3, 5, 2}};
+          for (int k = 0; k < steps.length; k++) {
+            for (int i = 0; i < 4; i++) picks.get(i).setIndex(steps[k][i]);
+            picks.get(0).flash(k == steps.length - 1);
+            View group = (View) picks.get(0).getParent().getParent().getParent();
+            int top = 0;
+            for (View v = group; v != body; v = (View) v.getParent()) top += v.getTop();
+            int height = group.getHeight() + 24;
+            Bitmap picture = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(picture);
+            canvas.drawColor(0xff191f1c);
+            canvas.translate(0, -top + 12);
+            body.draw(canvas);
+            try (FileOutputStream out = new FileOutputStream(new File(folder, language + "-cheat-picks-" + k + ".png"))) {
+              picture.compress(Bitmap.CompressFormat.PNG, 100, out);
+            }
+          }
+          picks.get(0).flash(false);
+        }
         // the Controls page with "Move and aim" on (1.1.5; 1.1.6: the switch puts the aiming on the touch area and the
         // right stick and locks both "aim with" choices; the pages above: the defaults, the switch off)
         android.content.SharedPreferences inputPrefs = activity.getSharedPreferences(CoreActivity.INPUT_PREFS,
