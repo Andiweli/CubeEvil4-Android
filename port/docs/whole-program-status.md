@@ -1026,6 +1026,12 @@ Sprachpaket von rechts nach links, Regeln und Format in `sprachpakete.md` („Ar
   pixelgleich wie vorher. Die Speicherkarten-Frage beim Start bleibt englisch (wie beim Russischen). Nicht
   geprüft: Gerät, Disc 2, Ada/Söldner-Texte, Android-Import der ZIP.
 
+## 1.2.3 (ab 01.12.2026, Branch `workthread-123` auf 1.2.2 = 22264894)
+
+versionName 1.2.3, versionCode 136, Releasetext `port/android-decomp/docs/releases/v1.2.3.md`. Arbeitsthread 1.2.3
+(Worktree RE4-wt116, WSL `~/re4-wt116`, Tests `~/p123`), nur lokal; RE4-Fixed master per Fast-Forward nach jedem
+fertigen Schritt, Push nur auf Wort des Projektinhabers über den Koordinator.
+
 ## 1.2.2 (ab 29.11.2026, Branch `workthread-122` auf 1.2.1 = 06e4ec35)
 
 versionName 1.2.2, versionCode 135, Releasetext `port/android-decomp/docs/releases/v1.2.2.md`. Projektinhaber: „Übernimm
