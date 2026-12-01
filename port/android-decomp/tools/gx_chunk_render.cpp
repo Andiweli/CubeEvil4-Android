@@ -205,8 +205,15 @@ int main(int argc, char **argv) {
         failures++;
         continue;
       }
-      if (renderer)
-        renderer->Release();
+      // RE4_GX_HANDOVER=1 (1.2.3): a new renderer as the app makes one for new picture options or the benchmark
+      // (core_mode.cpp): made while the one before still exists, which then hands its EFB copies over
+      // (HandOverCopies) and goes; RE4_GX_HALVES_SEQ=8,4,4 gives the 1st, 2nd, 3rd ... renderer its level in halves
+      static const bool handover = std::getenv("RE4_GX_HANDOVER") && *std::getenv("RE4_GX_HANDOVER") == '1';
+      std::unique_ptr<re4gx::GxRenderer> old = std::move(renderer);
+      if (old && !handover) {
+        old->Release();
+        old.reset();
+      }
       renderer = std::make_unique<re4gx::GxRenderer>(vulkan ? re4gx::GxApi::kVulkan : re4gx::GxApi::kGl);
       const char *poison = std::getenv("RE4_GX_INVALIDATE_POISON");
       re4gx::GxOptions options;
@@ -305,11 +312,33 @@ int main(int argc, char **argv) {
       }
       renderer->SetRecording(interp);
       std::string error;
-      if (!renderer->InitHalves(halves, &error)) {
+      int halvesNow = halves;
+      static int made = 0;
+      if (const char *seq = std::getenv("RE4_GX_HALVES_SEQ")) {
+        const char *p = seq;
+        for (int k = 0; k < made && p; k++) {
+          p = std::strchr(p, ',');
+          p = p ? p + 1 : nullptr;
+        }
+        if (p && std::atoi(p) >= 2 && std::atoi(p) <= 8)
+          halvesNow = std::atoi(p);
+      }
+      made++;
+      if (!renderer->InitHalves(halvesNow, &error)) {
         std::printf("%s: Renderer: %s\n", Stem(path).c_str(), error.c_str());
         renderer.reset();
+        if (old)
+          old->Release();
         failures++;
         continue;
+      }
+      shownHalves = halvesNow;
+      if (old) {
+        old->HandOverCopies(*renderer);
+        old->Release();
+        old.reset();
+        std::printf("%s: new renderer at %d/2, %u EFB copies taken over\n", Stem(path).c_str(), halvesNow,
+                    renderer->Stats().handedCopies);
       }
       if (options.samples > 1)
         std::fprintf(stderr, "MSAA: %d samples %s\n", renderer->Samples(),

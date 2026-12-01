@@ -81,7 +81,17 @@ struct Image {
   VkImageAspectFlags aspect = VK_IMAGE_ASPECT_COLOR_BIT;
   unsigned width = 0, height = 0, levels = 1;
   VkImageLayout layout = VK_IMAGE_LAYOUT_UNDEFINED;
+  bool poisonable = false;  // RE4_GX_VK_POISON (PoisonOn): made with TRANSFER_DST for the PC check's garbage
 };
+
+// RE4_GX_VK_POISON=1 (1.2.3, the PC check of a tiling GPU's undefined contents): what Vulkan leaves undefined (an
+// image's first contents in reused memory, a pass's DONT_CARE load) is magenta here, the depth nearest (0), so a
+// picture that shows magenta or holes read something never written. Lavapipe keeps old contents there, an Adreno
+// shows its compressed blocks' garbage instead (the black boxes of a user's nubia, 1.2.2).
+bool PoisonOn() {
+  static const bool on = std::getenv("RE4_GX_VK_POISON") && *std::getenv("RE4_GX_VK_POISON") == '1';
+  return on;
+}
 
 // A host-visible buffer filled from the start (one frame's uniforms, vertices, uploads).
 struct Block {
@@ -678,6 +688,10 @@ struct VkRenderer final : GxCore {
     ici.arrayLayers = 1;
     ici.samples = sampleCount;
     ici.tiling = VK_IMAGE_TILING_OPTIMAL;
+    const bool poison = PoisonOn() && sampleCount == VK_SAMPLE_COUNT_1_BIT &&
+                        (usage & (VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT));
+    if (poison)
+      usage |= VK_IMAGE_USAGE_TRANSFER_DST_BIT;
     ici.usage = usage;
     ici.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
     if (!Check(vkCreateImage(dev, &ici, nullptr, &img.image), "vkCreateImage"))
@@ -695,6 +709,7 @@ struct VkRenderer final : GxCore {
     img.levels = levels;
     img.aspect = aspect;
     img.layout = VK_IMAGE_LAYOUT_UNDEFINED;
+    img.poisonable = poison;
     if (!(usage & VK_IMAGE_USAGE_SAMPLED_BIT) && !(usage & VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT) &&
         !(usage & VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT))
       return true;
@@ -773,7 +788,34 @@ struct VkRenderer final : GxCore {
       return;
     }
   }
+  // RE4_GX_VK_POISON: `img`'s contents made garbage now (magenta, the depth nearest), as undefined contents may be
+  void PoisonNow(VkCommandBuffer cb, Image &img) {
+    if (!img.poisonable)
+      return;
+    auto b = Make<VkImageMemoryBarrier>(VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER);
+    VkPipelineStageFlags src = 0, dst = 0;
+    Access(img.layout, &b.srcAccessMask, &src);
+    Access(VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &b.dstAccessMask, &dst);
+    b.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;  // (the contents go: as with a DONT_CARE load)
+    b.newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+    b.srcQueueFamilyIndex = b.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+    b.image = img.image;
+    b.subresourceRange = {img.aspect, 0, img.levels, 0, 1};
+    vkCmdPipelineBarrier(cb, src | VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, dst, 0, 0, nullptr, 0, nullptr, 1, &b);
+    if (img.aspect & VK_IMAGE_ASPECT_DEPTH_BIT) {
+      const VkClearDepthStencilValue z{0.0f, 0};
+      const VkImageSubresourceRange r{img.aspect, 0, img.levels, 0, 1};
+      vkCmdClearDepthStencilImage(cb, img.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &z, 1, &r);
+    } else {
+      const VkClearColorValue magenta{{1.0f, 0.0f, 1.0f, 1.0f}};
+      const VkImageSubresourceRange r{VK_IMAGE_ASPECT_COLOR_BIT, 0, img.levels, 0, 1};
+      vkCmdClearColorImage(cb, img.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &magenta, 1, &r);
+    }
+    img.layout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+  }
   void Transition(VkCommandBuffer cb, Image &img, VkImageLayout to) {
+    if (img.layout == VK_IMAGE_LAYOUT_UNDEFINED && img.poisonable)
+      PoisonNow(cb, img);
     if (img.layout == to)
       return;
     auto b = Make<VkImageMemoryBarrier>(VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER);
@@ -1239,17 +1281,27 @@ struct VkRenderer final : GxCore {
       // a kept clear (DeferClear): no pass is open
       const PendingClear c = pend;
       pend.on = false;
-      if (x0 >= c.x0 && y0 >= c.y0 && x1 <= c.x1 && y1 <= c.y1) {
+      // (1.2.3) cleared at the load only where the clear is the whole EFB: a pass on a part of it begun with the load
+      // op CLEAR showed a user's nubia NX709S (Adreno 730, driver 0.615 of 2022, "Save bandwidth" on) boxes 16 pixels
+      // wide on the 16-pixel grid where the rain's mist was missing over the lake's dock, while the benchmark's view
+      // went round (report 01.12.2026; most likely the driver kept its quick depth test, Adreno's low-resolution Z,
+      // of the frame before; the PC's lavapipe has none, its pictures never showed it). On a part the clear goes into the pass
+      // (loaded), as without "Save bandwidth"; it still begins with the next pass, not with a pass of its own.
+      // RE4_GX_BANDWIDTH_PART=1: on parts too, as until 1.2.2 (the PC comparison).
+      static const bool partsToo = std::getenv("RE4_GX_BANDWIDTH_PART") && *std::getenv("RE4_GX_BANDWIDTH_PART") == '1';
+      const bool whole = c.x0 == 0 && c.y0 == 0 && c.x1 == w && c.y1 == h;
+      if (x0 >= c.x0 && y0 >= c.y0 && x1 <= c.x1 && y1 <= c.y1 && (whole || partsToo)) {
         // the pass on the clear's rect, cleared at its load
         BeginEfbRaw(c.x0, c.y0, c.x1, c.y1, (c.color ? 1u : 0u) | (c.depth ? 2u : 0u), &c);
         timing.clearsFolded++;
         return;
       }
-      // more than the rect: loaded, the clear in the pass (as before)
+      // more than the rect (or a part of the EFB): loaded, the clear in the pass (as before)
       if (BwLog())
-        GXLOG("save bandwidth: the clear on %d,%d..%d,%d not folded: the pass wants %d,%d..%d,%d (op %u)", c.x0, c.y0,
-              c.x1, c.y1, x0, y0, x1, y1, curOpAt);
-      BeginEfbRaw(std::min(x0, c.x0), std::min(y0, c.y0), std::max(x1, c.x1), std::max(y1, c.y1), 0, nullptr);
+        GXLOG("save bandwidth: the clear on %d,%d..%d,%d not folded: the pass wants %d,%d..%d,%d (op %u)%s", c.x0, c.y0,
+              c.x1, c.y1, x0, y0, x1, y1, curOpAt, whole ? "" : ", the clear on a part");
+      BeginEfbRaw(std::max(0, std::min(x0, c.x0) & ~31), std::max(0, std::min(y0, c.y0) & ~31),
+                  std::min(w, (std::max(x1, c.x1) + 31) & ~31), std::min(h, (std::max(y1, c.y1) + 31) & ~31), 0, nullptr);
       VkClearAttachment a[2]{};
       std::uint32_t n = 0;
       if (c.color) {
@@ -1331,6 +1383,8 @@ struct VkRenderer final : GxCore {
   void BeginTargetPass(VkRenderPass p, Image &target) {
     Begin();
     EndPass();
+    if (p == copyPass && PoisonOn())
+      PoisonNow(F().draw, target);  // (its DONT_CARE load: what it had is gone)
     if (!target.fb)
       target.fb = MakeFb(p, {target.attach ? target.attach : target.view}, target.width, target.height);
     auto rbi = Make<VkRenderPassBeginInfo>(VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO);
