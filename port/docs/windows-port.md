@@ -223,3 +223,35 @@ em/em60.drs, the Ganado 1200 -> 0 in 2/0x15, dead after 130 frames, Leon free af
 "Illegal SE"; the menu entry in German (builds\windows\ui-built\neck-break). Windows checks 0 failed (runtime-test's
 real-clock vsync check failed once under load, passed twice after), Android core both ABIs 0 failed. Not checked: the
 sounds heard, a real controller's A, the help line shown.
+
+## 1.2.3: 60 FPS even on monitors faster than 60 Hz
+
+A user's report (1.2.2, RTX 4080, 180 Hz, 2560 x 1440 fullscreen): the camera choppy at 60 FPS, also with V-Sync
+forced in the NVIDIA control panel; the log "each in-between picture 3 refreshes". The cause: each chunk went out 4
+times (the in-between picture 3, the game's picture once) for its 6 refreshes, so the queue was empty before the next
+chunk and the game's picture stayed until that chunk came: 2, 3 or 4 refreshes by turns as the chunks' arrival varied
+by a few ms (a refresh at 180 Hz is 5.6 ms). Besides, the shell never handed the core the monitor's vblanks (the app
+does, Choreographer), so the core ran on the NTSC clock (29.97 a second) against the monitor's 30.
+
+- `src/vblank.cpp` (`VBlankFeed`): a thread waits for each vblank of the window's monitor (DXGI
+  `IDXGIOutput::WaitForVBlank`, part of Windows, `dxgi` linked) and hands its CLOCK_MONOTONIC time to
+  `re4_core_vsync`; the core's fields then lock to the monitor where a field is 1..4 refreshes (60, 120, 180, 240 Hz)
+  or two fields an odd number (90, 150 Hz), as on Android. Log: "vblanks of \.\DISPLAYn for the game's fields
+  (DXGI)". `RE4_VBLANKS=0` leaves it out (A/B).
+- `src/display_pacing.h` (`DisplayPacing`, replaces 1.2.2's SixtyPacing): with 60 FPS each chunk's presents fill its
+  time on the screen (`Refreshes(fields)`: 6 at 180 Hz), half the in-between picture, the rest the game's picture; the
+  FIFO queue stays ahead and the monitor sets the rhythm. 90 / 150 Hz: an even 30 (60 FPS paused there, as 1.2.2).
+  144 / 165 Hz (2.4 / 2.75 refreshes a field, not lockable): the fractions carried, a regular 2 / 3 pattern; 60 a
+  second cannot be even there on a fixed rate (120 or 240 Hz can). Without 60 FPS each picture once, as before.
+- `ChunkPhase`: "60 FPS pacing check" every 10 s while 60 FPS is on: the chunks' mean interval and their place after a
+  vblank (circular mean, spread).
+- `tests/pacing_test.cpp`: the counts per rate, and a model of the swapchain (FIFO, 3 images, arrival +-3 / 8 ms):
+  1.2.2 at 180 Hz shows the game's pictures 2 / 3 / 4 refreshes (100 / 335 / 104 of 539, the report), 1.2.3 each 3;
+  120 / 240 Hz 2 + 2 / 4 + 4, 60 Hz 1 + 1.
+
+Checked on the PC (RTX 4060, 60 Hz monitor, debug discs, r100, portable `builds\windows\pacetest`): vblanks from
+DXGI, the chunks 33.33 ms apart (2 x 16.67) with them against 33.37 ms without (`RE4_VBLANKS=0`, the NTSC clock),
+their place after the vblank steady once locked; the HUD "30 FPS (Spiel) · 60 FPS (Bild) · 60 Hz"; pacing_test
+passed (Windows and WSL). Not checked: a monitor above 60 Hz (none here), G-Sync / FreeSync, the 144 / 165 Hz
+pattern on a real monitor. With G-Sync the filled queue keeps the monitor at its top rate (an even 180 there); on a
+144 / 165 Hz G-Sync monitor presents timed to the game's clock would be even, not done.

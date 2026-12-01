@@ -118,6 +118,7 @@ file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/res/re4_version.h"
 #define RE4_VERSION_TEXT \"${RE4_DESKTOP_VERSION}\"
 ")
 add_executable(CubeEvil4 WIN32 src/main.cpp src/hud_sensors.cpp src/input.cpp src/langpacks.cpp src/minimap.cpp src/photo.cpp src/settings.cpp src/text.cpp src/text_shape.cpp src/ui.cpp
+    src/vblank.cpp
     res/cubeevil4.rc)
 add_dependencies(CubeEvil4 re4_strings)
 set_source_files_properties(res/cubeevil4.rc PROPERTIES INCLUDE_DIRECTORIES "${CMAKE_CURRENT_BINARY_DIR}/res")
@@ -125,7 +126,7 @@ target_compile_definitions(CubeEvil4 PRIVATE RE4_DESKTOP_VERSION="${RE4_DESKTOP_
 target_include_directories(CubeEvil4 PRIVATE "${RE4_SDL3}/include" "${RE4_CORE_RUNTIME}" "${CMAKE_CURRENT_BINARY_DIR}/strings")
 target_compile_options(CubeEvil4 PRIVATE -O2)
 target_link_libraries(CubeEvil4 PRIVATE re4_desktop_gx re4_desktop_disc re4_imgui "${RE4_SDL3}/lib/libSDL3.dll.a"
-    "${RE4_CORE_BUILD}/libre4_main.dll.a" "${RE4_CORE_BUILD}/libre4_platform.dll.a" shell32 ole32 uuid)
+    "${RE4_CORE_BUILD}/libre4_main.dll.a" "${RE4_CORE_BUILD}/libre4_platform.dll.a" shell32 ole32 uuid dxgi)
 target_link_options(CubeEvil4 PRIVATE -fuse-ld=lld)
 
 # the button mapping against the app's rules (tests/input_test.cpp)
@@ -134,3 +135,8 @@ target_include_directories(input_test PRIVATE src "${RE4_SDL3}/include" "${RE4_C
 target_link_libraries(input_test PRIVATE "${RE4_SDL3}/lib/libSDL3.dll.a" "${RE4_CORE_BUILD}/libre4_main.dll.a"
     "${RE4_CORE_BUILD}/libre4_platform.dll.a")
 target_link_options(input_test PRIVATE -fuse-ld=lld)
+
+# (1.2.3) 60 FPS on monitors faster than 60 Hz in a model of the swapchain (tests/pacing_test.cpp)
+add_executable(pacing_test tests/pacing_test.cpp)
+target_include_directories(pacing_test PRIVATE src)
+target_link_options(pacing_test PRIVATE -fuse-ld=lld)

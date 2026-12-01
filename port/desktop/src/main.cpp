@@ -16,6 +16,7 @@
 #include <SDL3/SDL_main.h>
 
 #include "disc_import.h"
+#include "display_pacing.h"
 #include "gx_auto_level.h"
 #include "gx_core.h"
 #include "hud_sensors.h"
@@ -28,6 +29,7 @@
 #include "re4_gx_frame.h"
 #include "settings.h"
 #include "text.h"
+#include "vblank.h"
 #include "ui.h"
 
 #ifdef _WIN32
@@ -128,39 +130,7 @@ struct PictureState {
 // the minimap (the options' Graphics page): drawn by the renderer over each picture (SetOverlay before Present)
 re4desk::Minimap gMinimap;
 
-// (1.2.2) 60 FPS on a monitor faster than 60 Hz. The swapchain waits for the display (FIFO): each present is one
-// refresh at least, in order. The in-between picture and the game's picture went out one after the other, so on a
-// 120 Hz monitor they stayed 1 and 3 refreshes (8 and 25 ms) instead of 2 and 2. Now the in-between picture goes out
-// `copies` times (the refreshes of a sixtieth: 2 at 120 Hz, 2 at 144 Hz, 3 at 165 Hz, 4 at 240 Hz) and the game's
-// picture keeps the rest until the next. Where 60 a second cannot be even but 30 can (85..95 Hz, 150 Hz: an odd number
-// of refreshes per thirtieth), the in-between pictures pause there: an even 30, as the app's "Even frame pacing" (on by
-// default there; picture_cadence.h SixtyScreen). A line in the log at each change of the monitor's rate.
-struct SixtyPacing {
-  int hz = -1;          // the monitor's rate (rounded), -1 not known yet
-  int copies = 1;       // presents of each in-between picture
-  bool even30 = false;  // 60 FPS paused for this rate
-  void Note(float refresh) {
-    const int r = refresh > 0 ? static_cast<int>(std::lround(refresh)) : 0;
-    if (r == hz)
-      return;
-    hz = r;
-    copies = r > 0 ? std::max(1, static_cast<int>(std::lround(refresh / 60.0f))) : 1;
-    const float thirtieth = refresh / 30.0f;
-    const long n = std::lround(thirtieth);
-    even30 = r > 0 && n >= 3 && (n & 1) && std::fabs(thirtieth - static_cast<float>(n)) < 0.1f;
-    char line[200];
-    if (r <= 0)
-      std::snprintf(line, sizeof(line), "60 FPS pacing: the monitor's rate not known, the pictures as they come");
-    else if (even30)
-      std::snprintf(line, sizeof(line), "60 FPS pacing: the monitor at %d Hz, where 60 pictures a second alternate %ld "
-                                        "and %ld refreshes: an even 30 (%ld refreshes a picture) while it runs there",
-                    r, n / 2, n / 2 + 1, n);
-    else
-      std::snprintf(line, sizeof(line), "60 FPS pacing: the monitor at %d Hz, each in-between picture %d refresh%s",
-                    r, copies, copies == 1 ? "" : "es");
-    re4_desktop_log("shell", line);
-  }
-};
+// (1.2.2, 1.2.3) 60 FPS on a monitor faster than 60 Hz: display_pacing.h (DisplayPacing) and vblank.h
 
 void present(re4gx::GxRenderer &gx, PictureState &sent, int format, int width, int height, unsigned xh) {
   const bool xfbWide = gx.XfbWide();
@@ -337,6 +307,10 @@ int main(int argc, char **argv) {
   void *hwnd = SDL_GetPointerProperty(SDL_GetWindowProperties(window), SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr);
   if (!hwnd)
     fatal("no window handle");
+  // (1.2.3) the monitor's vblanks for the core's fields (vblank.h); RE4_VBLANKS=0 leaves them out (the PC checks)
+  re4desk::VBlankFeed vblankFeed;
+  if (const char *v = std::getenv("RE4_VBLANKS"); !v || std::strcmp(v, "0") != 0)
+    vblankFeed.Start(hwnd);
 
   // the renderer: its multisampling and filtering before Init (the options say "at the next start")
   re4gx::GxRenderer gx(re4gx::GxApi::kVulkan);
@@ -501,7 +475,8 @@ int main(int argc, char **argv) {
   // frame skip and 60 FPS (the options' Performance page)
   re4gx::ChunkRate chunkRate;
   re4gx::AutoSkip autoSkip;
-  SixtyPacing sixtyPacing;
+  re4desk::ChunkPhase chunkPhase;        // (1.2.3) the 60 FPS pacing check in the log
+  re4desk::DisplayPacing displayPacing;  // (1.2.3) each picture's presents (display_pacing.h)
   const Re4GxChunk *kept = nullptr, *waiting = nullptr;  // the chunk for the next in-between picture, one to draw next
   bool recording = false;
   int cpuSkipSent = 0;
@@ -862,19 +837,36 @@ int main(int argc, char **argv) {
     hudUpdate();
     if (smoothOn) {
       const SDL_DisplayMode *mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window));
-      sixtyPacing.Note(mode ? mode->refresh_rate : 0.0f);
+      const double rate = mode && mode->refresh_rate > 0 ? mode->refresh_rate : vblankFeed.Refresh();
+      std::string line;
+      if (displayPacing.Note(rate, vblankFeed.Alive(), &line))
+        re4_desktop_log("shell", line.c_str());
+      double phase = 0, period = 0;
+      if (!vblankFeed.Phase(&phase, &period))
+        period = 0;
+      if (chunkPhase.Note(t, phase, period, &line))
+        re4_desktop_log("shell", line.c_str());
     }
-    if (smoothOn && kept && !chunkRate.Sixty(t) && !sixtyPacing.even30 && gx.Interpolate(*kept, *chunk, 0.5f)) {
+    // (1.2.3) the chunk's presents fill its time on the screen (display_pacing.h): 6 at 180 Hz, the in-between
+    // picture half of them, the game's picture the rest; without 60 FPS each picture once, as before
+    const bool sixtyChunks = chunkRate.Sixty(t);
+    const int refreshes = smoothOn ? displayPacing.Refreshes(sixtyChunks ? 1 : 2) : 1;
+    int gameCopies = refreshes;
+    auto show = [&]() {
+      ui.Begin();
+      ui.Notes();
+      ui.Hud(settings.Int("fpsPlace", 0), hudLine, hudExtra);
+      ui.Photo(photo.Alpha(), photo.mask, photo.effect, photo.keyboardShown);
+      ui.End();
+      present(gx, pictureSent, re4desk::PictureFormat(settings), pw, ph, xfbHeight);
+      ui.AfterPresent();
+    };
+    if (smoothOn && kept && !sixtyChunks && !displayPacing.even30 && gx.Interpolate(*kept, *chunk, 0.5f)) {
       hudShown++;
-      for (int copy = 0; copy < sixtyPacing.copies; copy++) {
-        ui.Begin();
-        ui.Notes();
-        ui.Hud(settings.Int("fpsPlace", 0), hudLine, hudExtra);
-        ui.Photo(photo.Alpha(), photo.mask, photo.effect, photo.keyboardShown);
-        ui.End();
-        present(gx, pictureSent, re4desk::PictureFormat(settings), pw, ph, xfbHeight);
-        ui.AfterPresent();
-      }
+      const int between = std::max(1, re4desk::DisplayPacing::BetweenShare(refreshes));
+      gameCopies = std::max(1, refreshes - between);
+      for (int copy = 0; copy < between; copy++)
+        show();
     }
     dropKept();
     gx.Run(*chunk);
@@ -884,13 +876,8 @@ int main(int argc, char **argv) {
       re4_core_gx_release(chunk);
     havePicture = true;
     hudShown++;
-    ui.Begin();
-    ui.Notes();
-    ui.Hud(settings.Int("fpsPlace", 0), hudLine, hudExtra);
-    ui.Photo(photo.Alpha(), photo.mask, photo.effect, photo.keyboardShown);
-    ui.End();
-    present(gx, pictureSent, re4desk::PictureFormat(settings), pw, ph, xfbHeight);
-    ui.AfterPresent();
+    for (int copy = 0; copy < gameCopies; copy++)
+      show();
     if (++frames == 1) {
       re4_desktop_log("shell", "first picture shown");
       if (!checks)
