@@ -291,3 +291,8 @@ Master 39a52b73 (Android 1.2.4, vc 137) merged into `windows` on top of 1.2.3 (1
   controller's left stick, or the right one with "Controller aim: Right Stick" / "Move and aim"); the mouse turns by
   angles (`re4_core_aim_turn`), the move stick and the C stick are not touched. `RE4_TEST_AIM_STICK="X,Y,FROM,TO"`
   holds a controller stick and R for the PC checks; input_test checks the curve's values.
+- The quiet silencer (ce6bf171, patch 0273, `runtime/quiet_shot.cpp`) is core only; the Windows core builds it from
+  port/whole/CMakeLists.txt as Android. Checked on the PC (debug, r101, Leon placed south of the chopping Ganado as the
+  1.2.x thread's runs; `RE4_PAD_ROOM_SCRIPT="B@300-900/30"` closes the debug start's "Playing Manual"): 3.5 m "heard by
+  em 0x15/25 at 3.5 m", 10 m "not heard by em 0x15/25 at 10.0 m" (no one within 4 m), `RE4_QUIET_SHOT_OFF=1` no
+  "quiet shot" lines (as until 1.2.4).
