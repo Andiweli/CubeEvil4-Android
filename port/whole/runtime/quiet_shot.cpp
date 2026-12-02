@@ -23,13 +23,33 @@
 // shot when one of the room's enemies is near it (re4_quiet_shot_heard_room); being seen and the room's timer stay its
 // other ways. Unsilenced shots, explosions, grenades, the whistle and the call to Ashley are as before.
 //
-// RE4_QUIET_SHOT_OFF=1: everything as until 1.2.4 (the PC comparison).
+// The sound (1.2.4, the project owner: "Generell wäre leiser Klang mit allen Schalldämpfern sinnvoll und logisch";
+// patch 0274): with a silencer the handgun plays the game's own silenced shot, SE 0x18 of the weapon's sound block (SE
+// block 2), instead of its shot's sounds (0, 1, 2); the Punisher and the Blacktail played their loud shot with or
+// without one. Their blocks hold the same sample as 0x18 (the PC recordings of 02.12.2026, RE4_TEST_SE: the handgun's,
+// the Punisher's, the Blacktail's and Wesker's 0x18 the same sound, only louder or softer, on the debug, EU, US, JP and
+// KR discs; 90 % of its energy within 0.08 s against 0.22-0.27 s for their shots, no boom: the middle of its sound at
+// 3150 Hz against 870-1360 Hz), so they play it now with a silencer on them (re4_quiet_shot_sound), at the volume the
+// game plays the handgun's at, 107: their blocks have it at 127 (the Punisher) and 110 (the Blacktail), volumes the
+// prototype never played (at 127 the Punisher's is 3 dB louder than the handgun's). SndCall's volume does not reach the
+// weapons' sounds (surround type 1: SndCall drops the request's volume, the driver takes the table's), so the loaded
+// table's entry 0x18 itself goes down to 107 where it is louder, in memory only (the disc and the other entries as they
+// are; the block is loaded anew with each weapon). Measured (the shot's level over 1 s, two shots in r101): the handgun
+// -16.9 dB loud, -23.7 dB silenced; the Punisher -17.1 / -23.7 (at its table's 127: -20.6); the Blacktail -20.0 /
+// -23.7 (at 110: -23.3). Without a silencer their shot as before.
+//
+// RE4_QUIET_SHOT_OFF=1: everything as until 1.2.4 (the PC comparison); RE4_QUIET_SOUND_OFF=1 only the sound as until
+// 1.2.4 (the Punisher and the Blacktail loud with a silencer too).
 #include "types.h"
 #include "global.h"
 #include "em.h"
 #include "player.h"
+#include "snd.h"
+#define SND_DRV_GAME_API
+#include "snd_drv.h"
 
 #include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 
 extern GLOBAL_WK* pG;
@@ -37,8 +57,53 @@ extern cPlayer* pPL;
 extern cEmMgr EmMgr;
 
 extern "C" void re4_log(const char* fmt, ...);
+extern "C" void re4_add_frame_hook(void (*hook)(unsigned));  // runtime/pad.cpp
+int sndExistCheck(int blk, u32 call_no);                     // game/snd.cpp (SndCall's own check)
 
 namespace {
+
+// RE4_TRACE_WEPSE=1: the player weapon's sounds (SE block 2) whenever its weapon or the block changes: how many, which
+// exist with their volume, and whether the silenced shot 0x18 is among them (the PC checks of the quiet sound)
+void traceWeaponSounds(unsigned frame)
+{
+    static int lastNo = -1, lastType = -1;
+    static u32 lastCount = 0xFFFFFFFFu;
+    if (!pG || !pSnd || !SND_BIT_CK(pSnd->blk_flag, 2)) {
+        return;
+    }
+    const u32 n = Snd_iss_blk[2].sit_num;
+    if (pG->weapon_no == lastNo && pG->weapon_type == lastType && n == lastCount) {
+        return;
+    }
+    lastNo = pG->weapon_no;
+    lastType = pG->weapon_type;
+    lastCount = n;
+    char text[1200];
+    int len = 0;
+    text[0] = 0;
+    for (u32 i = 0; i < n && i < 96 && len < static_cast<int>(sizeof(text)) - 16; i++) {
+        if (Snd_iss_get_sit_type(2, static_cast<int>(i)) != 0x8000) {
+            len += snprintf(text + len, sizeof(text) - len, " %x:%d", static_cast<unsigned>(i),
+                            static_cast<int>(Snd_iss_get_sit_vol(2, static_cast<int>(i))));
+        }
+    }
+    const bool has = n > 0x18 && Snd_iss_get_sit_type(2, 0x18) != 0x8000;
+    re4_log("weapon sounds: weapon %d type %d, %u entries (number:volume):%s; the silenced shot 0x18 %s, volume %d, "
+            "surround %d (frame %u)",
+            lastNo, lastType, static_cast<unsigned>(n), text, has ? "there" : "missing",
+            has ? static_cast<int>(Snd_iss_get_sit_vol(2, 0x18)) : -1,
+            has ? static_cast<int>(Snd_iss_get_sit_svol(2, 0x18)) : -1, frame);
+}
+
+struct TraceInit {
+    TraceInit()
+    {
+        const char* t = getenv("RE4_TRACE_WEPSE");
+        if (t && *t == '1') {
+            re4_add_frame_hook(traceWeaponSounds);
+        }
+    }
+} gTraceInit;
 
 // 4 m (1 unit = 1 mm: Leon walks about 52 units a frame, 1.5 m a second): within this a silenced shot is heard
 const f32 kHearRange = 4000.0f;
@@ -50,6 +115,18 @@ bool off()
     static const bool o = getenv("RE4_QUIET_SHOT_OFF") && *getenv("RE4_QUIET_SHOT_OFF") == '1';
     return o;
 }
+
+bool soundOff()
+{
+    static const bool o = getenv("RE4_QUIET_SOUND_OFF") && *getenv("RE4_QUIET_SOUND_OFF") == '1';
+    return o;
+}
+
+// the frame the Punisher or the Blacktail last played the silenced shot 0x18 (re4_quiet_shot_sound; the log line)
+u32 gSoundFrame = 0xFFFFFFFFu;
+
+// the handgun's silenced shot: 0x18 at 107 in its block (wep02, Wesker's wep43, all five discs), as the game plays it
+const s8 kSilencedVolume = 107;
 
 // the frame of the last quiet shot and of its hit on the scenery (pG->Frame_cnt; heard the frame after, as the flags)
 u32 gShotFrame = 0xFFFFFFFFu, gImpactFrame = 0xFFFFFFFFu;
@@ -146,10 +223,46 @@ int re4_quiet_shot(void)
     gShotAt = pPL->pos;
     if (gLines < kLines) {
         gLines++;
-        re4_log("quiet shot: weapon %u type %u at (%.0f %.0f %.0f), frame %u, r%03x", (unsigned) pG->weapon_no,
+        // the handgun's object plays 0x18 itself (the prototype); the Punisher and the Blacktail by patch 0274
+        char sound[64] = "its loud sound (RE4_QUIET_SOUND_OFF or no 0x18)";
+        if (pG->weapon_no == 2 || gSoundFrame == gShotFrame) {
+            snprintf(sound, sizeof(sound), "the silenced sound 0x18 at volume %d",
+                     pSnd && sndExistCheck(2, 0x18) ? static_cast<int>(Snd_iss_get_sit_vol(2, 0x18)) : -1);
+        }
+        re4_log("quiet shot: weapon %u type %u at (%.0f %.0f %.0f), frame %u, r%03x, %s", (unsigned) pG->weapon_no,
                 (unsigned) pG->weapon_type, (double) gShotAt.x, (double) gShotAt.y, (double) gShotAt.z,
-                (unsigned) gShotFrame, (unsigned) pG->room_id);
+                (unsigned) gShotFrame, (unsigned) pG->room_id, sound);
     }
+    return 1;
+}
+
+// Patch 0274, the Punisher's (wep01 objFn57) and the Blacktail's (wep04 cObjXd9) moveFire: 1 when the shot sounds as
+// the game's own silenced shot, SE 0x18 of the weapon's sound block (the caller plays it instead of its shot's sounds;
+// its table entry at most the handgun's volume, kSilencedVolume), 0 for the shot's sounds as before: no silencer,
+// RE4_QUIET_SHOT_OFF or RE4_QUIET_SOUND_OFF, or a block without a playable 0x18 (none of the five discs).
+int re4_quiet_shot_sound(void)
+{
+    if (off() || soundOff() || !silenced() || !pSnd) {
+        return 0;
+    }
+    if (!sndExistCheck(2, 0x18) || Snd_iss_get_sit_vol(2, 0x18) <= 0) {
+        static unsigned missing;
+        if (missing++ < 3) {
+            re4_log("quiet shot: weapon %u's sounds have no silenced shot 0x18, its own shot instead",
+                    (unsigned) pG->weapon_no);
+        }
+        return 0;
+    }
+    // the loaded table's entry (SndCall's volume does not reach a sound of surround type 1); its own volume where
+    // that is lower or taken from the instrument (< 0, none of the five discs)
+    SND_SIT* sit = Snd_get_sit_adrs(2, 0x18);
+    if (sit->vol > kSilencedVolume) {
+        sit->vol = kSilencedVolume;
+    }
+    if (sit->svol > kSilencedVolume) {
+        sit->svol = kSilencedVolume;
+    }
+    gSoundFrame = pG->Frame_cnt;
     return 1;
 }
 

@@ -261,6 +261,35 @@ public class CoreMenuShotTest {
           if (on) picture(body, 900, new File(folder, language + "-controls-aim-curve-page.png"));
         }
         inputPrefs.edit().remove(CoreActivity.AIM_CURVE).apply();
+        // (1.2.4, GitHub issue 419) "Hold higher clocks": the Performance page's EXPERIMENTAL section from its heading to
+        // the switch's help, off and on (<language>-performance-hold-clocks-off/on.png), and the whole page with it on
+        android.content.SharedPreferences graphicsPrefs = activity.getSharedPreferences(CoreActivity.GRAPHICS_PREFS,
+            android.content.Context.MODE_PRIVATE);
+        for (boolean on : new boolean[] {false, true}) {
+          graphicsPrefs.edit().putBoolean(CoreMenu.HOLD_CLOCKS, on).apply();
+          show.invoke(menu, 4, false);
+          int width = 900;
+          body.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+              View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+          body.layout(0, 0, width, body.getMeasuredHeight());
+          View from = withText(body, activity.getString(R.string.ingame_experimental).toUpperCase(Locale.getDefault()));
+          View to = withText(body, activity.getString(R.string.ingame_hold_clocks_help));
+          int top = 0, bottom = 0;
+          for (View v = from; v != body; v = (View) v.getParent()) top += v.getTop();
+          for (View v = to; v != body; v = (View) v.getParent()) bottom += v.getTop();
+          bottom += to.getHeight();
+          Bitmap picture = Bitmap.createBitmap(width, bottom - top + 24, Bitmap.Config.ARGB_8888);
+          Canvas canvas = new Canvas(picture);
+          canvas.drawColor(0xff191f1c);
+          canvas.translate(0, -top + 12);
+          body.draw(canvas);
+          try (FileOutputStream out = new FileOutputStream(new File(folder,
+              language + "-performance-hold-clocks-" + (on ? "on" : "off") + ".png"))) {
+            picture.compress(Bitmap.CompressFormat.PNG, 100, out);
+          }
+          if (on) picture(body, 900, new File(folder, language + "-performance-hold-clocks-page.png"));
+        }
+        graphicsPrefs.edit().remove(CoreMenu.HOLD_CLOCKS).apply();
         // the Cheats & Mods page (1.0.0, the project owner's new order): a phone upright (360 px) and a handheld on
         // its side (960 px)
         show.invoke(menu, 5, false);

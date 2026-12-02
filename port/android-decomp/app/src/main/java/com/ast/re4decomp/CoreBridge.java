@@ -350,6 +350,12 @@ public final class CoreBridge {
    */
   public static native void setEvenPacing(boolean on);
   /**
+   * "Hold higher clocks" (1.2.4, Performance → Experimental; GitHub issue 419): on, the render thread's performance hint
+   * target is a quarter of the picture's time with "Use performance cores" (a third with "Default"), so Android keeps the
+   * clock up between pictures; off (the default) the targets as before. Android's thermal throttling stays.
+   */
+  public static native void setHoldClocks(boolean on);
+  /**
    * Save bandwidth (Vulkan; 0.99.8): the clear after an EFB copy goes with the next pass, which then loads nothing
    * there (less memory traffic on a tiling GPU such as Mali or Adreno); the pictures stay the same. OpenGL ES: nothing.
    */

@@ -697,6 +697,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       CoreBridge.setSmooth(g.getBoolean("smooth60", false));
       CoreMenu.sendFrameSkip(skip);
       CoreBridge.setEvenPacing(CoreMenu.evenPacing(g));
+      CoreBridge.setHoldClocks(CoreMenu.holdClocks(g));  // (1.2.4, issue 419)
       CoreBridge.setVkBandwidth(g.getBoolean("vkBandwidth", false));
       CoreBridge.setFxaa(g.getBoolean("fxaa", false));
       CoreBridge.setSharpen(CoreMenu.sharpenLevel(g));
@@ -3390,6 +3391,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     CoreBridge.setSmooth(g.getBoolean("smooth60", false));
     CoreMenu.sendFrameSkip(skip);
     CoreBridge.setEvenPacing(CoreMenu.evenPacing(g));
+    CoreBridge.setHoldClocks(CoreMenu.holdClocks(g));  // (1.2.4, issue 419)
     CoreBridge.setFxaa(g.getBoolean("fxaa", false));
     CoreBridge.setSharpen(CoreMenu.sharpenLevel(g));
     CoreBridge.setSharperText(CoreMenu.sharperText(g));
