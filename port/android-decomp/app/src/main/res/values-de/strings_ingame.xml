@@ -186,6 +186,8 @@
     <string name="ingame_controller_aim_help">Controller-Zielen mit: Linker Stick zielt wie am GameCube. Rechter Stick: Solange L oder R eine Waffe hält, zielt der rechte Stick, und der linke Stick zoomt mit oben und unten Zielfernrohr und Fernglas.</string>
     <string name="ingame_move_aim">Bewegen und Zielen</string>
     <string name="ingame_move_aim_help">Bewegen und Zielen: Beim Zielen bewegt der linke Stick (oder der Touch-Bewegungsstick oder die Bewegungstasten) Leon vor, zurück und zur Seite, und du zielst gleichzeitig mit dem rechten Stick, der Touchfläche, dem Touch-C-Stick oder der Maus. Leon geht dabei richtig, der Oberkörper bleibt im Ziel. Eingeschaltet legt es das Zielen auf die Touchfläche und den rechten Stick und sperrt beide „Zielen mit“-Auswahlen, solange es an ist; ausgeschaltet kommen deine vorherigen Einstellungen zurück. Nicht mit Zielfernrohr oder Fernglas und nicht beim Nachladen.</string>
+    <string name="ingame_aim_curve">Zielkurve</string>
+    <string name="ingame_aim_curve_help">Zielkurve: Beim Zielen mit einem Stick (dem Stick eines Controllers, dem Touch-Bewegungsstick oder dem Touch-C-Stick) dreht ein kleiner Ausschlag das Ziel langsam für genaue Schüsse, ganz gedrückt dreht er es so schnell wie bisher. Maus, Touchfläche, Gyro und das Gehen mit „Bewegen und Zielen“ bleiben, wie sie sind. Standard: aus.</string>
     <string name="ingame_touch_zoom_help">Zoomen in Zielfernrohr oder Fernglas per Touch: auf der rechten Hälfte oder am Touch-C-Stick nach oben oder unten ziehen, oder mit dem Zahnrad oben rechts die Zoom-Knöpfe + und − hinzufügen.</string>
     <string name="ingame_gyro_sensitivity">Gyro-Empfindlichkeit</string>
     <string name="ingame_gyro_sensitivity_help">Gyro-Empfindlichkeit: Bei 3× dreht sich das Zielen etwa so weit wie das Gerät, bei 6× doppelt so weit.</string>
@@ -433,6 +435,12 @@
     <string name="ingame_item_flash_grenade">Blendgranate</string>
     <string name="ingame_item_incendiary">Brandgranate</string>
     <string name="ingame_item_hand_grenade">Handgranate</string>
+    <string name="ingame_side_health">Gesundheit</string>
+    <string name="ingame_item_first_aid_spray">Gesundheitsspray</string>
+    <string name="ingame_cheat_pick_herb">Kraut</string>
+    <string name="ingame_item_green_herb">Grünes Kraut</string>
+    <string name="ingame_item_red_herb">Rotes Kraut</string>
+    <string name="ingame_item_yellow_herb">Gelbes Kraut</string>
     <string name="ingame_cheat_case">Aktenkoffer XL</string>
     <string name="ingame_cheat_money">+1.000.000 PTAS</string>
     <string name="ingame_cheat_stack">Gegenstände stapeln</string>

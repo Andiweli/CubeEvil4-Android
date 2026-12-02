@@ -487,6 +487,12 @@ public class CoreMenuLayoutTest {
       assertTrue("move and aim can always be switched", moveAim.isEnabled());
       assertTrue("touch aiming free while move and aim is off", touchAim.isEnabled());
       assertTrue("controller aiming free while move and aim is off", controllerAim.isEnabled());
+      // (1.2.4, GitHub issue 417) "Aim curve": in the sticks' group under "Move and aim", the whole width, off
+      Button aimCurve = findButton(body, activity.getString(R.string.ingame_aim_curve));
+      assertEquals("aim curve in the sticks' group", devices + 1, rowIndex(aimCurve, body));
+      assertEquals(activity.getString(R.string.ingame_side_stick), sideLabel(aimCurve));
+      assertTrue("under move and aim", top(aimCurve, body) > top(moveAim, body));
+      assertFalse("off by default", aimCurve.isSelected());
       assertEquals("far camera under player view", view + 1, rowIndex(farCamera, body));
       // (the fourth menu round, 21.11.2026) the laser sight's section gone: its side label under the view's group
       Button red = findButton(body, activity.getString(R.string.ingame_laser_red));
@@ -864,6 +870,23 @@ public class CoreMenuLayoutTest {
       assertEquals(activity.getString(R.string.ingame_cheat_matilda), special.valueText());
       special.step(-1);
       assertEquals("round to the last", activity.getString(R.string.ingame_item_infinite_launcher), special.valueText());
+      // (1.2.4) "Health" before "Unlocks": the First Aid Spray's button and the herbs' selector side by side
+      Button spray = findButtonWith(body, activity.getString(R.string.ingame_item_first_aid_spray));
+      ViewGroup healthRow = (ViewGroup) spray.getParent();
+      assertEquals("two a row", 2, healthRow.getChildCount());
+      ArrowSelector herb = (ArrowSelector) healthRow.getChildAt(1);
+      assertEquals(activity.getString(R.string.ingame_item_green_herb), herb.valueText());
+      ViewGroup healthColumns = (ViewGroup) healthRow.getParent().getParent();
+      assertEquals(activity.getString(R.string.ingame_side_health),
+          ((TextView) healthColumns.getChildAt(0)).getText().toString());
+      actions.clear();
+      spray.performClick();
+      for (int n = 0; actions.isEmpty() && n < 200; n++) { Thread.sleep(5); looper.runOneTask(); }
+      herb.step(1);
+      herb.performClick();
+      for (int n = 0; actions.size() < 2 && n < 200; n++) { Thread.sleep(5); looper.runOneTask(); }
+      assertEquals(java.util.Arrays.asList(CoreMenu.CHEAT_PUT + 0x05, CoreMenu.CHEAT_PUT + 0x19), actions);
+      for (int n = 0; (spray.isSelected() || herb.isSelected()) && n < 4000; n++) looper.runOneTask();
       // the story's player character below the buttons (03.11.2026): its player type << 5, the switches kept
       // three a row without a row label (03.11.2026)
       assertNull(findText(body, "Play as"));

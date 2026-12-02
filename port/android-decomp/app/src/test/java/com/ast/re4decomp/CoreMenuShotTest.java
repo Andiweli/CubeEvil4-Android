@@ -172,6 +172,30 @@ public class CoreMenuShotTest {
             }
           }
           picks.get(0).flash(false);
+          // (1.2.4) "Health": the spray's button and the herbs' selector at each herb, the last two lit as after a press
+          // (<language>-cheat-health-N.png, from the section's heading to the row under it)
+          Button spray = firstButton(body, x -> x.getText().toString().equals(activity.getString(R.string.ingame_item_first_aid_spray)));
+          ArrowSelector herb = findSelector(body, activity.getString(R.string.ingame_cheat_pick_herb));
+          View healthGroup = (View) spray.getParent().getParent().getParent();
+          for (int k = 0; k < 4; k++) {
+            herb.setIndex(Math.min(k, 2));
+            spray.setSelected(k == 3);
+            herb.flash(k == 2);
+            int top = 0;
+            for (View v = healthGroup; v != body; v = (View) v.getParent()) top += v.getTop();
+            int from = Math.max(0, top - 70), height = healthGroup.getHeight() + 70 + 110;
+            Bitmap picture = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(picture);
+            canvas.drawColor(0xff191f1c);
+            canvas.translate(0, -from);
+            body.draw(canvas);
+            try (FileOutputStream out = new FileOutputStream(new File(folder, language + "-cheat-health-" + k + ".png"))) {
+              picture.compress(Bitmap.CompressFormat.PNG, 100, out);
+            }
+          }
+          spray.setSelected(false);
+          herb.flash(false);
+          herb.setIndex(0);
         }
         // the Controls page with "Move and aim" on (1.1.5; 1.1.6: the switch puts the aiming on the touch area and the
         // right stick and locks both "aim with" choices; the pages above: the defaults, the switch off)
@@ -210,6 +234,33 @@ public class CoreMenuShotTest {
           picture(body, 900, new File(folder, language + "-controls-quick-weapon-" + mode + ".png"));
         }
         inputPrefs.edit().remove(CoreActivity.QUICK_WEAPON_MODE).apply();
+        // (1.2.4, GitHub issue 417) "Aim curve": the controller section from its heading to PLAYER VIEW (the sticks' group
+        // with the switch at its end, the helps under it), off and on (<language>-controls-aim-curve-off/on.png), and the
+        // whole page with it on
+        for (boolean on : new boolean[] {false, true}) {
+          inputPrefs.edit().putBoolean(CoreActivity.AIM_CURVE, on).apply();
+          show.invoke(menu, 3, false);
+          int width = 900;
+          body.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+              View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+          body.layout(0, 0, width, body.getMeasuredHeight());
+          View from = withText(body, activity.getString(R.string.ingame_controller_section).toUpperCase(Locale.getDefault()));
+          View to = withText(body, activity.getString(R.string.ingame_player_view).toUpperCase(Locale.getDefault()));
+          int top = 0, bottom = 0;
+          for (View v = from; v != body; v = (View) v.getParent()) top += v.getTop();
+          for (View v = to; v != body; v = (View) v.getParent()) bottom += v.getTop();
+          Bitmap picture = Bitmap.createBitmap(width, bottom - top + 12, Bitmap.Config.ARGB_8888);
+          Canvas canvas = new Canvas(picture);
+          canvas.drawColor(0xff191f1c);
+          canvas.translate(0, -top + 12);
+          body.draw(canvas);
+          try (FileOutputStream out = new FileOutputStream(new File(folder,
+              language + "-controls-aim-curve-" + (on ? "on" : "off") + ".png"))) {
+            picture.compress(Bitmap.CompressFormat.PNG, 100, out);
+          }
+          if (on) picture(body, 900, new File(folder, language + "-controls-aim-curve-page.png"));
+        }
+        inputPrefs.edit().remove(CoreActivity.AIM_CURVE).apply();
         // the Cheats & Mods page (1.0.0, the project owner's new order): a phone upright (360 px) and a handheld on
         // its side (960 px)
         show.invoke(menu, 5, false);
