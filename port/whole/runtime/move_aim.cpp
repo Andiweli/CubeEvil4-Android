@@ -27,6 +27,7 @@
 #include "player.h"
 #include "pl_wep.h"
 #include "pl_sub.h"
+#include "joy.h"
 
 #include <math.h>
 #include <stdlib.h>
@@ -139,12 +140,16 @@ void moveHook(unsigned frame)
     if (gTrace && freeAt >= 0 && pl && gTraceLines < 6000) {
         gTraceLines++;
         cEm* sub = pSUB;
-        re4_log("move: frame %u pl %u/%u/%u/%u pos %.1f %.1f %.1f ang %.4f hp %d sub %d hp %d pos %.0f %.0f %.0f r %u/%u",
+        // (1.2.4) at the end the game's main stick of the last read (after PADClamp), the aim's waist turn (m_Fwork0
+        // while aiming), its pitch (m3r) and whether the scope's camera is up: the aim curve's PC checks
+        re4_log("move: frame %u pl %u/%u/%u/%u pos %.1f %.1f %.1f ang %.4f hp %d sub %d hp %d pos %.0f %.0f %.0f r %u/%u "
+                "joy %d %d waist %.4f pitch %.4f scope %d",
                 frame, (unsigned) pl->r_no_0, (unsigned) pl->r_no_1, (unsigned) pl->r_no_2, (unsigned) pl->r_no_3,
                 (double) pl->pos.x, (double) pl->pos.y, (double) pl->pos.z, (double) pl->ang.y, (int) pl->hp,
                 sub ? (int) sub->id : -1, sub ? (int) sub->hp : 0, sub ? (double) sub->pos.x : 0.0,
                 sub ? (double) sub->pos.y : 0.0, sub ? (double) sub->pos.z : 0.0, sub ? (unsigned) sub->r_no_0 : 0u,
-                sub ? (unsigned) sub->r_no_1 : 0u);
+                sub ? (unsigned) sub->r_no_1 : 0u, (int) Joy[0].stickX, (int) Joy[0].stickY, (double) pl->m_Fwork0,
+                (double) (f32) m3r, pG && StaFlagChk(pG, STA_SCOPE_CAMERA) ? 1 : 0);
     }
     float x = value(__atomic_load_n(&gXBits, __ATOMIC_RELAXED));
     float y = value(__atomic_load_n(&gYBits, __ATOMIC_RELAXED));

@@ -12,7 +12,8 @@
 //     BUTTONS@FROM-TO/EVERY    the same every EVERY frames from FROM to TO
 //     BUTTONS: A B X Y Z L R START UP DOWN LEFT RIGHT, joined with '+';
 //              STICKUP STICKDOWN STICKLEFT STICKRIGHT push the main stick
-//              fully (BUTTONS@FROM-TO/1 holds it the whole time)
+//              fully (BUTTONS@FROM-TO/1 holds it the whole time); with a
+//              number after them that far (raw 1..127: STICKUP51)
 //   RE4_PAD_UNTIL_ROOM=1       the script ends when the game loads its first
 //                              room (state_trace.cpp)
 //   RE4_PAD_ROOM_SCRIPT="START@1500 STICKUP@1700-2400/1"
@@ -93,21 +94,37 @@ u16 buttonBit(const char* name, size_t len)
     return 0;
 }
 
-// The main stick from a script name (STICKUP ...): true when it is one.
+// The main stick from a script name (STICKUP ...): true when it is one. (1.2.4) A number right after it is the raw push,
+// 1..127 (without one 100, the full push): STICKUP51 pushes it about half way (51 raw, 36 for the game after PADClamp's
+// 15), as the app sends a stick pushed half way (the aim curve's PC checks).
 bool stickName(const char* name, size_t len, Press& p)
 {
     static const struct {
         const char* name;
         s8 x, y;
     } kSticks[] = {
-        { "STICKUP", 0, 100 }, { "STICKDOWN", 0, -100 }, { "STICKLEFT", -100, 0 }, { "STICKRIGHT", 100, 0 },
+        { "STICKUP", 0, 1 }, { "STICKDOWN", 0, -1 }, { "STICKLEFT", -1, 0 }, { "STICKRIGHT", 1, 0 },
     };
     for (const auto& n : kSticks) {
-        if (strlen(n.name) == len && strncmp(n.name, name, len) == 0) {
-            p.stickX = n.x ? n.x : p.stickX;
-            p.stickY = n.y ? n.y : p.stickY;
-            return true;
+        const size_t k = strlen(n.name);
+        if (len < k || strncmp(n.name, name, k) != 0) {
+            continue;
         }
+        int push = 100;
+        if (len > k) {
+            push = 0;
+            for (size_t i = k; i < len; i++) {
+                if (name[i] < '0' || name[i] > '9' || (push = push * 10 + (name[i] - '0')) > 127) {
+                    return false;
+                }
+            }
+            if (push < 1) {
+                return false;
+            }
+        }
+        p.stickX = n.x ? (s8) (n.x * push) : p.stickX;
+        p.stickY = n.y ? (s8) (n.y * push) : p.stickY;
+        return true;
     }
     return false;
 }

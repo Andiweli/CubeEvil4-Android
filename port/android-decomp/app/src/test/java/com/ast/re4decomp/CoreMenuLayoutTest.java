@@ -487,6 +487,12 @@ public class CoreMenuLayoutTest {
       assertTrue("move and aim can always be switched", moveAim.isEnabled());
       assertTrue("touch aiming free while move and aim is off", touchAim.isEnabled());
       assertTrue("controller aiming free while move and aim is off", controllerAim.isEnabled());
+      // (1.2.4, GitHub issue 417) "Aim curve": in the sticks' group under "Move and aim", the whole width, off
+      Button aimCurve = findButton(body, activity.getString(R.string.ingame_aim_curve));
+      assertEquals("aim curve in the sticks' group", devices + 1, rowIndex(aimCurve, body));
+      assertEquals(activity.getString(R.string.ingame_side_stick), sideLabel(aimCurve));
+      assertTrue("under move and aim", top(aimCurve, body) > top(moveAim, body));
+      assertFalse("off by default", aimCurve.isSelected());
       assertEquals("far camera under player view", view + 1, rowIndex(farCamera, body));
       // (the fourth menu round, 21.11.2026) the laser sight's section gone: its side label under the view's group
       Button red = findButton(body, activity.getString(R.string.ingame_laser_red));

@@ -290,6 +290,51 @@ public final class CoreInput {
   /** "Move and aim" is on and works with the aiming chosen. */
   public boolean moveAimActive() { return moveAim && moveAimAvailable(touchAim, controllerAim); }
 
+  /**
+   * "Aim curve" (1.2.4, the project owner's choice from a player's suggestions, GitHub issue 417; the menu's "Stick
+   * options", off by default): while L or R holds a weapon or the knife ready, the stick that aims (a controller's left
+   * or right stick, the touch move stick, the touch C stick) answers on a curve (aimCurve): a small push turns the aim
+   * slowly for fine aiming, the full push as fast as before. Off, the sticks go to the game exactly as before. The
+   * mouse, the look zone's swipes and the gyro turn the aim by angles (CoreBridge.aimTurn) and are not touched; nor
+   * walking ("Move and aim" walks by the left stick apart), the C stick (the scope's zoom), the D-pad and the menus.
+   */
+  private boolean aimCurve;
+
+  public void setAimCurve(boolean on) { aimCurve = on; }
+
+  public boolean aimCurve() { return aimCurve; }
+
+  /**
+   * The game's main stick after the SDK's PADClamp (src/lib/Padclamp.c ClampStick, the left stick's region): 15 off each
+   * axis, then the octagon with 72 straight and its corner edge at 40 (xy), which gives 56.6 diagonally.
+   */
+  static final float CLAMP_DEAD = 15f, CLAMP_MAX = 72f, CLAMP_XY = 40f;
+  /** The aim curve's power: past the dead zone the turn grows with the push squared (half way: a quarter as fast). */
+  static final float AIM_CURVE_POWER = 2f;
+
+  /**
+   * The main stick `x`, `y` (-1..1 each, y down, as pad() sends it times MAIN_RAW) on the aim curve: {x, y}. On the
+   * game's own scale: the push past PADClamp's dead zone (each axis 15 off) as a share u of the way to the octagon's
+   * edge in its direction; that way becomes edge * u^AIM_CURVE_POWER, at least 1 (the game's slowest turn, as a stick
+   * just past the dead zone gives it now), in the same direction. A stick inside the dead zone, and one at the edge or
+   * past it (the full push, the keyboard's keys), stays as it is.
+   */
+  static float[] aimCurve(float x, float y) {
+    // the raw values as pad() rounds them for the core, the way past the dead zone as PADClamp takes it (whole steps)
+    float ax = Math.max(0f, Math.round(Math.abs(x) * MAIN_RAW) - CLAMP_DEAD);
+    float ay = Math.max(0f, Math.round(Math.abs(y) * MAIN_RAW) - CLAMP_DEAD);
+    float length = (float) Math.sqrt((double) ax * ax + (double) ay * ay);
+    if (!(length > 0f)) return new float[] {x, y};
+    // the octagon's edge in this direction: CLAMP_XY * major + (CLAMP_MAX - CLAMP_XY) * minor = CLAMP_XY * CLAMP_MAX
+    float major = Math.max(ax, ay) / length, minor = Math.min(ax, ay) / length;
+    float edge = CLAMP_XY * CLAMP_MAX / (CLAMP_XY * major + (CLAMP_MAX - CLAMP_XY) * minor);
+    if (length >= edge) return new float[] {x, y};
+    float curved = Math.max(1f, edge * (float) Math.pow(length / edge, AIM_CURVE_POWER));
+    float k = curved / length;
+    return new float[] {Math.signum(x) * (ax > 0f ? ax * k + CLAMP_DEAD : Math.abs(x) * MAIN_RAW) / MAIN_RAW,
+        Math.signum(y) * (ay > 0f ? ay * k + CLAMP_DEAD : Math.abs(y) * MAIN_RAW) / MAIN_RAW};
+  }
+
   /** The left stick for the core at the last pad() (CoreBridge.moveAim): x right, y forward; 0, 0 when it does not move
    *  Leon (no weapon ready, the option off or not available). */
   public float[] moveStick() { return new float[] {moveX, moveY}; }
@@ -909,6 +954,12 @@ public final class CoreInput {
         // (L1 = L and L2 = R above) R2 = A
         fireR2 = Math.max(fireR2, r2);
       }
+    }
+    // (1.2.4) "Aim curve": the stick that aims, while a weapon or the knife is ready and no menu shows
+    if (aimCurve && weaponReady && !menu) {
+      float[] curved = aimCurve(lx, ly);
+      lx = curved[0];
+      ly = curved[1];
     }
     moveX = moving ? mvX : 0;
     moveY = moving ? -mvY : 0;  // (the sticks' y is down)

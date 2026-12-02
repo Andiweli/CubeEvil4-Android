@@ -170,6 +170,8 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
   // project owner, 30.10.2026; CoreBridge.setAim: the game's own "reverse" option and the stick's turn while
   // aiming, the touch area's swipes too; off, 1 = as the game)
   static final String AIM_INVERT_V = "aimInvertVertical", AIM_SPEED = "aimSpeed";
+  // the menu's "Aim curve" (1.2.4, from GitHub issue 417; the "Stick options", off: CoreInput.setAimCurve)
+  static final String AIM_CURVE = "aimCurve";
   // the menu's "Stick dead zone" and "Stick range" of the controller sticks in percent (wish of the project owner,
   // 07.11.2026, GitHub issue #168; CoreInput.setStickShape: 0 and 100, the defaults, leave the sticks as they are)
   // and "Vibration" (RumbleTarget: 0 Auto, 1 Device, 2 Controller, 3 Off)
@@ -559,6 +561,8 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     input.setTouchAim(inputPrefs.getInt(TOUCH_AIM, CoreInput.AIM_MOVE_STICK));
     input.setControllerAim(inputPrefs.getInt(CONTROLLER_AIM, CoreInput.CONTROLLER_AIM_LEFT));
     input.setMoveAim(inputPrefs.getBoolean(MOVE_AIM, false));
+    input.setAimCurve(inputPrefs.getBoolean(AIM_CURVE, false));
+    if (input.aimCurve()) Log.i(TAG, "aim curve: on (a small push of the aiming stick aims finely)");
     if (input.controllerAim() == CoreInput.CONTROLLER_AIM_RIGHT || input.moveAimOption()) {
       Log.i(TAG, "aiming: a controller aims with the " + (input.controllerAim() == CoreInput.CONTROLLER_AIM_RIGHT
           ? "right" : "left") + " stick; move and aim " + (input.moveAimActive() ? "on"
@@ -1494,6 +1498,13 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       send();
       Log.i(TAG, "controller aiming: the " + (input.controllerAim() == CoreInput.CONTROLLER_AIM_RIGHT ? "right"
           : "left") + " stick aims while L or R is held; move and aim " + (input.moveAimActive() ? "on" : "off"));
+    }
+
+    @Override public void aimCurveChanged(boolean on) {
+      input.setAimCurve(on);
+      getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).edit().putBoolean(AIM_CURVE, on).apply();
+      send();
+      Log.i(TAG, "aim curve: " + (on ? "on (a small push of the aiming stick aims finely)" : "off"));
     }
 
     @Override public void moveAimChanged(boolean on) {

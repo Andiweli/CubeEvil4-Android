@@ -104,6 +104,8 @@ final class CoreMenu extends Dialog {
     void controllerAimChanged(int mode);
     /** "Move and aim" (1.1.5): the left stick walks Leon while he aims (the preferences hold it). */
     void moveAimChanged(boolean on);
+    /** "Aim curve" (1.2.4): the aiming stick on a curve, fine with a small push (the preferences hold it). */
+    void aimCurveChanged(boolean on);
     /** The slider of gyro aiming: the turn rates times `value` (the preferences hold it). */
     void gyroSensitivityChanged(float value);
     /** The switches "Invert vertical" (`vertical`) and "Invert horizontal" of gyro aiming (the preferences hold them). */
@@ -1624,9 +1626,14 @@ final class CoreMenu extends Dialog {
         RumbleTarget.DEVICE, RumbleTarget.CONTROLLER, RumbleTarget.OFF},
         RumbleTarget.clampMode(input.getInt(CoreActivity.VIBRATION, RumbleTarget.AUTO)), Integer.MAX_VALUE, 4,
         mode -> host.vibrationChanged(mode));
+    // "Aim curve" (1.2.4, the project owner's choice from GitHub issue 417): off by default, the whole width under them
+    MenuLayout.Buttons curveRow = buttonsRow(stickGroup);
+    toggle(curveRow, R.string.ingame_aim_curve, input.getBoolean(CoreActivity.AIM_CURVE, false),
+        on -> host.aimCurveChanged(on));
     help(R.string.ingame_stick_help);
     help(R.string.ingame_vibration_help);
     help(R.string.ingame_move_aim_help);
+    help(R.string.ingame_aim_curve_help);
     // PLAYER VIEW above the laser sight (wish of the project owner, 05.11.2026): the far camera (a user's wish,
     // 01.11.2026; patch 0171) in the left half, the field of view (patch 0205) as a slider in the right half
     heading(R.string.ingame_player_view);
