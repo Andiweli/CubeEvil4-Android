@@ -438,6 +438,12 @@
     <string name="ingame_item_flash_grenade">Grenade aveuglante</string>
     <string name="ingame_item_incendiary">Grenade incendiaire</string>
     <string name="ingame_item_hand_grenade">Grenade à main</string>
+    <string name="ingame_side_health">Santé</string>
+    <string name="ingame_item_first_aid_spray">Spray de premiers soins</string>
+    <string name="ingame_cheat_pick_herb">Herbe</string>
+    <string name="ingame_item_green_herb">Herbe verte</string>
+    <string name="ingame_item_red_herb">Herbe rouge</string>
+    <string name="ingame_item_yellow_herb">Herbe jaune</string>
     <string name="ingame_cheat_case">Mallette XL</string>
     <string name="ingame_cheat_money">+1 000 000 PTAS</string>
     <string name="ingame_cheat_stack">Empiler les objets</string>

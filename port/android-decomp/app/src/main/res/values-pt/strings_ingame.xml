@@ -437,6 +437,12 @@
     <string name="ingame_item_flash_grenade">Granada de luz</string>
     <string name="ingame_item_incendiary">Granada incendiária</string>
     <string name="ingame_item_hand_grenade">Granada de mão</string>
+    <string name="ingame_side_health">Saúde</string>
+    <string name="ingame_item_first_aid_spray">Spray de primeiros socorros</string>
+    <string name="ingame_cheat_pick_herb">Erva</string>
+    <string name="ingame_item_green_herb">Erva verde</string>
+    <string name="ingame_item_red_herb">Erva vermelha</string>
+    <string name="ingame_item_yellow_herb">Erva amarela</string>
     <string name="ingame_cheat_case">Maleta XL</string>
     <string name="ingame_cheat_money">+1.000.000 PTAS</string>
     <string name="ingame_cheat_stack">Empilhar itens</string>

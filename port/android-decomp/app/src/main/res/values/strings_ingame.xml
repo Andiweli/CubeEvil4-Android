@@ -451,6 +451,12 @@
     <string name="ingame_item_flash_grenade">Flash Grenade</string>
     <string name="ingame_item_incendiary">Incendiary Grenade</string>
     <string name="ingame_item_hand_grenade">Hand Grenade</string>
+    <string name="ingame_side_health">Health</string>
+    <string name="ingame_item_first_aid_spray">First Aid Spray</string>
+    <string name="ingame_cheat_pick_herb">Herb</string>
+    <string name="ingame_item_green_herb">Green Herb</string>
+    <string name="ingame_item_red_herb">Red Herb</string>
+    <string name="ingame_item_yellow_herb">Yellow Herb</string>
     <string name="ingame_cheat_case">Attaché case XL</string>
     <string name="ingame_cheat_money">+1,000,000 PTAS</string>
     <string name="ingame_cheat_stack">Stack items</string>

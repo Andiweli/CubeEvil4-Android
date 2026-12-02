@@ -433,6 +433,12 @@
     <string name="ingame_item_flash_grenade">Blendgranate</string>
     <string name="ingame_item_incendiary">Brandgranate</string>
     <string name="ingame_item_hand_grenade">Handgranate</string>
+    <string name="ingame_side_health">Gesundheit</string>
+    <string name="ingame_item_first_aid_spray">Gesundheitsspray</string>
+    <string name="ingame_cheat_pick_herb">Kraut</string>
+    <string name="ingame_item_green_herb">Grünes Kraut</string>
+    <string name="ingame_item_red_herb">Rotes Kraut</string>
+    <string name="ingame_item_yellow_herb">Gelbes Kraut</string>
     <string name="ingame_cheat_case">Aktenkoffer XL</string>
     <string name="ingame_cheat_money">+1.000.000 PTAS</string>
     <string name="ingame_cheat_stack">Gegenstände stapeln</string>

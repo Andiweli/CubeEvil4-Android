@@ -167,7 +167,9 @@ const Gift* gift(int what)
 // builds\workthread-1.2.3\item67-data). Weapon: as found, its base levels and its magazine full; a weapon already in the
 // case is not given twice. Special weapon: at the highest levels the weapon buttons gave it (kGifts; an owned one is
 // raised to them). Upgrade (a loose part, put on in the case) and grenade: one more each time.
-enum { kPickWeapon, kPickSpecial, kPickPart, kPickGrenade };
+// (1.2.4, the project owner's item 4) "Health" on the same page: the First Aid Spray and the three herbs, one each press
+// (they stack as the game's own: PutInCase fills a slot of their kind first, up to "Stack items")
+enum { kPickWeapon, kPickSpecial, kPickPart, kPickGrenade, kPickHeal };
 struct Pick {
     u16 id;
     u8 kind;
@@ -188,6 +190,8 @@ const Pick kPicks[] = {
     {0xC5, kPickPart, 0, "Infrared Scope"}, {0xAA, kPickPart, 0, "Scope (Mine Thrower)"},
     {0x0E, kPickGrenade, 0, "Flash Grenade"}, {0x02, kPickGrenade, 0, "Incendiary Grenade"},
     {0x01, kPickGrenade, 0, "Hand Grenade"},
+    {0x05, kPickHeal, 0, "First Aid Spray"}, {0x06, kPickHeal, 0, "Green Herb"}, {0x19, kPickHeal, 0, "Red Herb"},
+    {0x1C, kPickHeal, 0, "Yellow Herb"},
 };
 
 const Pick* pick(int what)
@@ -1444,7 +1448,7 @@ int re4_story_ganado;
 // "Into the case" (kPicks): 1 put in, 2 owned already (a special weapon: raised), -1 no room, 0 not one of them
 static int putPick(const Pick* k)
 {
-    if (k->kind == kPickPart || k->kind == kPickGrenade) {
+    if (k->kind == kPickPart || k->kind == kPickGrenade || k->kind == kPickHeal) {
         if (!putIn(k->id, 0)) {
             re4_log("cheat: %s: no room in the case", k->name);
             return -1;

@@ -433,6 +433,12 @@
     <string name="ingame_item_flash_grenade">फ़्लैश ग्रेनेड</string>
     <string name="ingame_item_incendiary">आग लगाने वाला ग्रेनेड</string>
     <string name="ingame_item_hand_grenade">हैंड ग्रेनेड</string>
+    <string name="ingame_side_health">स्वास्थ्य</string>
+    <string name="ingame_item_first_aid_spray">फ़र्स्ट एड स्प्रे</string>
+    <string name="ingame_cheat_pick_herb">जड़ी-बूटी</string>
+    <string name="ingame_item_green_herb">हरी जड़ी-बूटी</string>
+    <string name="ingame_item_red_herb">लाल जड़ी-बूटी</string>
+    <string name="ingame_item_yellow_herb">पीली जड़ी-बूटी</string>
     <string name="ingame_cheat_case">अटैची केस XL</string>
     <string name="ingame_cheat_money">+1,000,000 PTAS</string>
     <string name="ingame_cheat_stack">आइटम स्टैक करें</string>

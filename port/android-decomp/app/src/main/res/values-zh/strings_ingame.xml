@@ -431,6 +431,12 @@
     <string name="ingame_item_flash_grenade">闪光弹</string>
     <string name="ingame_item_incendiary">燃烧弹</string>
     <string name="ingame_item_hand_grenade">手榴弹</string>
+    <string name="ingame_side_health">生命</string>
+    <string name="ingame_item_first_aid_spray">急救喷雾</string>
+    <string name="ingame_cheat_pick_herb">草药</string>
+    <string name="ingame_item_green_herb">绿色草药</string>
+    <string name="ingame_item_red_herb">红色草药</string>
+    <string name="ingame_item_yellow_herb">黄色草药</string>
     <string name="ingame_cheat_case">手提箱 XL</string>
     <string name="ingame_cheat_money">+1,000,000 PTAS</string>
     <string name="ingame_cheat_stack">物品堆叠</string>

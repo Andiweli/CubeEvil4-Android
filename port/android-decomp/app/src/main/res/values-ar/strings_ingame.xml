@@ -450,6 +450,12 @@
     <string name="ingame_item_flash_grenade">قنبلة ضوئية</string>
     <string name="ingame_item_incendiary">قنبلة حارقة</string>
     <string name="ingame_item_hand_grenade">قنبلة يدوية</string>
+    <string name="ingame_side_health">الصحة</string>
+    <string name="ingame_item_first_aid_spray">بخاخ الإسعافات الأولية</string>
+    <string name="ingame_cheat_pick_herb">عشبة</string>
+    <string name="ingame_item_green_herb">عشبة خضراء</string>
+    <string name="ingame_item_red_herb">عشبة حمراء</string>
+    <string name="ingame_item_yellow_herb">عشبة صفراء</string>
     <string name="ingame_cheat_case">الحقيبة XL</string>
     <string name="ingame_cheat_money">‏+1,000,000 PTAS</string>
     <string name="ingame_cheat_stack">تكديس العناصر</string>

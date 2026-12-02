@@ -436,6 +436,12 @@
     <string name="ingame_item_flash_grenade">Granada cegadora</string>
     <string name="ingame_item_incendiary">Granada incendiaria</string>
     <string name="ingame_item_hand_grenade">Granada de mano</string>
+    <string name="ingame_side_health">Salud</string>
+    <string name="ingame_item_first_aid_spray">Spray de primeros auxilios</string>
+    <string name="ingame_cheat_pick_herb">Hierba</string>
+    <string name="ingame_item_green_herb">Hierba verde</string>
+    <string name="ingame_item_red_herb">Hierba roja</string>
+    <string name="ingame_item_yellow_herb">Hierba amarilla</string>
     <string name="ingame_cheat_case">Maletín XL</string>
     <string name="ingame_cheat_money">+1.000.000 PTAS</string>
     <string name="ingame_cheat_stack">Apilar objetos</string>

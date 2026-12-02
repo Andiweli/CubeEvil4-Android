@@ -172,6 +172,30 @@ public class CoreMenuShotTest {
             }
           }
           picks.get(0).flash(false);
+          // (1.2.4) "Health": the spray's button and the herbs' selector at each herb, the last two lit as after a press
+          // (<language>-cheat-health-N.png, from the section's heading to the row under it)
+          Button spray = firstButton(body, x -> x.getText().toString().equals(activity.getString(R.string.ingame_item_first_aid_spray)));
+          ArrowSelector herb = findSelector(body, activity.getString(R.string.ingame_cheat_pick_herb));
+          View healthGroup = (View) spray.getParent().getParent().getParent();
+          for (int k = 0; k < 4; k++) {
+            herb.setIndex(Math.min(k, 2));
+            spray.setSelected(k == 3);
+            herb.flash(k == 2);
+            int top = 0;
+            for (View v = healthGroup; v != body; v = (View) v.getParent()) top += v.getTop();
+            int from = Math.max(0, top - 70), height = healthGroup.getHeight() + 70 + 110;
+            Bitmap picture = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(picture);
+            canvas.drawColor(0xff191f1c);
+            canvas.translate(0, -from);
+            body.draw(canvas);
+            try (FileOutputStream out = new FileOutputStream(new File(folder, language + "-cheat-health-" + k + ".png"))) {
+              picture.compress(Bitmap.CompressFormat.PNG, 100, out);
+            }
+          }
+          spray.setSelected(false);
+          herb.flash(false);
+          herb.setIndex(0);
         }
         // the Controls page with "Move and aim" on (1.1.5; 1.1.6: the switch puts the aiming on the touch area and the
         // right stick and locks both "aim with" choices; the pages above: the defaults, the switch off)

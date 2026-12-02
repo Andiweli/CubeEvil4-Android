@@ -429,6 +429,12 @@
     <string name="ingame_item_flash_grenade">Granat kilat</string>
     <string name="ingame_item_incendiary">Granat pembakar</string>
     <string name="ingame_item_hand_grenade">Granat tangan</string>
+    <string name="ingame_side_health">Kesehatan</string>
+    <string name="ingame_item_first_aid_spray">Semprotan P3K</string>
+    <string name="ingame_cheat_pick_herb">Herbal</string>
+    <string name="ingame_item_green_herb">Herbal hijau</string>
+    <string name="ingame_item_red_herb">Herbal merah</string>
+    <string name="ingame_item_yellow_herb">Herbal kuning</string>
     <string name="ingame_cheat_case">Koper XL</string>
     <string name="ingame_cheat_money">+1.000.000 PTAS</string>
     <string name="ingame_cheat_stack">Tumpuk item</string>
