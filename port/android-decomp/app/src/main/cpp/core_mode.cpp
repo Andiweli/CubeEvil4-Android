@@ -1147,7 +1147,22 @@ std::atomic<int> optFastCores{0};
 // a heavy chunk then ran at the low clock (a user's POCO X6 Pro, Dimensity 8300, HyperOS, r10f with three shadow
 // lights: the render thread at 1.2 of 3.2 GHz, 140 "GX long run"s of 25-54 ms at 500-600 MHz, 60 FPS falling to 30
 // 22 times in 18 minutes; with a tighter target his clocks held about 2.6 GHz). "Default" keeps 16.7 / 33.3 ms
+// The menu's "Hold higher clocks" (CoreBridge.setHoldClocks; 1.2.4, the project owner's choice from GitHub issue 419, the
+// same POCO X6 Pro with HyperOS: with 6-9 ms of work against the 11.1 ms target Android let the cores fall to 400-900 MHz
+// between pictures, heavy chunks then took 25-50 ms; with his tighter targets the clocks held about 2.6 GHz and one long
+// run was left). Off (the default): the targets as above. On: a quarter of the picture's time with "Use performance
+// cores" (4.2 ms at 60 FPS, 8.3 ms at 30) and a third with "Default" (5.6 / 11.1 ms). Android sets the clock so that the
+// reported work fills the target: his render work was 4.7-6.1 ms a picture at 2.6 GHz, so a quarter keeps it near there
+// instead of stretching the work to 11.1 ms at a low clock; the same share at 60 and at 30 FPS (his 3.5 / 10 ms were 21
+// and 30 %); a little more room on "Default", where the thread may also run on the middle cores. Android's own thermal
+// throttling stays as it is (it lowers the allowed clocks whatever the target).
+std::atomic<int> optHoldClocks{0};
 long long renderTargetFor(bool sixty) {
+  if (optHoldClocks.load()) {
+    const bool fast = optFastCores.load() == 1;
+    if (sixty) return fast ? 4166667LL : 5555556LL;
+    return fast ? 8333333LL : 11111111LL;
+  }
   if (sixty) return optFastCores.load() == 1 ? 11111111LL : 16666667LL;
   return 33333333LL;
 }
@@ -2935,8 +2950,9 @@ bool drawGx() {
       const bool done = renderHint.Retarget(renderHintTarget);
       static unsigned retargets;
       if (++retargets <= 10 || retargets % 100 == 0)
-        LOG("performance hint: the render thread's target %.1f ms a picture (60 FPS %s)%s", renderHintTarget / 1e6,
-            smoothOn ? "on" : "off", done ? "" : "; not taken by this Android");
+        LOG("performance hint: the render thread's target %.1f ms a picture (60 FPS %s, hold higher clocks %s)%s",
+            renderHintTarget / 1e6, smoothOn ? "on" : "off", optHoldClocks.load() ? "on" : "off",
+            done ? "" : "; not taken by this Android");
     }
     renderHint.Report(static_cast<long long>(ms * 1e6));
     // (1.0.0) the pictures' times for the line when 60 FPS gives up (SmoothPacer)
@@ -4303,6 +4319,16 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setFrameSkip
   const int want = on ? 1 : 0;
   if (optSkipAuto.exchange(want) != want)
     LOG("frame skip Auto: %s", want ? "on (both frame skips while the game stays under 30 a second)" : "off");
+}
+
+// "Hold higher clocks" (the menu's Experimental, 1.2.4; GitHub issue 419): the render thread's performance hint target
+// tighter (renderTargetFor); the render loop retargets the session at its next picture.
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setHoldClocks(JNIEnv *, jclass, jboolean on) {
+  const int want = on ? 1 : 0;
+  if (optHoldClocks.exchange(want) != want)
+    LOG("performance hint: hold higher clocks %s", want ? "on (the render thread's target a quarter of the picture's "
+                                                          "time with the performance cores, a third without)"
+                                                        : "off (the targets as before)");
 }
 
 // "Even frame pacing" (the menu, 1.1.0): the steady rhythms (on) or each picture at the next free vsync (off).

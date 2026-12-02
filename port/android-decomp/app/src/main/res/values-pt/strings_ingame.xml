@@ -384,6 +384,8 @@
     <string name="ingame_skip_auto_help">Salto de quadros Auto: enquanto o jogo roda em velocidade total, nada é pulado; só quando fica abaixo de 30 imagens por segundo por cerca de meio segundo os dois tipos de salto ajudam (primeiro o do renderizador; o do jogo só se ficar dois segundos abaixo de 24, e mais suave que no Agressivo), até ele rodar de novo dois segundos em velocidade total.</string>
     <string name="ingame_even_pacing">Ritmo de imagens uniforme</string>
     <string name="ingame_even_pacing_help">Ritmo de imagens uniforme: Sim (padrão) segura uma imagem quando preciso para que cada imagem fique na tela pelo mesmo tempo (30 constantes, e 60 em telas acima de 60 Hz). Não mostra cada imagem assim que fica pronta, como nas versões antigas: um pouco mais direto, mas menos uniforme.</string>
+    <string name="ingame_hold_clocks">Manter frequências altas</string>
+    <string name="ingame_hold_clocks_help">Manter frequências altas: pede ao Android para manter alta a frequência do processador enquanto o jogo desenha, para que momentos pesados travem menos em celulares que a baixam demais entre as imagens (visto no HyperOS). O aparelho esquenta mais e gasta mais bateria; o Android continua reduzindo se ele esquentar demais. Padrão: desligado.</string>
     <string name="ingame_vk_bandwidth_help">Só Vulkan: economiza largura de banda de memória em chips Mali e Adreno; a imagem continua igual.</string>
     <string name="ingame_skip_or_smooth">Salto de quadros e 60 FPS se excluem: ativar um desativa o outro.</string>
     <string name="ingame_merge_help">Agrupa vários objetos em uma só chamada ao driver gráfico. Pode ajudar celulares com driver lento (ex.: GPUs Mali); sem efeito com 60 FPS.</string>

@@ -827,6 +827,9 @@ final class CoreMenu extends Dialog {
   /** "Even frame pacing" (1.1.0, Performance; on by default; CoreBridge.setEvenPacing). */
   static final String EVEN_PACING = "evenPacing";
   static boolean evenPacing(SharedPreferences g) { return g.getBoolean(EVEN_PACING, true); }
+  /** "Hold higher clocks" (1.2.4, Performance → Experimental, off by default; CoreBridge.setHoldClocks). */
+  static final String HOLD_CLOCKS = "holdClocks";
+  static boolean holdClocks(SharedPreferences g) { return g.getBoolean(HOLD_CLOCKS, false); }
   static int frameSkipMode(SharedPreferences g) {
     if (g.contains(FRAME_SKIP)) return Math.max(0, Math.min(3, g.getInt(FRAME_SKIP, 0)));
     if (g.getBoolean("cpuSkip", false)) return 2;
@@ -2137,7 +2140,8 @@ final class CoreMenu extends Dialog {
     // Aggressive, beside 60 FPS; since the fourth menu round beside the side label "Options", then Even frame pacing |
     // save bandwidth (Vulkan), under them the two that Vulkan greys out: merged draws | vertex ring
     LinearLayout options = labelledOptions(R.string.ingame_side_options);
-    MenuLayout.Buttons output = buttonsRow(options), more = buttonsRow(options), vkRow = buttonsRow(options);
+    MenuLayout.Buttons output = buttonsRow(options), more = buttonsRow(options), vkRow = buttonsRow(options),
+        clockRow = buttonsRow(options);
     final String[] skipValues = {s(R.string.ingame_off), s(R.string.ingame_touch_auto), s(R.string.ingame_skip_normal),
         s(R.string.ingame_skip_aggressive)};
     final ArrowSelector skip = selector(output, R.string.ingame_frame_skip, skipValues,
@@ -2190,6 +2194,11 @@ final class CoreMenu extends Dialog {
     } else {
       toggleLabel(bandwidth, R.string.ingame_vk_bandwidth, false); bandwidth.setEnabled(false);
     }
+    // "Hold higher clocks" (1.2.4, the project owner's choice from GitHub issue 419): off by default, the whole width at
+    // the bottom of the options
+    toggle(clockRow, R.string.ingame_hold_clocks, holdClocks(graphics), on -> {
+      graphics.edit().putBoolean(HOLD_CLOCKS, on).apply(); CoreBridge.setHoldClocks(on);
+    });
     indentedView(unevenHint);
     showHint.run();
     help(R.string.ingame_skip_normal_help);
@@ -2202,6 +2211,7 @@ final class CoreMenu extends Dialog {
     help(R.string.ingame_merge_help);
     help(R.string.ingame_vertex_ring_help);
     if (vulkanRun) help(R.string.ingame_vulkan_perf_help);
+    help(R.string.ingame_hold_clocks_help);
   }
   private void management() {
     heading(R.string.ingame_card); help(R.string.ingame_card_help);

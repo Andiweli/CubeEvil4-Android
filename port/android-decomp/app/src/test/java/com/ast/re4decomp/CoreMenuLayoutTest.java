@@ -48,6 +48,8 @@ public class CoreMenuLayoutTest {
     @Implementation public static void setDof(int level) { dof = level; }
     static Boolean dofStatic = null;  // the last focus the menu sent (setDofStatic, 1.1.8)
     @Implementation public static void setDofStatic(boolean on) { dofStatic = on; }
+    static boolean holdClocks;  // the last "Hold higher clocks" the menu sent (setHoldClocks, 1.2.4)
+    @Implementation public static void setHoldClocks(boolean on) { holdClocks = on; }
   }
 
   /** An endless animation in this SDK 28 sandbox's main thread kept Robolectric's idle() busy for good (full runs hung
@@ -1066,6 +1068,16 @@ public class CoreMenuLayoutTest {
       // merged draw calls: a toggle of its own below 60 FPS (30.10.2026)
       Button merge = findButton(body, controller.get().getString(R.string.ingame_merge_draws));
       assertNotNull(merge); assertTrue(merge.hasOnClickListeners());
+      // (1.2.4, GitHub issue 419) "Hold higher clocks": in the options, under merged draws, off; a press sends it
+      Button hold = findButton(body, controller.get().getString(R.string.ingame_hold_clocks));
+      assertNotNull(hold); assertFalse(hold.isSelected());
+      assertEquals(controller.get().getString(R.string.ingame_side_options), sideLabel(hold));
+      assertEquals("in the options' group", rowIndex(merge, body), rowIndex(hold, body));
+      assertNotSame("a row of its own", merge.getParent(), hold.getParent());
+      hold.performClick();
+      assertTrue(Bridge.holdClocks); assertTrue(hold.isSelected());
+      hold.performClick();
+      assertFalse(Bridge.holdClocks); assertFalse(hold.isSelected());
       // Potato mode, 0.99.3: "Particle effects" in three steps (normal, less, none: bits 2..3) and "Shadows & light"
       // (bit 4 when off) in a second row under weather and special effects, all as before by default
       Button weather = findButton(body, controller.get().getString(R.string.ingame_potato_weather));
