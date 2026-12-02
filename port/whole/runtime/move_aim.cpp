@@ -98,7 +98,14 @@ const char* why(cPlayer* pl)
     if (StaFlagChk(pG, STA_SCOPE_CAMERA) || StaFlagChk(pG, STA_BINOCULAR) || pl->stat.check(cPlayer::F_BINOCULAR)) {
         return "scope or binoculars";
     }
-    if (pl->m_pBoat || pl->stat.check(cPlayer::F_CROUCH)) {
+    // (1.2.4) riding is the boat's routine (pl_R1_Boat, r_no_1 0xF: the lake boat pl0f, the jet ski pl0e), not
+    // m_pBoat: the game sets that at the boarding and never clears it, so after the first ride on the lake every aim
+    // stood still until a new stage made the player anew (user report 02.12.2026: "get on the boat and get off - then
+    // try to walk while aiming")
+    // RE4_MOVE_AIM_OLD_BOAT=1: m_pBoat as until 1.2.3 (the PC comparison)
+    static const bool oldBoat = getenv("RE4_MOVE_AIM_OLD_BOAT") && *getenv("RE4_MOVE_AIM_OLD_BOAT") == '1';
+    const bool riding = oldBoat ? pl->m_pBoat != 0 : pl->r_no_0 == 0 && pl->r_no_1 == 0xF;
+    if (riding || pl->stat.check(cPlayer::F_CROUCH)) {
         return "boat or crouching";
     }
     if (pl->r_no_0 != 0 || !pl->Wep) {

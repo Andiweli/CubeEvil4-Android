@@ -31,6 +31,8 @@ extern u32 CRCCalc(u8*, u32);
 extern "C" int re4_valid_port_ptr(const void*);
 extern "C" void re4_log(const char* fmt, ...);
 extern "C" int re4_story_char_stand_in(void);  // runtime/cheats.cpp
+extern "C" int re4_story_char_wesker_silencer(void);             // runtime/cheats.cpp (1.2.4)
+extern "C" void re4_story_char_set_wesker_silencer(int wesker);  // runtime/cheats.cpp (1.2.4)
 
 namespace {
 // Ashley hidden in a box (wish of the project owner, 02.11.2026): the typewriter payload keeps no partner
@@ -48,6 +50,15 @@ struct HideRecord {
 };
 const unsigned kHideAt = 0xFF00;
 const u32 kHideMagic = 0x41484944;  // "AHID"
+// (1.2.4) Whose the silencer in the case is (runtime/cheats.cpp): Wesker's, given while he played the story, leaves
+// the case when anyone else plays; Leon's own stays. Behind the hide record, outside the CRC and the card conversion
+// as well; a slot without it (made before 1.2.4) counts as Leon's.
+struct SilencerRecord {
+    u32 magic;
+    u32 wesker;
+};
+const unsigned kSilencerAt = 0xFF40;
+const u32 kSilencerMagic = 0x5753494C;  // "WSIL"
 HideRecord gHide;
 bool gHidePending;
 unsigned gHideWait;
@@ -379,6 +390,8 @@ extern "C" int re4_instant_game_capture(unsigned char* out)
     if (!captured)
         return RE4_INSTANT_BAD;
     noteHide();
+    const SilencerRecord silencer = {kSilencerMagic, (u32) re4_story_char_wesker_silencer()};
+    memcpy(gData + kSilencerAt, &silencer, sizeof(silencer));
     OSCalendarTime cal;
     OSTicksToCalendarTime(OSGetTime(), &cal);
     word(0x2004, 0x116);
@@ -433,6 +446,9 @@ void installRestore()
     memcpy(pSaveData->pMr, gData + 0xE7D4, MerchantDataSize());
     memcpy(&gHide, gData + kHideAt, sizeof(gHide));
     gHidePending = gHide.magic == kHideMagic;
+    SilencerRecord silencer;
+    memcpy(&silencer, gData + kSilencerAt, sizeof(silencer));
+    re4_story_char_set_wesker_silencer(silencer.magic == kSilencerMagic && silencer.wesker != 0);
     gFightArmed = true;
     gFightRoom = 0xFFFF;
     gFightFrames = 0;

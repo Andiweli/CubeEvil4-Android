@@ -357,7 +357,20 @@ void stripBow(const char* why)
 // with them): put there by the player in the case it stays. Anyone else plays (Ashley's part apart): it leaves the
 // case, the pistol it was on is that pistol again (cItemMgr::erase re-arms with the new id); saves on the memory card
 // never keep it (re4_story_char_card_items, patch 0228).
+// (1.2.4) Only the one Wesker's room start gave: since 1.2.3 Leon can have a silencer of his own (the cheat page's
+// "Into the case"; on the debug discs also the debug menu's item set 3), and until 1.2.4 every room start without Wesker
+// and every save took any silencer away (user reports 02.12.2026: "it disappears whenever we pass through a door ...
+// if we load a game, the silencer also disappears"). A silencer that was in the case when Wesker came (giveSilencer 2)
+// is Leon's and stays.
 const u16 kSilencer = 0x3F, kWeskerGun = 0x23;
+bool gWeskerSilencer;  // the silencer in the case is the one giveSilencer gave Wesker
+
+// RE4_SILENCER_STRIP_ALL=1: every silencer out as until 1.2.3 (the PC comparison)
+bool stripAllSilencers()
+{
+    static const bool all = getenv("RE4_SILENCER_STRIP_ALL") && *getenv("RE4_SILENCER_STRIP_ALL") == '1';
+    return all;
+}
 
 // The weapon the room start reads (ReadWepData with pG->weapon_no / weapon_type) as the armed slot is now, when
 // `gun` is the armed one (a part put on or taken off).
@@ -393,6 +406,7 @@ int giveSilencer()
     }
     ItemMgr.partsCombine(gun, s);
     heldAgain(gun);
+    gWeskerSilencer = true;
     re4_log("cheat: Wesker's silencer on his handgun (0x%02x%s, r%03x)", (unsigned) ItemMgr.weaponId(gun),
             ItemMgr.weapon() == gun ? ", in his hands" : "", (unsigned) pG->room_id);
     return 1;
@@ -419,6 +433,30 @@ void stripSilencer(const char* why)
         }
     }
     (void) count;
+}
+
+// (1.2.4) A save loaded from the memory card (card.cpp, the last step of cCard's load: GameSave.load and CardStatus
+// bit 2, which each load screen clears first; every frame from the frame hook): the case is the save's, and a save on
+// the card never holds Wesker's silencer (re4_story_char_card_items), so a silencer in it is Leon's. Without this a
+// load after Wesker had played in the same run took Leon's own silencer at the next room start.
+void cardLoadWatch()
+{
+    static bool was, tested;
+    // RE4_TEST_WESKER_SILENCER=1: a silencer in the case counts as Wesker's from the start (the PC check of this reset)
+    if (!tested) {
+        tested = true;
+        const char* t = getenv("RE4_TEST_WESKER_SILENCER");
+        if (t && *t == '1') {
+            gWeskerSilencer = true;
+            re4_log("run: a silencer in the case counts as Wesker's (RE4_TEST_WESKER_SILENCER)");
+        }
+    }
+    const bool loaded = pG && (pG->CardStatus & 4) != 0;
+    if (loaded && !was && gWeskerSilencer) {
+        gWeskerSilencer = false;
+        re4_log("cheat: a save loaded from the memory card: a silencer in its case is Leon's");
+    }
+    was = loaded;
 }
 
 bool extrasUnlocked()
@@ -565,6 +603,7 @@ void hook(unsigned frame)
         wanted = gWanted.load(std::memory_order_acquire);
     }
     apply(wanted);
+    cardLoadWatch();
     testJacket(frame);
     neckBreakNow();
     switchNow();
@@ -1901,8 +1940,9 @@ void re4_story_char_room(void)
     }
     if (pG->pl_type == 5 && standIn()) {
         giveSilencer();
-    } else if (pG->pl_type != 1) {
-        stripSilencer(why);
+    } else if (pG->pl_type != 1 && (gWeskerSilencer || stripAllSilencers())) {
+        stripSilencer(why);  // (1.2.4) Wesker's own only: a silencer of Leon's stays
+        gWeskerSilencer = false;
     }
 }
 
@@ -1949,10 +1989,11 @@ void re4_story_char_card_items(u8* game, u8* items)
                 arrows, held ? ", empty hands instead of the bow" : "");
     }
     // Wesker's silencer (0.99.10): out of the file too; a pistol in the hands that had it is that pistol again (the
-    // save's weapon id and the weapon the load reads, with the parts still on it)
+    // save's weapon id and the weapon the load reads, with the parts still on it). (1.2.4) Only Wesker's own: a
+    // silencer of Leon's stays in his save
     int silencers = 0;
     bool onHeld = false;
-    for (int i = 0; i < 0x180; i++) {
+    for (int i = 0; (gWeskerSilencer || stripAllSilencers()) && i < 0x180; i++) {
         ItemSaveWork& w = sd->item_list[i];
         if (w.id == 0xFFFF || (w.id & 0x7FFF) != kSilencer) {
             continue;
@@ -1985,6 +2026,22 @@ void re4_story_char_card_items(u8* game, u8* items)
         }
         re4_log("cheat: the save on the memory card without Wesker's silencer (%d)%s (Leon's save)", silencers, hands);
     }
+}
+
+// (1.2.4) For the app's instant slots (runtime/instant_game.cpp): 1 when the silencer in the case is the one Wesker
+// was given (it leaves the case when anyone else plays), 0 when it is Leon's own or there is none. The slot keeps it,
+// and its load sets it as the loaded case has it.
+int re4_story_char_wesker_silencer(void)
+{
+    return gWeskerSilencer ? 1 : 0;
+}
+
+void re4_story_char_set_wesker_silencer(int wesker)
+{
+    if (gWeskerSilencer != (wesker != 0)) {
+        re4_log("cheat: the silencer in the loaded case is %s", wesker ? "Wesker's" : "Leon's (or none)");
+    }
+    gWeskerSilencer = wesker != 0;
 }
 
 // Patch 0222 (game.cpp GameContinue, right after GameSave.load): the continue point of a stand-in holds Leon
