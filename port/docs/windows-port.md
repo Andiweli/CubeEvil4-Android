@@ -296,3 +296,8 @@ Master 39a52b73 (Android 1.2.4, vc 137) merged into `windows` on top of 1.2.3 (1
   1.2.x thread's runs; `RE4_PAD_ROOM_SCRIPT="B@300-900/30"` closes the debug start's "Playing Manual"): 3.5 m "heard by
   em 0x15/25 at 3.5 m", 10 m "not heard by em 0x15/25 at 10.0 m" (no one within 4 m), `RE4_QUIET_SHOT_OFF=1` no
   "quiet shot" lines (as until 1.2.4).
+- Patch 0274 (2d903422, the Punisher and the Blacktail with a silencer play the game's silenced shot 0x18 at the
+  Handgun's volume 107) is core only, in the Windows core as Android. Checked on the PC (r101, as above, the weapon 0x21
+  / 0x27 with the silencer): "quiet shot: weapon 1 type 1 ... the silenced sound 0x18 at volume 107", the same for
+  weapon 4; the Ganado at 3.5 m hears it. The fast pool (3c7beaea) and "Hold higher clocks" (d2a6f8ac) are Android's
+  only: compiled along, no change on Windows.
