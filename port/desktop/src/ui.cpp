@@ -86,7 +86,7 @@ int setting(const Settings &s, const char *key) {
       {"deadZone", 0},   {"stickRange", 100}, {"controllerAim", 0}, {"alternate", 0},  {"latchLR", 0},
       {"latchB", 0},     {"quickReload", 1}, {"leonJacket", 0},  {"stack", 0},          {"merchant", 0},
       {"enemySeed", 0},  {"moreEnemies", 0}, {"healthBars", 0},  {"bloody", 0},         {"weather", 1},
-      {"neckBreak", 0},  {"aimSight", 0},
+      {"neckBreak", 0},  {"aimSight", 0},   {"aimCurve", 0},
       {"special", 1},    {"particles", 0},  {"shadowsLight", 1}, {"psx", 0},           {"musicOn", 1},
       {"effectsOn", 1},  {"skipIntro", 0},
       {"frameSkip", 0},  {"smooth60", 0},
@@ -372,9 +372,10 @@ struct Ui::Impl {
   std::string cheatName;
   bool cheatRaises = false;
   // (1.2.3) "Into the case": the four selectors' items shown and when their light goes out (ImGui time)
-  int pickAt[4] = {0, 0, 0, 0};
-  double pickLitUntil[4] = {0, 0, 0, 0};
+  int pickAt[5] = {0, 0, 0, 0, 0};
+  double pickLitUntil[6] = {0, 0, 0, 0, 0, 0};  // [5]: the First Aid Spray's button (1.2.4)
   void cheatPicker(int which, const char *id, Id label, float width);
+  bool testPickNext(int which, int *index);
   void instantShow(int result, const Re4InstantInfo &info);
   // the texture pack's import (a copy on a thread of its own, as the app's TexturePacks.importPack)
   std::thread texWork;
@@ -2022,6 +2023,10 @@ void Ui::Impl::pageControls() {
       setInt("stickRange", range);
     if (toggle("moveaim", T(ingame_move_aim), setting(s, "moveAim") != 0, half(), T(ingame_move_aim_help)))
       flip("moveAim");
+    // (1.2.4, GitHub issue 417) "Aim curve" under the stick options, off by default (CoreMenu: under Move and aim)
+    sameRow();
+    if (toggle("aimcurve", T(ingame_aim_curve), setting(s, "aimCurve") != 0, half(), T(ingame_aim_curve_help)))
+      flip("aimCurve");
   }
   // PLAYER VIEW: far camera, field of view; the laser's colour
   sectionTitle(T(ingame_player_view));
@@ -2116,7 +2121,7 @@ struct PickList {
   std::vector<Id> names;
 };
 const PickList &pickList(int which) {
-  static const PickList lists[4] = {
+  static const PickList lists[5] = {
       {{0x23, 0x21, 0x30, 0x25, 0x27, 0x36, 0x2C, 0x2E, 0x94, 0x2D, 0x2F, 0x29, 0x2A, 0x35},
        {ingame_item_handgun, ingame_item_punisher, ingame_item_tmp, ingame_item_red9, ingame_item_blacktail,
         ingame_cheat_mine, ingame_item_shotgun, ingame_item_rifle, ingame_item_riot_gun, ingame_item_striker,
@@ -2127,23 +2132,17 @@ const PickList &pickList(int which) {
        {ingame_item_silencer, ingame_item_stock_red9, ingame_item_stock_tmp, ingame_item_scope_rifle,
         ingame_item_scope_semi, ingame_item_scope_infrared, ingame_item_scope_mine}},
       {{0x0E, 0x02, 0x01}, {ingame_item_flash_grenade, ingame_item_incendiary, ingame_item_hand_grenade}},
+      // (1.2.4) "Health": the herbs green, red, yellow (CoreMenu PICK_HERBS)
+      {{0x06, 0x19, 0x1C}, {ingame_item_green_herb, ingame_item_red_herb, ingame_item_yellow_herb}},
   };
   return lists[which];
 }
 } // namespace
 
-void Ui::Impl::cheatPicker(int which, const char *id, Id label, float width) {
-  // a selector of "Into the case": the arrows choose, the middle (Enter, A) puts the item shown into the case once and
-  // lights the cell up for a moment (the app's CoreMenu.cheatPicker, CHEAT_FLASH_MS)
-  const PickList &list = pickList(which);
-  std::vector<std::string> names;
-  for (Id n : list.names)
-    names.push_back(T(n));
-  int &at = pickAt[which];
-  at = std::max(0, std::min(static_cast<int>(names.size()) - 1, at));
-  const double now = ImGui::GetTime();
-  // the PC checks: RE4_TEST_PICK="W:I,W:I,..." presses selector W (0 Weapon .. 3 Grenade) with item I shown, one
-  // after the other, each once the answer to the one before has come (as a click in its middle)
+bool Ui::Impl::testPickNext(int which, int *index) {
+  // the PC checks: RE4_TEST_PICK="W:I,W:I,..." presses selector W (0 Weapon .. 3 Grenade, 4 Herb; 5:0 the First Aid
+  // Spray's button) with item I shown, one after the other, each once the answer to the one before has come (as a
+  // click in its middle)
   static std::vector<std::pair<int, int>> testPicks = [] {
     std::vector<std::pair<int, int>> v;
     if (const char *e = std::getenv("RE4_TEST_PICK"))
@@ -2158,12 +2157,28 @@ void Ui::Impl::cheatPicker(int which, const char *id, Id label, float width) {
       }
     return v;
   }();
-  bool testPress = false;
-  if (!testPicks.empty() && testPicks.front().first == which && workDone.load() == 0 && ui->coreRunning) {
-    at = std::max(0, std::min(static_cast<int>(names.size()) - 1, testPicks.front().second));
-    testPicks.erase(testPicks.begin());
-    testPress = true;
-  }
+  if (testPicks.empty() || testPicks.front().first != which || workDone.load() != 0 || !ui->coreRunning)
+    return false;
+  if (index)
+    *index = testPicks.front().second;
+  testPicks.erase(testPicks.begin());
+  return true;
+}
+
+void Ui::Impl::cheatPicker(int which, const char *id, Id label, float width) {
+  // a selector of "Into the case": the arrows choose, the middle (Enter, A) puts the item shown into the case once and
+  // lights the cell up for a moment (the app's CoreMenu.cheatPicker, CHEAT_FLASH_MS)
+  const PickList &list = pickList(which);
+  std::vector<std::string> names;
+  for (Id n : list.names)
+    names.push_back(T(n));
+  int &at = pickAt[which];
+  at = std::max(0, std::min(static_cast<int>(names.size()) - 1, at));
+  const double now = ImGui::GetTime();
+  int testAt = -1;
+  const bool testPress = testPickNext(which, &testAt);
+  if (testPress)
+    at = std::max(0, std::min(static_cast<int>(names.size()) - 1, testAt));
   if (picker(id, T(label), names, &at, width, now < pickLitUntil[which], workDone.load() == 0 && ui->coreRunning) ||
       testPress) {
     pickLitUntil[which] = now + 0.6;
@@ -2221,8 +2236,26 @@ void Ui::Impl::pageCheats() {
   cheatPicker(2, "pickupgrade", ingame_cheat_pick_upgrade, half());
   sameRow();
   cheatPicker(3, "pickgrenade", ingame_cheat_pick_grenade, half());
-  // GENERAL & INVENTORY: automatic QTEs, the extra games; the case, the money; stack items, refill; the merchant
+  // GENERAL & INVENTORY: (1.2.4) health; automatic QTEs, the extra games; the case, the money; stack items, refill;
+  // the merchant
   sectionTitle(T(ingame_cheat_section_game));
+  // (1.2.4, the project owner's item 4) "Health" before the rest: a First Aid Spray into the case at each press, and the
+  // herbs as the "Into the case" selectors (CoreMenu: FIRST_AID_SPRAY, PICK_HERBS; the core's action 0x100 + the item)
+  paragraph(T(ingame_side_health), ImGui::GetContentRegionAvail().x, kTextDim);
+  {
+    const double now = ImGui::GetTime();
+    bool spray = button("spray", T(ingame_item_first_aid_spray), half(), now < pickLitUntil[5],
+                        workDone.load() == 0 && ui->coreRunning);
+    if (!spray && testPickNext(5, nullptr)) spray = true;
+    if (spray) {
+      pickLitUntil[5] = now + 0.6;
+      cheatName = T(ingame_item_first_aid_spray);
+      cheatRaises = false;
+      startWork(2, kCheatPut + 0x05);
+    }
+  }
+  sameRow();
+  cheatPicker(4, "pickherb", ingame_cheat_pick_herb, half());
   bitToggle("qte", ingame_cheat_qte, 8);
   sameRow();
   cheatButton("extras", 4, ingame_cheat_extras, half());
@@ -3547,6 +3580,7 @@ void ApplySettings(const Settings &s, re4gx::GxRenderer &gx, Input &input, bool 
   input.deadZone = std::max(0, std::min(30, setting(s, "deadZone")));
   input.stickRange = std::max(50, std::min(100, setting(s, "stickRange")));
   input.moveAim = setting(s, "moveAim") != 0;
+  input.aimCurve = setting(s, "aimCurve") != 0;
   input.controllerAimRight = input.moveAim || setting(s, "controllerAim") != 0;
   input.alternate = setting(s, "alternate") != 0;
   input.latchLR = setting(s, "latchLR") != 0;

@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 
 namespace re4desk {
@@ -415,6 +416,27 @@ Re4CorePad Input::Pad(unsigned rumble) {
   if (padBits & kGcR) padR = 1.0f;
   if (keyBits & kGcL) padL = 1.0f;
   if (keyBits & kGcR) padR = 1.0f;
+  // the PC checks (1.2.4, the aim curve): RE4_TEST_AIM_STICK="X,Y,FROM,TO" a controller's left stick held at X, Y (-1..1,
+  // y down) with R held, from FROM to TO seconds after the first Pad (scripted windows take no real controller)
+  {
+    static float testX = 0, testY = 0, testFrom = -1, testTo = -1;
+    static std::uint64_t testStart = 0;
+    static const bool test = [] {
+      const char *e = std::getenv("RE4_TEST_AIM_STICK");
+      return e && std::sscanf(e, "%f,%f,%f,%f", &testX, &testY, &testFrom, &testTo) == 4;
+    }();
+    if (test) {
+      const std::uint64_t now = SDL_GetTicksNS();
+      if (!testStart)
+        testStart = now;
+      const double t = static_cast<double>(now - testStart) / 1e9;
+      if (t >= testFrom && t < testTo && !menu_) {
+        lx = testX;
+        ly = testY;
+        padR = 1.0f;
+      }
+    }
+  }
   // "Latch L and R": a press holds L or R until the next press; a latched one holds its combinations
   if (latchLR && !menu_) {
     const bool downL = padL >= (pressedL_ ? kLatchRelease : kLatchPress);
@@ -482,6 +504,10 @@ Re4CorePad Input::Pad(unsigned rumble) {
     lx = kx;
     ly = ky;
   }
+  // (1.2.4) "Aim curve": the stick that aims (the main stick: the left, or the right one moved there), while a weapon
+  // or the knife is ready and no menu shows (CoreInput.pad)
+  if (aimCurve && weaponReady && !menu_)
+    AimCurve(&lx, &ly);
   float mx = lookX_, my = lookY_;
   if (cx != 0 || cy != 0) {  // the C stick's keys win over the mouse
     mx = cx;
@@ -538,6 +564,25 @@ Re4CorePad Input::Pad(unsigned rumble) {
   p.triggerL = static_cast<uint8_t>(std::lround(lt * 255.0f));
   p.triggerR = static_cast<uint8_t>(std::lround(rt * 255.0f));
   return p;
+}
+
+void Input::AimCurve(float *x, float *y) {
+  constexpr float kDead = 15.0f, kMax = 72.0f, kXY = 40.0f, kPower = 2.0f;
+  const float rawX = std::fabs(*x) * kMainRaw, rawY = std::fabs(*y) * kMainRaw;
+  const float ax = std::max(0.0f, std::round(rawX) - kDead), ay = std::max(0.0f, std::round(rawY) - kDead);
+  const float length = std::sqrt(ax * ax + ay * ay);
+  if (!(length > 0.0f))
+    return;
+  // the octagon's edge in this direction: kXY * major + (kMax - kXY) * minor = kXY * kMax
+  const float major = std::max(ax, ay) / length, minor = std::min(ax, ay) / length;
+  const float edge = kXY * kMax / (kXY * major + (kMax - kXY) * minor);
+  if (length >= edge)
+    return;
+  const float curved = std::max(1.0f, edge * std::pow(length / edge, kPower));
+  const float k = curved / length;
+  const float sx = *x < 0 ? -1.0f : *x > 0 ? 1.0f : 0.0f, sy = *y < 0 ? -1.0f : *y > 0 ? 1.0f : 0.0f;
+  *x = sx * (ax > 0.0f ? ax * k + kDead : rawX) / kMainRaw;
+  *y = sy * (ay > 0.0f ? ay * k + kDead : rawY) / kMainRaw;
 }
 
 void Input::StickTurn(bool allowed) {

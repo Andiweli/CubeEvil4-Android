@@ -273,3 +273,21 @@ from build.gradle (1.2.3).
 - Texts: the app's strings_ingame.xml (all 11 languages through gen_strings), no new desktop texts.
 - Vulkan "Save bandwidth" (92aecee6, part clears no longer folded into a load-op CLEAR): only with `bwSave`, which the
   Windows shell never sets (no menu switch, desktop GPUs do not tile); the shared gx_vk.cpp has the fix all the same.
+
+## 1.2.4: Android 1.2.4 merged (Health row, aim curve)
+
+Master 39a52b73 (Android 1.2.4, vc 137) merged into `windows` on top of 1.2.3 (14c0f67f).
+
+- The silencer fix and the "Move and aim" boat fix are the core's (`cheats.cpp`, `move_aim.cpp`). The instant slot's
+  new silencer record (0xFF40, "WSIL") lies in the core's 0x12000-byte payload, which the Windows shell stores through
+  the core as it is (`instant_store.cpp`), so the Windows slots carry it without a change of their own.
+- Cheats, GENERAL & INVENTORY: "Health" first: the button "First Aid Spray" (one spray each press, the core's action
+  0x100 + 0x05, lit 0.6 s) and the selector "Herb" (Green / Red / Yellow Herb, 0x06 / 0x19 / 0x1C) as the "Into the
+  case" selectors. `RE4_TEST_PICK` "4:I" the herb, "5:0" the spray.
+- Controls, stick options: "Aim curve" beside "Move and aim", off (key `aimCurve`). `Input::AimCurve` is CoreInput's
+  curve on the game's own scale (PADClamp: 15 off each axis, octagon 72 / 40): the push past the dead zone as a share u
+  of the way to the edge becomes edge * u^2 (at least 1); half way (raw 51) gives 33, a quarter of the turn; the dead
+  zone and the full push stay. Only the main stick while L or R holds a weapon or the knife and no menu shows (the
+  controller's left stick, or the right one with "Controller aim: Right Stick" / "Move and aim"); the mouse turns by
+  angles (`re4_core_aim_turn`), the move stick and the C stick are not touched. `RE4_TEST_AIM_STICK="X,Y,FROM,TO"`
+  holds a controller stick and R for the PC checks; input_test checks the curve's values.

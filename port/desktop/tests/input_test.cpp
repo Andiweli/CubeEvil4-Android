@@ -2,9 +2,11 @@
 // tests/ActionMapTests.java): the defaults and the two-key combinations. Run: input_test.exe (exit 0 = all fine).
 #include "input.h"
 
+#include <cmath>
 #include <cstdio>
 #include <initializer_list>
 #include <set>
+#include <utility>
 
 using namespace re4desk;
 
@@ -65,6 +67,17 @@ int main() {
   expect("A with the knife latched: slash's second key", pad.SecondOfHeld(a, none, false, true) ? 1 : 0, 1);
   expect("Q with right mouse held: no combination's", kb.SecondOfHeld(SDL_SCANCODE_Q, [](int k) { return k == kMouseRight; },
                                                                      false, false) ? 1 : 0, 0);
+  // (1.2.4) "Aim curve" (CoreInput.aimCurve, AimCurveTest): the raw values the pad gets (x 101, rounded)
+  auto curved = [](float x, float y) {
+    Input::AimCurve(&x, &y);
+    return std::pair<int, int>(static_cast<int>(std::lround(x * 101.0f)), static_cast<int>(std::lround(y * 101.0f)));
+  };
+  expect("aim curve: half up 51 -> 33", curved(0.0f, 51.0f / 101.0f).second, 33);
+  expect("aim curve: half down keeps the sign", static_cast<std::uint16_t>(-curved(0.0f, -51.0f / 101.0f).second), 33);
+  expect("aim curve: full push stays", curved(1.0f, 0.0f).first, 101);
+  expect("aim curve: dead zone stays", curved(10.0f / 101.0f, 0.0f).first, 10);
+  expect("aim curve: just past the dead zone 16 stays 16", curved(16.0f / 101.0f, 0.0f).first, 16);
+  expect("aim curve: the edge 87 stays", curved(87.0f / 101.0f, 0.0f).first, 87);
   std::printf("%s (%d failed)\n", gFailed ? "SOME FAILED" : "all passed", gFailed);
   return gFailed ? 1 : 0;
 }

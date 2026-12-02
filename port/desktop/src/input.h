@@ -85,6 +85,14 @@ public:
   int deadZone = 0, stickRange = 100;
   bool controllerAimRight = false, alternate = false, latchLR = false, latchB = false, moveAim = false;
   bool bodyTurn = false, quickWeapon = false, quickReload = true;
+  // (1.2.4, CoreInput.setAimCurve; GitHub issue 417) "Aim curve": the stick that aims on a curve while a weapon or the
+  // knife is ready (AimCurve); the mouse and the move stick of "Move and aim" are not touched
+  bool aimCurve = false;
+  // The main stick `x`, `y` (-1..1, as Pad sends it times kMainRaw) on the aim curve (CoreInput.aimCurve): on the game's
+  // own scale (PADClamp: 15 off each axis, the octagon 72 straight, its corner edge at 40) the push past the dead zone
+  // as a share u of the way to the edge becomes edge * u^2, at least 1, in the same direction; inside the dead zone and
+  // at the edge (the full push, the keys) as it is. Half way: a quarter of the turn.
+  static void AimCurve(float *x, float *y);
   float bodyTurnSpeed = 1.0f;
   // (1.2.2, CoreInput.stickTurnRate) with "Turn Leon with mouse": a controller's right stick held sideways turns Leon
   // while no weapon is ready; once a shown picture, by the time since the last call (at most 50 ms; `allowed` false: the
