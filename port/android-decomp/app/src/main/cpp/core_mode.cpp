@@ -3004,6 +3004,13 @@ bool drawGx() {
         re4cpu::TheRenderPick() = re4cpu::RenderPick();  // (its cores anew: from KeepOffSlowCores' on)
         re4cpu::KeepOffSlowCores(cores, sizeof(cores), re4cpu::kRenderThread);
         LOG("cores: the render thread %s", cores);
+        // (1.2.4, issue 419) Android fought its cores earlier in this run: the fast pool at once
+        if (re4cpu::RenderPoolLearned()) {
+          char pool[240];
+          if (re4cpu::RenderPoolNow(pool, sizeof(pool)))
+            LOG("cores: the render thread on the fast pool at once (Android fought its cores earlier in this run): %s",
+                pool);
+        }
         const int tid = re4cpu::ThreadId();
         const char *why = "";
         renderHintTarget = renderTargetFor(smoothOn);
@@ -3028,8 +3035,21 @@ bool drawGx() {
     // when the maker holds its cores back far below others (re4_cpu_info.h RenderPick)
     static unsigned coreChecks, coreMoves, coreKept;
     // (1.1.1) every picture: back on its cores at once when the system gave it others (KeepOnWantedCores)
-    if (fast && re4cpu::KeepOnWantedCores())
+    // (1.2.4, GitHub issue 419: a user's POCO X6 Pro with HyperOS took the render thread off core 7 again and again, put
+    // back 2288 times in a minute, the pictures stuttered) when the system keeps doing that (FightWatch: 30 times within
+    // 10 s) the render thread uses the fast pool from then on (re4_cpu_info.h RenderPick::UsePool)
+    static re4cpu::FightWatch coreFights;
+    if (fast && re4cpu::KeepOnWantedCores()) {
       coreKept++;
+      const double t = std::chrono::duration<double>(now.time_since_epoch()).count();
+      if (!re4cpu::TheRenderPick().pool && coreFights.Note(t)) {
+        char pool[240];
+        const bool moved = re4cpu::RenderPoolNow(pool, sizeof(pool));
+        LOG("cores: Android keeps moving the render thread off its cores (%u times within %.0f s): %s %s",
+            re4cpu::FightWatch::kFights, re4cpu::FightWatch::kSeconds,
+            moved ? "from now on the fast pool," : "nothing to widen:", pool);
+      }
+    }
     if (fast && ++coreChecks % 30 == 0) {
       const unsigned picks = re4cpu::TheRenderPick().moves;
       const bool moved = re4cpu::KeepOnFastCores();
@@ -3054,8 +3074,9 @@ bool drawGx() {
         char clocks[512], cores[96];
         re4cpu::DescribeAllClocks(re4cpu::GetLayout(), clocks, sizeof(clocks));
         re4cpu::AffinityText(cores, sizeof(cores));
-        LOG("cores: %s; the render thread on %s, now on core %d (moved for the clocks %u times; put back on its cores "
-            "%u times in the last minute)", clocks, cores, sched_getcpu(), re4cpu::TheRenderPick().moves, coreKept);
+        LOG("cores: %s; the render thread on %s%s, now on core %d (moved for the clocks %u times; put back on its cores "
+            "%u times in the last minute)", clocks, cores, re4cpu::TheRenderPick().pool ? " (the fast pool)" : "",
+            sched_getcpu(), re4cpu::TheRenderPick().moves, coreKept);
         coreKept = 0;
       }
     }

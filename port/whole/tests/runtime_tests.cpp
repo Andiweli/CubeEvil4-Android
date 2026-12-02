@@ -2510,6 +2510,58 @@ static void testCpuInfo()
         }
         ok &= pick;
     }
+    // (1.2.4, GitHub issue 419) the fast pool: the user's POCO X6 Pro (Dimensity 8300: 0-3 at 2200 MHz, 4-6 at 3200, 7 at
+    // 3350; HyperOS took the render thread off core 7 again and again, put back 2288 times in a minute)
+    {
+        re4cpu::Layout d;
+        d.count = 8;
+        const unsigned top[8] = {2200000, 2200000, 2200000, 2200000, 3200000, 3200000, 3200000, 3350000};
+        for (int i = 0; i < 8; i++) {
+            d.maxKHz[i] = top[i];
+        }
+        d.slowest = 2200000;
+        d.fastest = 3350000;
+        unsigned allowed[8];
+        bool online[8];
+        for (int i = 0; i < 8; i++) {
+            allowed[i] = top[i];
+            online[i] = true;
+        }
+        allowed[4] = allowed[5] = allowed[6] = 0;  // (his minute lines: no readable limit for cores 4-6)
+        cpu_set_t seven;
+        CPU_ZERO(&seven);
+        CPU_SET(7, &seven);
+        bool pool = re4cpu::HasPrimeCores(d) && d.Kind(7) == 2 && d.Kind(5) == 1 && d.Kind(0) == 0;
+        // the fights: 29 put-backs within 2.9 s are not yet, the 30th is; one a second never
+        re4cpu::FightWatch fights;
+        for (int i = 0; i < 29; i++) {
+            pool &= !fights.Note(10.0 + i * 0.1);
+        }
+        pool &= fights.Note(12.95);
+        re4cpu::FightWatch calm;
+        for (int i = 0; i < 200; i++) {
+            pool &= !calm.Note(i * 1.0);
+        }
+        // on core 7 (its limit back at 3350) it stays; then the pool: cores 4 5 6 7
+        re4cpu::RenderPick p;
+        pool &= !p.Update(d, allowed, online, seven, false, 100.0) && CPU_EQUAL(&p.set, &seven);
+        pool &= p.UsePool(d, allowed, online, seven, 101.0) && p.pool && CPU_COUNT(&p.set) == 4 && CPU_ISSET(4, &p.set) &&
+                CPU_ISSET(7, &p.set) && !CPU_ISSET(3, &p.set) &&
+                strstr(p.last, "from cores 7 (3350 MHz allowed) to cores 4 5 6 7 (the fast pool: at least 70 % of 3350 MHz)") !=
+                    nullptr;
+        // in the pool it stays: the same clocks; core 7 held at 2700 (his first minutes): still the four (70 % of 3200)
+        pool &= !p.Update(d, allowed, online, seven, false, 110.0) && CPU_COUNT(&p.set) == 4;
+        allowed[7] = 2700000;
+        pool &= !p.Update(d, allowed, online, seven, false, 120.0) && CPU_COUNT(&p.set) == 4;
+        // core 7 switched off: at once cores 4 5 6; a second UsePool moves nothing
+        online[7] = false;
+        pool &= p.Update(d, allowed, online, seven, false, 121.0) && CPU_COUNT(&p.set) == 3 && !CPU_ISSET(7, &p.set);
+        pool &= !p.UsePool(d, allowed, online, seven, 122.0) && p.moves == 2;
+        if (!pool) {
+            re4_log("  cpuinfo: fast pool: moves %u, last \"%s\"", p.moves, p.last);
+        }
+        ok &= pool;
+    }
     // the kinds by the system's capacity (1.1.0): the user's OPPO A53 (Snapdragon 460): cores 0-3 Cortex-A53 at 1804
     // MHz (capacity 494), 4-7 Cortex-A73 at 1612 (1024); by the clock the small ones were "fast"
     {
