@@ -72,6 +72,15 @@ public:
   Re4CorePad Pad(unsigned rumble);
   SDL_Gamepad *Gamepad() const { return pad_; }
   bool Menu() const { return menu_; }  // a game menu is open (the pad's word)
+  // (1.2.5) the controller's key of "App menu" (SELECT by default; any button now) went down since the last call: the
+  // player's key while playing, SELECT in the game's menus (Pad notes it)
+  bool TakeAppMenu() {
+    const bool asked = appMenuAsked_;
+    appMenuAsked_ = false;
+    return asked;
+  }
+  // whether the controller's button `b` (SDL_GamepadButton) is the player's "App menu" key
+  bool IsAppMenuButton(int b) const;
   // the player's mapping (the options' button mapping page; the defaults: ActionMap::Defaults)
   ActionMap &KeyboardMap() { return keyboardMap_; }
   ActionMap &PadMap() { return padMap_; }
@@ -109,8 +118,11 @@ private:
   void mouseMoved(float dx, float dy);
   std::set<int> keyboard_;  // held keyboard keys and mouse buttons
   SDL_Gamepad *pad_ = nullptr;
-  ActionMap keyboardMap_, padMap_, keyboardDefault_;
+  // (1.2.5) the game's menus take the controller's default layout as the keyboard's: A confirms, B goes back there,
+  // whatever the player mapped (ActionMap.java: "the game's menus keep the device's default")
+  ActionMap keyboardMap_, padMap_, keyboardDefault_, padDefault_;
   bool menu_ = false, zoomView_ = false;
+  bool appMenuHeld_ = true, appMenuAsked_ = false;
   float lookX_ = 0, lookY_ = 0;  // the mouse as the camera's C stick (-1..1)
   std::uint64_t lastMoveMs_ = 0;
   float wheelRest_ = 0;

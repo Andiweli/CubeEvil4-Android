@@ -234,6 +234,10 @@ struct Ui::Impl {
   unsigned request = 0;
   // the button mapping: the row waiting for a key (-1 none), its column (0 controller, 1 keyboard)
   int bindAction = -1, bindColumn = 0;
+  // (1.2.5) the controller's row waits kBindSeconds since bindSince; the triggers' last state while it waits
+  static constexpr double kBindSeconds = 5.0;
+  double bindSince = 0;
+  bool bindTrigL = false, bindTrigR = false;
   std::string mapNote;
 
   // the setup
@@ -1250,7 +1254,8 @@ unsigned Ui::Options() {
     return 0;
   d.takeWork();
   // the PC checks: RE4_TEST_UI_ACTION does one action of the menus once they are open ("texpack:FILE",
-  // "langpack:FILE", "langchoose:ID", "exportzip:FOLDER", "set:KEY=VALUE", "wipe", "shaders")
+  // "langpack:FILE", "langchoose:ID", "exportzip:FOLDER", "set:KEY=VALUE", "bind:ACTION", "wipe",
+  // "shaders")
   static std::string testAction = std::getenv("RE4_TEST_UI_ACTION") ? std::getenv("RE4_TEST_UI_ACTION") : "";
   if (!testAction.empty()) {
     const std::string a = testAction;
@@ -1269,6 +1274,13 @@ unsigned Ui::Options() {
         d.setInt(arg.substr(0, eq).c_str(), std::atoi(arg.c_str() + eq + 1));
         d.closeAsked = true;
       }
+    } else if (what == "bind") {
+      // (1.2.5) "bind:ACTION": the controller's cell of ACTION waits for a button, as when it is chosen
+      d.bindAction = std::atoi(arg.c_str());
+      d.bindColumn = 0;
+      d.bindSince = ImGui::GetTime();
+      d.bindTrigL = d.bindTrigR = false;
+      d.mapNote.clear();
     } else if (what == "wipe" || what == "shaders") {
       d.settings->SetInt(what == "wipe" ? "wipeAtStart" : "clearShaders", 1);
       d.settings->Save();
@@ -1724,25 +1736,29 @@ struct MapRow {
   Id label;
   bool padFree, keyFree;
 };
+// (1.2.5, the project owner: "all controller buttons free, only the D-pad stays fixed") every action of the controller's
+// column but the moves and the C stick (the sticks)
 const MapRow kRows[] = {
-    {kAction, ingame_act_action, false, true},       {kRun, ingame_act_run, false, true},
-    {kAim, ingame_act_aim, false, true},             {kFire, ingame_act_fire, false, true},
-    {kReload, ingame_act_reload, false, true},       {kKnife, ingame_act_knife, false, true},
-    {kSlash, ingame_act_slash, false, true},         {kAshley, ingame_act_ashley, true, true},
+    {kAction, ingame_act_action, true, true},        {kRun, ingame_act_run, true, true},
+    {kAim, ingame_act_aim, true, true},              {kFire, ingame_act_fire, true, true},
+    {kReload, ingame_act_reload, true, true},        {kKnife, ingame_act_knife, true, true},
+    {kSlash, ingame_act_slash, true, true},          {kAshley, ingame_act_ashley, true, true},
     {kInventory, ingame_act_inventory, true, true},  {kMap, ingame_act_map, true, true},
-    {kOptions, ingame_act_options, false, true},     {kAppMenu, ingame_act_menu_app, false, false},
+    {kOptions, ingame_act_options, true, true},      {kAppMenu, ingame_act_menu_app, true, false},
     {kMoveForward, ingame_act_forward, false, true}, {kMoveBack, ingame_act_back, false, true},
     {kMoveLeft, ingame_act_left, false, true},       {kMoveRight, ingame_act_right, false, true},
     {kCUp, ingame_act_c_up, false, true},            {kCDown, ingame_act_c_down, false, true},
     {kCLeft, ingame_act_c_left, false, true},        {kCRight, ingame_act_c_right, false, true},
 };
 
-// the controller's free buttons (the app: X, Y, L1, R1, L3, R3)
+// the controller's free buttons: (1.2.5) all but the D-pad (A, B, X, Y, the shoulders, the triggers, START, SELECT, L3,
+// R3); until 1.2.4 X, Y, L1, R1, L3, R3 only
 bool padFreeButton(int key) {
+  if (key == kPadLeftTrigger || key == kPadRightTrigger)
+    return true;
   const int b = key - kPadButton;
-  return b == SDL_GAMEPAD_BUTTON_WEST || b == SDL_GAMEPAD_BUTTON_NORTH || b == SDL_GAMEPAD_BUTTON_LEFT_SHOULDER ||
-         b == SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER || b == SDL_GAMEPAD_BUTTON_LEFT_STICK ||
-         b == SDL_GAMEPAD_BUTTON_RIGHT_STICK;
+  return b >= 0 && b < SDL_GAMEPAD_BUTTON_COUNT && b != SDL_GAMEPAD_BUTTON_DPAD_UP && b != SDL_GAMEPAD_BUTTON_DPAD_DOWN &&
+         b != SDL_GAMEPAD_BUTTON_DPAD_LEFT && b != SDL_GAMEPAD_BUTTON_DPAD_RIGHT;
 }
 
 // the keyboard's fixed keys (the D-pad, confirm, back; the options and the window)
@@ -1799,7 +1815,7 @@ bool Ui::Impl::bindEvent(const SDL_Event &e) {
   ActionMap &m = bindColumn == 0 ? input->PadMap() : input->KeyboardMap();
   int key = 0;
   if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat) {
-    if (e.key.scancode == SDL_SCANCODE_ESCAPE && bindAction != kOptions) {
+    if (e.key.scancode == SDL_SCANCODE_ESCAPE && (bindAction != kOptions || bindColumn == 0)) {
       bindAction = -1;
       return true;
     }
@@ -1814,14 +1830,26 @@ bool Ui::Impl::bindEvent(const SDL_Event &e) {
     key = e.button.button == SDL_BUTTON_LEFT ? kMouseLeft : e.button.button == SDL_BUTTON_RIGHT ? kMouseRight
           : e.button.button == SDL_BUTTON_MIDDLE ? kMouseMiddle : e.button.button == SDL_BUTTON_X1 ? kMouseBack
           : kMouseForward;
-  } else if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
-    if (e.gbutton.button == SDL_GAMEPAD_BUTTON_EAST) {
-      bindAction = -1;
-      return true;
+  } else if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN ||
+             (e.type == SDL_EVENT_GAMEPAD_AXIS_MOTION && bindColumn == 0 &&
+              (e.gaxis.axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER || e.gaxis.axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER))) {
+    // (1.2.5) B is free now, so it no longer cancels: the action's own key again (no change), Esc or kBindSeconds
+    // without a press do (mappingTable); the triggers past half way are LT / RT
+    if (e.type == SDL_EVENT_GAMEPAD_AXIS_MOTION) {
+      const bool left = e.gaxis.axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER;
+      bool &was = left ? bindTrigL : bindTrigR;
+      const bool now = e.gaxis.value > 16384;
+      if (!now || was) {
+        was = now;
+        return true;
+      }
+      was = true;
+      key = left ? kPadLeftTrigger : kPadRightTrigger;
+    } else {
+      if (bindColumn != 0)
+        return true;
+      key = kPadButton + e.gbutton.button;
     }
-    if (bindColumn != 0)
-      return true;
-    key = kPadButton + e.gbutton.button;
     if (!padFreeButton(key)) {
       mapNote = T(ingame_map_fixed_key);
       return true;
@@ -1898,6 +1926,11 @@ void Ui::Impl::mappingTable() {
       if (pressed) {
         bindAction = r.action;
         bindColumn = col;
+        bindSince = ImGui::GetTime();
+        // (a trigger held as the row was chosen counts only once let go and pressed again)
+        SDL_Gamepad *g = input->Gamepad();
+        bindTrigL = g && SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 16384;
+        bindTrigR = g && SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 16384;
         mapNote.clear();
       }
       if (waiting)
@@ -1908,7 +1941,16 @@ void Ui::Impl::mappingTable() {
         dl->AddRect(ImVec2(x, p.y), ImVec2(x + cw, p.y + h), kGold, S(4));
       std::string shown;
       if (waiting) {
-        shown = T(desk_mapping_press);
+        // (1.2.5) the controller's column: the seconds left before it gives up (B can be mapped now)
+        const double left = kBindSeconds - (ImGui::GetTime() - bindSince);
+        if (col == 0 && left <= 0) {
+          bindAction = -1;
+          shown = keys(input->PadMap().Keys(r.action), true);
+        } else {
+          shown = T(desk_mapping_press);
+          if (col == 0)
+            shown += " (" + std::to_string(static_cast<int>(std::ceil(std::max(0.0, left)))) + ")";
+        }
       } else if (col == 0) {
         if (r.action >= kMoveForward && r.action <= kMoveRight)
           shown = T(desk_left_stick);
@@ -1923,7 +1965,7 @@ void Ui::Impl::mappingTable() {
       ImFont *font = free || waiting ? bold : regular;
       const float tx = textX(x, cw, font, fs * 0.9f, sv);
       dl->AddText(font, fs * 0.9f, ImVec2(tx, p.y + (h - fs * 0.9f) * 0.5f),
-                  waiting ? kGold : (col == 1 && free ? kGold : kText), sv);
+                  waiting || free ? kGold : kText, sv);
       if (!free && !waiting) {
         const ImVec2 ts = font->CalcTextSizeA(fs * 0.9f, FLT_MAX, 0, sv);
         const char *fixedWord = VT(desk_mapping_fixed);

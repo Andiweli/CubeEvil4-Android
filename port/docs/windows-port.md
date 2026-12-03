@@ -327,3 +327,37 @@ Master 39a52b73 (Android 1.2.4, vc 137) merged into `windows` on top of 1.2.3 (1
   (`RE4_TEST_PLACE`) and the door to r10b (`RE4_TEST_AT_EXEC="free+1500:1"`): r10b runs, no crash; also the door with
   the room flag "boulder down" set and without the boulder. The retail discs cannot jump to r10a (no
   debug/roomInfo.dat). Not reproduced: the user is asked for the logs.
+
+## 1.2.5: every controller button can be mapped (03.12.2026, owner: "alle Controller Tasten frei belegbar")
+
+Owner's wish for Android and Windows: every controller button but the D-pad can be mapped; A and B confirm and go
+back in the menus as before, while playing they can do other things. Keyboard and mouse unchanged; "Default Layout" and
+"Alternate Controls" as before. Pictures in `builds/windows/1.2.5-pictures`.
+
+- Options, Controls, button mapping: the controller column of every action but the moves and the C stick can be
+  changed now (gold as the free cells before), "App menu" too. Any button but the D-pad (A, B, X, Y, LB, RB, LT, RT,
+  START, BACK, L3, R3) can be pressed; the triggers count past half way (`bindTrigL` / `bindTrigR`, an edge from the
+  state read when the cell was pressed). The swap rule stays: the action that had the key gets the old one; combos
+  (fire, reload, slash) follow aim's / knife's first key.
+- Waiting for a key can no longer be cancelled with B (B is a key to map now): it ends on Esc, on the action's own key (no change), or after 5 s
+  ("Press a button (5)" counts down) with the cell unchanged.
+- In the game's own menus (the core's menu bit, `rumble & 0x10`) the controller keeps the defaults (`padDefault_`), as
+  the app's ActionMap.java does: A confirms, B goes back, whatever A and B do while playing. The options (ImGui) use
+  A / B as before. The app menu opens on the player's "App menu" key while playing (`TakeAppMenu`, an edge) and on BACK
+  in the game's menus; the options close on BACK, on B, or on the player's "App menu" key when it is not a key the
+  options move with (A, B, LB, RB, D-pad).
+- QTEs read the game's buttons, so they follow the mapping (the "A" prompt is the key that has "Action"). The prompts
+  still show the GameCube letters.
+- PC checks with a virtual controller: `RE4_TEST_VPAD="NAME@FROM-TO,..."` (seconds since start; A B X Y LB RB LT RT
+  START BACK L3 R3 UP DOWN LEFT RIGHT, LSUP LSDOWN LSLEFT LSRIGHT) attaches an SDL virtual gamepad and holds its keys
+  (background events on, the window need not have the focus); `RE4_TEST_UI_ACTION="bind:N"` waits for a key for action
+  N's controller cell. Checked on the PC (debug discs):
+  - `bind:4` + X: map.pad Action = X, Ashley = A (the swap); in r103 X gave GameCube A, A gave X, Y opened the
+    inventory, and in the inventory A gave A (confirm) and B gave B.
+  - The 5 s wait ended with the cell unchanged.
+  - r10a boulder (no cheats): A mashed every 4 frames, then A and L+R in turn: Leon escapes with the defaults and with
+    Action on X (the same frames, X arriving as GameCube A); with too slow presses he dies at the same frame both ways.
+  - App menu on R3: R3 opens and closes the options, B closes them, BACK does nothing while playing.
+  - input_test: the defaults as before, the mapped layout (X = A, A = X, R2 + A still fires), defaults saved and
+    loaded give the same text.
+  - Not checked: a real controller, the retail discs.

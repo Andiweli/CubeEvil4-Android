@@ -67,6 +67,19 @@ int main() {
   expect("A with the knife latched: slash's second key", pad.SecondOfHeld(a, none, false, true) ? 1 : 0, 1);
   expect("Q with right mouse held: no combination's", kb.SecondOfHeld(SDL_SCANCODE_Q, [](int k) { return k == kMouseRight; },
                                                                      false, false) ? 1 : 0, 0);
+  // (1.2.5) every controller button but the D-pad can be mapped: "Action" moved onto X (the options swap Ashley onto A);
+  // fire stays aim + A, and A alone is Ashley's now
+  ActionMap moved = ActionMap::Defaults(ActionMap::kController);
+  moved.Load("4:131074;5:131073;6:131329;7:131329+131072;8:131329+131073;9:131328;10:131328+131072;11:131072;12:131075;"
+             "13:131082;14:131078;15:131076");
+  const int padX = kPadButton + SDL_GAMEPAD_BUTTON_WEST;
+  expect("mapped: X = A (action)", press(moved, {padX}), kGcA);
+  expect("mapped: A = X (Ashley)", press(moved, {a}), kGcX);
+  expect("mapped: R2 + A = R + A (fire), not Ashley", press(moved, {kPadRightTrigger, a}), kGcR | kGcA);
+  expect("mapped: B = B", press(moved, {b}), kGcB);
+  ActionMap again = ActionMap::Defaults(ActionMap::kController);
+  again.Load(pad.Save());
+  expect("defaults saved and loaded: the same text", again.Save() == pad.Save() ? 1 : 0, 1);
   // (1.2.4) "Aim curve" (CoreInput.aimCurve, AimCurveTest): the raw values the pad gets (x 101, rounded)
   auto curved = [](float x, float y) {
     Input::AimCurve(&x, &y);

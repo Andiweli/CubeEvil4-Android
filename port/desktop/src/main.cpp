@@ -58,6 +58,92 @@ extern "C" int re4_desktop_log_tail(char *out, int size);
 
 namespace {
 
+// The PC checks (1.2.5, the free controller buttons; the project owner has no controller on Windows):
+// RE4_TEST_VPAD="NAME@FROM-TO[,NAME@FROM-TO...]" attaches SDL's virtual controller and holds the button NAME (A B X Y
+// LB RB LT RT START BACK L3 R3 UP DOWN LEFT RIGHT, the left stick LSUP LSDOWN LSLEFT LSRIGHT; A the lower face
+// button) from FROM to TO seconds after the start.
+// The presses go the controller's whole way: events, the options, the mapping, the pad.
+struct TestPad {
+  SDL_Joystick *joy = nullptr;
+  struct Hold {
+    int button = -1, axis = -1, sign = 1;
+    double from = 0, to = 0;
+  };
+  std::vector<Hold> holds;
+  void Start() {
+    const char *e = std::getenv("RE4_TEST_VPAD");
+    if (!e || !*e)
+      return;
+    static const struct {
+      const char *name;
+      int button, axis;
+    } names[] = {{"A", SDL_GAMEPAD_BUTTON_SOUTH, -1}, {"B", SDL_GAMEPAD_BUTTON_EAST, -1},
+                 {"X", SDL_GAMEPAD_BUTTON_WEST, -1}, {"Y", SDL_GAMEPAD_BUTTON_NORTH, -1},
+                 {"LB", SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, -1}, {"RB", SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, -1},
+                 {"LT", -1, SDL_GAMEPAD_AXIS_LEFT_TRIGGER}, {"RT", -1, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER},
+                 {"START", SDL_GAMEPAD_BUTTON_START, -1}, {"BACK", SDL_GAMEPAD_BUTTON_BACK, -1},
+                 {"L3", SDL_GAMEPAD_BUTTON_LEFT_STICK, -1}, {"R3", SDL_GAMEPAD_BUTTON_RIGHT_STICK, -1},
+                 {"UP", SDL_GAMEPAD_BUTTON_DPAD_UP, -1}, {"DOWN", SDL_GAMEPAD_BUTTON_DPAD_DOWN, -1},
+                 {"LEFT", SDL_GAMEPAD_BUTTON_DPAD_LEFT, -1}, {"RIGHT", SDL_GAMEPAD_BUTTON_DPAD_RIGHT, -1},
+                 // the left stick pushed fully: up, down, left, right
+                 {"LSUP", -2, SDL_GAMEPAD_AXIS_LEFTY}, {"LSDOWN", -1, SDL_GAMEPAD_AXIS_LEFTY},
+                 {"LSLEFT", -2, SDL_GAMEPAD_AXIS_LEFTX}, {"LSRIGHT", -1, SDL_GAMEPAD_AXIS_LEFTX}};
+    std::string list = e;
+    size_t start = 0;
+    while (start < list.size()) {
+      size_t end = list.find(',', start);
+      if (end == std::string::npos)
+        end = list.size();
+      const std::string item = list.substr(start, end - start);
+      start = end + 1;
+      const size_t at = item.find('@');
+      Hold h;
+      if (at == std::string::npos || std::sscanf(item.c_str() + at + 1, "%lf-%lf", &h.from, &h.to) != 2)
+        continue;
+      for (const auto &n : names)
+        if (item.compare(0, at, n.name) == 0 && std::strlen(n.name) == at) {
+          h.button = n.button < 0 ? -1 : n.button;
+          h.axis = n.axis;
+          h.sign = n.button == -2 ? -1 : 1;
+        }
+      if (h.button >= 0 || h.axis >= 0)
+        holds.push_back(h);
+    }
+    SDL_VirtualJoystickDesc d;
+    SDL_INIT_INTERFACE(&d);
+    d.type = SDL_JOYSTICK_TYPE_GAMEPAD;
+    d.naxes = SDL_GAMEPAD_AXIS_COUNT;
+    d.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
+    d.name = "CubeEvil4 test controller";
+    const SDL_JoystickID id = SDL_AttachVirtualJoystick(&d);
+    joy = id ? SDL_OpenJoystick(id) : nullptr;
+  }
+  void Tick() {
+    if (!joy)
+      return;
+    const double t = static_cast<double>(SDL_GetTicks()) / 1000.0;
+    // a button held by any of its entries
+    bool down[SDL_GAMEPAD_BUTTON_COUNT] = {}, axis[SDL_GAMEPAD_AXIS_COUNT] = {};
+    int stick[2] = {0, 0};
+    for (const Hold &h : holds) {
+      const bool on = t >= h.from && t < h.to;
+      if (h.button >= 0)
+        down[h.button] |= on;
+      else if (h.axis == SDL_GAMEPAD_AXIS_LEFTX || h.axis == SDL_GAMEPAD_AXIS_LEFTY)
+        stick[h.axis] += on ? h.sign : 0;
+      else
+        axis[h.axis] |= on;
+    }
+    for (int b = 0; b < SDL_GAMEPAD_BUTTON_COUNT; b++)
+      SDL_SetJoystickVirtualButton(joy, b, down[b]);
+    for (int a = 0; a < 2; a++)
+      SDL_SetJoystickVirtualAxis(joy, a, stick[a] < 0 ? -32768 : stick[a] > 0 ? 32767 : 0);
+    SDL_SetJoystickVirtualAxis(joy, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, axis[SDL_GAMEPAD_AXIS_LEFT_TRIGGER] ? 32767 : -32768);
+    SDL_SetJoystickVirtualAxis(joy, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, axis[SDL_GAMEPAD_AXIS_RIGHT_TRIGGER] ? 32767 : -32768);
+  }
+};
+TestPad gTestPad;
+
 std::mutex gLogLock;
 FILE *gLogFile;
 std::string gLogTail;  // the last lines, for the error report
@@ -291,8 +377,12 @@ int main(int argc, char **argv) {
   }
 
   const bool checks = !shots.empty();  // the PC checks: no setup, no menus, the mouse stays free
+  // (the PC checks' virtual controller: its events also while the scripted window has no focus)
+  if (std::getenv("RE4_TEST_VPAD"))
+    SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
   if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD))
     fatal(SDL_GetError());
+  gTestPad.Start();
   int width = settings.Int("windowWidth", 1280), height = settings.Int("windowHeight", 720);
   if (!size.empty())
     std::sscanf(size.c_str(), "%dx%d", &width, &height);
@@ -586,6 +676,7 @@ int main(int argc, char **argv) {
     saveWindow();
   };
   while (running) {
+    gTestPad.Tick();
     SDL_Event e;
     while (SDL_PollEvent(&e)) {
       switch (e.type) {
@@ -693,13 +784,18 @@ int main(int argc, char **argv) {
             break;
           }
         }
-        if (e.gbutton.button == SDL_GAMEPAD_BUTTON_BACK && !ui.Binding()) {
-          // SELECT (BACK / VIEW / SHARE) as F1
-          if (ui.OptionsOpen())
+        if (ui.OptionsOpen() && !ui.Binding()) {
+          // (1.2.5) the options close on SELECT (BACK / VIEW / SHARE) as F1, on B (the options' own), and on the
+          // player's "App menu" key unless the options need that button (A, B, LB / RB, the D-pad); they open on the
+          // player's key while playing (Input::TakeAppMenu, after the pad below: a trigger can be the key too)
+          const auto b = static_cast<SDL_GamepadButton>(e.gbutton.button);
+          const bool nav = b == SDL_GAMEPAD_BUTTON_SOUTH || b == SDL_GAMEPAD_BUTTON_EAST ||
+                           b == SDL_GAMEPAD_BUTTON_LEFT_SHOULDER || b == SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER ||
+                           (b >= SDL_GAMEPAD_BUTTON_DPAD_UP && b <= SDL_GAMEPAD_BUTTON_DPAD_RIGHT);
+          if (b == SDL_GAMEPAD_BUTTON_BACK || (!nav && input.IsAppMenuButton(b))) {
             closeOptions();
-          else
-            openOptions();
-          break;
+            break;
+          }
         }
         if (ui.OptionsOpen())
           ui.Event(e);
@@ -778,6 +874,11 @@ int main(int argc, char **argv) {
     }
 
     Re4CorePad p = input.Pad(rumble);
+    if (input.TakeAppMenu()) {
+      // (1.2.5) the controller's "App menu" key (SELECT by default) opens the options, as F1
+      openOptions();
+      continue;
+    }
     if (photo.Busy()) {
       photo.Tick(p);
       p = Re4CorePad{};

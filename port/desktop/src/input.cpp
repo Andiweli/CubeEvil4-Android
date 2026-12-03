@@ -221,6 +221,8 @@ void ActionMap::Load(const std::string &saved) {
 
 void Input::Clear() {
   keyboard_.clear();
+  appMenuHeld_ = true;  // (a key still held from the options does not open them again)
+  appMenuAsked_ = false;
   lookX_ = lookY_ = 0;
   counts_.clear();
   lastMoveMs_ = 0;
@@ -230,7 +232,8 @@ void Input::Clear() {
 
 Input::Input()
     : keyboardMap_(ActionMap::Defaults(ActionMap::kKeyboard)), padMap_(ActionMap::Defaults(ActionMap::kController)),
-      keyboardDefault_(ActionMap::Defaults(ActionMap::kKeyboard)) {}
+      keyboardDefault_(ActionMap::Defaults(ActionMap::kKeyboard)),
+      padDefault_(ActionMap::Defaults(ActionMap::kController)) {}
 
 bool Input::Event(const SDL_Event &e) {
   switch (e.type) {
@@ -344,6 +347,13 @@ void Input::mouseMoved(float dx, float dy) {
   lookY_ = zoomView_ ? 0 : std::max(-1.0f, std::min(1.0f, sy * rate * lookK));
 }
 
+bool Input::IsAppMenuButton(int b) const {
+  for (int k : padMap_.Keys(kAppMenu))
+    if (k == kPadButton + b)
+      return true;
+  return false;
+}
+
 bool Input::keyUsed(int key) const {
   for (int a = 0; a < kActions; a++)
     for (int k : keyboardMap_.Keys(a))
@@ -391,6 +401,15 @@ Re4CorePad Input::Pad(unsigned rumble) {
     if (padHeld.count(pad(SDL_GAMEPAD_BUTTON_DPAD_RIGHT))) hats |= kGcRight;
   }
   const auto padIs = [&](int k) { return padHeld.count(k) != 0; };
+  {
+    // (1.2.5) "App menu" on the player's key while playing, on SELECT in the game's menus (as the other defaults there)
+    bool appNow = false;
+    for (int k : (menu_ ? padDefault_ : padMap_).Keys(kAppMenu))
+      appNow |= padIs(k);
+    if (appNow && !appMenuHeld_)
+      appMenuAsked_ = true;
+    appMenuHeld_ = appNow;
+  }
   // the alternate controls (CoreInput.layoutButton, not in a game menu): Y = Z, LB = L, RB = Y, LT = R, RT = A
   const bool alt = alternate && pad_ && !menu_;
   std::uint16_t padBits = 0;
@@ -406,7 +425,9 @@ Re4CorePad Input::Pad(unsigned rumble) {
     padR = l2;
     fireR2 = r2;
   } else {
-    padBits = padMap_.Buttons(padIs);
+    // (1.2.5) every controller button but the D-pad can be mapped: the player's layout while playing, the default one
+    // in the game's menus and sub-screens (A confirms, B goes back), as the keyboard's
+    padBits = (menu_ ? padDefault_ : padMap_).Buttons(padIs);
   }
   // the keyboard and the mouse: the player's mapping while playing, the default in the game's menus
   const ActionMap &keys = menu_ ? keyboardDefault_ : keyboardMap_;
