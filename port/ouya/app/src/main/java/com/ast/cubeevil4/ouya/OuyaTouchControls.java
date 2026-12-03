@@ -320,6 +320,28 @@ final class OuyaTouchControls {
     }
   }
 
+  /** (1.3.0) A finger at x, y (window pixels) presses a shown control (look zones excepted, as in the main app's
+   *  TouchControls.onControl): such a finger is no tap on the picture for a quick-time prompt. */
+  boolean onControl(float x, float y) {
+    if (!shown)
+      return false;
+    if (editing || view.getWidth() <= 0)
+      return true;
+    view.getLocationInWindow(where);
+    x -= where[0];
+    y -= where[1];
+    int w = view.getWidth(), h = view.getHeight();
+    for (RetroTouchControl c : view.getCurrentLayout().getControls()) {
+      if (c.getType() == RetroTouchControl.Type.LOOK_ZONE)
+        continue;
+      float halfW = c.getWidth() * w * 0.5f, halfH = c.getHeight() * h * 0.5f;
+      float cx = c.getX() * w, cy = c.getY() * h;
+      if (x >= cx - halfW && x <= cx + halfW && y >= cy - halfH && y <= cy + halfH)
+        return true;
+    }
+    return false;
+  }
+
   private boolean inLookZone(float x, float y) {
     if (editing || view.getWidth() <= 0)
       return false;

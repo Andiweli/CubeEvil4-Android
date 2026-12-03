@@ -66,6 +66,7 @@ public class OuyaActivity extends Activity implements OuyaMenu.Host, OuyaInstall
     static native void nativeMouseMenu(float u, float v, boolean click);
     /** "Reload without aiming" (1.1.0, patch 0241): one reload, the game's own direct reload. */
     static native void nativeQuickReload();
+    static native void nativeQteTap();
     /** The game shows a menu (the core's bit 4 of its rumble word, as the main app's input.menu()). */
     static native boolean nativeGameMenu();
     /** The minimap (1.2.0-OUYA): on or off, "Treasures and items" 0 off, 1 shown, 2 the hidden ones too. */
@@ -446,12 +447,31 @@ public class OuyaActivity extends Activity implements OuyaMenu.Host, OuyaInstall
             mouseEvent(event);
             return true;
         }
+        qteTap(event);
         if (touchControls == null)
             return super.dispatchTouchEvent(event);
         touchControls.before(event);
         boolean handled = super.dispatchTouchEvent(event);
         touchControls.after(event);
         return handled;
+    }
+
+    /**
+     * (1.3.0, a player's wish) A finger touching down on the picture beside the touch controls presses the quick-time
+     * prompt's buttons, as in the main app (CoreActivity.watchTap, CoreBridge.touchDown; runtime/qte_touch.cpp): at
+     * once, any finger, a second one too (two thumbs in turn mash twice as fast). Not while the app's menu or the
+     * installer is up; the core ignores it without a prompt, in sub screens and outside the game.
+     */
+    private void qteTap(MotionEvent e) {
+        int a = e.getActionMasked();
+        if (a != MotionEvent.ACTION_DOWN && a != MotionEvent.ACTION_POINTER_DOWN)
+            return;
+        if (!running || menu != null || installer != null || touchEditing)
+            return;
+        int i = e.getActionIndex();
+        if (touchControls != null && touchControls.onControl(e.getX(i), e.getY(i)))
+            return;
+        nativeQteTap();
     }
 
     @Override

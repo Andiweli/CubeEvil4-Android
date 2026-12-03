@@ -913,9 +913,15 @@ acf00048; Konflikt nur in `berserker.cpp`: das Ausblenden der japanischen Zeile 
 - **Cheats:** „In den Koffer“ mit vier Auswahlfeldern (‹ / › wählen, die Mitte legt den Gegenstand in den Koffer;
   Aktion 0x100 + Gegenstand) statt der sechs Waffen-Knöpfe, „Heilung“ (Erste-Hilfe-Spray, Kräuter), „Genickbruch
   (HUNK)“ (`re4ipc_set_neck_break`).
+- **QTEs per Tippen** (Wunsch des Projektinhabers, 03.12.2026; nur auf Geräten mit Touchscreen, die OUYA hat keinen):
+  ein Finger, der neben den Touch-Knöpfen auf das Bild kommt, drückt die Tasten der eingeblendeten QTE wie in der
+  Haupt-App (`CoreActivity.watchTap` / `CoreBridge.touchDown`): `OuyaActivity.qteTap` → `nativeQteTap` →
+  `re4ipc_touch(-2, -2)` → `re4_core_touch` → `qte_touch.cpp re4_qte_tap`. Auch ein zweiter Finger zählt; nicht bei
+  offenem App-Menü, Installer oder Touch-Editor. `OuyaTouchControls.onControl` wie in der Haupt-App (Blickzonen
+  zählen nicht als Knopf). Der Kern ist unverändert.
 
 - **Geprüft (03.12.2026, PC):** Kern für Android 4.1 ohne Fehler (47 Stubs wie erwartet); App mit Gradle gebaut, Lint
   ohne Fehler und ohne `NewApi`; die 211 Android-Funktionen der App-Bibliothek gibt es alle in API 16;
   `re4_host --runtime-test` 0 Fehler; `check.sh` alle Szenen bestanden; `compare_frames.sh` r100 und r101 je 0
   abweichende Bilder; Menütexte ohne Befund. Nicht geprüft: auf der OUYA und dem Retroid (Audio-Regler mit dem
-  Steuerkreuz, die Auswahlfelder „In den Koffer“, Zielhilfe, Ziel-Kurve, Parade).
+  Steuerkreuz, die Auswahlfelder „In den Koffer“, Zielhilfe, Ziel-Kurve, Parade, QTEs per Tippen auf dem Retroid).

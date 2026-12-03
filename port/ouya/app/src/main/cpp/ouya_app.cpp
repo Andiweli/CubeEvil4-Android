@@ -1109,6 +1109,13 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_cubeevil4_ouya_OuyaActivity_nativ
     re4ipc_quick_reload();
 }
 
+// (1.3.0) A finger on the picture beside the touch controls: the quick-time prompt's press (the main app's
+// CoreBridge.touchDown; re4_core_touch with u -2 hands it to runtime/qte_touch.cpp only)
+extern "C" JNIEXPORT void JNICALL Java_com_ast_cubeevil4_ouya_OuyaActivity_nativeQteTap(JNIEnv *, jclass) {
+  if (gRunning)
+    re4ipc_touch(-2.0f, -2.0f);
+}
+
 // The game shows a menu: bit 4 of the core's rumble word (the main app's CoreActivity.rumbleTick)
 extern "C" JNIEXPORT jboolean JNICALL Java_com_ast_cubeevil4_ouya_OuyaActivity_nativeGameMenu(JNIEnv *, jclass) {
   return gRunning && (re4ipc_rumble() & 0x10) != 0 ? JNI_TRUE : JNI_FALSE;
