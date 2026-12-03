@@ -781,7 +781,146 @@ public final class CoreInputTests {
       d.motion(1, 0.5f, 0f, 0f, -0.8f, 0f, 1f, 0f, 0f);
       check(d.pad()[1] == Math.round(0.5f * 101f) && d.controllerAim() == CoreInput.CONTROLLER_AIM_LEFT);
     }
+    {
+      // (1.2.5, the project owner: every controller key free but the D-pad; A and B confirm and go back in the menus)
+      final int ACTION = com.ast.re4decomp.ActionMap.ACTION, RUN = com.ast.re4decomp.ActionMap.RUN,
+          FIRE = com.ast.re4decomp.ActionMap.FIRE, AIM = com.ast.re4decomp.ActionMap.AIM,
+          INVENTORY = com.ast.re4decomp.ActionMap.INVENTORY, OPTIONS = com.ast.re4decomp.ActionMap.OPTIONS,
+          APP_MENU = com.ast.re4decomp.ActionMap.APP_MENU;
+      final int gA = CoreInput.GC_A, gB = CoreInput.GC_B, gX = CoreInput.GC_X, gL = CoreInput.GC_L,
+          gR = CoreInput.GC_R;
+      com.ast.re4decomp.ActionMap def = com.ast.re4decomp.ActionMap.defaults(com.ast.re4decomp.ActionMap.KIND_CONTROLLER);
+      // the D-pad stays fixed; A, B, START, SELECT, L2, R2 take actions, a key taken swaps the two actions
+      check(def.assign(ACTION, new int[] {UP}) == null && def.assign(FIRE, new int[] {R2, LEFT}) == null);
+      com.ast.re4decomp.ActionMap own = def.assign(RUN, new int[] {A}).assign(FIRE, new int[] {R2, X});
+      check(java.util.Arrays.equals(own.keys(ACTION), new int[] {B}) && java.util.Arrays.equals(own.keys(RUN), new int[] {A}));
+      com.ast.re4decomp.ActionMap starts = def.assign(INVENTORY, new int[] {START});
+      check(java.util.Arrays.equals(starts.keys(OPTIONS), new int[] {Y}));
+      check(java.util.Arrays.equals(def.assign(APP_MENU, new int[] {B}).keys(RUN), new int[] {SELECT}));
+      // a player's layout (GitHub #433: A runs, B acts, R2 + X fires, R2 + B reloads) in the game
+      CoreInput m = new CoreInput();
+      m.setControllerMap(own);
+      m.key(1, A, true);
+      check(m.pad()[0] == gB);
+      m.key(1, A, false);
+      m.key(1, B, true);
+      check(m.pad()[0] == gA);
+      m.key(1, B, false);
+      m.key(1, R2, true);
+      m.key(1, X, true);
+      int[] r = m.pad();
+      check((r[0] & (gR | gA)) == (gR | gA) && (r[0] & gX) == 0 && r[6] == 255);
+      m.key(1, X, false);
+      m.key(1, B, true);
+      r = m.pad();
+      check((r[0] & gB) != 0 && (r[0] & gA) == 0);  // R2 + B: reload, not the action
+      m.key(1, B, false);
+      m.key(1, R2, false);
+      check(m.pad()[0] == 0);
+      // ... and in a game menu A confirms, B goes back (the device's default)
+      m.setMenu(true);
+      m.key(1, A, true);
+      check(m.pad()[0] == gA);
+      m.key(1, A, false);
+      m.key(1, B, true);
+      check(m.pad()[0] == gB);
+      m.key(1, B, false);
+      m.setMenu(false);
+      // START and Y swapped: the inventory on START, the options on Y
+      m.setControllerMap(starts);
+      m.key(1, START, true);
+      check(m.pad()[0] == CoreInput.GC_Y);
+      m.key(1, START, false);
+      m.key(1, Y, true);
+      check(m.pad()[0] == CoreInput.GC_START);
+      m.key(1, Y, false);
+      // the app's menu moved to L3: there in the game and in the menus (SELECT too, the default there); on A it is
+      // the game's A in the menus (A confirms), the app's menu stays on SELECT there
+      m.setControllerMap(def.assign(APP_MENU, new int[] {L3}));
+      check(m.appFunctionOf(L3, false) == CoreInput.APP_MENU && m.appFunctionOf(SELECT, false) == CoreInput.APP_NONE);
+      m.setMenu(true);
+      check(m.appFunctionOf(L3, false) == CoreInput.APP_MENU && m.appFunctionOf(SELECT, false) == CoreInput.APP_MENU);
+      m.setMenu(false);
+      m.setControllerMap(def.assign(APP_MENU, new int[] {A}));
+      check(m.appFunctionOf(A, false) == CoreInput.APP_MENU);
+      m.setMenu(true);
+      check(m.appFunctionOf(A, false) == CoreInput.APP_NONE && m.appFunctionOf(SELECT, false) == CoreInput.APP_MENU);
+      m.setMenu(false);
+      // quick-time prompts: the key that shows a button presses it alone, the mapped key of the action as well
+      CoreInput q = new CoreInput();
+      q.setControllerMap(def.assign(ACTION, new int[] {X}));  // the action on X, Ashley on A
+      q.key(1, A, true);
+      check(q.pad()[0] == gX);
+      q.key(1, A, false);
+      q.setQtePrompt(gA);
+      check(q.qtePrompt() == gA);
+      q.key(1, A, true);
+      check(q.pad()[0] == gA);
+      q.key(1, A, false);
+      q.key(1, X, true);
+      check(q.pad()[0] == gA);
+      q.key(1, X, false);
+      check(q.pad()[0] == 0);
+      // a key held as the prompt comes up keeps its meaning until let go (no press of the prompt by a held key)
+      q.setQtePrompt(0);
+      q.key(1, A, true);
+      check(q.pad()[0] == gX);
+      q.setQtePrompt(gA);
+      check(q.pad()[0] == gX);
+      q.key(1, A, false);
+      check(q.pad()[0] == 0);
+      q.key(1, A, true);
+      check(q.pad()[0] == gA);
+      q.key(1, A, false);
+      // A + B with A and B swapped in the mapping: each shows its own
+      q.setQtePrompt(0);
+      q.setControllerMap(own);
+      q.setQtePrompt(gA | gB);
+      q.key(1, A, true);
+      q.key(1, B, true);
+      check(q.pad()[0] == (gA | gB));
+      q.key(1, A, false);
+      check(q.pad()[0] == gB);
+      q.key(1, B, false);
+      // L + R with the aim moved to L1 (R2 has no action then): the triggers show L and R, L1 aims as mapped
+      q.setQtePrompt(0);
+      q.setControllerMap(def.assign(AIM, new int[] {L1}));
+      q.key(1, R2, true);
+      check((q.pad()[0] & gR) == 0);
+      q.key(1, R2, false);
+      q.setQtePrompt(gL | gR);
+      q.key(1, L2, true);
+      q.key(1, R2, true);
+      r = q.pad();
+      check((r[0] & (gL | gR)) == (gL | gR) && r[5] == 255 && r[6] == 255);
+      q.key(1, R2, false);
+      q.key(1, L1, true);
+      check((q.pad()[0] & (gL | gR)) == (gL | gR));
+      q.key(1, L1, false);
+      q.key(1, L2, false);
+      // the app's menu on A: during an A prompt A is the game's
+      q.setQtePrompt(0);
+      q.setControllerMap(def.assign(APP_MENU, new int[] {A}));
+      q.setQtePrompt(gA);
+      check(q.appFunctionOf(A, false) == CoreInput.APP_NONE);
+      q.key(1, A, true);
+      check(q.pad()[0] == gA);
+      q.key(1, A, false);
+      q.setQtePrompt(0);
+      check(q.appFunctionOf(A, false) == CoreInput.APP_MENU);
+      // without a mapping of its own nothing changes (the prompt's rule is the mapping's)
+      CoreInput n = new CoreInput();
+      n.setQtePrompt(gA | gB);
+      n.key(1, A, true);
+      check(n.pad()[0] == gA);
+      n.key(1, A, false);
+      n.key(1, R1, true);
+      check(n.pad()[0] == CoreInput.GC_Z);
+      n.key(1, R1, false);
+      check(n.appFunctionOf(SELECT, false) == CoreInput.APP_MENU);
+    }
     System.out.println("Core controller: layout, swap, alternate controls, free keys, sticks and triggers through "
-        + "PADClamp, devices, button mapping, keyboard, stick dead zone and range, controller aim and move and aim: " + checks + " checks PASS");
+        + "PADClamp, devices, button mapping, keyboard, stick dead zone and range, controller aim and move and aim, "
+        + "every key free with A and B in the menus and the quick-time prompts (1.2.5): " + checks + " checks PASS");
   }
 }

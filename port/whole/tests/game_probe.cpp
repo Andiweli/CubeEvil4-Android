@@ -2303,6 +2303,7 @@ extern "C" int re4probe_knife_swipe(void)
 
 extern "C" void re4_qte_tap(void);
 extern "C" unsigned short re4_qte_buttons(int disp);
+extern "C" unsigned re4_core_qte_buttons(void);  // (1.2.5) for the button mapping
 
 // Quick-time events by a tap (runtime/qte_touch.cpp): the buttons a tap adds to the pad while the
 // cockpit shows a prompt, for two frames; nothing for the plain A prompt, in a sub screen or with no
@@ -2380,19 +2381,25 @@ extern "C" int re4probe_qte_touch(void)
     bad |= frame() != 0x0060 ? 0x400 : 0;
     frame();
     frame();
+    // (1.2.5) the app's question (the button mapping): L+R's buttons
+    Cckpt.m_ActBttn.setDispFlag(DISP_L_R);
+    bad |= re4_core_qte_buttons() != 0x0060 ? 0x80 : 0;
     // the plain A prompt (a door): nothing
     Cckpt.m_ActBttn.setDispFlag(DISP_A_NORMAL);
     re4_qte_tap();
     bad |= frame() != 0 ? 8 : 0;
+    bad |= re4_core_qte_buttons() != 0 ? 0x80 : 0;
     // a sub screen, no prompt: nothing
     Cckpt.m_ActBttn.setDispFlag(DISP_L_R);
     StaFlagOn(pG, STA_SUB_SCRN);
     re4_qte_tap();
     bad |= frame() != 0 ? 0x10 : 0;
+    bad |= re4_core_qte_buttons() != 0 ? 0x80 : 0;
     StaFlagOff(pG, STA_SUB_SCRN);
     ActBtn.setActive(0);
     re4_qte_tap();
     bad |= frame() != 0 ? 0x20 : 0;
+    bad |= re4_core_qte_buttons() != 0 ? 0x80 : 0;
     // the table
     bad |= re4_qte_buttons(DISP_B_RAPID) != 0x0200 || re4_qte_buttons(DISP_X) != 0x0400 ||
                    re4_qte_buttons(DISP_GACHA) != 0x0100 || re4_qte_buttons(DISP_STICK_UP) != 0 ||

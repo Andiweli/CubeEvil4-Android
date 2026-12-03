@@ -3332,6 +3332,31 @@ extern "C" void re4_trace_snd_look(int reset, unsigned out[3])
 // Cckpt.m_ActBttn, as runtime/qte_touch.cpp reads it). The app's own controller bindings apply only
 // outside (wishes of the project owner, 27.10.2026: the menus keep the default layout, and a prompt's
 // button is the one it shows).
+//
+// (1.2.5, the project owner: "Mach bitte alle Controller Tasten frei belegbar ... A und B bestätigen und gehen in den
+// Menüs weiterhin zurück, lassen sich im Spiel aber anderen Aktionen geben") A menu now also: the memory card screens
+// (the typewriter's save and load lists, card.cpp CardSave: a task of its own over the main loop, Rno0 3 without the
+// sub screen flag), the result tables and the debug tool menu (re4_picture_still), the title, and a message of the room
+// while the game stands for it (an "up cut": examining, a locked door, a question; STA_SUSPEND without STA_EVENT and a
+// message shown; the subtitles of events keep the mapping). Found by RE4_TRACE_MENU on the PC (r101's typewriter
+// screen, r103's messages): until 1.2.4 the mapping applied there, so A and B moved with it. RE4_MENU_TEST_OLD=1: the
+// test as until 1.2.4 (the PC comparison).
+extern "C" int re4_picture_still(void);  // runtime/picture.cpp
+namespace {
+bool roomMessageShown(GLOBAL_WK* g)
+{
+    if (!StaFlagChk(g, STA_SUSPEND) || StaFlagChk(g, STA_EVENT)) {
+        return false;
+    }
+    for (int i = 0; i < 16; i++) {
+        if (cMes.GetMesStatus(i) & 1u) {
+            return true;
+        }
+    }
+    return false;
+}
+}  // namespace
+
 extern "C" int re4_game_menu_open(void)
 {
     GLOBAL_WK* g = pG;
@@ -3341,9 +3366,79 @@ extern "C" int re4_game_menu_open(void)
     if (g->Rno0 != 3 || StaFlagChk(g, STA_SUB_SCRN) != 0) {
         return 1;
     }
+    static const bool old = getenv("RE4_MENU_TEST_OLD") && *getenv("RE4_MENU_TEST_OLD") == '1';
+    if (!old && (SysFlagChk(g, SYS_TYPEWRITER) || SysFlagChk(g, SYS_CARD_ACCESS) || StaFlagChk(g, STA_CARD_ACCESS) ||
+                 re4_picture_still() || StaFlagChk(g, STA_TITLE) || roomMessageShown(g))) {
+        return 1;
+    }
     const u8 shown = *reinterpret_cast<const u8*>(&Cckpt.m_ActBttn);
     return shown != DISP_OFF && ActBtn.isActive() ? 2 : 0;
 }
+
+// RE4_TRACE_MENU=1 (1.2.5, the controller's free mapping): a "menu state:" line whenever the states the menu test above
+// and its neighbours read change: the game task's steps, the sub screen, the game stopped (an event or an up cut: a
+// message, a pick-up), an item got, the action button's prompt (DISP_FLAG, "off" while the button is not active), the
+// active messages (cMes slots, bit per slot) and the test's answer (0 playing, 1 a menu, 2 a prompt)
+extern "C" void re4_add_frame_hook(void (*hook)(unsigned));
+extern "C" unsigned re4_core_qte_buttons(void);  // runtime/qte_touch.cpp
+namespace {
+void menuStateTrace(unsigned n)
+{
+    GLOBAL_WK* g = pG;
+    if (!live(g)) {
+        return;
+    }
+    unsigned messages = 0;
+    for (int i = 0; i < 16; i++) {
+        messages |= (cMes.GetMesStatus(i) & 1u) << i;
+    }
+    const u8 shown = *reinterpret_cast<const u8*>(&Cckpt.m_ActBttn);
+    char line[300];
+    snprintf(line, sizeof line,
+             "Rno0 %u Rno1 %u, sub %d, card %d, still %d, title %d, keys held %d/%d, suspend %d, event %d, dying %d, "
+             "item get %d, prompt %u%s (qte 0x%x), messages 0x%04x, test %d",
+             (unsigned) g->Rno0, (unsigned) g->Rno1, StaFlagChk(g, STA_SUB_SCRN) != 0,
+             SysFlagChk(g, SYS_TYPEWRITER) || SysFlagChk(g, SYS_CARD_ACCESS) || StaFlagChk(g, STA_CARD_ACCESS),
+             re4_picture_still(), StaFlagChk(g, STA_TITLE) != 0, SpfFlagChk(g, SPF_KEY) != 0,
+             SpfFlagChk(g, SPF_PL) != 0, StaFlagChk(g, STA_SUSPEND) != 0, StaFlagChk(g, STA_EVENT) != 0,
+             StaFlagChk(g, STA_DIEDEMO) != 0, StaFlagChk(g, STA_ITEM_GET) != 0, (unsigned) shown,
+             ActBtn.isActive() ? "" : " (off)", re4_core_qte_buttons(), messages, re4_game_menu_open());
+    static char last[300];
+    static unsigned lines;
+    if (strcmp(line, last) != 0 && lines < 600) {
+        strcpy(last, line);
+        lines++;
+        re4_log("menu state: %s (frame %u)", line, n);
+    }
+    // each room's trigger areas once it plays (number:kind; the kinds of SCEAT_ID): where the checks find a message,
+    // a question, a typewriter, an item to take
+    static int areasRoom = -1;
+    if (g->Rno0 == 3 && (int) g->room_id != areasRoom) {
+        areasRoom = g->room_id;
+        static const char* kinds[] = {"normal", "door", "exec", "item", "flag", "message", "planter", "jump", "save",
+                                      "shadow", "damage", "scr", "camera", "field", "stoop", "key", "ladder", "use",
+                                      "hide", "posjump", "itemparent", "wire"};
+        char areas[900];
+        int len = 0;
+        areas[0] = 0;
+        SCE_AT_DATA* w = sceAtSetOtStart();
+        while ((w = sceAtGetOtAddr(w)) != 0 && len < (int) sizeof areas - 24) {
+            len += snprintf(areas + len, sizeof areas - len, " %u:%s", (unsigned) w->no,
+                            w->id < sizeof kinds / sizeof kinds[0] ? kinds[w->id] : "?");
+        }
+        re4_log("menu state: room r%03x areas:%s (frame %u)", (unsigned) g->room_id, areas, n);
+    }
+}
+struct MenuStateTraceInit {
+    MenuStateTraceInit()
+    {
+        const char* t = getenv("RE4_TRACE_MENU");
+        if (t && *t == '1') {
+            re4_add_frame_hook(menuStateTrace);
+        }
+    }
+} gMenuStateTraceInit;
+}  // namespace
 
 // handed to the platform layer when this library loads (runtime/pad.cpp)
 extern "C" void re4_pad_menu_probe(int (*probe)(void));

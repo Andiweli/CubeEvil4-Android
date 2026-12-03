@@ -148,6 +148,7 @@ struct Core {
     int (*cardExport)(int, unsigned char*, unsigned, char*, int);
     int (*cardImport)(const unsigned char*, unsigned, int, char*, int);
     unsigned (*frameCount)(void);
+    unsigned (*qteButtons)(void);  // (1.2.5) optional
     int (*gameThread)(void);
     long (*freeAt)(void);
     void (*addFrameHook)(void (*)(unsigned));
@@ -376,6 +377,7 @@ void frameHook(unsigned)
     Control* c = gControl;
     c->frames.store(core.frameCount ? core.frameCount() : 0);
     c->rumble.store(core.rumble());
+    c->qteButtons.store(core.qteButtons ? core.qteButtons() : 0u);
     c->freeAt.store(core.freeAt ? (int32_t) core.freeAt() : -1);
     gNewFrame.store(true);
     ring(c->inputBell);
@@ -837,6 +839,7 @@ bool loadCore(std::string& problem)
     bind(core.cardExport, "re4_core_card_export");
     bind(core.cardImport, "re4_core_card_import");
     bind(core.frameCount, "re4_core_frame_count");
+    bind(core.qteButtons, "re4_core_qte_buttons", false);
     bind(core.gameThread, "re4_core_game_thread");
     bind(core.freeAt, "re4_trace_free_at", false);
     bind(core.logFile, "re4_log_file", false);

@@ -609,6 +609,13 @@ unsigned re4ipc_rumble(void)
     return c ? c->rumble.load() : 0;
 }
 
+// (1.2.5) re4_core_qte_buttons of the core process (its frame hook writes it with the rumble)
+unsigned re4ipc_qte_buttons(void)
+{
+    Control* c = control();
+    return c ? c->qteButtons.load() : 0;
+}
+
 void re4ipc_vsync(int64_t ns)
 {
     Control* c = control();
