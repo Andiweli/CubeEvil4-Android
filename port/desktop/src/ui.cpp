@@ -1851,7 +1851,7 @@ bool Ui::Impl::bindEvent(const SDL_Event &e) {
       key = kPadButton + e.gbutton.button;
     }
     if (!padFreeButton(key)) {
-      mapNote = T(ingame_map_fixed_key);
+      mapNote = T(ingame_map_fixed_dpad);  // (1.2.5) only the D-pad is fixed
       return true;
     }
   } else if (e.type == SDL_EVENT_KEY_UP || e.type == SDL_EVENT_MOUSE_BUTTON_UP || e.type == SDL_EVENT_GAMEPAD_BUTTON_UP ||
@@ -2107,6 +2107,8 @@ void Ui::Impl::pageControls() {
   if (!mapNote.empty())
     paragraph(mapNote.c_str(), ImGui::GetContentRegionAvail().x, kOrange);
   paragraph(T(desk_mapping_help), ImGui::GetContentRegionAvail().x);
+  // (1.2.5) A and B in the game's menus and at quick-time prompts (CoreMenu: under ingame_map_fixed_controller)
+  paragraph(T(ingame_map_controller_menus), ImGui::GetContentRegionAvail().x);
   if (button("reset", T(desk_mapping_reset), S(300))) {
     input->PadMap() = ActionMap::Defaults(ActionMap::kController);
     input->KeyboardMap() = ActionMap::Defaults(ActionMap::kKeyboard);

@@ -361,3 +361,34 @@ back in the menus as before, while playing they can do other things. Keyboard an
   - input_test: the defaults as before, the mapped layout (X = A, A = X, R2 + A still fires), defaults saved and
     loaded give the same text.
   - Not checked: a real controller, the retail discs.
+
+### 1.2.5: Android 1.2.5 merged (ffb5dd3e), the rules as Android's
+
+Master ffb5dd3e (version 1.2.5, vc 138; the core's menu bit and `re4_core_qte_buttons`; the texts) merged into
+`windows` (fefb852a). The Windows controller follows the Android thread's rules (CoreInput.java), the owner's wish that
+both behave alike:
+
+- The core's menu bit (0x10) now also covers the typewriter's memory card screens, the result tables, the debug tool
+  menu and a room's message (core only).
+- Quick-time prompts (`rumble & 0x20` and `re4_core_qte_buttons()`: A 0x100, B 0x200, X, Y, Z, L, R; 0 for the plain
+  "A" of doors and ladders): with the player's mapping a controller key whose DEFAULT button the prompt shows gives
+  that button alone (`Input::padButtons`), every other key keeps the mapping, so the mapped action key works as well;
+  keys held when the prompt came up keep their mapped meaning until let go (`qteOld_`); such a key is never the app
+  menu or a weapon switch during the prompt. Not with the alternate controls. CubeEvil4.log: "quick-time prompt
+  0x....".
+- A key held across the switch to or from a game menu: the buttons only the new layout gives wait until it is let go
+  (`carried_`, CoreInput.setMenu; into the game A, B, L, R go on).
+- The app menu in the game's menus: BACK, and the player's "App menu" key when its default gives no game button.
+- New (Windows only): the controller keys held when the options open or close are not the game's until let go (B that
+  closed the options went back in the game's inventory as well).
+- Mapping page: "The D-pad stays fixed." (`ingame_map_fixed_dpad`) when the D-pad is pressed while waiting, and the
+  note `ingame_map_controller_menus` under the page's help.
+- Checked on the PC (debug discs, virtual controller, O2 core):
+  - r10a boulder, Action on X: A mashed (its default shows the prompt) and X mashed (the mapping) both escape; the dodge
+    came as L+R and as A+B (X + B held); the default layout escapes twice. The log names the prompts 0x0100, 0x0060,
+    0x0300.
+  - r103, Action on X, App menu on R3: A held across opening the inventory gave no A there (0x0800 only) until a new
+    press (Equip); R3 opened the options over the inventory, B closed them and the inventory's Equip stayed.
+  - Default layout: A 0x0100, B 0x0200, X 0x0400, RT 0x0020, RB 0x0010 (map), BACK opened and closed the options over
+    the map; input_test all passed.
+  - Not checked: a real controller, the retail discs, the stick prompts.

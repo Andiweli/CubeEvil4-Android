@@ -68,12 +68,14 @@ public:
   // events of the window (SDL_EVENT_KEY_*, MOUSE_*, GAMEPAD_*); true when the event was the game's input
   bool Event(const SDL_Event &e);
   // once a frame: the pad for re4_core_pad, from the controller, the keyboard and the mouse; `rumble` is the core's
-  // word of the frame before (re4_core_rumble: bit 4 a game menu, bit 6 the scope or the binoculars)
-  Re4CorePad Pad(unsigned rumble);
+  // word of the frame before (re4_core_rumble: bit 4 a game menu, bit 5 a button prompt, bit 6 the scope or the
+  // binoculars); `qte` the quick-time prompt's GameCube buttons then (re4_core_qte_buttons, 0 none)
+  Re4CorePad Pad(unsigned rumble, unsigned qte = 0);
   SDL_Gamepad *Gamepad() const { return pad_; }
   bool Menu() const { return menu_; }  // a game menu is open (the pad's word)
   // (1.2.5) the controller's key of "App menu" (SELECT by default; any button now) went down since the last call: the
-  // player's key while playing, SELECT in the game's menus (Pad notes it)
+  // player's key while playing; SELECT in the game's menus, and the player's key there when its default gives no game
+  // button (Pad notes it)
   bool TakeAppMenu() {
     const bool asked = appMenuAsked_;
     appMenuAsked_ = false;
@@ -123,6 +125,20 @@ private:
   ActionMap keyboardMap_, padMap_, keyboardDefault_, padDefault_;
   bool menu_ = false, zoomView_ = false;
   bool appMenuHeld_ = true, appMenuAsked_ = false;
+  // (1.2.5, CoreInput.setQtePrompt / mappedButtons) the quick-time prompt's GameCube buttons (0 none): with the player's
+  // controller mapping a key whose DEFAULT button the prompt shows gives that button alone, every other key keeps the
+  // mapping; the keys held when the prompt came up (qteOld_) keep their mapped meaning until let go
+  unsigned qte_ = 0;
+  std::set<int> qteOld_;
+  std::uint16_t defaultButton(int key) const;  // the GameCube buttons `key` alone gives in the default layout
+  std::uint16_t padButtons(const std::set<int> &held, bool aimLatched, bool knifeLatched);
+  // (1.2.5, CoreInput.setMenu: menuChanged / carried) a key held across the switch to or from a game menu: a button that
+  // only the new layout gives waits until it is let go
+  bool menuChanged_ = false;
+  // (1.2.5) the controller's keys held when the options opened or closed (Clear): not the game's until let go (B that
+  // closed the options no longer goes back in the game's menu as well)
+  std::set<int> padSuppressed_;
+  std::uint16_t carried_ = 0, lastButtons_ = 0;
   float lookX_ = 0, lookY_ = 0;  // the mouse as the camera's C stick (-1..1)
   std::uint64_t lastMoveMs_ = 0;
   float wheelRest_ = 0;

@@ -873,7 +873,20 @@ int main(int argc, char **argv) {
       continue;
     }
 
-    Re4CorePad p = input.Pad(rumble);
+    // (1.2.5) a quick-time prompt (bit 5 a button prompt): its GameCube buttons from the core (0 for the plain "A" of
+    // doors and ladders); with the player's mapping the keys that show them press them
+    const unsigned qte = (rumble & 0x20) ? re4_core_qte_buttons() : 0;
+    {
+      static unsigned lastQte = 0;
+      static int qteLines = 0;
+      if (qte != lastQte && qte && qteLines++ < 40) {
+        char line[96];
+        std::snprintf(line, sizeof line, "quick-time prompt 0x%04x: the keys whose default shows it press it", qte);
+        re4_desktop_log("input", line);
+      }
+      lastQte = qte;
+    }
+    Re4CorePad p = input.Pad(rumble, qte);
     if (input.TakeAppMenu()) {
       // (1.2.5) the controller's "App menu" key (SELECT by default) opens the options, as F1
       openOptions();

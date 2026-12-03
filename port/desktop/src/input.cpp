@@ -228,6 +228,18 @@ void Input::Clear() {
   lastMoveMs_ = 0;
   wheelRest_ = 0;
   menuPointer_ = false;
+  menuChanged_ = false;
+  carried_ = lastButtons_ = 0;
+  padSuppressed_.clear();
+  if (pad_) {
+    for (int b = 0; b < SDL_GAMEPAD_BUTTON_COUNT; b++)
+      if (SDL_GetGamepadButton(pad_, static_cast<SDL_GamepadButton>(b)))
+        padSuppressed_.insert(kPadButton + b);
+    if (axis(pad_, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) >= kLatchPress)
+      padSuppressed_.insert(kPadLeftTrigger);
+    if (axis(pad_, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) >= kLatchPress)
+      padSuppressed_.insert(kPadRightTrigger);
+  }
 }
 
 Input::Input()
@@ -347,6 +359,32 @@ void Input::mouseMoved(float dx, float dy) {
   lookY_ = zoomView_ ? 0 : std::max(-1.0f, std::min(1.0f, sy * rate * lookK));
 }
 
+std::uint16_t Input::defaultButton(int key) const {
+  return padDefault_.Buttons([key](int k) { return k == key; });
+}
+
+std::uint16_t Input::padButtons(const std::set<int> &held, bool aimLatched, bool knifeLatched) {
+  const auto is = [&](int k) { return held.count(k) != 0; };
+  if (!qte_)
+    return padMap_.Buttons(is, aimLatched, knifeLatched);
+  // (1.2.5, CoreInput.mappedButtons) a key whose default button the prompt shows gives that button alone (unless held
+  // when the prompt came up); every other key keeps the mapping, so the mapped key of the action works as well
+  std::uint16_t shown = 0;
+  std::set<int> taken;
+  for (int k : held) {
+    if (qteOld_.count(k))
+      continue;
+    const std::uint16_t b = defaultButton(k) & qte_;
+    if (!b)
+      continue;
+    shown |= b;
+    taken.insert(k);
+  }
+  if (taken.empty())
+    return padMap_.Buttons(is, aimLatched, knifeLatched);
+  return padMap_.Buttons([&](int k) { return is(k) && !taken.count(k); }, aimLatched, knifeLatched) | shown;
+}
+
 bool Input::IsAppMenuButton(int b) const {
   for (int k : padMap_.Keys(kAppMenu))
     if (k == kPadButton + b)
@@ -362,9 +400,10 @@ bool Input::keyUsed(int key) const {
   return false;
 }
 
-Re4CorePad Input::Pad(unsigned rumble) {
+Re4CorePad Input::Pad(unsigned rumble, unsigned qte) {
   const bool menuNow = (rumble & 0x10) != 0;
-  if (menuNow != menu_) {
+  const bool menuSwitched = menuNow != menu_;
+  if (menuSwitched) {
     menu_ = menuNow;
     menuPointer_ = false;
   }
@@ -400,18 +439,48 @@ Re4CorePad Input::Pad(unsigned rumble) {
     if (padHeld.count(pad(SDL_GAMEPAD_BUTTON_DPAD_LEFT))) hats |= kGcLeft;
     if (padHeld.count(pad(SDL_GAMEPAD_BUTTON_DPAD_RIGHT))) hats |= kGcRight;
   }
+  // (1.2.5) the keys held when the options opened or closed wait until let go
+  for (auto it = padSuppressed_.begin(); it != padSuppressed_.end();) {
+    if (padHeld.erase(*it))
+      ++it;
+    else
+      it = padSuppressed_.erase(it);
+  }
   const auto padIs = [&](int k) { return padHeld.count(k) != 0; };
+  // (1.2.5, CoreInput.setMenu) a key held at the switch to or from a game menu: the buttons the new layout adds wait
+  if (menuSwitched)
+    menuChanged_ = !keyboard_.empty() || !padHeld.empty();
+  // (1.2.5, CoreInput.setQtePrompt) the quick-time prompt (bit 5 a prompt; its buttons from the core): the keys held as
+  // it comes up keep their mapped meaning until let go
   {
-    // (1.2.5) "App menu" on the player's key while playing, on SELECT in the game's menus (as the other defaults there)
+    const unsigned q = (rumble & 0x20) ? qte & (kGcA | kGcB | kGcX | kGcY | kGcZ | kGcL | kGcR) : 0;
+    if (q != qte_) {
+      qteOld_.clear();
+      if (q)
+        qteOld_ = padHeld;
+      qte_ = q;
+    }
+    for (auto it = qteOld_.begin(); it != qteOld_.end();)
+      it = padHeld.count(*it) ? std::next(it) : qteOld_.erase(it);
+  }
+  // the alternate controls (CoreInput.layoutButton, not in a game menu): Y = Z, LB = L, RB = Y, LT = R, RT = A
+  const bool alt = alternate && pad_ && !menu_;
+  // a key that shows a button of the quick-time prompt (with the player's mapping) is the game's, never the app's
+  const bool ownMap = !menu_ && !alt;
+  const auto prompted = [&](int k) { return ownMap && qte_ && (defaultButton(k) & qte_) != 0; };
+  {
+    // (1.2.5) "App menu" on the player's key while playing; in the game's menus (and with the alternate controls) on
+    // SELECT, and on the player's key when its default gives no game button (CoreInput.appFunctionOf)
     bool appNow = false;
-    for (int k : (menu_ ? padDefault_ : padMap_).Keys(kAppMenu))
-      appNow |= padIs(k);
+    for (int k : (ownMap ? padMap_ : padDefault_).Keys(kAppMenu))
+      appNow |= padIs(k) && !prompted(k);
+    if (menu_ && !alternate)
+      for (int k : padMap_.Keys(kAppMenu))
+        appNow |= padIs(k) && defaultButton(k) == 0;
     if (appNow && !appMenuHeld_)
       appMenuAsked_ = true;
     appMenuHeld_ = appNow;
   }
-  // the alternate controls (CoreInput.layoutButton, not in a game menu): Y = Z, LB = L, RB = Y, LT = R, RT = A
-  const bool alt = alternate && pad_ && !menu_;
   std::uint16_t padBits = 0;
   float padL = 0, padR = 0, fireR2 = 0;
   if (alt) {
@@ -427,7 +496,7 @@ Re4CorePad Input::Pad(unsigned rumble) {
   } else {
     // (1.2.5) every controller button but the D-pad can be mapped: the player's layout while playing, the default one
     // in the game's menus and sub-screens (A confirms, B goes back), as the keyboard's
-    padBits = (menu_ ? padDefault_ : padMap_).Buttons(padIs);
+    padBits = menu_ ? padDefault_.Buttons(padIs) : padButtons(padHeld, false, false);
   }
   // the keyboard and the mouse: the player's mapping while playing, the default in the game's menus
   const ActionMap &keys = menu_ ? keyboardDefault_ : keyboardMap_;
@@ -469,7 +538,7 @@ Re4CorePad Input::Pad(unsigned rumble) {
     padL = latchedL_ ? 1.0f : 0.0f;
     padR = latchedR_ ? 1.0f : 0.0f;
     if (!alt)
-      padBits = padMap_.Buttons(padIs, latchedR_, latchedL_);
+      padBits = padButtons(padHeld, latchedR_, latchedL_);
     keyBits = keys.Buttons(held, latchedR_, latchedL_);
   } else {
     latchedL_ = latchedR_ = pressedL_ = pressedR_ = false;
@@ -549,7 +618,7 @@ Re4CorePad Input::Pad(unsigned rumble) {
   bool nextNow = false, prevNow = false;
   const bool aimL = latchLR && latchedR_, knifeL = latchLR && latchedL_;
   auto keyOn = [&](int k) { return held(k) && !keyboardMap_.SecondOfHeld(k, held, aimL, knifeL); };
-  auto padOn = [&](int k) { return padIs(k) && !padMap_.SecondOfHeld(k, padIs, aimL, knifeL); };
+  auto padOn = [&](int k) { return padIs(k) && !prompted(k) && !padMap_.SecondOfHeld(k, padIs, aimL, knifeL); };
   for (int k : keyboardMap_.Keys(kNextWeapon)) nextNow |= keyOn(k);
   for (int k : padMap_.Keys(kNextWeapon)) nextNow |= padOn(k);
   for (int k : keyboardMap_.Keys(kPrevWeapon)) prevNow |= keyOn(k);
@@ -576,6 +645,17 @@ Re4CorePad Input::Pad(unsigned rumble) {
     buttons |= kGcL;
   if (clickR_)
     buttons |= kGcR;
+  // (1.2.5, CoreInput.pad: carried) after a switch with a key held: the buttons new since the frame before wait until
+  // let go (into the game the held actions A, B, L, R go on)
+  if (menuChanged_) {
+    carried_ = buttons & ~lastButtons_;
+    if (!menu_)
+      carried_ &= ~(kGcA | kGcB | kGcL | kGcR);
+    menuChanged_ = false;
+  }
+  carried_ &= buttons;
+  buttons &= ~carried_;
+  lastButtons_ = buttons;
   Re4CorePad p{};
   p.buttons = buttons;
   p.stickX = static_cast<int8_t>(raw(lx, kMainRaw));
