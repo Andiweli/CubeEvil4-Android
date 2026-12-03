@@ -527,6 +527,8 @@
     <string name="ingame_map_no_code">O Android não dá a este botão nenhum código de tecla: não pode ser atribuído.</string>
     <string name="ingame_map_fixed_keyboard">Fixo: as setas são o direcional, Enter confirma, Backspace volta.</string>
     <string name="ingame_map_fixed_controller">Fixo: o analógico esquerdo anda, o direito olha, o direcional continua sendo o direcional.</string>
+    <string name="ingame_map_controller_menus">Nos menus e mensagens do jogo, A sempre confirma e B volta. Nos QTEs funcionam os botões mostrados e também os seus.</string>
+    <string name="ingame_map_fixed_dpad">O direcional é fixo.</string>
     <string name="ingame_map_default">Padrão: %1$s</string>
     <string name="ingame_map_second">%1$s + a segunda tecla …</string>
     <string name="ingame_map_hold">Segure a primeira tecla …</string>

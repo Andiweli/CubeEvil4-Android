@@ -1824,6 +1824,8 @@ final class CoreMenu extends Dialog {
     }
     if (!keyboard && input.getBoolean(CoreActivity.ALT_CONTROLS, false)) help(R.string.ingame_controller_alternate_note);
     help(keyboard ? R.string.ingame_map_fixed_keyboard : R.string.ingame_map_fixed_controller);
+    // (1.2.5, the project owner: every controller key free but the D-pad, A and B confirm and go back in the menus)
+    if (!keyboard) help(R.string.ingame_map_controller_menus);
     if (keyboard) {
       help(R.string.ingame_mouse_help);
       help(R.string.ingame_keyboard_c_help);  // (0.99.15, GitHub #247: the knife by the mouse, the C stick's keys)
@@ -1928,7 +1930,8 @@ final class CoreMenu extends Dialog {
     captureAction = -1;
     main.removeCallbacks(captureTimeout);
     if (after == null) {
-      pendingStatus = s(R.string.ingame_map_fixed_key);
+      pendingStatus = s(mapKind == ActionMap.KIND_KEYBOARD ? R.string.ingame_map_fixed_key
+          : R.string.ingame_map_fixed_dpad);
     } else {
       for (int a = 0; a < ActionMap.ACTIONS; a++) {
         if (a != action && ActionMap.available(mapKind, a) && !java.util.Arrays.equals(before.keys(a), after.keys(a))) {
@@ -1964,7 +1967,7 @@ final class CoreMenu extends Dialog {
     } else if (keyboard != wantKeyboard) {
       showMapStatus(s(wantKeyboard ? R.string.ingame_map_use_keyboard : R.string.ingame_map_use_controller));
     } else if (wantKeyboard ? ActionMap.fixedKeyboardButton(key) != 0 : CoreInput.dpad(key) != 0) {
-      showMapStatus(s(R.string.ingame_map_fixed_key));
+      showMapStatus(s(wantKeyboard ? R.string.ingame_map_fixed_key : R.string.ingame_map_fixed_dpad));
     } else if (!wantKeyboard && !controllerKey) {
       showMapStatus(s(R.string.ingame_map_use_controller));
     } else {

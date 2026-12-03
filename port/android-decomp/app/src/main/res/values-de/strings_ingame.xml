@@ -523,6 +523,8 @@
     <string name="ingame_map_no_code">Android gibt dieser Taste keinen Tastencode: sie kann nicht belegt werden.</string>
     <string name="ingame_map_fixed_keyboard">Fest: die Pfeiltasten sind das Steuerkreuz, Enter bestätigt, Rücktaste geht zurück.</string>
     <string name="ingame_map_fixed_controller">Fest: der linke Stick läuft, der rechte schaut, das Steuerkreuz bleibt das Steuerkreuz.</string>
+    <string name="ingame_map_controller_menus">In den Menüs und Meldungen des Spiels bestätigt A immer und B geht zurück. Bei QTEs wirken die angezeigten Tasten und deine eigenen.</string>
+    <string name="ingame_map_fixed_dpad">Das Steuerkreuz bleibt fest.</string>
     <string name="ingame_map_default">Standard: %1$s</string>
     <string name="ingame_map_second">%1$s + zweite Taste …</string>
     <string name="ingame_map_hold">Erste Taste halten …</string>

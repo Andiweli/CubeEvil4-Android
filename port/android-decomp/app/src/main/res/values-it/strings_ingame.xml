@@ -526,6 +526,8 @@
     <string name="ingame_map_no_code">Android non assegna a questo tasto alcun codice: non può essere associato.</string>
     <string name="ingame_map_fixed_keyboard">Fissi: le frecce sono la croce, Invio conferma, Backspace torna indietro.</string>
     <string name="ingame_map_fixed_controller">Fissi: lo stick sinistro muove, il destro guarda, la croce resta la croce.</string>
+    <string name="ingame_map_controller_menus">Nei menu e nei messaggi del gioco A conferma sempre e B torna indietro. Nei QTE funzionano i tasti mostrati e anche i tuoi.</string>
+    <string name="ingame_map_fixed_dpad">La croce resta fissa.</string>
     <string name="ingame_map_default">Predefinito: %1$s</string>
     <string name="ingame_map_second">%1$s + il secondo tasto …</string>
     <string name="ingame_map_hold">Tieni il primo tasto …</string>

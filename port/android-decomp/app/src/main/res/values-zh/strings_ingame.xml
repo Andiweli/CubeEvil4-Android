@@ -521,6 +521,8 @@
     <string name="ingame_map_no_code">Android 没有为这个按键提供键码：无法分配。</string>
     <string name="ingame_map_fixed_keyboard">固定：方向键为十字键，回车确认，退格返回。</string>
     <string name="ingame_map_fixed_controller">固定：左摇杆移动，右摇杆观察，十字键仍为十字键。</string>
+    <string name="ingame_map_controller_menus">在游戏的菜单和消息中，A 始终确认，B 始终返回。QTE 时，显示的按键和你自己的按键都有效。</string>
+    <string name="ingame_map_fixed_dpad">十字键是固定的。</string>
     <string name="ingame_map_default">默认：%1$s</string>
     <string name="ingame_map_second">%1$s + 第二个键 …</string>
     <string name="ingame_map_hold">按住第一个键 …</string>
