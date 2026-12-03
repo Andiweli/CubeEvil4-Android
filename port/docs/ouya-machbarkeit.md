@@ -893,3 +893,29 @@ zusammengeführt a54a5931); die lokale 1.2.0-Arbeit der Haupt-App ist nicht dabe
   `re4_host --runtime-test` 0 Fehler; `check.sh` alle Szenen bestanden; `compare_frames.sh` r100 und r101 direkt, genau
   und wie auf dem Tegra 3 je 0 abweichende Bilder; Menütexte ohne Befund. Nicht geprüft: auf der OUYA (Minikarte,
   Waffenanzeige, Unterseiten mit dem Controller, Berserker-Zeile fehlt), mit echter Tastatur (1–9, Mausrad).
+
+### 1.3.0-OUYA: aus der Haupt-App 1.2.4 übernommen (03.12.2026)
+
+Auswahl des Projektinhabers (03.12.2026, Gruppen 1 bis 4) aus 1.1.8 bis 1.2.4 (origin/master d2a6f8ac, zusammengeführt
+acf00048; Konflikt nur in `berserker.cpp`: das Ausblenden der japanischen Zeile vor dem `RE4_BERSERKER=0` der OUYA).
+
+- **Mit dem Kern:** „Schatten & Licht“ aus lässt die Lichtmuster der Räume (Patch 0266; r317, Krausers Messerkampf und
+  die Insel waren auf der OUYA, wo der Schalter voreingestellt aus ist, fast schwarz), Waffen-Schnellwechsel nur im
+  Spiel und mit Schaft und Zielfernrohr, r101-Glocke beim Instant-Spielstand (0270), 0268/0269, der Schalldämpfer
+  bleibt bei Leon und ist leise (0273, 0274).
+- **AUDIO** (Wunsch eines Spielers): Musik und Effekte 0–100 % als Schieberegler (D-Pad links/rechts, auch das
+  Steuerkreuz als Hat und der Stick), je eine Stummschaltung; `re4ipc_set_sound_volume` beim Start und bei jeder
+  Änderung. Die Hauptseite hat jetzt sechs Seiten in drei Reihen.
+- **Steuerung:** Zielhilfe (Laserstrahl, Laserpunkt, Fadenkreuz, aus; `re4ipc_set_laser_colour` Bits 4..7, Farbe
+  bleibt das Rot des Spiels) und Ziel-Kurve (die Kurve aus `CoreInput.aimCurve` der Haupt-App in `sendPad`, mit dem
+  Maßstab 100 der OUYA-App, solange L oder R gehalten wird und kein Spielmenü offen ist); Schnellfeuer in vier Stufen
+  (Bits 30 und 19; ein „An“ aus 1.2.0-OUYA gilt als „Nur Schusswaffen“) neben der Messer-Parade (Bit 31).
+- **Cheats:** „In den Koffer“ mit vier Auswahlfeldern (‹ / › wählen, die Mitte legt den Gegenstand in den Koffer;
+  Aktion 0x100 + Gegenstand) statt der sechs Waffen-Knöpfe, „Heilung“ (Erste-Hilfe-Spray, Kräuter), „Genickbruch
+  (HUNK)“ (`re4ipc_set_neck_break`).
+
+- **Geprüft (03.12.2026, PC):** Kern für Android 4.1 ohne Fehler (47 Stubs wie erwartet); App mit Gradle gebaut, Lint
+  ohne Fehler und ohne `NewApi`; die 211 Android-Funktionen der App-Bibliothek gibt es alle in API 16;
+  `re4_host --runtime-test` 0 Fehler; `check.sh` alle Szenen bestanden; `compare_frames.sh` r100 und r101 je 0
+  abweichende Bilder; Menütexte ohne Befund. Nicht geprüft: auf der OUYA und dem Retroid (Audio-Regler mit dem
+  Steuerkreuz, die Auswahlfelder „In den Koffer“, Zielhilfe, Ziel-Kurve, Parade).
