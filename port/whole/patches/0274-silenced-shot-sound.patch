@@ -1,0 +1,67 @@
+# Port patch (1.2.4, the project owner, 02.12.2026: "Generell wäre leiser Klang mit allen Schalldämpfern sinnvoll und
+# logisch"): the silenced shot's sound for the Punisher and the Blacktail. Our own addition, not a bug of the prototype.
+# With a silencer the handgun (wep/objRuger.cpp: wep02, Wesker's wep43) plays the game's own silenced shot, SE 0x18 of
+# the weapon's sound block, instead of its shot's sounds; the Punisher (wep01 objFn57) and the Blacktail (wep04
+# cObjXd9) played their loud shot with or without one, though their sound blocks hold the same sample as 0x18 (on all
+# five discs: debug, EU, US, JP, KR). Now they play 0x18 with a silencer on them (re4_quiet_shot_sound,
+# runtime/quiet_shot.cpp: weapon type 1 and a playable 0x18 in the block) at the handgun's volume (107: their blocks
+# have it at 127 and 110, never played by the prototype; the loaded table's entry goes down in memory, SndCall's own
+# volume does not reach the weapons' sounds); without one their shot as before. RE4_QUIET_SOUND_OFF=1 (or
+# RE4_QUIET_SHOT_OFF=1) as before 1.2.4.
+--- a/src/wep01/objFn57.cpp	2026-12-02 14:08:01.310617804 +0100
++++ b/src/wep01/objFn57.cpp	2026-12-02 14:08:01.346618033 +0100
+@@ -10,6 +10,7 @@
+ #include "rnd.h"
+ 
+ extern "C" int re4_quiet_shot(void); /* port (patch 0273): runtime/quiet_shot.cpp, the quiet silencer */
++extern "C" int re4_quiet_shot_sound(void); /* port (patch 0274): runtime/quiet_shot.cpp, the silenced shot's sound */
+ 
+ class cObjFn57 : public cObjWep {
+ public:
+@@ -89,8 +90,14 @@
+             m = WEP_ARC_PTR(0x37);
+         }
+         MotionSetCore(this, &Motion, m, 0, 0, 0, 0);
+-        SndCall(2, 0, &pos, 0, 0, 0);
+-        SndCall(2, 2, &pos, 0, 0, 0);
++        /* port (patch 0274): with a silencer on it the game's own silenced shot 0x18 (the handgun's sample, also in this
++           weapon's sounds) at the handgun's volume instead of its shot */
++        if (re4_quiet_shot_sound()) {
++            SndCall(2, 0x18, &pos, 0, 0, 0);
++        } else {
++            SndCall(2, 0, &pos, 0, 0, 0);
++            SndCall(2, 2, &pos, 0, 0, 0);
++        }
+         zero = 0;
+         /* port (patch 0273): with a silencer on it only the enemies near the shot hear it */
+         if (!re4_quiet_shot()) {
+--- a/src/wep04/wep04.cpp	2026-12-02 14:08:01.310617804 +0100
++++ b/src/wep04/wep04.cpp	2026-12-02 14:08:01.346618033 +0100
+@@ -11,6 +11,7 @@
+ #include "rnd.h"
+ 
+ extern "C" int re4_quiet_shot(void); /* port (patch 0273): runtime/quiet_shot.cpp, the quiet silencer */
++extern "C" int re4_quiet_shot_sound(void); /* port (patch 0274): runtime/quiet_shot.cpp, the silenced shot's sound */
+ 
+ void PlHandgunMove(cPlayer* pl);   // wep/pl_handgun.cpp
+ cObjWep* equipWeapon(cPlayer* pl);
+@@ -138,10 +139,16 @@
+             }
+         }
+         MotionSetCore(this, &Motion, m, 0, 0, 0, 0);
+-        SndCall(2, 2, &pos, 0, 0, 0);
+-        SndCall(2, 4, &pos, 0, 0, 0);
+         zero = 0;
+-        SndCall(2, zero, &pos, 0, 0, 0);
++        /* port (patch 0274): with a silencer on it the game's own silenced shot 0x18 (the handgun's sample, also in this
++           weapon's sounds) at the handgun's volume instead of its shot */
++        if (re4_quiet_shot_sound()) {
++            SndCall(2, 0x18, &pos, 0, 0, 0);
++        } else {
++            SndCall(2, 2, &pos, 0, 0, 0);
++            SndCall(2, 4, &pos, 0, 0, 0);
++            SndCall(2, zero, &pos, 0, 0, 0);
++        }
+         /* port (patch 0273): with a silencer on it only the enemies near the shot hear it */
+         if (!re4_quiet_shot()) {
+             StaFlagOn(pG, STA_PL_FIRE);

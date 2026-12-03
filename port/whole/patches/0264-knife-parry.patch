@@ -1,0 +1,34 @@
+# Port patch, "Knife parry" (1.1.8, the project owner's wish after the study reports/parry-mod-2026-11-28; the app menu's
+# Controls -> Assists, off by default; runtime/parry.cpp): em10AtkCk, the hit test of every Ganado melee swing (em10..em17,
+# em19..em1f, em20), first asks re4_parry_em10 whether the player parried the swing (a knife slash or draw started at most
+# 10 / 8 / 6 frames by difficulty before it reached him, facing the Ganado); then no damage, the swing counts as done
+# (Atk_ck), the armour clank SE 8/0xD, the wall sparks 0x44 on the weapon and the rumble 7. Off: as the game.
+--- a/src/em10/em10.cpp	2026-11-28 19:12:57.276410031 +0100
++++ b/src/em10/em10.cpp	2026-11-28 19:12:57.292412560 +0100
+@@ -23118,6 +23118,7 @@
+ // Attack hit check for attack `no` between `a` and `b` (Em10AtkTbl[no] gives range / damage).
+ // Returns 1 when the player or the partner was hit; `parts` is the model part used for the 0xD
+ // (chainsaw) hit effect direction.
++extern "C" int re4_parry_em10(cEm* em, ATK_INFO* info, Vec* a, Vec* b, int no, int wepType, int emType); /* port (patch 0264): runtime/parry.cpp */
+ int em10AtkCk(cEm10* em, Vec* a, Vec* b, int no, int parts)
+ {
+     FREE_EM10* w = EM10_WK(em);
+@@ -23158,6 +23159,18 @@
+         info.power = 9999;
+         info.flag = 4;
+     }
++    /* port (patch 0264): "Knife parry" (1.1.8, runtime/parry.cpp): a knife slash started just before the swing reaches
++       the player: no damage, the armour clank, sparks on the weapon, a short rumble, the swing is over; the Ganado
++       staggers at the next frame */
++    if (re4_parry_em10(em, &info, a, b, no, w->Wep_type, em->type)) {
++        w->Atk_ck = 1;
++        SndCall(8, 0xD, &em->pos, em->id, 0, em);
++        if (w->pWeapon) {
++            EstSet(w->pWeapon, -1, 0, 0, EFF_EM10, 0x44, 0, ESP_CORE_KIND_NONE, w->pWeapon, 0);
++        }
++        VibSetData((VibDataTbl*) CORE_ARC(CORE_VIBRATION), 7, 1);
++        return 0;
++    }
+     hit = EmAtkHitCk(&info, a, b, 0);
+     if (hit) {
+     if (pG->Game_level <= 3) {

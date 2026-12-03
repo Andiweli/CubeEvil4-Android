@@ -31,10 +31,11 @@
 //            the room code's effects (EFF_ROOM), glows on a model other than the player's gun (a dynamite fuse, a
 //            Ganado's torch), the laser (esp 0x19), and every effect that is no plain sprite (lights, screen
 //            filters, shakes, sounds, ropes, cloth).
-//   shadows and light effects (bit 4): no shadows (patch 0219: ShadowTrans and the foot shadows; with them the
-//            light pictures that a shadow light projects onto figures), no lens glows (esp 0x0E), light shafts
-//            (0x14) or light blooms (0x45, the Filter00 spread). The rooms' lights themselves stay as they are, so
-//            nothing gets darker. The shadows also go in events and cut scenes: the game draws its shadow textures
+//   shadows and light effects (bit 4): no shadows (patch 0219: ShadowTrans and the foot shadows), no lens glows
+//            (esp 0x0E), light shafts (0x14) or light blooms (0x45, the Filter00 spread). The rooms' lights
+//            themselves stay as they are, so nothing gets darker: also the light patterns (1.1.8, patch 0266: the
+//            type 4 lights of kind 1..4 whose picture is cast onto the models; before, 0219 took them too and rooms
+//            like r317, Krauser's knife fight, went nearly black). The shadows also go in events and cut scenes: the game draws its shadow textures
 //            almost only there (debug starts of 90 rooms: r11b, r206, r215, r227, r228, r22b, r300, r316, every
 //            frame with a shadow texture in an event), and they cost the most there (12 to 25 % of the GPU time on
 //            the PC); the effect sprites of events stay.

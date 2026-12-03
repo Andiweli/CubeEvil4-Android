@@ -427,10 +427,12 @@ constexpr char kDofHead[] = "#version 300 es\nprecision highp float;\nprecision 
 // way each picture: one picture measured wrong (a twig or the gun at the centre for a moment,
 // a GPU's depth of an edge; the Retroid with MSAA, 19.10.2026: thin branches went soft for
 // one picture) changes nothing, a new distance is taken over in about a quarter of a second.
-// Texels 1 and 2: the last two measurements. restart: no picture before (all three anew).
+// Texels 1 and 2: the last two measurements. restart: no picture before (all three anew). fixedFocus (the menu's
+// "Static", 1.1.8, GxCore::StaticFocus): above 0 no measurement, all three texels that distance at full strength.
 // (its body: kDofHead + kDofDistance + this)
 constexpr char kDofFocusFs[] =
-    "uniform float player;\nuniform highp sampler2D history;\nuniform float restart;\nout vec4 o;\n"
+    "uniform float player;\nuniform highp sampler2D history;\nuniform float restart;\nuniform float fixedFocus;\n"
+    "out vec4 o;\n"
     "float measure() {\n"
     "  float z[35];\n"
     "  for (int i = 0; i < 35; ++i) z[i] = 0.0;\n"
@@ -465,6 +467,7 @@ constexpr char kDofFocusFs[] =
     "}\n"
     "void main() {\n"
     "  int i = int(gl_FragCoord.x);\n"
+    "  if (fixedFocus > 0.0) { o = vec4(focus(fixedFocus).rg, 1.0, 1.0); return; }\n"
     "  if (i == 2 && restart < 0.5) { o = texelFetch(history, ivec2(1, 0), 0); return; }\n"
     "  float m = measure();\n"
     "  if (i != 0 || restart > 0.5) { o = focus(m); return; }\n"
@@ -776,6 +779,55 @@ constexpr char kShadowMarkVs[] =
     "}\n";
 constexpr char kShadowMarkFs[] = "#version 300 es\nprecision mediump float;\nuniform vec4 mark;\nout vec4 o;\n"
                                  "void main() { o = mark; }\n";
+// (1.2.2) a figure's alpha-cut part (GxCore::ShadowCut: hair, fur): the same corners with the coordinates of its
+// texture (five floats a corner), cut by the game's alpha test on it (cutAlpha.x: the least alpha it keeps, half a
+// step below), into the map and as the figure's marks: the hair casts its own shape, not its cards' blocks
+constexpr char kShadowCutVs[] = "#version 300 es\n"
+                                "layout(location = 0) in vec3 aPos;\n"
+                                "layout(location = 1) in vec2 aUv;\n"
+                                "uniform vec4 lx;\n"
+                                "uniform vec4 ly;\n"
+                                "uniform vec4 lz;\n"
+                                "uniform vec4 lw;\n"
+                                "uniform vec4 glz;\n"
+                                "out vec2 vUv;\n"
+                                "void main() {\n"
+                                "  vec4 p = vec4(aPos, 1.0);\n"
+                                "  vec4 c = vec4(dot(lx, p), dot(ly, p), dot(lz, p), dot(lw, p));\n"
+                                "  c.z = mix(0.5 * c.z + 0.5 * c.w, c.z, glz.x);\n"
+                                "  gl_Position = c;\n"
+                                "  vUv = aUv;\n"
+                                "}\n";
+constexpr char kShadowCutFs[] = "#version 300 es\nprecision mediump float;\nuniform sampler2D cut;\n"
+                                "uniform vec4 cutAlpha;\nin vec2 vUv;\n"
+                                "void main() { if (texture(cut, vUv).a < cutAlpha.x) discard; }\n";
+constexpr char kShadowCutMarkVs[] =
+    "#version 300 es\n"
+    "layout(location = 0) in vec3 aPos;\n"
+    "layout(location = 1) in vec2 aUv;\n"
+    "uniform vec4 vp0;\n"
+    "uniform vec4 vp1;\n"
+    "uniform vec4 pr0;\n"
+    "uniform vec4 pr1;\n"
+    "uniform vec4 glz;\n"
+    "out vec2 vUv;\n"
+    "void main() {\n"
+    "  vec4 clip = vec4(pr0.x * aPos.x + pr0.y * aPos.z, pr0.z * aPos.y + pr0.w * aPos.z, pr1.x * aPos.z + pr1.y, -aPos.z);\n"
+    "  float W = vp1.z, H = vp1.w;\n"
+    "  gl_Position = vec4(((vp0.w - 342.0) * 2.0 / W - 1.0) * clip.w + vp0.x * 2.0 / W * clip.x,\n"
+    "                     ((vp1.x - 342.0) * 2.0 / H - 1.0) * clip.w + vp0.y * 2.0 / H * clip.y,\n"
+    "                     0.0, clip.w);\n"
+    "  float z01 = (vp0.z * clip.z + vp1.y * clip.w) / 16777215.0;\n"
+    "  gl_Position.z = mix(z01, 2.0 * z01 - clip.w, glz.x);\n"
+    "  gl_Position.xy -= gl_Position.w * vec2(1.0 / (6.0 * W), 1.0 / (6.0 * H));\n"
+    "  vUv = aUv;\n"
+    "}\n";
+constexpr char kShadowCutMarkFs[] = "#version 300 es\nprecision mediump float;\nuniform sampler2D cut;\n"
+                                    "uniform vec4 cutAlpha;\nuniform vec4 mark;\nin vec2 vUv;\nout vec4 o;\n"
+                                    "void main() {\n"
+                                    "  if (texture(cut, vUv).a < cutAlpha.x) discard;\n"
+                                    "  o = mark;\n"
+                                    "}\n";
 // One tile's darkening (0 lit .. 1 in full shadow) at the view-space surface e with its normal n (stage 5: the maps
 // share one depth atlas of 2 x 2 tiles; T.xy the tile's corner in the atlas, 0 or 0.5). Stage 6: a tile is a parallel
 // map or a point light's perspective one (TP.z 1; rows LX LY LZ LW, TP near, far along its axis, a texel's size per

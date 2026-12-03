@@ -104,6 +104,8 @@ final class CoreMenu extends Dialog {
     void controllerAimChanged(int mode);
     /** "Move and aim" (1.1.5): the left stick walks Leon while he aims (the preferences hold it). */
     void moveAimChanged(boolean on);
+    /** "Aim curve" (1.2.4): the aiming stick on a curve, fine with a small push (the preferences hold it). */
+    void aimCurveChanged(boolean on);
     /** The slider of gyro aiming: the turn rates times `value` (the preferences hold it). */
     void gyroSensitivityChanged(float value);
     /** The switches "Invert vertical" (`vertical`) and "Invert horizontal" of gyro aiming (the preferences hold them). */
@@ -131,10 +133,14 @@ final class CoreMenu extends Dialog {
     void quickReloadChanged(boolean on);
     /** "Gentler QTEs" (0.99.15): Professional's quick-time events as Normal's (CoreBridge.setGentleQte). */
     void gentleQteChanged(boolean on);
-    /** "Rapid fire" (1.1.6, Assists; CoreActivity.RAPID_FIRE holds it): the guns fire twice as fast. */
-    void rapidFireChanged(boolean on);
-    /** "Quick weapon switch" (1.1.7) and its "Grenades in the cycle". */
-    default void quickWeaponChanged(boolean on) { }
+    /** "Rapid fire" (1.1.6, Assists; CoreActivity.RAPID_MODE holds it since 1.1.8): 0 off, 1 the guns, 2 the knife, 3
+     *  both twice as fast. */
+    void rapidFireChanged(int mode);
+    /** "Knife parry" (1.1.8, Assists; CoreActivity.KNIFE_PARRY holds it): a knife slash just before a Ganado's swing. */
+    default void knifeParryChanged(boolean on) { }
+    /** "Quick weapon switch" (1.1.7; since 1.2.1 CoreActivity.QUICK_WEAPON_MODE: 0 off, 1 the D-pad only, 2 a swipe on
+     *  the life gauge only, 3 both) and its "Grenades in the cycle". */
+    default void quickWeaponModeChanged(int mode) { }
     default void quickWeaponGrenadesChanged(boolean on) { }
     /** The cheat "Costumes · Leon's jacket" (1.0): Leon keeps his brown jacket (CoreBridge.setLeonJacket). */
     void leonJacketChanged(boolean on);
@@ -142,13 +148,13 @@ final class CoreMenu extends Dialog {
     boolean gameLanguages();
     /** The debug build's discs are imported: SELECT held opens the game's debug menu (the button mapping says so). */
     boolean debugMenu();
-    /** The game's language of a "Game language" choice (2..6; 0 the device's; the language pack's choice
-     *  LanguagePacks.CHOICE its language with 0x100). */
+    /** The game's language of a "Game language" choice (2..6; 0 the device's; a language pack's choice
+     *  LanguagePacks.CHOICE_BASE + id: its language with 0x100 and the pack's id from bit 12 on). */
     int gameLanguageOf(int choice);
-    /** The player's language pack (LanguagePacks, port/docs/sprachpakete.md), null when none is imported. */
-    default LanguagePacks.Info languagePack() { return null; }
-    /** The game plays with the language pack now. */
-    default boolean languagePackInUse() { return false; }
+    /** The player's language packs (LanguagePacks, port/docs/sprachpakete.md), by id; empty when none is imported. */
+    default java.util.List<LanguagePacks.Info> languagePacks() { return java.util.Collections.emptyList(); }
+    /** The id of the language pack the game plays with now, 0 none. */
+    default int languagePackInUse() { return 0; }
     /** "Import language pack" (Cheats & Mods): the folder picker (folder) or the file picker (a ZIP), then the import on
      *  a thread of its own; `listener` hears its progress and its end on the main thread. */
     default void importLanguagePack(boolean folder, LanguagePacks.Listener listener) { }
@@ -178,6 +184,8 @@ final class CoreMenu extends Dialog {
     void merchantChanged(boolean weapons, boolean on);
     /** The cheat "Bloody mode" (1.1.3, ENEMIES AND WORLD; CoreActivity.BLOODY holds it). */
     void bloodyChanged(boolean on);
+    /** The cheat "Neck break (HUNK)" (1.2.2, ENEMIES AND WORLD beside "Bloody mode"; CoreActivity.NECK_BREAK holds it). */
+    void neckBreakChanged(boolean on);
     /** "More enemies" (1.1.0, ENEMIES AND WORLD): a new seed each time it goes on, 0 off (CoreActivity.MORE_ENEMIES). */
     void moreEnemiesChanged(int seed);
     /** "Photo mode" switched on and photo mode not on yet: the header's button starts it (1.1.0, the way on touch). */
@@ -265,6 +273,8 @@ final class CoreMenu extends Dialog {
   private int page, requestSerial;
   private boolean working, slotPresent;
   private TextView graphicsLine, cardLine, slotDetails, slotDate, slotStatus, cheatStatus;
+  // (1.2.2) under the resolution line: a fixed level with 60 FPS above the benchmark's 60 FPS level (showGraphics)
+  private TextView above60Hint;
   // Cheats & Mods, HD textures (mods()): the pack's line, the import button (Cancel while it runs)
   private TextView hdStatus;
   private Button hdImport;
@@ -466,11 +476,13 @@ final class CoreMenu extends Dialog {
     return caption;
   }
   /** Align a stack of buttons with the choices' option column; label 0 leaves the caption empty. */
-  private LinearLayout labelledOptions(int label) {
-    LinearLayout outer = new MenuLayout.Columns(getContext(), 170, 640, label == 0);
+  private LinearLayout labelledOptions(int label) { return labelledOptions(label == 0 ? null : s(label)); }
+  /** As labelledOptions(int), with a label made at run time (a language pack's name); null leaves it empty. */
+  private LinearLayout labelledOptions(String label) {
+    LinearLayout outer = new MenuLayout.Columns(getContext(), 170, 640, label == null);
     outer.setGravity(Gravity.TOP);
-    if (label != 0) {
-      outer.addView(rowLabel(s(label)));
+    if (label != null) {
+      outer.addView(rowLabel(label));
     } else outer.addView(new View(getContext()));
     LinearLayout options = column();
     outer.addView(options);
@@ -815,6 +827,9 @@ final class CoreMenu extends Dialog {
   /** "Even frame pacing" (1.1.0, Performance; on by default; CoreBridge.setEvenPacing). */
   static final String EVEN_PACING = "evenPacing";
   static boolean evenPacing(SharedPreferences g) { return g.getBoolean(EVEN_PACING, true); }
+  /** "Hold higher clocks" (1.2.4, Performance → Experimental, off by default; CoreBridge.setHoldClocks). */
+  static final String HOLD_CLOCKS = "holdClocks";
+  static boolean holdClocks(SharedPreferences g) { return g.getBoolean(HOLD_CLOCKS, false); }
   static int frameSkipMode(SharedPreferences g) {
     if (g.contains(FRAME_SKIP)) return Math.max(0, Math.min(3, g.getInt(FRAME_SKIP, 0)));
     if (g.getBoolean("cpuSkip", false)) return 2;
@@ -831,6 +846,12 @@ final class CoreMenu extends Dialog {
   static int dofLevel(SharedPreferences g) {
     if (g.contains(DOF_LEVEL)) return Math.max(0, Math.min(2, g.getInt(DOF_LEVEL, 1)));
     return g.getBoolean("dof", true) ? 1 : 0;
+  }
+  /** The depth of field's focus (1.1.8, wish of the project owner, 28.11.2026): false "Dynamic" (the autofocus, the
+   *  default and all before), true "Static" (everything beyond a fixed distance soft). */
+  static final String DOF_STATIC = "dofStatic";
+  static boolean dofStatic(SharedPreferences g) {
+    return g.getBoolean(DOF_STATIC, false);
   }
   /** "Sharper menu text" (1.0.0): the game's own menu words drawn sharper at high resolutions; on by default. */
   static final String SHARPER_TEXT = "sharperText";
@@ -891,7 +912,7 @@ final class CoreMenu extends Dialog {
   private void showPage(int next, boolean focus) {
     if (working) return;
     scrollY[page] = scroll.getScrollY(); page = next; ++requestSerial;
-    body.removeAllViews(); graphicsLine = null; cardLine = null; exportAll = null; cheatStatus = null;
+    body.removeAllViews(); graphicsLine = null; above60Hint = null; cardLine = null; exportAll = null; cheatStatus = null;
     hdStatus = null; hdImport = null;
     bindingButtons = null; controllerButton = null; mapStatus = null;
     if (next != CONTROLLER) { captureAction = -1; main.removeCallbacks(captureTimeout); }
@@ -1074,12 +1095,15 @@ final class CoreMenu extends Dialog {
    *  project owner, 27.10.2026). */
   private void gameLanguage() {
     heading(R.string.ingame_game_language);
-    // the player's language pack (port/docs/sprachpakete.md) as a choice of its own, under the name it got at its import
-    final LanguagePacks.Info pack = host.languagePack();
-    final String[] labels = pack == null
-        ? new String[] {s(R.string.ingame_language_device), "English", "Deutsch", "Français", "Español", "Italiano"}
-        : new String[] {s(R.string.ingame_language_device), "English", "Deutsch", "Français", "Español", "Italiano", pack.name};
-    final int[] values = pack == null ? new int[] {0, 2, 3, 4, 5, 6} : new int[] {0, 2, 3, 4, 5, 6, LanguagePacks.CHOICE};
+    // the player's language packs (port/docs/sprachpakete.md) each a choice of its own, under its own name, after the
+    // five languages of the European discs (wish of the project owner, 28.11.2026)
+    final java.util.List<LanguagePacks.Info> packs = languagePacks();
+    final String[] labels = new String[6 + packs.size()];
+    final int[] values = new int[6 + packs.size()];
+    String[] own = {s(R.string.ingame_language_device), "English", "Deutsch", "Français", "Español", "Italiano"};
+    int[] ownValues = {0, 2, 3, 4, 5, 6};
+    for (int i = 0; i < 6; i++) { labels[i] = own[i]; values[i] = ownValues[i]; }
+    for (int i = 0; i < packs.size(); i++) { labels[6 + i] = packs.get(i).name; values[6 + i] = packs.get(i).choice(); }
     final int[] current = {getContext().getSharedPreferences(CoreActivity.GAME_PREFS, Context.MODE_PRIVATE)
         .getInt(CoreActivity.GAME_LANGUAGE, 0)};
     final Button[][] buttons = new Button[1][];
@@ -1104,7 +1128,22 @@ final class CoreMenu extends Dialog {
     });
     if (buttons[0].length == 1 && buttons[0][0] instanceof ArrowSelector) ((ArrowSelector) buttons[0][0]).setConfirm(true);
     help(R.string.ingame_language_help);
-    if (pack != null) helpText(getContext().getString(R.string.ingame_lang_choice_help, pack.name, languageName(pack.language)));
+    for (LanguagePacks.Info pack : packs) {
+      helpText(pack.language == LanguagePacks.JAPANESE
+          ? getContext().getString(R.string.ingame_lang_choice_help_japanese, pack.name)
+          : getContext().getString(R.string.ingame_lang_choice_help, pack.name, languageName(pack.language)));
+    }
+  }
+
+  /** The host's language packs (none when it has no list). */
+  private java.util.List<LanguagePacks.Info> languagePacks() {
+    java.util.List<LanguagePacks.Info> packs = host == null ? null : host.languagePacks();
+    return packs == null ? java.util.Collections.emptyList() : packs;
+  }
+
+  /** What a pack replaces, for its line: a language of the European discs, or the game's Japanese mode. */
+  private String replacedName(int language) {
+    return language == LanguagePacks.JAPANESE ? s(R.string.ingame_lang_japanese_mode) : languageName(language);
   }
 
   /** A help line of text made at run time (help takes a resource). */
@@ -1159,7 +1198,13 @@ final class CoreMenu extends Dialog {
         new int[] {1, 3, 0, 5, 2}, 0, Integer.MAX_VALUE);
     into = buttonsRow(resolution);
     resolutionChoices();
-    graphicsLine = groupText(resolution, ""); graphicsLine.setPadding(dp(MenuLayout.GAP), dp(4), dp(MenuLayout.GAP), dp(10)); showGraphics();
+    graphicsLine = groupText(resolution, ""); graphicsLine.setPadding(dp(MenuLayout.GAP), dp(4), dp(MenuLayout.GAP), dp(10));
+    // (1.2.2, the project owner: "Ja, Hinweis", 30.11.2026) a hint, no switch: a fixed level with 60 FPS above the level
+    // the benchmark measured for 60 FPS (a user's Infinix X6880: fixed 1.5x, the benchmark 1x; 60 FPS fell to 30 again
+    // and again), Dynamic named; in the menu's gold, under the resolution line
+    above60Hint = groupText(resolution, ""); above60Hint.setTextColor(GOLD);
+    above60Hint.setPadding(dp(MenuLayout.GAP), 0, dp(MenuLayout.GAP), dp(10));
+    showGraphics();
     // "Display resolution" (1.1.0): the size sent to the screen, the display's scaler stretches it (CoreActivity)
     // (1.1.0, the project owner's third menu round, 21.11.2026) side by side: display resolution | upscaler, MSAA | FXAA,
     // texture filter | sharper menu text
@@ -1194,21 +1239,35 @@ final class CoreMenu extends Dialog {
     // each press moves the depth of field on: off, light (as before), strong (wish of the project owner, 05.11.2026)
     final int[] dofLabels = {R.string.ingame_off, R.string.ingame_dof_light, R.string.ingame_dof_strong};
     MenuLayout.Buttons effectRow = buttonsRow(effects);
+    // (1.1.8, wish of the project owner, 28.11.2026) beside it its focus, as the colour's strength beside the colour:
+    // Dynamic (the autofocus) or Static (the far distance always soft); lit only while the depth of field is on
+    final Button[] focus = new Button[1];
     selector(effectRow, R.string.ingame_dof, texts(dofLabels), dofLevel(graphics), 0, next -> {
       graphics.edit().putInt(DOF_LEVEL, next).putBoolean("dof", next != 0).apply();
+      valueLabel(focus[0], R.string.ingame_dof_focus, dofStatic(graphics) ? R.string.ingame_dof_static
+          : R.string.ingame_dof_dynamic, next != 0);
       CoreBridge.setDof(next);
     });
+    focus[0] = cellAction(effectRow, "", v -> {
+      boolean next = !dofStatic(graphics);
+      graphics.edit().putBoolean(DOF_STATIC, next).apply();
+      valueLabel((Button) v, R.string.ingame_dof_focus, next ? R.string.ingame_dof_static : R.string.ingame_dof_dynamic,
+          dofLevel(graphics) != 0);
+      CoreBridge.setDofStatic(next);
+    });
+    valueLabel(focus[0], R.string.ingame_dof_focus, dofStatic(graphics) ? R.string.ingame_dof_static
+        : R.string.ingame_dof_dynamic, dofLevel(graphics) != 0);
+    MenuLayout.Buttons effectRow2 = buttonsRow(effects);
     // a faint glow at torches, candles and fires (wish of the project owner, 04.11.2026; off by default); since 0.99.6
     // each press moves it on (wish of the project owner, 09.11.2026): off, lens flares (the coloured rings only), halos +
     // lens flares (the glow and star at the lights too, as the switch's "on" before)
     final int[] flareLabels = {R.string.ingame_off, R.string.ingame_flares_lens, R.string.ingame_flares_both};
-    selector(effectRow, R.string.ingame_flares, texts(flareLabels), CoreBridge.flareMode(graphics), 0, next -> {
+    selector(effectRow2, R.string.ingame_flares, texts(flareLabels), CoreBridge.flareMode(graphics), 0, next -> {
       graphics.edit().putInt(CoreBridge.FLARE_MODE, next).putBoolean("flares", next != 0).apply();
       CoreBridge.setFlares(next);
     });
     // bloom (0.99.13, the project owner: "Ja, einbauen"): the scene's bright parts glow softly; off, light, strong
     final int[] bloomLabels = {R.string.ingame_off, R.string.ingame_dof_light, R.string.ingame_dof_strong};
-    MenuLayout.Buttons effectRow2 = buttonsRow(effects);
     selector(effectRow2, R.string.ingame_bloom, texts(bloomLabels), bloomLevel(graphics), 0, next -> {
       graphics.edit().putInt(BLOOM_LEVEL, next).apply();
       CoreBridge.setBloom(CoreBridge.bloomSent(graphics));
@@ -1223,12 +1282,13 @@ final class CoreMenu extends Dialog {
         : RealtimeShadows.CAPABLE;
     if (shadowsRow) {
       final boolean capable = shadowsCheck == RealtimeShadows.CAPABLE;
-      selector(effectRow2, R.string.ingame_rt_shadows, texts(new int[] {shadowsName(0), shadowsName(1), shadowsName(2)}),
+      selector(buttonsRow(effects), R.string.ingame_rt_shadows, texts(new int[] {shadowsName(0), shadowsName(1), shadowsName(2)}),
           RealtimeShadows.choice(graphics, capable), capable ? RealtimeShadows.DEFAULT_LEVEL : 0, next -> {
             graphics.edit().putInt(RealtimeShadows.KEY, next).apply();
             host.shadowsChanged();
           });
     }
+    indentedHelp(s(R.string.ingame_dof_help));
     indentedHelp(s(R.string.ingame_flares_help));
     indentedHelp(s(R.string.ingame_bloom_help));
     if (shadowsRow) indentedHelp(s(R.string.ingame_rt_shadows_help));
@@ -1314,7 +1374,8 @@ final class CoreMenu extends Dialog {
     LinearLayout hud = features;
     MenuLayout.Buttons hudRow = buttonsRow(hud);
     MenuLayout.Buttons parts = new MenuLayout.Buttons(getContext(), 2);
-    TextView hudHelp = text(s(R.string.ingame_hud_help), 15, false);
+    // (1.2.2) with a sentence on the temperature: whose it is, and its colours
+    TextView hudHelp = text(s(R.string.ingame_hud_help) + " " + s(R.string.ingame_hud_temperature_help), 15, false);
     hudHelp.setPadding(dp(MenuLayout.GAP), dp(4), dp(MenuLayout.GAP), dp(8));
     int fpsNow = CoreActivity.fpsPlace(graphics);
     selector(hudRow, R.string.ingame_info_hud, texts(fpsLabels), fpsNow, 0, next -> {
@@ -1332,6 +1393,9 @@ final class CoreMenu extends Dialog {
     hudBox(parts, R.string.ingame_hud_hz, InfoHud.HZ);
     hudBox(parts, R.string.ingame_resolution, InfoHud.RESOLUTION);
     hudBox(parts, R.string.ingame_hud_time, InfoHud.TIME);
+    // (1.2.2, wish of the project owner, 30.11.2026) the temperature and the battery, off until ticked (InfoHud)
+    hudBox(parts, R.string.ingame_hud_temperature, InfoHud.TEMPERATURE);
+    hudBox(parts, R.string.ingame_hud_battery, InfoHud.BATTERY);
     hud.addView(hudHelp);
     parts.setVisibility(fpsNow != 0 ? View.VISIBLE : View.GONE);
     hudHelp.setVisibility(fpsNow != 0 ? View.VISIBLE : View.GONE);
@@ -1339,7 +1403,8 @@ final class CoreMenu extends Dialog {
     help(R.string.ingame_skip_intro_help);
     help(R.string.ingame_photo_mode_help);
   }
-  /** One of the Information HUD's check boxes (InfoHud): on until cleared, the HUD takes it at once. */
+  /** One of the Information HUD's check boxes (InfoHud): on until cleared (the temperature and the battery off until
+   *  ticked), the HUD takes it at once. */
   private CheckBox hudBox(MenuLayout.Buttons parent, int label, String part) {
     CheckBox box = new CheckBox(getContext());
     box.setText(s(label)); box.setTextSize(15); box.setTextColor(FocusLook.text(ColorStateList.valueOf(INK)));
@@ -1473,23 +1538,36 @@ final class CoreMenu extends Dialog {
         CoreActivity.clampBodyTurn(input.getFloat(CoreActivity.BODY_TURN_SPEED, 1f)),
         value -> host.bodyTurnSpeedChanged(value));
     MenuLayout.Buttons lastRow = buttonsRow(assists);
-    // "Gentler QTEs" (wish of the project owner, 14.11.2026: Professional's quick-time events "not to be done by touch,
-    // just about with a controller"): on by default, at the comfort controls' end
-    toggle(lastRow, R.string.ingame_gentle_qte,
-        input.getBoolean(CoreActivity.GENTLE_QTE, CoreActivity.GENTLE_QTE_DEFAULT), on -> host.gentleQteChanged(on));
+    // "Knife parry" (1.1.8, the project owner's "Ja einbauen" of 28.11.2026: a knife slash just before a Ganado's melee
+    // swing parries it, the Ganado staggers), off; in the place of "Gentler QTEs" (the project owner, 28.11.2026)
+    toggle(lastRow, R.string.ingame_knife_parry, input.getBoolean(CoreActivity.KNIFE_PARRY, false),
+        on -> host.knifeParryChanged(on));
     // "Rapid fire" beside it (1.1.6, wish of the project owner: every playable character's guns twice as fast), off
-    toggle(lastRow, R.string.ingame_rapid_fire, input.getBoolean(CoreActivity.RAPID_FIRE, false),
-        on -> host.rapidFireChanged(on));
+    // (1.1.8, the project owner, 28.11.2026) a selector: Off › Firearms only › Knife only › Both (the knife's slash
+    // twice as fast, patch 0265); "On" of before is "Firearms only"
+    selector(lastRow, R.string.ingame_rapid_fire, texts(new int[] {R.string.ingame_off, R.string.ingame_rapid_firearms,
+        R.string.ingame_rapid_knife, R.string.ingame_rapid_both}), CoreActivity.rapidMode(input), 0,
+        next -> host.rapidFireChanged(next));
     // "Quick weapon switch" (1.1.7, wish of the project owner, 28.11.2026): the case's weapons without the case (D-pad
-    // left / right, the mapped keys, 1..9, the wheel, a finger on the life gauge), off; "Grenades in the cycle" beside it
+    // left / right, the mapped keys, 1..9, the wheel, a finger on the life gauge), off; "Grenades in the cycle" beside it.
+    // Since 1.2.1 (the project owner, 29.11.2026) a selector: Off › D-pad only › Swipe only › D-pad and swipe; "On" of
+    // before is "D-pad and swipe"
     MenuLayout.Buttons quickRow = buttonsRow(assists);
-    toggle(quickRow, R.string.ingame_quick_weapon, input.getBoolean(CoreActivity.QUICK_WEAPON, false),
-        on -> host.quickWeaponChanged(on));
+    selector(quickRow, R.string.ingame_quick_weapon, texts(new int[] {R.string.ingame_off, R.string.ingame_quick_dpad,
+        R.string.ingame_quick_swipe, R.string.ingame_quick_both}), CoreActivity.quickWeaponMode(input), 0,
+        next -> host.quickWeaponModeChanged(next));
     toggle(quickRow, R.string.ingame_quick_weapon_grenades,
         input.getBoolean(CoreActivity.QUICK_WEAPON_GRENADES, false), on -> host.quickWeaponGrenadesChanged(on));
+    // "Gentler QTEs" (wish of the project owner, 14.11.2026: Professional's quick-time events "not to be done by touch,
+    // just about with a controller"): on by default; since 1.1.8 (the project owner, 28.11.2026) the whole width at the
+    // comfort controls' end, under the quick weapon switch
+    MenuLayout.Buttons qteRow = buttonsRow(assists);
+    toggle(qteRow, R.string.ingame_gentle_qte,
+        input.getBoolean(CoreActivity.GENTLE_QTE, CoreActivity.GENTLE_QTE_DEFAULT), on -> host.gentleQteChanged(on));
     help(R.string.ingame_alternate_help); help(R.string.ingame_latch_help); help(R.string.ingame_auto_aim_help);
-    help(R.string.ingame_always_run_help); help(R.string.ingame_gentle_qte_help); help(R.string.ingame_rapid_fire_help);
+    help(R.string.ingame_always_run_help); help(R.string.ingame_knife_parry_help); help(R.string.ingame_rapid_fire_help);
     help(R.string.ingame_quick_weapon_help);
+    help(R.string.ingame_gentle_qte_help);
     help(R.string.ingame_aim_help);
     help(R.string.ingame_body_turn_help);
     help(R.string.ingame_knife_swipe_help);
@@ -1551,9 +1629,14 @@ final class CoreMenu extends Dialog {
         RumbleTarget.DEVICE, RumbleTarget.CONTROLLER, RumbleTarget.OFF},
         RumbleTarget.clampMode(input.getInt(CoreActivity.VIBRATION, RumbleTarget.AUTO)), Integer.MAX_VALUE, 4,
         mode -> host.vibrationChanged(mode));
+    // "Aim curve" (1.2.4, the project owner's choice from GitHub issue 417): off by default, the whole width under them
+    MenuLayout.Buttons curveRow = buttonsRow(stickGroup);
+    toggle(curveRow, R.string.ingame_aim_curve, input.getBoolean(CoreActivity.AIM_CURVE, false),
+        on -> host.aimCurveChanged(on));
     help(R.string.ingame_stick_help);
     help(R.string.ingame_vibration_help);
     help(R.string.ingame_move_aim_help);
+    help(R.string.ingame_aim_curve_help);
     // PLAYER VIEW above the laser sight (wish of the project owner, 05.11.2026): the far camera (a user's wish,
     // 01.11.2026; patch 0171) in the left half, the field of view (patch 0205) as a slider in the right half
     heading(R.string.ingame_player_view);
@@ -1568,14 +1651,23 @@ final class CoreMenu extends Dialog {
         }, CoreMenu::degrees);
     view[1].setContentDescription(s(R.string.ingame_fov));
     // the laser sight's colour, beam and dot (wish of the project owner, 04.11.2026)
-    into = buttonsRow(labelledOptions(R.string.ingame_laser_section));
+    MenuLayout.Buttons laserRow = buttonsRow(labelledOptions(R.string.ingame_laser_section));
+    into = laserRow;
     rowChoices(new String[] {s(R.string.ingame_laser_red), s(R.string.ingame_laser_blue),
         s(R.string.ingame_laser_green), s(R.string.ingame_laser_yellow)}, new int[] {0, 1, 2, 3},
         input.getInt(CoreActivity.LASER_COLOUR, 0), 4, colour -> {
           input.edit().putInt(CoreActivity.LASER_COLOUR, colour).apply();
-          CoreBridge.setLaserColour(colour);
+          CoreBridge.setLaserColour(CoreActivity.laserSight(input));
         });
-    help(R.string.ingame_far_camera_help); help(R.string.ingame_fov_help);
+    // (1.2.3, wish of the project owner, 01.12.2026) beside the colour: the aim sight, the game's laser beam, its dot
+    // only, a small crosshair or none (runtime/laser_colour.cpp, patch 0272)
+    selector(laserRow, R.string.ingame_aim_sight, new String[] {s(R.string.ingame_aim_sight_beam),
+        s(R.string.ingame_aim_sight_dot), s(R.string.ingame_aim_sight_cross), s(R.string.ingame_off)},
+        Math.max(0, Math.min(3, input.getInt(CoreActivity.AIM_SIGHT, 0))), 0, step -> {
+          input.edit().putInt(CoreActivity.AIM_SIGHT, step).apply();
+          CoreBridge.setLaserColour(CoreActivity.laserSight(input));
+        });
+    help(R.string.ingame_far_camera_help); help(R.string.ingame_fov_help); help(R.string.ingame_aim_sight_help);
     // the button mapping in a section of its own (the fourth menu round): "Map buttons and keys", the side label "Assign"
     heading(R.string.ingame_mapping_section);
     controllerButton = cellAction(buttonsRow(labelledOptions(R.string.ingame_side_assign)),
@@ -1798,7 +1890,9 @@ final class CoreMenu extends Dialog {
       cancelCapture();
       if (same) return;
     }
-    captureAction = action; captureFirst = 0; captureL = captureR = true;  // a trigger held now does not count
+    // (1.2.2) the triggers from their first press: a trigger that only moves its axis and jumps to full at once (no
+    // BUTTON_L2 / R2 key) counted only from its second press when they started as held
+    captureAction = action; captureFirst = 0; captureL = captureR = false;
     Button b = bindingButtons[action];
     b.setText(s(ActionMap.combination(action) ? R.string.ingame_map_hold : R.string.ingame_map_press));
     b.setSelected(true);
@@ -1854,13 +1948,25 @@ final class CoreMenu extends Dialog {
       if (event.getAction() == KeyEvent.ACTION_DOWN) cancelCapture();
       return true;
     }
-    if (event.getAction() != KeyEvent.ACTION_DOWN || event.getRepeatCount() > 0) return true;
-    boolean keyboard = !KeyEvent.isGamepadButton(key) && CoreActivity.keyboardDevice(event.getDevice());
+    // (1.2.2) a key as the game takes it (CoreActivity.dispatchKeyEvent): a keyboard's only when the device is no
+    // controller ("Force controller detection" makes a pad Android lists as a keyboard one), a controller's only from a
+    // controller or a gamepad button. Until 1.2.1 the controller page took any key: the phone's volume key or a
+    // headset's media key took the action, and in the game it never reached it
+    final boolean controllerKey = CoreActivity.controller(event) || KeyEvent.isGamepadButton(key);
+    boolean keyboard = !controllerKey && CoreActivity.keyboardDevice(event.getDevice());
     boolean wantKeyboard = mapKind == ActionMap.KIND_KEYBOARD;
-    if (keyboard != wantKeyboard) {
+    if (!wantKeyboard && !controllerKey && !keyboard && event.isSystem()) {
+      return false;  // the volume, a headset's play key: Android's, also while waiting
+    }
+    if (event.getAction() != KeyEvent.ACTION_DOWN || event.getRepeatCount() > 0) return true;
+    if (key == KeyEvent.KEYCODE_UNKNOWN) {
+      showMapStatus(s(R.string.ingame_map_no_code));  // (1.2.2) a button Android gives no key code: nothing to keep
+    } else if (keyboard != wantKeyboard) {
       showMapStatus(s(wantKeyboard ? R.string.ingame_map_use_keyboard : R.string.ingame_map_use_controller));
     } else if (wantKeyboard ? ActionMap.fixedKeyboardButton(key) != 0 : CoreInput.dpad(key) != 0) {
       showMapStatus(s(R.string.ingame_map_fixed_key));
+    } else if (!wantKeyboard && !controllerKey) {
+      showMapStatus(s(R.string.ingame_map_use_controller));
     } else {
       captured(wantKeyboard ? key : host.faceLabel(key));
     }
@@ -2034,7 +2140,8 @@ final class CoreMenu extends Dialog {
     // Aggressive, beside 60 FPS; since the fourth menu round beside the side label "Options", then Even frame pacing |
     // save bandwidth (Vulkan), under them the two that Vulkan greys out: merged draws | vertex ring
     LinearLayout options = labelledOptions(R.string.ingame_side_options);
-    MenuLayout.Buttons output = buttonsRow(options), more = buttonsRow(options), vkRow = buttonsRow(options);
+    MenuLayout.Buttons output = buttonsRow(options), more = buttonsRow(options), vkRow = buttonsRow(options),
+        clockRow = buttonsRow(options);
     final String[] skipValues = {s(R.string.ingame_off), s(R.string.ingame_touch_auto), s(R.string.ingame_skip_normal),
         s(R.string.ingame_skip_aggressive)};
     final ArrowSelector skip = selector(output, R.string.ingame_frame_skip, skipValues,
@@ -2087,6 +2194,11 @@ final class CoreMenu extends Dialog {
     } else {
       toggleLabel(bandwidth, R.string.ingame_vk_bandwidth, false); bandwidth.setEnabled(false);
     }
+    // "Hold higher clocks" (1.2.4, the project owner's choice from GitHub issue 419): off by default, the whole width at
+    // the bottom of the options
+    toggle(clockRow, R.string.ingame_hold_clocks, holdClocks(graphics), on -> {
+      graphics.edit().putBoolean(HOLD_CLOCKS, on).apply(); CoreBridge.setHoldClocks(on);
+    });
     indentedView(unevenHint);
     showHint.run();
     help(R.string.ingame_skip_normal_help);
@@ -2099,6 +2211,7 @@ final class CoreMenu extends Dialog {
     help(R.string.ingame_merge_help);
     help(R.string.ingame_vertex_ring_help);
     if (vulkanRun) help(R.string.ingame_vulkan_perf_help);
+    help(R.string.ingame_hold_clocks_help);
   }
   private void management() {
     heading(R.string.ingame_card); help(R.string.ingame_card_help);
@@ -2258,6 +2371,50 @@ final class CoreMenu extends Dialog {
       cheatAction(what, label);
     });
   }
+  /** (1.2.3) The core's action that puts item `id` into the case (runtime/cheats.cpp re4CheatPerform: 0x100 + id). */
+  static final int CHEAT_PUT = 0x100;
+  /** "Weapon": the merchant's weapons, weakest to strongest (the firepower at level 1, em_dm_val.cpp WeaponLevelTbl), the
+   *  Handgun first (the project owner, 01.12.2026: "Tausche mit Pistole und TMP in der Reihung"): Handgun, Punisher, TMP, Red9, Blacktail, Mine Thrower, Shotgun, Rifle, Riot Gun, Striker, Rifle (semi-auto), Broken
+   *  Butterfly, Killer7, Rocket Launcher; every disc has them all (the check of 01.12.2026, builds\workthread-1.2.3\
+   *  item67-data). As a found one: base levels, its magazine full. */
+  static final int[] PICK_WEAPONS = {0x23, 0x21, 0x30, 0x25, 0x27, 0x36, 0x2C, 0x2E, 0x94, 0x2D, 0x2F, 0x29, 0x2A, 0x35};
+  static final int[] PICK_WEAPON_NAMES = {R.string.ingame_item_handgun, R.string.ingame_item_punisher,
+      R.string.ingame_item_tmp, R.string.ingame_item_red9, R.string.ingame_item_blacktail, R.string.ingame_cheat_mine,
+      R.string.ingame_item_shotgun, R.string.ingame_item_rifle, R.string.ingame_item_riot_gun, R.string.ingame_item_striker,
+      R.string.ingame_item_rifle_semi, R.string.ingame_item_broken_butterfly, R.string.ingame_cheat_killer7,
+      R.string.ingame_cheat_rocket};
+  /** "Special weapon": what the game gives only for a finished game or an extra game (no merchant sells it): Matilda,
+   *  Chicago Typewriter, Handcannon, the infinite rocket launcher; at their highest levels as the buttons before. */
+  static final int[] PICK_SPECIALS = {0x03, 0x34, 0x37, 0x6D};
+  static final int[] PICK_SPECIAL_NAMES = {R.string.ingame_cheat_matilda, R.string.ingame_cheat_chicago,
+      R.string.ingame_cheat_handcannon, R.string.ingame_item_infinite_launcher};
+  /** "Upgrade": the parts (a loose part, put on in the case as one bought): silencer, the Red9's and the TMP's stock,
+   *  the rifles' scopes, the infrared scope, the Mine Thrower's scope. */
+  static final int[] PICK_UPGRADES = {0x3F, 0x42, 0x43, 0x44, 0x45, 0xC5, 0xAA};
+  static final int[] PICK_UPGRADE_NAMES = {R.string.ingame_item_silencer, R.string.ingame_item_stock_red9,
+      R.string.ingame_item_stock_tmp, R.string.ingame_item_scope_rifle, R.string.ingame_item_scope_semi,
+      R.string.ingame_item_scope_infrared, R.string.ingame_item_scope_mine};
+  /** "Grenade": flash, incendiary, hand grenade. */
+  static final int[] PICK_GRENADES = {0x0E, 0x02, 0x01};
+  static final int[] PICK_GRENADE_NAMES = {R.string.ingame_item_flash_grenade, R.string.ingame_item_incendiary,
+      R.string.ingame_item_hand_grenade};
+  /** (1.2.4) "Health": the First Aid Spray (item 0x05) and the herbs green, red, yellow (0x06, 0x19, 0x1C), one each press. */
+  static final int FIRST_AID_SPRAY = 0x05;
+  static final int[] PICK_HERBS = {0x06, 0x19, 0x1C};
+  static final int[] PICK_HERB_NAMES = {R.string.ingame_item_green_herb, R.string.ingame_item_red_herb,
+      R.string.ingame_item_yellow_herb};
+  /** A selector of the cheat page's "Into the case" (1.2.3): its name small on top, the item big below; ‹ / › choose,
+   *  the middle (or A) puts the item shown into the case and lights the cell up for a moment. */
+  private ArrowSelector cheatPicker(MenuLayout.Buttons parent, int name, int[] ids, int[] names) {
+    ArrowSelector a = new ArrowSelector(getContext(), s(name), texts(names), 0, 0);
+    style(a); a.finishLook();
+    a.setAction(i -> {
+      a.flash(true); main.postDelayed(() -> a.flash(false), CHEAT_FLASH_MS);
+      cheatAction(CHEAT_PUT + ids[i], s(names[i]), ids == PICK_SPECIALS);
+    });
+    parent.addButton(a);
+    return a;
+  }
   /** The cheat switches with "Random items" on (with `seed`, 0 .. 2^20 - 1) or off (no seed). */
   static int withRandomItems(int bits, boolean on, int seed) {
     bits &= ~(RANDOM_ITEMS_BIT | SEED_BITS);
@@ -2292,19 +2449,27 @@ final class CoreMenu extends Dialog {
     // the special costumes, out of the player character's section (the project owner, 16.11.2026)
     costumeSwitch(player3);
     heading(R.string.ingame_cheat_section_weapons);
-    LinearLayout basic = labelledOptions(R.string.ingame_side_basic_weapons);
-    MenuLayout.Buttons weapons = cheatRow(basic);
-    cheatButton(weapons, 5, R.string.ingame_cheat_handcannon);
-    cheatButton(weapons, 1, R.string.ingame_cheat_killer7);
-    MenuLayout.Buttons weapons2 = cheatRow(basic);
-    cheatButton(weapons2, 9, R.string.ingame_cheat_matilda);
-    cheatButton(weapons2, 6, R.string.ingame_cheat_chicago);
-    MenuLayout.Buttons launchers = cheatRow(labelledOptions(R.string.ingame_side_explosive_weapons));
-    cheatButton(launchers, 8, R.string.ingame_cheat_mine);
-    cheatButton(launchers, 7, R.string.ingame_cheat_rocket);
+    // (1.2.3, the project owner's items 6 and 7, 01.12.2026) instead of the six weapon buttons ("Basic weapons",
+    // "Explosives"): four selectors, ‹ / › choose, the middle (or A) puts the item shown into the case once and lights
+    // the cell up for a moment as the buttons did (runtime/cheats.cpp, the core's action CHEAT_PUT + the item)
+    LinearLayout intoCase = labelledOptions(R.string.ingame_side_into_case);
+    MenuLayout.Buttons picks = cheatRow(intoCase);
+    cheatPicker(picks, R.string.ingame_cheat_pick_weapon, PICK_WEAPONS, PICK_WEAPON_NAMES);
+    cheatPicker(picks, R.string.ingame_cheat_pick_special, PICK_SPECIALS, PICK_SPECIAL_NAMES);
+    MenuLayout.Buttons picks2 = cheatRow(intoCase);
+    cheatPicker(picks2, R.string.ingame_cheat_pick_upgrade, PICK_UPGRADES, PICK_UPGRADE_NAMES);
+    cheatPicker(picks2, R.string.ingame_cheat_pick_grenade, PICK_GRENADES, PICK_GRENADE_NAMES);
     // the switch "Automatic QTEs" and the button "Unlock extra games" (Assignment Ada, The Mercenaries), half the
     // row each (wish of the project owner, 29.10.2026)
     heading(R.string.ingame_cheat_section_game);
+    // (1.2.4, the project owner's item 4, 02.12.2026) "Health" before "Unlocks": a First Aid Spray into the case at each
+    // press, and the herbs (green, red, yellow) as the "Into the case" selectors: ‹ / › choose, the middle puts one in
+    MenuLayout.Buttons health = cheatRow(labelledOptions(R.string.ingame_side_health));
+    cellAction(health, s(R.string.ingame_item_first_aid_spray), v -> {
+      v.setSelected(true); main.postDelayed(() -> v.setSelected(false), CHEAT_FLASH_MS);
+      cheatAction(CHEAT_PUT + FIRST_AID_SPRAY, s(R.string.ingame_item_first_aid_spray), false);
+    });
+    cheatPicker(health, R.string.ingame_cheat_pick_herb, PICK_HERBS, PICK_HERB_NAMES);
     LinearLayout unlocks = labelledOptions(R.string.ingame_side_unlocks);
     MenuLayout.Buttons more = cheatRow(unlocks);
     cheatSwitch(more, R.string.ingame_cheat_qte, 8);
@@ -2364,11 +2529,16 @@ final class CoreMenu extends Dialog {
     MenuLayout.Buttons blood = cheatRow(advanced);
     toggle(blood, R.string.ingame_cheat_bloody, game.getBoolean(CoreActivity.BLOODY, false),
         on -> host.bloodyChanged(on));
+    // "Neck break (HUNK)" beside it (1.2.2, GitHub issue 401, the project owner: "noch in 1.2.2"): Leon finishes a
+    // staggered Ganado as HUNK does in The Mercenaries; off by default
+    toggle(blood, R.string.ingame_cheat_neck_break, game.getBoolean(CoreActivity.NECK_BREAK, false),
+        on -> host.neckBreakChanged(on));
     help(R.string.ingame_cheat_random_items_help);
     help(R.string.ingame_cheat_random_enemies_help);
     help(R.string.ingame_health_bars_help);
     help(R.string.ingame_more_enemies_help);
     help(R.string.ingame_cheat_bloody_help);
+    help(R.string.ingame_cheat_neck_break_help);
     help(R.string.ingame_cheats_help);
     playerCharacter();
     mods();
@@ -2433,61 +2603,75 @@ final class CoreMenu extends Dialog {
    *  (or the import's progress, or why it was refused), then Import (Cancel while it runs) and Delete. It is chosen
    *  under "Game language". Only with the European discs. */
   private void languagePack() {
-    heading(R.string.ingame_lang_pack);
-    final LanguagePacks.Info info = host.languagePack();
-    langStatus = text(langLine(info), 15, false);
+    heading(R.string.ingame_lang_packs);
+    final java.util.List<LanguagePacks.Info> packs = languagePacks();
+    // one line per pack with its own Delete (wish of the project owner, 28.11.2026: a pack per language)
+    // (its name as the row's label, its Delete, under it what it replaces, its size and whether it is in use)
+    for (final LanguagePacks.Info info : packs) {
+      LinearLayout group = labelledOptions(info.name);
+      MenuLayout.Buttons row = cheatRow(group);
+      Button delete = quietRed(cellAction(row, s(R.string.ingame_lang_delete), v -> askDeleteLanguagePack(info)));
+      delete.setEnabled(!LanguagePacks.importing);
+      groupText(group, langLine(info));
+    }
+    // the import's progress, why it was refused, or "none imported"
+    langStatus = text(LanguagePacks.importing
+        ? getContext().getString(R.string.ingame_lang_importing, size(LanguagePacks.importDone), size(LanguagePacks.importTotal))
+        : packs.isEmpty() ? s(R.string.ingame_lang_none) : "", 15, false);
     langStatus.setPadding(dp(MenuLayout.GAP), dp(6), dp(MenuLayout.GAP), dp(6));
     langStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+    if (langStatus.getText().length() == 0) langStatus.setVisibility(View.GONE);
     indentedView(langStatus);
     MenuLayout.Buttons row = cheatRow(labelledOptions(R.string.ingame_side_manage));
     langImport = cellAction(row, s(LanguagePacks.importing ? R.string.ingame_hd_cancel : R.string.ingame_lang_import), v -> {
       if (LanguagePacks.importing) host.cancelLanguagePackImport();
-      else askLanguageSource(info);
+      else askLanguageSource();
     });
-    Button delete = quietRed(cellAction(row, s(R.string.ingame_lang_delete), v -> askDeleteLanguagePack(info)));
-    delete.setEnabled(info != null && !LanguagePacks.importing);
     if (LanguagePacks.importing) host.languageListener(languageListener);
     help(R.string.ingame_lang_help);
   }
 
-  /** The language pack's line: the import's progress, the pack, or none. */
+  /** A pack's line: its name, what it replaces, how many files, its size, when it was imported, and whether the game
+   *  plays with it now. */
   private String langLine(LanguagePacks.Info info) {
-    if (LanguagePacks.importing)
-      return getContext().getString(R.string.ingame_lang_importing, size(LanguagePacks.importDone), size(LanguagePacks.importTotal));
-    if (info == null) return s(R.string.ingame_lang_none);
-    String line = getContext().getString(R.string.ingame_lang_info, info.name, languageName(info.language),
+    String line = getContext().getString(R.string.ingame_lang_info, info.name, replacedName(info.language),
         java.text.NumberFormat.getIntegerInstance().format(info.replaced), size(info.bytes), info.imported);
-    if (host != null && host.languagePackInUse()) line += "\n" + s(R.string.ingame_lang_in_use);
+    if (host != null && host.languagePackInUse() == info.id) line += "\n" + s(R.string.ingame_lang_in_use);
     return line;
+  }
+
+  private void showLangStatus(String text) {
+    if (langStatus == null) return;
+    langStatus.setText(text);
+    langStatus.setVisibility(View.VISIBLE);
   }
 
   // the import's progress and end (CoreActivity.importLanguage, main thread)
   private final LanguagePacks.Listener languageListener = new LanguagePacks.Listener() {
     @Override public void progress(long done, long total) {
-      if (langStatus != null && isShowing() && page == CHEATS)
-        langStatus.setText(getContext().getString(R.string.ingame_lang_importing, size(done), size(total)));
+      if (isShowing() && page == CHEATS)
+        showLangStatus(getContext().getString(R.string.ingame_lang_importing, size(done), size(total)));
       if (langImport != null) langImport.setText(s(R.string.ingame_hd_cancel));
     }
     @Override public void done(LanguagePacks.Info info, LanguagePacks.PackException failure) {
       if (isShowing() && page == CHEATS) showPage(CHEATS, false);
       if (failure != null) {
-        if (langStatus != null) langStatus.setText(languageProblem(getContext(), failure));
+        showLangStatus(languageProblem(getContext(), failure));
         return;
       }
       if (info != null) askLanguageName(info);
     }
   };
 
-  /** Where the pack is: a folder (as unpacked) or a ZIP file. With a pack there, the new one replaces it. */
-  private void askLanguageSource(LanguagePacks.Info before) {
+  /** Where the pack is: a folder (as unpacked) or a ZIP file. It comes in as one pack more (a pack of the same name is
+   *  replaced). */
+  private void askLanguageSource() {
     AlertDialog dialog = new AlertDialog.Builder(getContext())
         .setTitle(R.string.ingame_lang_import)
-        .setMessage(before == null ? s(R.string.ingame_lang_from)
-            : s(R.string.ingame_lang_from) + "\n\n" + getContext().getString(R.string.ingame_lang_replace_text, before.name)
-              + (host.languagePackInUse() ? "\n" + s(R.string.ingame_lang_leave_text) : ""))
+        .setMessage(s(R.string.ingame_lang_from))
         .setNeutralButton(R.string.ingame_cancel, null)
-        .setNegativeButton(R.string.ingame_lang_zip, (d, w) -> host.leaveLanguagePack(() -> host.importLanguagePack(false, languageListener)))
-        .setPositiveButton(R.string.ingame_lang_folder, (d, w) -> host.leaveLanguagePack(() -> host.importLanguagePack(true, languageListener)))
+        .setNegativeButton(R.string.ingame_lang_zip, (d, w) -> host.importLanguagePack(false, languageListener))
+        .setPositiveButton(R.string.ingame_lang_folder, (d, w) -> host.importLanguagePack(true, languageListener))
         .create();
     dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).requestFocus());
     Immersive.show(dialog);
@@ -2506,20 +2690,23 @@ final class CoreMenu extends Dialog {
       String n = name.getText().toString().trim();
       if (n.isEmpty()) return;
       try {
-        LanguagePacks.rename(getContext(), n);
+        LanguagePacks.rename(getContext(), info.id, n);
       } catch (java.io.IOException e) {
         android.util.Log.w("RE4Language", "rename: " + e);
       }
     };
     AlertDialog dialog = new AlertDialog.Builder(getContext())
         .setTitle(R.string.ingame_lang_imported_title)
-        .setMessage(getContext().getString(R.string.ingame_lang_imported_text,
-            java.text.NumberFormat.getIntegerInstance().format(info.replaced), languageName(info.language)))
+        .setMessage(info.language == LanguagePacks.JAPANESE
+            ? getContext().getString(R.string.ingame_lang_imported_text_japanese,
+                java.text.NumberFormat.getIntegerInstance().format(info.replaced))
+            : getContext().getString(R.string.ingame_lang_imported_text,
+                java.text.NumberFormat.getIntegerInstance().format(info.replaced), languageName(info.language)))
         .setView(box)
         .setNegativeButton(R.string.ingame_lang_later, (d, w) -> { keep.run(); refreshLanguage(); })
         .setPositiveButton(R.string.ingame_lang_play, (d, w) -> {
           keep.run();
-          host.gameLanguageChanged(LanguagePacks.CHOICE);
+          host.gameLanguageChanged(info.choice());
           close();
         }).create();
     dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).requestFocus());
@@ -2534,24 +2721,27 @@ final class CoreMenu extends Dialog {
    *  use: the game goes back to the device's language first. */
   private void askDeleteLanguagePack(LanguagePacks.Info info) {
     if (info == null) return;
+    final boolean inUse = host.languagePackInUse() == info.id;
     AlertDialog dialog = new AlertDialog.Builder(getContext())
         .setTitle(R.string.ingame_lang_delete)
         .setMessage(getContext().getString(R.string.ingame_lang_delete_text, info.name)
-            + (host.languagePackInUse() ? "\n" + s(R.string.ingame_lang_leave_text) : ""))
+            + (inUse ? "\n" + s(R.string.ingame_lang_leave_text) : ""))
         .setNegativeButton(R.string.ingame_cancel, null)
         .setPositiveButton(R.string.ingame_hd_delete_yes, (d, w) -> {
           final Context app = getContext().getApplicationContext();
-          host.leaveLanguagePack(() -> new Thread(() -> {
-            LanguagePacks.delete(app);
+          Runnable delete = () -> new Thread(() -> {
+            LanguagePacks.delete(app, info.id);
             main.post(() -> {
-              if (app.getSharedPreferences(CoreActivity.GAME_PREFS, Context.MODE_PRIVATE)
-                  .getInt(CoreActivity.GAME_LANGUAGE, 0) == LanguagePacks.CHOICE)
-                app.getSharedPreferences(CoreActivity.GAME_PREFS, Context.MODE_PRIVATE).edit()
-                    .putInt(CoreActivity.GAME_LANGUAGE, 0).apply();
+              android.content.SharedPreferences prefs = app.getSharedPreferences(CoreActivity.GAME_PREFS, Context.MODE_PRIVATE);
+              int chosen = prefs.getInt(CoreActivity.GAME_LANGUAGE, 0);
+              if (chosen == info.choice() || (chosen == LanguagePacks.CHOICE && LanguagePacks.idOf(app, chosen) == 0))
+                prefs.edit().putInt(CoreActivity.GAME_LANGUAGE, 0).apply();
               refreshLanguage();
-              if (langStatus != null) langStatus.setText(R.string.ingame_lang_deleted);
+              showLangStatus(s(R.string.ingame_lang_deleted));
             });
-          }, "language-delete").start());
+          }, "language-delete").start();
+          if (inUse) host.leaveLanguagePack(delete);
+          else delete.run();
         }).create();
     dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_NEGATIVE).requestFocus());
     Immersive.show(dialog);
@@ -2802,6 +2992,10 @@ final class CoreMenu extends Dialog {
   }
   /** The game is held while the menu is open: the core does a button at once and answers. */
   private void cheatAction(int what, int label) {
+    cheatAction(what, s(label), what == 1 || (what >= 5 && what <= 9));
+  }
+  /** `raises`: an item already owned is raised to its highest levels (the weapon buttons, the special weapons). */
+  private void cheatAction(int what, String name, boolean raises) {
     if (working) return;
     final int serial = requestSerial;
     new Thread(() -> {
@@ -2822,10 +3016,10 @@ final class CoreMenu extends Dialog {
           return;
         }
         String text;
-        if (done == 1) text = getContext().getString(R.string.ingame_cheat_done, s(label));
+        if (done == 1) text = getContext().getString(R.string.ingame_cheat_done, name);
         else if (done == 2 && what == 10) text = s(R.string.ingame_cheat_refill_full);
-        else if (done == 2 && (what == 1 || (what >= 5 && what <= 9))) text = getContext().getString(R.string.ingame_cheat_raised, s(label));
-        else if (done == 2) text = getContext().getString(R.string.ingame_cheat_already, s(label));
+        else if (done == 2 && raises) text = getContext().getString(R.string.ingame_cheat_raised, name);
+        else if (done == 2) text = getContext().getString(R.string.ingame_cheat_already, name);
         else if (done == 0) text = s(R.string.ingame_cheat_not_now);
         else if (done == -1) text = s(R.string.ingame_cheat_no_room);
         else if (done == 3) text = s(R.string.ingame_cheat_queued);
@@ -2985,6 +3179,14 @@ final class CoreMenu extends Dialog {
     return cap >= 2 && cap <= 8 ? cap : 2 * screen;
   }
 
+  /** (1.2.2) The benchmark's level for 60 FPS (halves) when 60 FPS is on and the chosen fixed level is above it (the
+   *  hint under the resolution; core_mode.cpp logs the same), else 0: Dynamic, 60 FPS off, no benchmark, at or below. */
+  static int fixedAbove60(SharedPreferences g) {
+    int chosen = scaleHalves(g), cap = g.getInt(DYN_CAP_60, 0);
+    boolean fixed = chosen >= 2 && chosen <= 8, measured = cap >= 2 && cap <= 8;
+    return g.getBoolean("smooth60", false) && fixed && measured && chosen > cap ? cap : 0;
+  }
+
   /** The resolution the chosen level gives. */
   private void showGraphics() {
     int chosen = scaleHalves(graphics), halves = chosen;
@@ -2998,6 +3200,12 @@ final class CoreMenu extends Dialog {
     graphicsLine.setText(String.format(Locale.ROOT, s(chosen == 0 ? R.string.ingame_resolution_line_auto
         : R.string.ingame_resolution_line), 640 * halves / 2, rows * halves / 2,
         scaleNumber(halves, Locale.getDefault()), screenWidth, screenHeight));
+    if (above60Hint != null) {
+      int cap = fixedAbove60(graphics);
+      above60Hint.setVisibility(cap != 0 ? View.VISIBLE : View.GONE);
+      if (cap != 0)
+        above60Hint.setText(getContext().getString(R.string.ingame_resolution_above60, scaleNumber(cap, Locale.getDefault())));
+    }
   }
 
   /**

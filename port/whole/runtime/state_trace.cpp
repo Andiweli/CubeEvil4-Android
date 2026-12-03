@@ -69,6 +69,10 @@
 //                          pool held (inSscrn), the room's cuts 0..15 updated,
 //                          the pool given back (outSscrn 1); patch 0190
 //                          (03.11.2026)
+//   RE4_TEST_INSTANT_SLOT="title+N"  (1.2.2) N frames after the title's main menu waits, the instant slot of the
+//                          data folder (<data>/instant/slot-0.ce4save, a player's slot from a report) loaded as
+//                          the app's menu loads it (re4_instant_perform); once the loaded room runs: a line with
+//                          its save flags, Room_flg[0] and the Ganados alive (ids 0x10..0x20)
 //   RE4_TEST_INSTANT="free+N:save[,free+M:load]"  N frames after the player is
 //                          free, the app's instant save into a buffer of the run
 //                          (re4_instant_game_capture), M frames after it loaded
@@ -177,6 +181,9 @@
 //   RE4_TEST_CASE_PUT="free+N:ID*NUM[,ID*NUM...]"  N frames after the player is free, NUM of item ID put into the case
 //                          once each (PutInCase, as a found item: onto stacks with room, else a free place; up to
 //                          eight; 1.1.3, the cheat "Stack items")
+//   RE4_TEST_CASE_ATTACH=1  with RE4_TEST_CASE_PUT: after the puts, every loose stock or scope in the case goes onto the
+//                          first weapon it fits, as the case attaches it (cItemMgr::partsCombine; 1.2.1, the quick
+//                          weapon switch with parts)
 //   RE4_TEST_CASE_SIZE="free+N:S"  N frames after the player is free, the case grows to size S (0 S .. 3 XL) when it is
 //                          opened next, as the shop sets it for a bought case (with RE4_TEST_ITEM_GET of its item: a
 //                          case L before the cheat "Attaché case XL", 1.1.6)
@@ -328,6 +335,7 @@ extern "C" int re4_core_room_outline(float* out, int maxEdges, unsigned* info); 
 extern "C" int re4_core_room_pickups(float* out, int max, unsigned* info);        // minimap.cpp (1.1.6)
 #include "pl_sub.h"
 #include "sce_sys.h"
+#include "sce.h"
 #include "flag_rsf.h"
 #include "em_set.h"
 #include "em_wrap.h"
@@ -791,6 +799,9 @@ bool g_benchBoot[4];         // RE4_TEST_BENCH "boot+N": frame N
 bool g_benchDone[4];         // RE4_TEST_BENCH "done+N": counted from the benchmark's first "done"
 long g_benchDoneAt = -1;     // that frame
 long g_titleAt = -1;         // the first frame the title's main menu waited
+long g_slotTitle = -1;       // RE4_TEST_INSTANT_SLOT "title+N" (1.2.2)
+long g_slotLoadedAt = -1;    // the frame it was loaded
+bool g_slotLogged;
 extern "C" int re4_bench_command(int what);
 extern "C" int re4_instant_play_seconds(void);  // runtime/instant_game.cpp (0.99.11)
 extern "C" int re4_instant_game_at_title(void);
@@ -2234,9 +2245,28 @@ void frame(unsigned n)
                 !hit ? "not found" : g_killHp > 0 ? "left with low life" : "killed", n, hit ? (double) hit->pos.x : 0.0, hit ? (double) hit->pos.y : 0.0,
                 hit ? (double) hit->pos.z : 0.0);
     }
-    if (g_titleAt < 0 && g_benchAt[0] >= 0 && re4_instant_game_at_title()) {
+    if (g_titleAt < 0 && (g_benchAt[0] >= 0 || g_slotTitle >= 0) && re4_instant_game_at_title()) {
         g_titleAt = (long) n;
         re4_log("run: the title's main menu waits at frame %u", n);
+    }
+    if (g_slotTitle >= 0 && g_titleAt >= 0 && (long) n == g_titleAt + g_slotTitle) {
+        Re4InstantInfo slot;
+        const int loaded = re4_instant_perform(RE4_INSTANT_LOAD, &slot);
+        re4_log("run: the data folder's instant slot loaded from the title (RE4_TEST_INSTANT_SLOT) at frame %u: %d (room "
+                "r%03x, chapter %u)", n, loaded, slot.room, slot.chapter);
+        g_slotLoadedAt = (long) n;
+    }
+    if (g_slotLoadedAt >= 0 && !g_slotLogged && (long) n > g_slotLoadedAt + 60 && g->Rno0 == 3 && live(pPL)) {
+        g_slotLogged = true;
+        unsigned rsf = 0;
+        for (int b = 0; b < 32; b++) {
+            if (RsfCheck(G_ROOM_ID, b)) {
+                rsf |= 1u << b;
+            }
+        }
+        re4_log("run: after the slot load at frame %u: r%03x, its save flags 0x%08x, Room_flg[0] 0x%08x, Ganados alive "
+                "(0x10..0x20) %d, Leon at (%.0f %.0f %.0f)", n, (unsigned) g->room_id, rsf, (unsigned) g->Room_flg[0],
+                SceCountEmAlive(0x10, 0x20), (double) pPL->pos.x, (double) pPL->pos.y, (double) pPL->pos.z);
     }
     if (g_benchDoneAt < 0 && g_benchFirst >= 0 && re4_bench_command(23) == 4) {
         g_benchDoneAt = (long) n;
@@ -2449,6 +2479,24 @@ void frame(unsigned n)
             const int put = PutInCase((ITEM_ID) g_putId[k], (u16) g_putNum[k], (s8) SubScreenWk.board_size);
             re4_log("run: %d of item 0x%02x put into the case: %s, now %u (RE4_TEST_CASE_PUT) at frame %u", g_putNum[k],
                     g_putId[k], put == 1 ? "done" : "no room", (unsigned) ItemMgr.num((u16) g_putId[k]), n);
+        }
+        if (const char* attach = getenv("RE4_TEST_CASE_ATTACH"); attach && *attach == '1') {
+            for (int i = 0; i < ItemMgr.m_array_num; i++) {
+                cItem* q = ItemMgr.at(i);
+                if (!q || !q->isAlive(0) || itemType(q->id) != 9 || q->lv != 0) {
+                    continue;
+                }
+                for (int j = 0; j < ItemMgr.m_array_num; j++) {
+                    cItem* w = ItemMgr.at(j);
+                    u16 made = 0;
+                    if (w && w->isAlive(0) && itemType(w->id) == 1 && itemCombine(w->id, q->id, &made) &&
+                        ItemMgr.partsCombine(w, q)) {
+                        re4_log("run: part 0x%02x put on weapon 0x%02x (now 0x%02x, RE4_TEST_CASE_ATTACH) at frame %u",
+                                q->id, w->id, (unsigned) ItemMgr.weaponId(w), n);
+                        break;
+                    }
+                }
+            }
         }
     }
     if (g_fillAfter >= 0 && g_freeAt >= 0 && (long) n >= g_freeAt + g_fillAfter) {
@@ -2857,6 +2905,11 @@ void configure()
         if (sscanf(mm, "free+%ld:%255s", &g_minimapAfter, g_minimapFile) != 2) {
             re4_log("run: RE4_TEST_MINIMAP \"%s\" not understood (free+N:FILE)", mm);
             g_minimapAfter = -1;
+        }
+    }
+    if (const char* slot = getenv("RE4_TEST_INSTANT_SLOT")) {
+        if (strncmp(slot, "title+", 6) == 0) {
+            g_slotTitle = strtol(slot + 6, 0, 10);
         }
     }
     if (const char* instant = getenv("RE4_TEST_INSTANT")) {

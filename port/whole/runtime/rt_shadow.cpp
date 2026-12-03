@@ -682,7 +682,15 @@ void re4_rt_shadow_mark(void)
     for (int i = 0; i < gCasts; i++) {
         lightParams(gCast[i], pG->Camera.v_mat, &lights[1 + 15 * i]);
     }
-    re4_gx_put_shadow_lights2(gCasts, lights);
+    // (1.2.2) with the camera's view matrix: the renderer anchors the parallel lights' maps to the world (no shimmer
+    // of their texels while the camera turns)
+    f32 view[12];
+    for (int r = 0; r < 3; r++) {
+        for (int c = 0; c < 4; c++) {
+            view[r * 4 + c] = pG->Camera.v_mat[r][c];
+        }
+    }
+    re4_gx_put_shadow_lights3(gCasts, lights, view);
     gMarks++;
 }
 

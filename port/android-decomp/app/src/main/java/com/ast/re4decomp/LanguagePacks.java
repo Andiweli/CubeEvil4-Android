@@ -30,9 +30,14 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 final class LanguagePacks {
   private static final String TAG = "RE4Language";
-  static final String FOLDER = "language", PACK = "pack";
-  /** The "Game language" choice of the pack (GAME_LANGUAGE pref; the languages are 0 and 2..6). */
+  /** language/packs/<id>/ (one folder per pack, id 1, 2, ...); "language/pack" was the one pack of 1.1.6 to 1.1.8. */
+  static final String FOLDER = "language", PACKS = "packs", OLD_PACK = "pack";
+  /** The "Game language" choice of the one pack of 1.1.6 to 1.1.8 (GAME_LANGUAGE pref; the languages are 0, 2..6). */
   static final int CHOICE = 7;
+  /** The "Game language" choice of pack `id` is CHOICE_BASE + id. */
+  static final int CHOICE_BASE = 100;
+  /** The game language of a pack for the Japanese slot (Japanese, Korean ...): the game's Japanese mode. */
+  static final int JAPANESE = 0;
   /** Free space an import needs at least before it starts. */
   static final long RESERVE = 100L << 20;
 
@@ -51,11 +56,16 @@ final class LanguagePacks {
     }
   }
 
-  /** The imported pack (pack.properties). */
+  /** An imported pack (pack.properties). language: the game language whose texts it replaces (2..6), or JAPANESE. */
   static final class Info {
+    int id;
+    /** After an import: the pack of the same name the new one replaces (0 none). */
+    int replaces;
     String name = "", source = "", imported = "";
     int language, replaced, files, identical, ignored;
     long bytes;
+
+    int choice() { return CHOICE_BASE + id; }
   }
 
   interface Listener {
@@ -70,11 +80,81 @@ final class LanguagePacks {
 
   private LanguagePacks() {}
 
-  static File folder(Context c) { return new File(new File(AppStorage.base(c), FOLDER), PACK); }
+  static File root(Context c) { return new File(new File(AppStorage.base(c), FOLDER), PACKS); }
 
-  /** The pack, or null when none is imported (or it is incomplete). */
-  static Info info(Context c) {
-    File dir = folder(c);
+  static File folder(Context c, int id) { return new File(root(c), String.valueOf(id)); }
+
+  /** The imported packs, by id; the one pack of 1.1.6 to 1.1.8 ("language/pack") becomes pack 1 first. */
+  static synchronized List<Info> list(Context c) {
+    File old = new File(new File(AppStorage.base(c), FOLDER), OLD_PACK);
+    if (new File(old, "overlay.tsv").isFile()) {
+      File dest = folder(c, nextId(c));
+      if ((root(c).isDirectory() || root(c).mkdirs()) && old.renameTo(dest)) Log.i(TAG, "language pack moved to " + dest);
+    }
+    List<Info> out = new ArrayList<>();
+    String[] names = root(c).list();
+    if (names == null) return out;
+    List<Integer> ids = new ArrayList<>();
+    for (String n : names) {
+      try {
+        ids.add(Integer.parseInt(n));
+      } catch (NumberFormatException e) {
+        // pack folders are numbers; "<n>.work" and others are not packs
+      }
+    }
+    java.util.Collections.sort(ids);
+    java.util.Map<Integer, Integer> languages = new java.util.HashMap<>();
+    for (int id : ids) {
+      Info i = info(c, id);
+      if (i != null) {
+        out.add(i);
+        languages.put(i.id, i.language);
+      }
+    }
+    LANGUAGES = languages;
+    return out;
+  }
+
+  // the packs' languages by id (the last list()), for CoreActivity.gameLanguageOf (no Context there)
+  private static volatile java.util.Map<Integer, Integer> LANGUAGES = new java.util.HashMap<>();
+
+  /** The game language of a pack's "Game language" choice (2..6, or JAPANESE), null when it is no pack's. */
+  static Integer languageOf(int choice) {
+    java.util.Map<Integer, Integer> all = LANGUAGES;
+    if (choice > CHOICE_BASE) return all.get(choice - CHOICE_BASE);
+    if (choice == CHOICE && !all.isEmpty()) return all.get(java.util.Collections.min(all.keySet()));
+    return null;
+  }
+
+  /** The id of the pack a "Game language" choice uses: CHOICE_BASE + id, the old CHOICE the first pack; 0 none. */
+  static int idOf(Context c, int choice) {
+    if (choice > CHOICE_BASE) return info(c, choice - CHOICE_BASE) != null ? choice - CHOICE_BASE : 0;
+    if (choice == CHOICE) {
+      List<Info> all = list(c);
+      return all.isEmpty() ? 0 : all.get(0).id;
+    }
+    return 0;
+  }
+
+  /** An id no pack has yet. */
+  static int nextId(Context c) {
+    int id = 1;
+    String[] names = root(c).list();
+    if (names != null) {
+      for (String n : names) {
+        try {
+          id = Math.max(id, Integer.parseInt(n.replaceFirst("\\..*$", "")) + 1);
+        } catch (NumberFormatException e) {
+          // not a pack folder
+        }
+      }
+    }
+    return id;
+  }
+
+  /** Pack `id`, or null when there is none (or it is incomplete). */
+  static Info info(Context c, int id) {
+    File dir = folder(c, id);
     File props = new File(dir, "pack.properties");
     if (!new File(dir, "overlay.tsv").isFile() || !props.isFile()) return null;
     Properties p = new Properties();
@@ -84,6 +164,7 @@ final class LanguagePacks {
       return null;
     }
     Info i = new Info();
+    i.id = id;
     i.name = p.getProperty("name", "");
     i.source = p.getProperty("source", "");
     i.imported = p.getProperty("imported", "");
@@ -97,7 +178,7 @@ final class LanguagePacks {
     } catch (NumberFormatException e) {
       i.bytes = 0;
     }
-    if (i.language < 2 || i.language > 6) return null;
+    if (i.language != JAPANESE && (i.language < 2 || i.language > 6)) return null;
     if (i.name.trim().isEmpty()) i.name = i.source;
     return i;
   }
@@ -110,9 +191,9 @@ final class LanguagePacks {
     }
   }
 
-  /** The name the menu shows for the pack (the player's, given after the import). */
-  static void rename(Context c, String name) throws IOException {
-    File props = new File(folder(c), "pack.properties");
+  /** The name the menu shows for pack `id` (the player's, given after the import). */
+  static void rename(Context c, int id, String name) throws IOException {
+    File props = new File(folder(c, id), "pack.properties");
     Properties p = new Properties();
     try (InputStream in = new FileInputStream(props)) {
       p.load(in);
@@ -125,13 +206,12 @@ final class LanguagePacks {
     if (!part.renameTo(props)) throw new IOException("cannot rename " + part);
   }
 
-  /** Deletes the pack (only the language folder: discs, saves and cards stay). */
-  static void delete(Context c) {
-    File base = new File(AppStorage.base(c), FOLDER);
-    deleteTree(new File(base, PACK + ".work"));
-    deleteTree(new File(base, PACK + ".old"));
-    deleteTree(new File(base, PACK));
-    Log.i(TAG, "language pack deleted");
+  /** Deletes pack `id` (only its folder: discs, saves, cards and the other packs stay). */
+  static void delete(Context c, int id) {
+    deleteTree(new File(root(c), id + ".work"));
+    deleteTree(new File(root(c), id + ".old"));
+    deleteTree(folder(c, id));
+    Log.i(TAG, "language pack " + id + " deleted");
   }
 
   private static void deleteTree(File f) {
@@ -140,12 +220,17 @@ final class LanguagePacks {
     if (f.exists() && !f.delete()) Log.w(TAG, "cannot delete " + f);
   }
 
-  /** "Name · replaces Español · 315 files · 602 MB" for the report (names and sizes only). */
+  /** The packs for the report (names and sizes only). */
   static String reportLine(Context c) {
-    Info i = info(c);
-    if (i == null) return "language pack: none";
-    return "language pack: \"" + i.name + "\", language " + i.language + ", " + i.replaced + " disc files from "
-        + i.files + " files, " + i.bytes + " bytes, imported " + i.imported;
+    List<Info> all = list(c);
+    if (all.isEmpty()) return "language packs: none";
+    StringBuilder s = new StringBuilder("language packs:");
+    for (Info i : all) {
+      s.append(" [").append(i.id).append("] \"").append(i.name).append("\", language ").append(i.language).append(", ")
+          .append(i.replaced).append(" disc files from ").append(i.files).append(" files, ").append(i.bytes)
+          .append(" bytes, imported ").append(i.imported).append(';');
+    }
+    return s.toString();
   }
 
   // ---- the import ----------------------------------------------------------------------------------------------
@@ -160,20 +245,24 @@ final class LanguagePacks {
   }
 
   /**
-   * Imports the pack behind `uri`: a folder (tree, ACTION_OPEN_DOCUMENT_TREE) or a ZIP file. gameRoot: the imported
-   * discs ("game"). The old pack is replaced only once the new one is complete.
+   * Imports the pack behind `uri` as a new pack: a folder (tree, ACTION_OPEN_DOCUMENT_TREE) or a ZIP file, whole
+   * replacement files or a language-only pack (pack.properties "format=delta 1", spliced into the player's own disc
+   * files by the import). gameRoot: the imported discs ("game"). A pack of the same name is replaced, but only once
+   * the new one is complete.
    */
   static Info importFrom(Context c, File gameRoot, Uri uri, boolean tree, AtomicBoolean cancel, Listener listener)
       throws IOException {
     load();
-    File base = new File(AppStorage.base(c), FOLDER);
+    File base = root(c);
     if (!base.isDirectory() && !base.mkdirs()) throw new PackException(READ_FAILED, "", "cannot make " + base);
     if (base.getUsableSpace() < RESERVE)
       throw new PackException(NO_SPACE, "", "only " + base.getUsableSpace() + " bytes free");
+    List<Info> before = list(c);
+    int id = nextId(c);
     ContentResolver resolver = c.getContentResolver();
     String source = displayName(resolver, tree ? DocumentsContract.buildDocumentUriUsingTree(uri,
         DocumentsContract.getTreeDocumentId(uri)) : uri);
-    long h = nativeOpen(gameRoot.getAbsolutePath(), folder(c).getAbsolutePath());
+    long h = nativeOpen(gameRoot.getAbsolutePath(), folder(c, id).getAbsolutePath());
     try {
       check(h, nativeBegin(h));
       if (tree) walkTree(resolver, uri, h, cancel, listener);
@@ -181,11 +270,20 @@ final class LanguagePacks {
       String name = source.replaceFirst("(?i)\\.zip$", "");
       String result = nativeFinish(h, name, source);
       check(h, result.startsWith("0\t") ? "" : result);
-      Log.i(TAG, "language pack imported: " + result.replace('\t', ' '));
-      return info(c);
+      Log.i(TAG, "language pack " + id + " imported: " + result.replace('\t', ' '));
+      Info now = info(c, id);
+      Info old = now == null ? null : sameName(before, now.name);
+      if (old != null) now.replaces = old.id;  // the caller deletes it (after leaving it when it is in use)
+      return now;
     } finally {
       nativeClose(h);
     }
+  }
+
+  /** The pack of the same name as `name` that an import would replace, or null. */
+  static Info sameName(List<Info> packs, String name) {
+    for (Info i : packs) if (i.name.equals(name)) return i;
+    return null;
   }
 
   private static final class Entry {

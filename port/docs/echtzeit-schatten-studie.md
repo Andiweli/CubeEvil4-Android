@@ -92,6 +92,11 @@ Versuch gab es nur im PC-Zeichenwerkzeug `gx_chunk_render`, in einem eigenen WSL
 > paralleles Licht wirft jetzt nur, wenn es von oben kommt (mindestens etwa 14° über dem Horizont); betroffen waren
 > neun Räume. Stand und Prüfungen: `port/docs/whole-program-status.md`, Stufe 8. Bilder:
 > `E:\Development\Android\builds\realtime-shadows\stage8\`.
+>
+> **Nachtrag 29.11.2026 (1.2.2): kein Kriechen der Kanten beim Drehen der Kamera.** Die Karte eines parallelen Lichts
+> lag im Blickraum der Kamera; jede Drehung legte ihr Raster anders auf den Boden, die Kanten krochen um bis zu einen
+> Texel. Jetzt schickt der Kern die Blickmatrix mit, und die Karte liegt an der Welt verankert (GLES und Vulkan).
+> Punktlichter unverändert. Stand und Prüfungen: `port/docs/whole-program-status.md`, Abschnitt 1.2.2.
 
 ---
 

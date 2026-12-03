@@ -199,7 +199,33 @@ public final class ActionMap {
       if (same) m.keys[a] = old.clone();
     }
     m.keys[action] = newKeys.clone();
+    // (1.2.2) aim's or the knife's key moved (or the two swapped): the combinations they hold (fire and reload, slash)
+    // take their first key along. Until 1.2.1 those kept the old key: Aim on L2 gave the knife R2, and then L2 held aim
+    // and the knife (slash's first key) and R2 both too (fire's and reload's), until the three were mapped again by hand
+    for (int h : new int[] {AIM, KNIFE}) {
+      if (keys[h].length != 1 || m.keys[h].length != 1 || keys[h][0] == m.keys[h][0]) continue;
+      for (int c = 0; c < ACTIONS; c++) {
+        if (c == action || HOLD[c] != h || m.keys[c].length != 2 || m.keys[c][0] != keys[h][0]) continue;
+        if (m.keys[c][1] == m.keys[h][0]) continue;  // (it would hold and press one key)
+        m.keys[c] = new int[] {m.keys[h][0], m.keys[c][1]};
+      }
+    }
     return m;
+  }
+
+  /**
+   * (1.2.2) Whether `keyCode` is the second key of a combination whose first key is held now (or whose hold, aim or the
+   * knife, is latched): then it is that combination's, not a single action's of the app (the next weapon on R1 made
+   * reload, L2+R1, impossible: R1 always switched the weapon).
+   */
+  public boolean secondOfHeld(int keyCode, Held h, boolean aimLatched, boolean knifeLatched) {
+    for (int a = 0; a < ACTIONS; a++) {
+      int[] k = keys[a];
+      if (HOLD[a] < 0 || k.length != 2 || k[1] != keyCode) continue;
+      boolean latched = HOLD[a] == AIM ? aimLatched : HOLD[a] == KNIFE && knifeLatched;
+      if (latched || h.held(k[0])) return true;
+    }
+    return false;
   }
 
   /** The single action whose key is `keyCode` (-1: none). */

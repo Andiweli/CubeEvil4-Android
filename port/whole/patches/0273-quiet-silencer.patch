@@ -1,0 +1,147 @@
+# Port patch (1.2.4, the project owner, 02.12.2026: "Schalldämpfer bitte so einbauen, dass nur Gegner und Vögel in
+# unmittelbarer Nähe den Schuss hören"): the quiet silencer. Our own addition, not a bug of the prototype. The game
+# hears a shot by STA_PL_FIRE (set by the weapon's moveFire, checked by every listening enemy in its own move with its
+# own distance, cleared by the player's next move) and a bullet's hit on the scenery by STA_SE_BURST (PlWepHitCheck2).
+# The prototype's silencer changed neither: the Punisher (wep01 objFn57) and the Blacktail (wep04 cObjXd9) set the
+# flag with it, the handgun (wep/objRuger.cpp: wep02, Wesker's wep43) set none at all with it, so nobody heard it.
+# Now, with a silencer on the handgun, the Punisher or the Blacktail (weapon type 1), the shot and its hit set no flag
+# (runtime/quiet_shot.cpp notes them, re4_quiet_shot / re4_quiet_shot_impact), and the next frame emMove turns
+# STA_PL_FIRE on around the move of each listening enemy within 4 m of Leon or of the hit, off again after it
+# (re4_quiet_shot_listen): only those hear it. r204's alarm counts it when one of the room's enemies is that near
+# (re4_quiet_shot_heard_room). Unsilenced shots, explosions and the other noises as before; RE4_QUIET_SHOT_OFF=1 as
+# before 1.2.4.
+--- a/src/wep01/objFn57.cpp	2026-12-02 12:37:52.561437229 +0100
++++ b/src/wep01/objFn57.cpp	2026-12-02 12:37:53.123618436 +0100
+@@ -9,6 +9,8 @@
+ #include "pad.h"
+ #include "rnd.h"
+ 
++extern "C" int re4_quiet_shot(void); /* port (patch 0273): runtime/quiet_shot.cpp, the quiet silencer */
++
+ class cObjFn57 : public cObjWep {
+ public:
+     virtual ~cObjFn57() {}
+@@ -90,7 +92,10 @@
+         SndCall(2, 0, &pos, 0, 0, 0);
+         SndCall(2, 2, &pos, 0, 0, 0);
+         zero = 0;
+-        StaFlagOn(pG, STA_PL_FIRE);
++        /* port (patch 0273): with a silencer on it only the enemies near the shot hear it */
++        if (!re4_quiet_shot()) {
++            StaFlagOn(pG, STA_PL_FIRE);
++        }
+         type = 1;
+         if (pG->weapon_type == 0) {
+             type = 0;
+--- a/src/wep04/wep04.cpp	2026-12-02 12:37:52.577499548 +0100
++++ b/src/wep04/wep04.cpp	2026-12-02 12:37:53.123618436 +0100
+@@ -10,6 +10,8 @@
+ #include "pad.h"
+ #include "rnd.h"
+ 
++extern "C" int re4_quiet_shot(void); /* port (patch 0273): runtime/quiet_shot.cpp, the quiet silencer */
++
+ void PlHandgunMove(cPlayer* pl);   // wep/pl_handgun.cpp
+ cObjWep* equipWeapon(cPlayer* pl);
+ 
+@@ -140,7 +142,10 @@
+         SndCall(2, 4, &pos, 0, 0, 0);
+         zero = 0;
+         SndCall(2, zero, &pos, 0, 0, 0);
+-        StaFlagOn(pG, STA_PL_FIRE);
++        /* port (patch 0273): with a silencer on it only the enemies near the shot hear it */
++        if (!re4_quiet_shot()) {
++            StaFlagOn(pG, STA_PL_FIRE);
++        }
+         type = 0;
+         if (pG->weapon_type == 1) {
+             type = 1;
+--- a/src/wep/objRuger.cpp	2026-12-02 12:37:52.653795570 +0100
++++ b/src/wep/objRuger.cpp	2026-12-02 12:37:53.123618436 +0100
+@@ -17,6 +17,8 @@
+ #include "pad.h"
+ #include "rnd.h"
+ 
++extern "C" int re4_quiet_shot(void); /* port (patch 0273): runtime/quiet_shot.cpp, the quiet silencer */
++
+ // shotFrame[0..2] of the object (an extern-linkage const: emitted here, before init's string)
+ extern const u8 ruger_tbl[3];
+ const u8 ruger_tbl[3] = { 0x10, 0xE, 0xC };
+@@ -89,6 +91,9 @@
+             StaFlagOn(pG, STA_PL_FIRE);
+         } else {
+             SndCall(2, 0x18, &pList->world, 0, 0, 0);
++            /* port (patch 0273): the silenced shot (its own sound 0x18, no noise flag: nobody heard it) heard by the
++               enemies near it */
++            re4_quiet_shot();
+         }
+         EstSet(this, -1, 0, 0, EFF_WEP02, 0, 0, ESP_CORE_KIND_PL_WEP, 0, 0);
+         setCartridge();
+--- a/src/game/pl_wep.cpp	2026-12-02 12:37:52.942917333 +0100
++++ b/src/game/pl_wep.cpp	2026-12-02 12:37:53.123618436 +0100
+@@ -24,6 +24,7 @@
+ #include "em_sub.h"
+ 
+ extern "C" f32 re4_aim_speed(void); /* port: runtime/aim_options.cpp (patch 0151) */
++extern "C" int re4_quiet_shot_impact(const void* player, int weaponNo, const Vec* hit); /* port (patch 0273) */
+ 
+ f32 rangeDist(Vec* pos, cEm* em, f32 range);
+ int lockEmCk(cEm* em, Vec* pos);
+@@ -363,9 +364,12 @@
+                 // nested call: `&nrm` is evaluated into a pseudo before EatGetEffectType (`addi r30,r1,..`
+                 // ahead of the bl)
+                 EspSetEatEffect(&hit, &nrm, EatGetEffectType(attr), weapon_no);
+-                StaFlagOn(pG, STA_SE_BURST);
+-                pG->SeInfo.pos = hit;
+-                pG->SeInfo.type = 0;
++                /* port (patch 0273): the hit of a silenced shot only for the enemies near it (runtime/quiet_shot.cpp) */
++                if (!re4_quiet_shot_impact(pl, weapon_no, &hit)) {
++                    StaFlagOn(pG, STA_SE_BURST);
++                    pG->SeInfo.pos = hit;
++                    pG->SeInfo.type = 0;
++                }
+             }
+         }
+     }
+--- a/src/game/em.cpp	2026-12-02 12:37:52.946932913 +0100
++++ b/src/game/em.cpp	2026-12-02 12:37:53.123618436 +0100
+@@ -32,6 +32,7 @@
+ #include "shape.h"
+ extern "C" int re4_invisible(void); /* port (patch 0204): runtime/cheats.cpp, the cheat "Invisibility" */
+ extern "C" int re4_bench_freeze(void); /* port (patch 0208): runtime/benchmark.cpp */
++extern "C" void re4_quiet_shot_listen(cEm* em, int before); /* port (patch 0273): runtime/quiet_shot.cpp */
+ 
+ 
+ // cManager<T>::arrayFree / arrayAlloc: definitions in cManager.h (game.cpp instantiates them too).
+@@ -381,7 +382,10 @@
+     /* port (patch 0208): at a place of the app's benchmark the enemies stand still (no routine, no damage) */
+     if (!(pEm->id >= 0x10 && pEm->id < 0x40 && re4_bench_freeze())) {
+         pEm->dmg.move();
++        /* port (patch 0273): a silenced shot only for the listening enemies near it (runtime/quiet_shot.cpp) */
++        re4_quiet_shot_listen(pEm, 1);
+         pEm->move();
++        re4_quiet_shot_listen(pEm, 0);
+     }
+     if (!pEm->isAlive()) {
+         return;
+--- a/src/st2/r204.cpp	2026-12-02 12:37:53.075431475 +0100
++++ b/src/st2/r204.cpp	2026-12-02 12:37:53.127634016 +0100
+@@ -96,6 +96,7 @@
+ static const Vec r204_chandOfs = {0.0f, 5826.0f, 5610.0f};
+ 
+ extern "C" int re4_disc_retail(void), re4_disc_retail_eu(void), re4_disc_retail_jp(void); /* port: runtime/dvd.cpp */
++extern "C" int re4_quiet_shot_heard_room(void); /* port (patch 0273): runtime/quiet_shot.cpp */
+ 
+ // Room init for the chandelier hall. Arriving from r205 upstairs starts the mob chase, and until the
+ // player escapes the room holds the eleven torch Ganados and the chase task (nige_check).
+@@ -337,7 +338,9 @@
+             } else {
+                 r204_work->cnt2 = 0;
+             }
+-            if (SceCkFindPL(0) == 1 || (pG->Room_flg[2] & 0x80000000) || (StaFlagChk(pG, STA_PL_FIRE))) {
++            /* port (patch 0273): a silenced shot only when one of the room's enemies is near it */
++            if (SceCkFindPL(0) == 1 || (pG->Room_flg[2] & 0x80000000) || (StaFlagChk(pG, STA_PL_FIRE)) ||
++                re4_quiet_shot_heard_room()) {
+                 pG->Room_flg[0] |= 0x40000000;
+                 RsfSet(G_ROOM_ID, 2);
+                 r204_work->cnt = 1;

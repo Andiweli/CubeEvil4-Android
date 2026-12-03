@@ -695,6 +695,35 @@ public final class CoreInputTests {
       CoreInput c = new CoreInput();
       c.setControllerAim(CoreInput.CONTROLLER_AIM_RIGHT);
       check(!c.moveAimActive());
+      // 1.2.2, "Turn Leon with mouse / look area": off, the right stick is the C stick as before and turns no one; on, its
+      // x turns Leon (3 radians a second at full deflection, left positive) and the C stick keeps only its y; with R
+      // held (a weapon ready) nothing changes: it aims; off again: as before
+      c.motion(1, 0f, 0f, 1f, -0.8f, 0f, 0f, 0f, 0f);
+      int[] t0 = c.pad();
+      check(t0[3] > 60 && t0[4] > 60 && c.stickTurnRate() == 0);
+      c.setBodyTurn(true);
+      t0 = c.pad();
+      check(t0[3] == 0 && t0[4] > 60 && Math.abs(c.stickTurnRate() + CoreInput.STICK_TURN_RADIANS) < 1e-6f);
+      c.motion(1, 0f, 0f, -0.5f, 0f, 0f, 0f, 0f, 0f);
+      t0 = c.pad();
+      check(t0[3] == 0 && t0[4] == 0 && c.stickTurnRate() > 0);
+      c.motion(1, 0f, 0f, 1f, -0.8f, 0f, 1f, 0f, 0f);  // R held: the right stick aims (Controller aim with: Right Stick)
+      t0 = c.pad();
+      check(t0[1] > 60 && c.stickTurnRate() == 0);
+      c.setControllerAim(CoreInput.CONTROLLER_AIM_LEFT);  // aiming with the left stick: the right stick stays the C stick
+      t0 = c.pad();
+      check(t0[3] > 60 && c.stickTurnRate() == 0);
+      c.setControllerAim(CoreInput.CONTROLLER_AIM_RIGHT);
+      c.motion(1, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 0f);
+      c.setMenu(true);  // the game's menus (the case turns the item with the C stick): as before
+      t0 = c.pad();
+      check(t0[3] > 60 && c.stickTurnRate() == 0);
+      c.setMenu(false);
+      c.setBodyTurn(false);
+      t0 = c.pad();
+      check(t0[3] > 60 && c.stickTurnRate() == 0);
+      c.motion(1, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f);
+      c.pad();
       // not aiming: the left stick is the main stick as before
       c.motion(1, 0.5f, -0.6f, 0f, -0.8f, 0f, 0f, 0f, 0f);
       int[] q = c.pad();

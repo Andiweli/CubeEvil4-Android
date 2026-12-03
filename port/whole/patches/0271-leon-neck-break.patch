@@ -1,0 +1,83 @@
+# Port patch (1.2.2, GitHub issue 401, the project owner: "401 bitte prüfen am pc - wenn es klappt und ich es getestet
+# habe noch in 1.2.2"): the cheat "HUNK's neck break" (runtime/cheats.cpp re4_neck_break_leon). On a staggered Ganado
+# HUNK (pl_type 3) gets the prompt "Neck breaker" and breaks its neck (em10KickAction case 3: the Ganado's
+# Dm_NeckBreak, R1 0x15, catches him into plem10NeckBreak; motions 0x2B9 / 0x2BA / 0x2BB of the Ganado archive, always
+# fatal); with a parasite out (pCore, pParasite, Be_flg 0x80) or kneeling (Be_flg 0x40000000) he kicks. With the cheat
+# on, Leon in the story does the same: the prompt and the neck break on a Ganado without a parasite, his own kick with
+# one, his kick on a kneeling one and his suplex from behind as ever. The story's Ganado files lack the three entries
+# (they end at 0x2B3): the runtime reads them from HUNK's (em/em60.drs, on every disc) as for a stand-in (patch 0197,
+# loadStandInSet, re4_arc_stand_in); without them re4_neck_break_leon answers 0 and Leon kicks. The move's two sounds of
+# the player's sound block are HUNK's (SE 0x4D at the grab, 0x4C the neck's crack; Leon's block lacks 0x4D, its 0x4C
+# is another sound): with Leon his own, as his kick and suplex start (0x11, 0x10) and as his blows hit (0x3A, 0x3B).
+# Not a bug of the prototype: a port feature (the cheat menu). Off (the default) nothing changes.
+--- a/src/em10/em10.cpp
++++ b/src/em10/em10.cpp
+@@ -14558,6 +14558,8 @@
+     em10SetCrash(em, 800.0f);
+ }
+ 
++extern "C" int re4_neck_break_leon(void); /* port (patch 0271): runtime/cheats.cpp, the cheat "HUNK's neck break" */
++
+ // R0 2 / R1 == 0x15 Dm_NeckBreak: the player's neck-break finisher (plem10NeckBreak): motion 0x2BA
+ // with effect 0x90, always fatal (hp 0); the body drops to the floor into Die_Cramp and scores.
+ static void em10_R1_Dm_NeckBreak(cEm10* em)
+@@ -14607,7 +14609,14 @@
+             em->pos.y = SatMgr.getFloor(&em->pos, 0, 600.0f, 100000.0f, 0);
+             em->setRno(3, 0, 0, 1);
+         } else if (em->Motion.Seq_old.Free & 1) {
+-            SndCall(1, 0x4C, &em->getPartsPtr(4)->world, 0, 0, em);
++            if (re4_neck_break_leon()) {
++                /* port (patch 0271): Leon's sound block has none of HUNK's (SE 0x4C, his neck crack): Leon's blows'
++                   hit (SE 0x3A, 0x3B, as em10_R1_NeckHang and patch 0176's knee kick) */
++                SndCall(1, 0x3A, &pPL->pos, 0, 0, pPL);
++                SndCall(1, 0x3B, &pPL->pos, 0, 0, pPL);
++            } else {
++                SndCall(1, 0x4C, &em->getPartsPtr(4)->world, 0, 0, em);
++            }
+             em10SetDamageVoice(em, w->Se_tbl[8], w->Se_tbl[0]);
+             em->setWeaponFall();
+             if (w->pShield) {
+@@ -24167,6 +24176,9 @@
+     default:
+         if (w->Be_flg & 0x40000000) {
+             ActBtn.set(ACT_KICK, 0xB, (void*) em10KneeDownAction, em, ACTCTR_WEP_SET_IGNORE, DISP_A_NORMAL, ACT_FUNC_NORMAL, 0);
++        } else if (re4_neck_break_leon() && w->pCore == 0 && w->pParasite == 0 && !(w->Be_flg & 0x80)) {
++            /* port (patch 0271): Leon with the cheat "HUNK's neck break": HUNK's prompt on a Ganado without a parasite */
++            ActBtn.set(ACT_EXECUTE, 0xB, (void*) em10KickAction, em, ACTCTR_WEP_SET_IGNORE, DISP_A_NORMAL, ACT_FUNC_NORMAL, 0);
+         } else {
+             ActBtn.set(ACT_KICK, 0xB, (void*) em10KickAction, em, ACTCTR_WEP_SET_IGNORE, DISP_A_NORMAL, ACT_FUNC_NORMAL, 0);
+         }
+@@ -24204,8 +24216,17 @@
+ // (plem10Kick, plem10Kick2, Wesker's variant).
+ static void em10KickAction(cEm10* em)
+ {
++    FREE_EM10* w = EM10_WK(em); /* port (patch 0271) */
+     switch (pG->pl_type) {
+     default:
++        /* port (patch 0271): Leon with the cheat "HUNK's neck break" finishes a Ganado without a parasite as HUNK
++           does (case 3): its Dm_NeckBreak catches him into plem10NeckBreak; with a parasite out his kick */
++        if (re4_neck_break_leon() && w->pCore == 0 && w->pParasite == 0 && !(w->Be_flg & 0x80)) {
++            em->setRno(2, 0x15, 0, 0);
++            em->dmg.set(0, 0x1E);
++            pPL->dmg.set(0, 0x1E);
++            break;
++        }
+         SetPlDamage(em, plem10Kick);
+         break;
+     case 5:
+@@ -24588,7 +24609,14 @@
+         MotionSetCore(pl, &pl->Motion, PL_ARC_PTR(pl->subArc, 0x2B9), 0, 0, 1, 0);
+         GameAddPoint(LVADD_CRITICALHIT);
+         EstSet(pl, -1, 0, 0, EFF_PL00, 8, 0, ESP_CORE_KIND_NONE, pl, 0);
+-        SndCall(1, 0x4D, &pl->pos, 0, 0, pPL);
++        if (re4_neck_break_leon()) {
++            /* port (patch 0271): HUNK's SE 0x4D is not in Leon's sound block: his effort and swing as his kick and
++               suplex start them (SE 0x11, 0x10) */
++            SndCall(1, 0x11, &pl->pos, 0, 0, pPL);
++            SndCall(1, 0x10, &pl->pos, 0, 0, pPL);
++        } else {
++            SndCall(1, 0x4D, &pl->pos, 0, 0, pPL);
++        }
+         pl->Wep->setTrans(0, 0);
+         pl->setRightHand(0);
+         pl->setLeftHand(0);

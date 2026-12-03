@@ -247,6 +247,17 @@ extern "C" void re4_core_set_gentle_qte(int on)
     }
 }
 
+// (1.2.0) Whether the action button shows a quick-time prompt now (a button pair, a single button or a mash: the prompts
+// re4_qte_buttons answers; not the plain A of doors and ladders): runtime/quick_weapon.cpp switches no weapon then
+extern "C" int re4_qte_prompt(void)
+{
+    if (!pG || pG->Rno0 != 3 || !ActBtn.isActive()) {
+        return 0;
+    }
+    const u8 shown = *reinterpret_cast<const u8*>(&Cckpt.m_ActBttn);
+    return shown && re4_qte_buttons(shown) ? 1 : 0;
+}
+
 extern "C" int re4_qte_level(void)
 {
     // the PC checks: RE4_GENTLE_QTE=1 switches it on from the start (the app sends its setting)

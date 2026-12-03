@@ -57,10 +57,12 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstddef>
 #include <cstdio>
 #include <cstdlib>
 #include <memory>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace {
@@ -203,8 +205,15 @@ int main(int argc, char **argv) {
         failures++;
         continue;
       }
-      if (renderer)
-        renderer->Release();
+      // RE4_GX_HANDOVER=1 (1.2.3): a new renderer as the app makes one for new picture options or the benchmark
+      // (core_mode.cpp): made while the one before still exists, which then hands its EFB copies over
+      // (HandOverCopies) and goes; RE4_GX_HALVES_SEQ=8,4,4 gives the 1st, 2nd, 3rd ... renderer its level in halves
+      static const bool handover = std::getenv("RE4_GX_HANDOVER") && *std::getenv("RE4_GX_HANDOVER") == '1';
+      std::unique_ptr<re4gx::GxRenderer> old = std::move(renderer);
+      if (old && !handover) {
+        old->Release();
+        old.reset();
+      }
       renderer = std::make_unique<re4gx::GxRenderer>(vulkan ? re4gx::GxApi::kVulkan : re4gx::GxApi::kGl);
       const char *poison = std::getenv("RE4_GX_INVALIDATE_POISON");
       re4gx::GxOptions options;
@@ -255,6 +264,9 @@ int main(int argc, char **argv) {
       renderer->SetFlares(flares && *flares == '1');
       const char *dofStrong = std::getenv("RE4_GX_DOF_STRONG");
       renderer->SetDofStrong(dofStrong && *dofStrong == '1');
+      // RE4_GX_DOF_STATIC=1: its focus "Static" (1.1.8, SetDofStatic)
+      const char *dofStatic = std::getenv("RE4_GX_DOF_STATIC");
+      renderer->SetDofStatic(dofStatic && *dofStatic == '1');
       // RE4_GX_SHADOWS=1: the real-time shadows of the figures, 2 also of the objects (SetShadows; debug builds of the
       // app only), where the dump has the core's mark (a core run with RE4_POTATO=32, the objects' tags with 96)
       const char *shadows = std::getenv("RE4_GX_SHADOWS");
@@ -300,11 +312,33 @@ int main(int argc, char **argv) {
       }
       renderer->SetRecording(interp);
       std::string error;
-      if (!renderer->InitHalves(halves, &error)) {
+      int halvesNow = halves;
+      static int made = 0;
+      if (const char *seq = std::getenv("RE4_GX_HALVES_SEQ")) {
+        const char *p = seq;
+        for (int k = 0; k < made && p; k++) {
+          p = std::strchr(p, ',');
+          p = p ? p + 1 : nullptr;
+        }
+        if (p && std::atoi(p) >= 2 && std::atoi(p) <= 8)
+          halvesNow = std::atoi(p);
+      }
+      made++;
+      if (!renderer->InitHalves(halvesNow, &error)) {
         std::printf("%s: Renderer: %s\n", Stem(path).c_str(), error.c_str());
         renderer.reset();
+        if (old)
+          old->Release();
         failures++;
         continue;
+      }
+      shownHalves = halvesNow;
+      if (old) {
+        old->HandOverCopies(*renderer);
+        old->Release();
+        old.reset();
+        std::printf("%s: new renderer at %d/2, %u EFB copies taken over\n", Stem(path).c_str(), halvesNow,
+                    renderer->Stats().handedCopies);
       }
       if (options.samples > 1)
         std::fprintf(stderr, "MSAA: %d samples %s\n", renderer->Samples(),
@@ -447,6 +481,28 @@ int main(int argc, char **argv) {
       Finish();
     const auto runStart = std::chrono::steady_clock::now();
     renderer->Run(chunk);
+    // RE4_GX_AGAIN=<ms> (29.11.2026): the same picture twice more, each after <ms>, as the app's next pictures (no reset,
+    // the textures known by their keys: no texels sent again): what was read and sharpened in the background since
+    // (the HD pack without RE4_TEX_PACK_SYNC, "Sharper menu text" without RE4_WORD_SHARPEN_SYNC) is in place then, as
+    // on the device
+    if (const char *again = std::getenv("RE4_GX_AGAIN")) {
+      std::vector<uint32_t> ops = loaded.ops;
+      for (std::size_t at = 0; at < ops.size();) {
+        const uint32_t n = ops[at] >> 8;
+        if ((ops[at] & 0xFF) == RE4_GX_OP_TEXTURE && n * 4 >= sizeof(Re4GxTexture))
+          ops[at + 1 + offsetof(Re4GxTexture, dataBytes) / 4] = 0;
+        at += 1 + n;
+      }
+      Re4GxChunk next = chunk;
+      next.ops = ops.data();
+      next.opWords = static_cast<uint32_t>(ops.size());
+      next.flags &= ~static_cast<uint32_t>(RE4_GX_CHUNK_RESET);
+      for (int k = 0; k < 2; k++) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(std::atoi(again)));
+        next.sequence++;
+        renderer->Run(next);
+      }
+    }
     if (timed) {
       Finish();
       std::printf("%s: Run %.2f ms (mit glFinish)\n", Stem(path).c_str(),

@@ -112,6 +112,7 @@ struct Disc {
     u32 count;                // FST entries
     u32* parent;              // per entry: parent directory index
     char** pack;              // per entry: the language pack's file read instead (applyPack), else 0
+    bool packJapanese;        // the pack applied is for the Japanese slot (SS/jpn from it, lookup)
 };
 
 Disc gDiscs[2];
@@ -119,13 +120,18 @@ int gCurrent = -1;
 
 // The player's language pack (port/docs/sprachpakete.md; the app's language_pack.cpp imports it): files of a fan
 // translation read instead of the disc's, with their own sizes in the FST, while the game language is the one whose
-// slot the pack replaces. RE4_LANGUAGE_PACK names the pack's folder, RE4_LANGUAGE_PACK_ON=1 turns it on at the start;
-// the app's restart turns it on or off (re4_core_restart_game, bit 0x100 of the language).
+// slot the pack replaces. RE4_LANGUAGE_PACK names the packs' folder (the app's language/packs, with
+// RE4_LANGUAGE_PACK_ID the chosen pack's folder in it) or one pack's folder itself (PC checks); RE4_LANGUAGE_PACK_ON=1
+// turns it on at the start; the app's restart turns it on or off and may choose another pack (re4_core_restart_game:
+// bit 0x100 of the language, the id from bit 12 on). A pack for the Japanese slot (language 0: Japanese, Korean)
+// plays in the game's Japanese mode; the European discs have no SS/jpn, so the pack brings it as SS/Esp (lookup).
+char gPackRoot[1024];
 char gPackDir[1024];
 int gPackRead;               // the variables were read
 volatile int gPackOn;        // the pack in use (what loadDisc applies)
+volatile int gPackRtl;       // the pack in use is written right to left (overlay.tsv "R\t1": Arabic)
 volatile int gPackWanted = -1;  // the restart's choice, -1 none
-volatile int gPackLanguage = -1;  // the game language (2..6) the restart or RE4_GAME_LANGUAGE asks for, -1 English
+volatile int gPackLanguage = -1;  // the game language (2..6, 0 Japanese) the restart or RE4_GAME_LANGUAGE asks for
 
 // The first disc file the game could not read, for the app's message (re4_core_disc_problem):
 // "<disc>\t<path on the disc>\t<why>"; written once on the game thread, read by any thread.
@@ -267,6 +273,47 @@ bool koreanOf(const char* root)
     return ok && be32(w[0]) == 0x3BC00001u && be32(w[1]) == 0x3BE00001u;
 }
 
+// The folder of pack `id` in the packs' folder; a packs' folder that is one pack itself (overlay.tsv in it) is that
+// pack whatever the id; none (an empty folder name) when there is no such pack.
+void packChoose(int id)
+{
+    char path[1100];
+    snprintf(path, sizeof(path), "%s/overlay.tsv", gPackRoot);
+    FILE* f = gPackRoot[0] ? fopen(path, "r") : 0;
+    if (f) {
+        fclose(f);
+        snprintf(gPackDir, sizeof(gPackDir), "%s", gPackRoot);
+    } else if (gPackRoot[0] && id > 0) {
+        snprintf(gPackDir, sizeof(gPackDir), "%s/%d", gPackRoot, id);
+    } else {
+        gPackDir[0] = 0;
+    }
+}
+
+// The language the pack in gPackDir replaces (its overlay.tsv "L" line), -1 none.
+int packLanguageOf()
+{
+    char path[1100];
+    snprintf(path, sizeof(path), "%s/overlay.tsv", gPackDir);
+    FILE* f = gPackDir[0] ? fopen(path, "r") : 0;
+    if (!f) {
+        return -1;
+    }
+    char line[256];
+    int language = -1;
+    while (fgets(line, sizeof(line), f)) {
+        if (line[0] == 'L' && line[1] == '\t') {
+            language = atoi(line + 2);
+            break;
+        }
+        if (line[0] == 'F') {
+            break;
+        }
+    }
+    fclose(f);
+    return language;
+}
+
 void packSetUp()
 {
     if (gPackRead) {
@@ -274,8 +321,10 @@ void packSetUp()
     }
     gPackRead = 1;
     const char* dir = getenv("RE4_LANGUAGE_PACK");
+    const char* id = getenv("RE4_LANGUAGE_PACK_ID");
     const char* on = getenv("RE4_LANGUAGE_PACK_ON");
-    snprintf(gPackDir, sizeof(gPackDir), "%s", dir ? dir : "");
+    snprintf(gPackRoot, sizeof(gPackRoot), "%s", dir ? dir : "");
+    packChoose(id ? atoi(id) : 0);
     gPackOn = gPackDir[0] && on && atoi(on) == 1;
     // as core_api.cpp parseLanguage reads it (the game library is not linked to this one)
     const char* language = getenv("RE4_GAME_LANGUAGE");
@@ -308,6 +357,7 @@ s32 lookup(const Disc& d, const char* path);
 void applyPack(Disc& d, int no)
 {
     packSetUp();
+    gPackRtl = 0;
     if (!gPackOn || !gPackDir[0]) {
         return;
     }
@@ -347,6 +397,10 @@ void applyPack(Disc& d, int no)
                 break;
             }
             use = true;
+            continue;
+        }
+        if (use && line[0] == 'R' && line[1] == '\t') {  // written right to left (Arabic): patch 0267
+            gPackRtl = atoi(line + 2) == 1;
             continue;
         }
         if (!use || line[0] != 'F' || line[1] != '\t') {
@@ -391,6 +445,7 @@ void applyPack(Disc& d, int no)
     }
     fclose(f);
     if (use) {
+        d.packJapanese = language == 0 && files > 0;
         re4_log("DVD: language pack %s (language %d): disc %d reads %u files from it (%lu KB)%s", gPackDir, language,
                 no + 1, files, bytes >> 10, skipped ? ", some not used" : "");
     }
@@ -558,9 +613,39 @@ bool sameName(const char* a, size_t alen, const char* b)
     return i == alen && b[i] == 0;
 }
 
+s32 lookupFst(const Disc& d, const char* path);
+
 // DVDConvertPathToEntrynum: '/'-separated, case-insensitive, from the root
-// (the game never changes the current directory); "." and ".." allowed.
+// (the game never changes the current directory); "." and ".." allowed. With the European discs and a language pack
+// for the Japanese slot in use (port/docs/sprachpakete.md), SS/jpn/X is the pack's SS/Esp/X (the import puts its menu
+// files there; the European discs have no SS/jpn), else SS/Esy/X (the map objects, the same as SS/jpn's; patch 0141).
 s32 lookup(const Disc& d, const char* path)
+{
+    s32 e = lookupFst(d, path);
+    if (e >= 0 || !d.packJapanese || d.release != RE4_DISC_RETAIL_EU) {
+        return e;
+    }
+    const char* p = path;
+    while (*p == '/') {
+        p++;
+    }
+    if (strncasecmp(p, "ss/jpn/", 7) != 0) {
+        return e;
+    }
+    char alt[512];
+    snprintf(alt, sizeof(alt), "ss/Esp/%s", p + 7);
+    e = lookupFst(d, alt);
+    if (e < 0) {
+        snprintf(alt, sizeof(alt), "ss/Esy/%s", p + 7);
+        e = lookupFst(d, alt);
+    }
+    if (e < 0) {
+        re4_log("DVD: %s: not in the language pack", path);
+    }
+    return e;
+}
+
+s32 lookupFst(const Disc& d, const char* path)
 {
     u32 dir = 0;
     const char* p = path;
@@ -767,15 +852,41 @@ void re4_set_data_dir(const char* dir)
     gCurrent = -1;
 }
 
-// The app's restart (re4_core_restart_game): the language pack on or off from the next restart on, and the game
-// language of that restart (2..6; 0 when it stays).
-void re4_language_pack_want(int on, int language)
+volatile int gPackWantedId = -1;  // the restart's pack (its id in the packs' folder), -1 the one before
+
+// The app's restart (re4_core_restart_game): a language pack on or off from the next restart on, which one (id, 0
+// the one before), and the game language of that restart (2..6; 0 the Japanese mode with a pack on, else it stays).
+void re4_language_pack_want(int on, int language, int id)
 {
     packSetUp();
-    if (language >= 2 && language <= 6) {
+    if ((language >= 2 && language <= 6) || (on && language == 0)) {
         gPackLanguage = language;
     }
+    if (id > 0) {
+        gPackWantedId = id;
+    }
     gPackWanted = on ? 1 : 0;
+}
+
+// The language pack in use is written right to left (Arabic, overlay.tsv "R\t1"): runtime/text_rtl.cpp, patch 0267
+int re4_language_pack_rtl(void)
+{
+    return gPackOn && gPackRtl;
+}
+
+// A language pack for the Japanese slot is on (or turned on by the restart now running): the game may play in its
+// Japanese mode with the European discs (runtime/game_language.cpp).
+int re4_language_pack_japanese(void)
+{
+    packSetUp();
+    int on = gPackWanted >= 0 ? gPackWanted : gPackOn;
+    if (!on) {
+        return 0;
+    }
+    if (gPackWantedId > 0) {
+        packChoose(gPackWantedId);
+    }
+    return packLanguageOf() == 0;
 }
 
 // At the restart, on the game thread before the soft reset (runtime/game_language.cpp): both discs read again with
@@ -786,7 +897,14 @@ void re4_language_pack_switch(void)
 {
     packSetUp();
     int wanted = gPackWanted;
-    if (wanted < 0 || !gPackDir[0]) {
+    if (wanted < 0) {
+        return;
+    }
+    if (gPackWantedId > 0) {
+        packChoose(gPackWantedId);
+        gPackWantedId = -1;
+    }
+    if (!gPackDir[0]) {
         return;
     }
     gPackWanted = -1;

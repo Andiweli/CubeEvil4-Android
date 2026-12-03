@@ -129,6 +129,7 @@ struct CoreApi {
   void (*setMoreEnemies)(int){};  // optional (cores since 1.1.0): the cheat "More enemies"
   void (*setGentleQte)(int){};    // optional (cores since 14.11.2026, 0.99.15): "Gentler QTEs"
   void (*setLeonJacket)(int){};   // optional (cores since 17.11.2026, 1.0): the cheat "Leon's jacket"
+  void (*setNeckBreak)(int){};    // optional (cores since 1.2.2): the cheat "HUNK's neck break"
   void (*mouseMenu)(float, float, int){};  // optional (cores since 1.1.0): the mouse in the game's menus
   void (*quickReload)(void){};    // optional (cores since 1.1.0): one reload without the aim
   int (*quickWeapon)(int, char *, int, int *){};  // optional (cores since 1.1.7): "Quick weapon switch"
@@ -493,6 +494,7 @@ void loadCore(JNIEnv *env) {
   api.setMoreEnemies = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_more_enemies"));
   api.setGentleQte = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_gentle_qte"));
   api.setLeonJacket = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_leon_jacket"));
+  api.setNeckBreak = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_neck_break"));
   api.mouseMenu = reinterpret_cast<void (*)(float, float, int)>(dlsym(api.main, "re4_core_mouse_menu"));
   api.quickReload = reinterpret_cast<void (*)(void)>(dlsym(api.main, "re4_core_quick_reload"));
   api.quickWeapon = reinterpret_cast<int (*)(int, char *, int, int *)>(dlsym(api.main, "re4_core_quick_weapon"));
@@ -737,6 +739,7 @@ struct Bench {
 };
 Bench bench;
 std::atomic<int> optDof{-1};  // the menu's depth of field (CoreBridge.setDof: 0 off, 1 light, 2 strong); -1 not set yet
+std::atomic<int> optDofStatic{0};  // its focus (CoreBridge.setDofStatic, 1.1.8): 0 "Dynamic" (the autofocus), 1 "Static"
 std::atomic<int> optFxaa{0};   // the menu's FXAA (CoreBridge.setFxaa)
 std::atomic<int> optSharpen{0};  // the menu's sharpening (CoreBridge.setSharpen: 0 off, 1 light, 2 strong)
 std::atomic<int> optUpscaler{0};  // the menu's upscaler (CoreBridge.setUpscaler: 0 off, 1 SGSR, 2 FSR; 1.1.0)
@@ -1114,10 +1117,16 @@ re4gx::ChunkRate chunkRate;  // 60 FPS: the in-between pictures pause when the r
 unsigned gxBetweenDropped = 0;      // in-between pictures left out because the renderer was behind
 unsigned gxSkipped = 0;             // chunks left out since the start of this renderer
 bool smoothTooSlow = false;
+// (1.2.2) 60 FPS paused while the screen runs at 85..95 Hz with "Even frame pacing" (picture_cadence.h SixtyScreen):
+// an even 30 there, three vsyncs a picture; the render thread's
+re4gx::SixtyScreen sixtyScreen;
+bool smoothScreenOff = false;
 // "Dynamic" in the menu's resolution: the EFB level follows the GPU (gx_auto_level.h); on for a renderer
 // that started at the screen's level
 re4gx::AutoLevel autoLevel;
 bool autoLevelOn = false;
+int fixedAbove60 = 0;          // (1.2.2) a fixed scale above the benchmark's level for 60 FPS: that level (halves), 0 none
+bool fixedAbove60Said = false; // its hint logged for this renderer
 // The render thread off the slowest cores and Android's performance hint for it (decision of the
 // project owner, 23.10.2026; re4_cpu_info.h; the core does the same for the game thread): set up
 // with the first renderer of each render thread (Android starts a new one after the app was in
@@ -1128,12 +1137,35 @@ re4cpu::PerfHint renderHint;
 // and lowered the render core's clock, the pictures then came late on 120 Hz phones (user report 20.11.2026: the
 // render core at 0.8-1.8 GHz instead of 3.2, the steady rhythm set aside).
 long long renderHintTarget = 0;
-long long renderTargetFor(bool sixty) { return sixty ? 16666667LL : 33333333LL; }
 int renderPlaced = 0;  // the render thread set up
 // The menu's "Force Performance" (CoreBridge.setFastCores, wish of the project owner, 24.10.2026):
 // 1 "Use performance cores" (the render thread and, through the core, the game thread on the fast
 // cores with Android's performance hint), 0 "Default" (the default: Android decides).
 std::atomic<int> optFastCores{0};
+// (1.2.2) With "Use performance cores" and 60 FPS: two thirds of the picture's time, 11.1 ms. Android sets the core's
+// clock so that the reported work just fills the target: with 16.7 ms a picture of 14-15 ms work left no room at all,
+// a heavy chunk then ran at the low clock (a user's POCO X6 Pro, Dimensity 8300, HyperOS, r10f with three shadow
+// lights: the render thread at 1.2 of 3.2 GHz, 140 "GX long run"s of 25-54 ms at 500-600 MHz, 60 FPS falling to 30
+// 22 times in 18 minutes; with a tighter target his clocks held about 2.6 GHz). "Default" keeps 16.7 / 33.3 ms
+// The menu's "Hold higher clocks" (CoreBridge.setHoldClocks; 1.2.4, the project owner's choice from GitHub issue 419, the
+// same POCO X6 Pro with HyperOS: with 6-9 ms of work against the 11.1 ms target Android let the cores fall to 400-900 MHz
+// between pictures, heavy chunks then took 25-50 ms; with his tighter targets the clocks held about 2.6 GHz and one long
+// run was left). Off (the default): the targets as above. On: a quarter of the picture's time with "Use performance
+// cores" (4.2 ms at 60 FPS, 8.3 ms at 30) and a third with "Default" (5.6 / 11.1 ms). Android sets the clock so that the
+// reported work fills the target: his render work was 4.7-6.1 ms a picture at 2.6 GHz, so a quarter keeps it near there
+// instead of stretching the work to 11.1 ms at a low clock; the same share at 60 and at 30 FPS (his 3.5 / 10 ms were 21
+// and 30 %); a little more room on "Default", where the thread may also run on the middle cores. Android's own thermal
+// throttling stays as it is (it lowers the allowed clocks whatever the target).
+std::atomic<int> optHoldClocks{0};
+long long renderTargetFor(bool sixty) {
+  if (optHoldClocks.load()) {
+    const bool fast = optFastCores.load() == 1;
+    if (sixty) return fast ? 4166667LL : 5555556LL;
+    return fast ? 8333333LL : 11111111LL;
+  }
+  if (sixty) return optFastCores.load() == 1 ? 11111111LL : 16666667LL;
+  return 33333333LL;
+}
 int fastSent = -1;    // what the core was told last (-1: nothing yet)
 // The menu's Potato mode (CoreBridge.setPotato, decision of the project owner, 30.10.2026): bit 0 the weather
 // effects off, bit 1 the special effects off, since 0.99.3 bits 2..3 the particle effects (1 less, 2 none) and bit 4
@@ -1166,8 +1198,11 @@ std::atomic<int> optHealthBars{0};
 std::atomic<int> optStackItems{0};
 // the cheat "Bloody mode" (CoreBridge.setBloody, 1.1.3): bit 23 of the aim bits (runtime/bloody.cpp, patch 0258)
 std::atomic<int> optBloody{0};
-// "Rapid fire" (CoreBridge.setRapidFire, 1.1.6, Controls): bit 30 of the aim bits (runtime/rapid_fire.cpp, patch 0263)
+// "Rapid fire" (CoreBridge.setRapidFire, 1.1.6, Controls): bit 30 of the aim bits (runtime/rapid_fire.cpp, patch 0263);
+// since 1.1.8 a mode, bit 0 the guns (aim bit 30), bit 1 the knife (aim bit 19, patch 0265)
 std::atomic<int> optRapidFire{0};
+// "Knife parry" (CoreBridge.setKnifeParry, 1.1.8, Controls): bit 31 of the aim bits (runtime/parry.cpp, patch 0264)
+std::atomic<int> optKnifeParry{0};
 // the cheats "All weapons" / "All tune-ups at the merchant" (CoreBridge.setMerchantAll, 1.1.3): bits 6/7 of the aim bits
 // (runtime/cheats.cpp re4_merchant_all, patch 0259)
 std::atomic<int> optMerchant{0};
@@ -2343,6 +2378,21 @@ bool drawGx() {
       }
     }
     const int dynTop = scale;  // Dynamic's highest level (the benchmark's check, mode 1, starts there too)
+    // (1.2.2) a fixed scale: no Dynamic (it neither lowers it under load nor caps it at the benchmark's level for 60
+    // pictures a second); said so, with that level when it is lower (a user's Infinix X6880: fixed 1.5x with 60 FPS, its
+    // GPU at 13-17 ms a picture, 60 FPS fell to 30 again and again, and the start's "up to 3 / 2 halves" line read as if
+    // Dynamic were on)
+    fixedAbove60 = 0;
+    fixedAbove60Said = false;
+    if (!autoLevelOn) {
+      const int cap60 = optCap60.load();
+      fixedAbove60 = optSmooth.load() && cap60 >= 2 && cap60 < scale ? cap60 : 0;
+      if (fixedAbove60)
+        LOG("dynamic resolution: off (the menu's fixed %sx); with 60 FPS the benchmark measured %sx here: Dynamic would "
+            "draw at that", ScaleName(scale).c_str(), ScaleName(cap60).c_str());
+      else
+        LOG("dynamic resolution: off (the menu's fixed %sx)", ScaleName(scale).c_str());
+    }
     // once per run: does this GPU compute the movie colours like the GameCube (gx_selfcheck.cpp;
     // the Galaxy A36 showed them green and brown)? Before any renderer, on a renderer of its own;
     // on wrong pixels it picks a way of writing the TEV's lerp that this GPU computes right.
@@ -2564,7 +2614,22 @@ bool drawGx() {
   }
   // 60 FPS (experimental): records the draws while on; a chunk whose in-between picture is on
   // the screen runs now (it was taken, dumped and counted at the refresh before)
-  const bool smoothOn = optSmooth.load() != 0 && !smoothTooSlow;
+  // (1.2.2) a screen of 85..95 Hz (a game mode holding 90 Hz): an even 30 instead of 60 alternating one and two vsyncs,
+  // with "Even frame pacing"; back when the screen runs at 60 or 120 Hz again (a line each time)
+  {
+    const long long period = displayVsyncPeriod.load();
+    const double t = std::chrono::duration<double>(now.time_since_epoch()).count();
+    if (sixtyScreen.Note(period, t) || smoothScreenOff != (sixtyScreen.uneven && optEvenPacing.load())) {
+      const bool off = sixtyScreen.uneven && optEvenPacing.load();
+      if (off != smoothScreenOff && optSmooth.load())
+        LOG(off ? "60 FPS: the screen runs at %.1f Hz, where 60 pictures a second alternate one and two vsyncs: an even "
+                  "30 (three vsyncs a picture) while it stays there (\"Even frame pacing\")"
+                : "60 FPS: the screen at %.1f Hz again: in-between pictures on",
+            period > 0 ? 1e9 / period : 0.0);
+      smoothScreenOff = off;
+    }
+  }
+  const bool smoothOn = optSmooth.load() != 0 && !smoothTooSlow && !smoothScreenOff;
   gx->SetRecording(smoothOn);
   gx->SetFxaa(optFxaa.load() != 0);
   static const int sharpenEnv = getenv("RE4_GX_SHARPEN") ? atoi(getenv("RE4_GX_SHARPEN")) : 0;
@@ -2651,6 +2716,7 @@ bool drawGx() {
   gx->SetFlares(optFlares.load() != 0 || flaresEnv);
   gx->SetFlareHalos(optFlares.load() != 1);
   gx->SetDofStrong(optDof.load() == 2);
+  gx->SetDofStatic(optDofStatic.load() != 0);
   static const bool mergeEnv = getenv("RE4_GX_MERGE") && *getenv("RE4_GX_MERGE") == '1';
   // not with Vulkan (question of the project owner, 09.11.2026): its draw calls are cheap, merging only adds pipelines
   // to build (the menu greys the switch out); the test switch RE4_GX_MERGE=1 still merges there
@@ -2835,6 +2901,13 @@ bool drawGx() {
       paced = smoothPacer.Chunk(std::chrono::duration<double>(now.time_since_epoch()).count(), behind, &why);
       if (!why.empty())
         LOG("%s", why.c_str());
+      // (1.2.2) gone to an even 30 with a fixed scale above the benchmark's level for 60 pictures: once per renderer
+      if (!paced && smoothPacer.Off() && fixedAbove60 && !fixedAbove60Said) {
+        fixedAbove60Said = true;
+        LOG("60 FPS: the menu's fixed %sx is above the benchmark's %sx for 60 pictures a second on this device "
+            "(\"Dynamic\" would draw at %sx and keep 60 FPS longer)", ScaleName(gx->Halves()).c_str(),
+            ScaleName(fixedAbove60).c_str(), ScaleName(fixedAbove60).c_str());
+      }
     }
     if (smoothOn && !deferred && smoothPrev && !behind && paced && !path[0] && !seriesShot[0] && !gxHitShotsLeft) {
       between = gx->Interpolate(*smoothPrev, *chunk, 0.5f);
@@ -2877,8 +2950,9 @@ bool drawGx() {
       const bool done = renderHint.Retarget(renderHintTarget);
       static unsigned retargets;
       if (++retargets <= 10 || retargets % 100 == 0)
-        LOG("performance hint: the render thread's target %.1f ms a picture (60 FPS %s)%s", renderHintTarget / 1e6,
-            smoothOn ? "on" : "off", done ? "" : "; not taken by this Android");
+        LOG("performance hint: the render thread's target %.1f ms a picture (60 FPS %s, hold higher clocks %s)%s",
+            renderHintTarget / 1e6, smoothOn ? "on" : "off", optHoldClocks.load() ? "on" : "off",
+            done ? "" : "; not taken by this Android");
     }
     renderHint.Report(static_cast<long long>(ms * 1e6));
     // (1.0.0) the pictures' times for the line when 60 FPS gives up (SmoothPacer)
@@ -2924,7 +2998,9 @@ bool drawGx() {
                     | (optHealthBars.load() ? 1 << 20 : 0)            // bit 20 the enemy health bars (1.1.0)
                     | (optStackItems.load() & 3) << 21                 // bits 21..22 the cheat "Stack items" (1.1.0)
                     | (optBloody.load() ? 1 << 23 : 0)                 // bit 23 the cheat "Bloody mode" (1.1.3)
-                    | (optRapidFire.load() ? 1 << 30 : 0)              // bit 30 "Rapid fire" (1.1.6)
+                    | ((optRapidFire.load() & 1) ? 1 << 30 : 0)        // bit 30 "Rapid fire" for the guns (1.1.6)
+                    | ((optRapidFire.load() & 2) ? 1 << 19 : 0)        // bit 19 ... for the knife (1.1.8)
+                    | (optKnifeParry.load() ? static_cast<int>(0x80000000u) : 0)  // bit 31 "Knife parry" (1.1.8)
                     | (optMerchant.load() & 3) << 6                    // bits 6/7 the merchant cheats (1.1.3)
                     | (optFov.load() + 32) << 24;                     // bits 24.. "Field of view" (patch 0205)
     if (api.setAim && aim != aimSent) {
@@ -2944,6 +3020,13 @@ bool drawGx() {
         re4cpu::TheRenderPick() = re4cpu::RenderPick();  // (its cores anew: from KeepOffSlowCores' on)
         re4cpu::KeepOffSlowCores(cores, sizeof(cores), re4cpu::kRenderThread);
         LOG("cores: the render thread %s", cores);
+        // (1.2.4, issue 419) Android fought its cores earlier in this run: the fast pool at once
+        if (re4cpu::RenderPoolLearned()) {
+          char pool[240];
+          if (re4cpu::RenderPoolNow(pool, sizeof(pool)))
+            LOG("cores: the render thread on the fast pool at once (Android fought its cores earlier in this run): %s",
+                pool);
+        }
         const int tid = re4cpu::ThreadId();
         const char *why = "";
         renderHintTarget = renderTargetFor(smoothOn);
@@ -2968,8 +3051,21 @@ bool drawGx() {
     // when the maker holds its cores back far below others (re4_cpu_info.h RenderPick)
     static unsigned coreChecks, coreMoves, coreKept;
     // (1.1.1) every picture: back on its cores at once when the system gave it others (KeepOnWantedCores)
-    if (fast && re4cpu::KeepOnWantedCores())
+    // (1.2.4, GitHub issue 419: a user's POCO X6 Pro with HyperOS took the render thread off core 7 again and again, put
+    // back 2288 times in a minute, the pictures stuttered) when the system keeps doing that (FightWatch: 30 times within
+    // 10 s) the render thread uses the fast pool from then on (re4_cpu_info.h RenderPick::UsePool)
+    static re4cpu::FightWatch coreFights;
+    if (fast && re4cpu::KeepOnWantedCores()) {
       coreKept++;
+      const double t = std::chrono::duration<double>(now.time_since_epoch()).count();
+      if (!re4cpu::TheRenderPick().pool && coreFights.Note(t)) {
+        char pool[240];
+        const bool moved = re4cpu::RenderPoolNow(pool, sizeof(pool));
+        LOG("cores: Android keeps moving the render thread off its cores (%u times within %.0f s): %s %s",
+            re4cpu::FightWatch::kFights, re4cpu::FightWatch::kSeconds,
+            moved ? "from now on the fast pool," : "nothing to widen:", pool);
+      }
+    }
     if (fast && ++coreChecks % 30 == 0) {
       const unsigned picks = re4cpu::TheRenderPick().moves;
       const bool moved = re4cpu::KeepOnFastCores();
@@ -2994,8 +3090,9 @@ bool drawGx() {
         char clocks[512], cores[96];
         re4cpu::DescribeAllClocks(re4cpu::GetLayout(), clocks, sizeof(clocks));
         re4cpu::AffinityText(cores, sizeof(cores));
-        LOG("cores: %s; the render thread on %s, now on core %d (moved for the clocks %u times; put back on its cores "
-            "%u times in the last minute)", clocks, cores, sched_getcpu(), re4cpu::TheRenderPick().moves, coreKept);
+        LOG("cores: %s; the render thread on %s%s, now on core %d (moved for the clocks %u times; put back on its cores "
+            "%u times in the last minute)", clocks, cores, re4cpu::TheRenderPick().pool ? " (the fast pool)" : "",
+            sched_getcpu(), re4cpu::TheRenderPick().moves, coreKept);
         coreKept = 0;
       }
     }
@@ -3090,7 +3187,7 @@ bool drawGx() {
       sample.loadUs = st.loadUs;    // HD textures, shaders and pipelines made on this thread
       sample.pauses = smoothPacer.Offs();
       // (60 FPS given up for this renderer, smoothTooSlow: judged as 30 a second, as it then runs)
-      sample.sixty = optSmooth.load() != 0 && !smoothTooSlow;
+      sample.sixty = optSmooth.load() != 0 && !smoothTooSlow && !smoothScreenOff;
       // 60 FPS making in-between pictures now: a step up by them, not the fences
       sample.smooth = sample.sixty && !smoothPacer.Off();
       // a game menu (no in-between pictures by design), the game's own 60 a second (movies, the title)
@@ -3521,6 +3618,7 @@ void useCoreProcess(const std::string &why) {
   api.setMoreEnemies = re4ipc_set_more_enemies;
   api.setGentleQte = re4ipc_set_gentle_qte;
   api.setLeonJacket = re4ipc_set_leon_jacket;
+  api.setNeckBreak = re4ipc_set_neck_break;
   api.mouseMenu = re4ipc_mouse_menu;
   api.quickReload = re4ipc_quick_reload;
   api.quickWeapon = re4ipc_quick_weapon;
@@ -3914,7 +4012,7 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_draw(JNIEnv 
   const long long began = displayVsyncAt.load();
   if (gxVulkan()) {
     // Vulkan presents itself in drawGx: the drawing's vsync before, its present times in the renderer's hook (1.1.0)
-    present::vkBefore(began, optSmooth.load() != 0 && !smoothTooSlow, gxBetweenDropped);
+    present::vkBefore(began, optSmooth.load() != 0 && !smoothTooSlow && !smoothScreenOff, gxBetweenDropped);
     static const void *hooked = nullptr;
     static bool told = false;
     if (gx && gx.get() != hooked) {
@@ -3927,7 +4025,8 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_draw(JNIEnv 
   }
   if (drawGx()) {
     // OpenGL ES: the swap comes after this (GLSurfaceView); Vulkan presents itself
-    if (!gxVulkan()) present::beforeSwap(began, optSmooth.load() != 0 && !smoothTooSlow, gxBetweenDropped);
+    if (!gxVulkan())
+      present::beforeSwap(began, optSmooth.load() != 0 && !smoothTooSlow && !smoothScreenOff, gxBetweenDropped);
     return;
   }
   if (gxVulkan() && !glContextLive) return;  // the Vulkan surface: no GL context for the bridge
@@ -3973,6 +4072,14 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setDof(JNIEn
   const int want = level >= 0 && level <= 2 ? static_cast<int>(level) : 1;
   if (optDof.exchange(want) != want) LOG("depth of field: %s", want == 0 ? "off" : want == 1 ? "light" : "strong");
   if (api.setDof) api.setDof(want != 0 ? 1 : 0);
+}
+
+// The depth of field's focus (1.1.8, wish of the project owner, 28.11.2026): "Dynamic" (the autofocus, as before) or
+// "Static" (everything beyond a fixed distance soft; GxRenderer::SetDofStatic). Only the renderer hears it; the game's
+// own depth of field (events, a room's light cut) stays as it is with both.
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setDofStatic(JNIEnv *, jclass, jboolean on) {
+  const int want = on == JNI_TRUE ? 1 : 0;
+  if (optDofStatic.exchange(want) != want) LOG("depth of field focus: %s", want ? "static" : "dynamic");
 }
 
 // "Field of view" (the menu, CONTROLS, PLAYER VIEW; wish of the project owner, 05.11.2026): degrees added to the
@@ -4135,10 +4242,18 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setMinimapPi
     LOG("minimap: treasures and items %s (the menu)", want == 0 ? "off" : want == 1 ? "shown" : "shown, hidden ones too");
 }
 
-// "Rapid fire" (1.1.6, Controls): drawGx tells the core (bit 30 of the aim bits, patch 0263).
-extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setRapidFire(JNIEnv *, jclass, jboolean on) {
+// "Rapid fire" (1.1.6, Controls): drawGx tells the core (bit 30 of the aim bits, patch 0263); since 1.1.8 a mode: bit 0
+// the guns, bit 1 the knife (bit 19 of the aim bits, patch 0265).
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setRapidFire(JNIEnv *, jclass, jint mode) {
+  const int want = static_cast<int>(mode) & 3;
+  if (optRapidFire.exchange(want) != want)
+    LOG("rapid fire: %s (the menu)", want == 0 ? "off" : want == 1 ? "the guns" : want == 2 ? "the knife" : "guns and knife");
+}
+
+// "Knife parry" (1.1.8, Controls): drawGx tells the core (bit 31 of the aim bits, patch 0264).
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setKnifeParry(JNIEnv *, jclass, jboolean on) {
   const int want = on == JNI_TRUE ? 1 : 0;
-  if (optRapidFire.exchange(want) != want) LOG("rapid fire: %s (the menu)", want ? "on" : "off");
+  if (optKnifeParry.exchange(want) != want) LOG("knife parry: %s (the menu)", want ? "on" : "off");
 }
 
 // 1.1.0: "vibration" changed in the game's own options since the last call (-1: no; with the core in its own
@@ -4204,6 +4319,16 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setFrameSkip
   const int want = on ? 1 : 0;
   if (optSkipAuto.exchange(want) != want)
     LOG("frame skip Auto: %s", want ? "on (both frame skips while the game stays under 30 a second)" : "off");
+}
+
+// "Hold higher clocks" (the menu's Experimental, 1.2.4; GitHub issue 419): the render thread's performance hint target
+// tighter (renderTargetFor); the render loop retargets the session at its next picture.
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setHoldClocks(JNIEnv *, jclass, jboolean on) {
+  const int want = on ? 1 : 0;
+  if (optHoldClocks.exchange(want) != want)
+    LOG("performance hint: hold higher clocks %s", want ? "on (the render thread's target a quarter of the picture's "
+                                                          "time with the performance cores, a third without)"
+                                                        : "off (the targets as before)");
 }
 
 // "Even frame pacing" (the menu, 1.1.0): the steady rhythms (on) or each picture at the next free vsync (off).
@@ -4304,10 +4429,12 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setPsx(JNIEn
   if (optPsx.exchange(want) != want) LOG("PSone demake: %s", want ? "on" : "off");
 }
 
-// The laser sight's colour (the menu, CONTROLS, LASER SIGHT; wish of the project owner, 04.11.2026): 0 red .. 3 yellow.
-extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setLaserColour(JNIEnv *, jclass, jint colour) {
-  const int want = colour >= 0 && colour <= 3 ? colour : 0;
-  if (optLaserColour.exchange(want) != want) LOG("laser sight colour: %d", want);
+// The laser sight's colour (the menu, CONTROLS, LASER SIGHT; wish of the project owner, 04.11.2026): 0 red .. 3 yellow
+// in bits 0..3; (1.2.3) the aim sight in bits 4..7: 0 laser beam, 1 laser dot, 2 crosshair, 3 off (laser_colour.cpp).
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setLaserColour(JNIEnv *, jclass, jint value) {
+  const int colour = value & 15, sight = (value >> 4) & 15;
+  const int want = (colour <= 3 ? colour : 0) | (sight <= 3 ? sight : 0) << 4;
+  if (optLaserColour.exchange(want) != want) LOG("laser sight colour: %d, aim sight %d", want & 15, want >> 4);
   if (api.setLaserColour) api.setLaserColour(want);
 }
 
@@ -4358,7 +4485,9 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setDynamicCa
   const int a = cap30 >= 2 && cap30 <= 8 ? cap30 : 0, b = cap60 >= 2 && cap60 <= 8 ? cap60 : 0;
   const bool changed = optCap30.exchange(a) != a;
   if ((optCap60.exchange(b) != b || changed) && optScale.load() == 0) optSerial++;  // Dynamic starts anew
-  if (changed || a || b) LOG("dynamic resolution: up to %d / %d halves with 30 / 60 pictures a second (benchmark)", a, b);
+  if (changed || a || b)
+    LOG("dynamic resolution: up to %d / %d halves with 30 / 60 pictures a second (benchmark; for the scale \"Dynamic\")",
+        a, b);
 }
 
 // Minimap (the menu, wish of the project owner, 04.11.2026): the current room's outline at the picture's bottom left.
@@ -4488,6 +4617,11 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_zoom(JNIEnv 
 // The cheat "Leon's jacket" (1.0, CoreMenu's "Costumes"; runtime/cheats.cpp)
 extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setLeonJacket(JNIEnv *, jclass, jboolean on) {
   if (api.setLeonJacket) api.setLeonJacket(on ? 1 : 0);
+}
+
+// The cheat "HUNK's neck break" (1.2.2, GitHub issue 401; runtime/cheats.cpp, patch 0271): older cores leave it out
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setNeckBreak(JNIEnv *, jclass, jboolean on) {
+  if (api.setNeckBreak) api.setNeckBreak(on ? 1 : 0);
 }
 
 extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setGentleQte(JNIEnv *, jclass, jboolean on) {

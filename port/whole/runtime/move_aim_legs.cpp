@@ -45,6 +45,7 @@ extern cPlayer* pPL;
 extern "C" void re4_log(const char* fmt, ...);
 extern "C" int re4_move_aim_moved(float* x, float* y, float* speed);
 extern "C" int re4_move_aim_aiming(void);
+extern "C" void re4_laser_lift(float dy);  // runtime/laser_colour.cpp
 
 namespace {
 
@@ -87,6 +88,7 @@ const void* gCheckedModel;
 Vec gLastPos;        // his place at this point of the last frame
 float gActual;       // the speed he really moved (units a frame, smoothed): slopes and walls slow him
 float gBob;          // (1.1.7) the whole body's up and down this frame: the walk's root height against the aim's
+float gBobNow;       // (1.1.8) the bob put on the root this frame (0 when the legs did nothing): re4_laser_lift
 bool gNoBob;         // RE4_LEGS_NO_BOB=1 (PC comparisons): the body at the aim's height as before 1.1.7
 unsigned gLastFrame;
 
@@ -400,8 +402,10 @@ struct Init {
 
 }  // namespace
 
-// Patch 0262 (cPlayer::move, after his routine): the legs while he moves with the aim
-void re4_move_aim_legs(cPlayer* pl)
+namespace {
+
+// the legs (re4_move_aim_legs below)
+void legs(cPlayer* pl)
 {
     float x = 0.0f, y = 0.0f, v = 0.0f;
     const bool moved = re4_move_aim_moved(&x, &y, &v) != 0;
@@ -543,6 +547,18 @@ void re4_move_aim_legs(cPlayer* pl)
         // the body; the legs were written against its place before, so they end where the blend put them
         pl->getPartsPtr(0)->l_mat[1][3] += gBob;
         pl->getPartsPtr(0)->pos.y += gBob;  // (the same in its pos, should anything make its l_mat anew)
+        gBobNow = gBob;
     }
     trace(pl, "aim");
+}
+
+}  // namespace
+
+// Patch 0262 (cPlayer::move, after his routine): the legs while he moves with the aim; (1.1.8) then the laser sight's
+// beam, set up in the routine from the gun before the bob, starts where the raised gun is drawn (laser_colour.cpp)
+void re4_move_aim_legs(cPlayer* pl)
+{
+    gBobNow = 0.0f;
+    legs(pl);
+    re4_laser_lift(gBobNow);
 }

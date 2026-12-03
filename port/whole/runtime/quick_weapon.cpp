@@ -17,7 +17,9 @@
 // the disc (weaponLoad: ReadWepData waits with TaskSleep, so a task of its own, priority 2 as the debug tool's weapon
 // change), the bullet type, weaponInit, the player's routine back to its start. Only where the game would open the
 // case (SubScreenCall: the player and Ashley alive, the sub screen enabled and no request, cPlayer::subScrCheck), in
-// play (no event, no sub screen), not as Ashley, not while he aims or holds the knife, and one at a time. The new
+// play (no event, no sub screen; since 1.2.0 also no memory card screen, menu, result table, scene stop, message,
+// ladder, shop, item taken, quick-time prompt or photo mode: allowed), not as Ashley, not while he aims or holds the
+// knife, and one at a time; the D-pad's left and right stay the game's wherever it may not switch. The new
 // weapon's English name and its place in the order for the app's label (re4_core_quick_weapon's reply).
 #include "types.h"
 #include "global.h"
@@ -43,6 +45,9 @@ extern "C" long re4_trace_free_at(void);                               // runtim
 extern "C" int re4_hud_corner_rows(int* top, int* bottom);             // runtime/picture.cpp (1.1.7)
 extern "C" int re4_hud_gauge_box(int* left_e4, int* bottom_e1);       // runtime/picture.cpp (1.1.7)
 extern "C" void re4_quick_weapon_touch(int phase, float u, float v);   // below
+extern "C" int re4_picture_still(void);                                 // runtime/picture.cpp (menu screens)
+extern "C" int re4_qte_prompt(void);                                    // runtime/qte_touch.cpp (1.2.0)
+extern "C" int re4_photo_mode_on(void);                                 // runtime/photo_mode.cpp
 
 namespace {
 
@@ -78,6 +83,8 @@ const Weapon* weaponOf(u16 id)
 }
 
 int gOn, gGrenades;            // the menu's switches (re4_core_quick_weapon 0x40000000 | on | grenades << 1)
+int gNoDpad, gNoTouch;         // (1.2.1) the menu's "D-pad only" / "Swipe only": | 4 without the D-pad, | 8 without
+                               // a finger on the life gauge
 volatile int gWant;            // a request: +1 / -1, 100 + n (the case's n-th), 0 none
 volatile int gBusy;            // the switch task runs
 cItem* gTarget;                // its weapon
@@ -102,13 +109,39 @@ long long nowMs()
     return (long long) t.tv_sec * 1000 + t.tv_nsec / 1000000;
 }
 
-// In play, the player free to act as the case would open (SubScreenCall's checks); `why` the refusal
+// In play, the player free to act as the case would open (SubScreenCall's checks); `why` the refusal. The same for
+// every way to switch (a request of the app, the D-pad, the wheel, the gauge) and for the D-pad's filter, which leaves
+// left and right to the game whenever this says no (1.2.0, a user's report through the project owner: in the
+// typewriter's save screen the D-pad switched weapons instead of moving the choice; the owner: "DPAD links rechts soll
+// nur im Spiel zum Waffenwechsel sein, nicht in anderen Screens oder beim Speichern"). The memory card screens run as
+// a task of their own over the game's main loop (card.cpp CardSave: Rno0 stays 3, no sub screen flag), hence the
+// checks below the first: the game's own "no play" states.
 bool allowed(const char** why)
 {
     GLOBAL_WK* g = pG;
     cPlayer* pl = pPL;
     if (!g || !pl || g->Rno0 != 3) {
         *why = "not in play";
+        return false;
+    }
+    if (SysFlagChk(g, SYS_TYPEWRITER) || SysFlagChk(g, SYS_CARD_ACCESS) || StaFlagChk(g, STA_CARD_ACCESS)) {
+        *why = "a memory card screen (the typewriter)";
+        return false;
+    }
+    if (re4_picture_still() || StaFlagChk(g, STA_TITLE) || re4_photo_mode_on()) {
+        *why = "a menu, a result table or the photo mode";
+        return false;
+    }
+    // the game holds the keys or the player (scene stops, messages, the pause: SPF_KEY, SPF_PL), allows no sub
+    // screen (SPF_NOTSUBSCR), or plays a scene of its own (STA_SUSPEND)
+    if (SpfFlagChk(g, SPF_KEY) || SpfFlagChk(g, SPF_PL) || SpfFlagChk(g, SPF_NOTSUBSCR) ||
+        StaFlagChk(g, STA_SUSPEND)) {
+        *why = "the game holds the keys or the player";
+        return false;
+    }
+    if (StaFlagChk(g, STA_DIEDEMO) || StaFlagChk(g, STA_ITEM_GET) || StaFlagChk(g, STA_INTO_SHOP) ||
+        StaFlagChk(g, STA_PL_LADDER) || re4_qte_prompt()) {
+        *why = "dying, an item taken, the shop, a ladder or a quick-time prompt";
         return false;
     }
     if (g->pl_type == 1) {
@@ -174,6 +207,21 @@ int caseWeapons(Slot* out, int max)
     return n;
 }
 
+} // namespace
+
+// (1.2.1) The case's weapon armed, and the weapon id the game loads for it: with the parts on it (a stock, a scope:
+// cItemMgr::weaponId, the item's own id combined with every part whose cItem::bullet names its slot), as SubScreenExit
+// reads ItemMgr.weaponId() after the case. 1.1.7 .. 1.2.0 loaded the item's own id, the bare weapon: the Red9's or the
+// TMP's stock and the rifles' scopes were gone after a quick switch (a user's report through the project owner,
+// 29.11.2026) until the case was opened and closed again. The core tests (game_probe.cpp) call it as well.
+extern "C" unsigned short re4_quick_weapon_arm(cItem* p)
+{
+    ItemMgr.arm(p);
+    return ItemMgr.weaponId();
+}
+
+namespace {
+
 // The switch, the game's own steps after the case (sscrn.cpp SubScreenExit step 4), as a task: weaponLoad waits
 void switchTask()
 {
@@ -181,8 +229,8 @@ void switchTask()
     cItem* p = gTarget;
     const Weapon* w = p ? weaponOf(p->id) : 0;
     if (pl && p && w) {
-        const int no = WeaponId2WeaponNo((ITEM_ID) p->id), type = WeaponId2WeaponType((ITEM_ID) p->id);
-        ItemMgr.arm(p);
+        const ITEM_ID id = (ITEM_ID) re4_quick_weapon_arm(p);
+        const int no = WeaponId2WeaponNo(id), type = WeaponId2WeaponType(id);
         SndBlkStop(2);
         pl->weaponRelease();
         pl->weaponLoad(no, type);
@@ -199,9 +247,9 @@ void switchTask()
         pthread_mutex_unlock(&gLock);
         int boxLeft = -1, boxBottom = -1;
         re4_hud_gauge_box(&boxLeft, &boxBottom);
-        re4_log("quick weapon: %s (item 0x%02x, weapon %d type %d), %d of %d in the case at frame %u (the gauge from "
-                "%d/10000 across, its lowest row %d/10)", w->name, (unsigned) p->id, no, type, gTargetIndex,
-                gTargetCount, (unsigned) pG->Frame_cnt, boxLeft, boxBottom);
+        re4_log("quick weapon: %s (item 0x%02x, with its parts 0x%02x, weapon %d type %d), %d of %d in the case at "
+                "frame %u (the gauge from %d/10000 across, its lowest row %d/10)", w->name, (unsigned) p->id,
+                (unsigned) id, no, type, gTargetIndex, gTargetCount, (unsigned) pG->Frame_cnt, boxLeft, boxBottom);
     }
     gTarget = 0;
     gBusy = 0;
@@ -258,7 +306,8 @@ void serve(int want)
 }
 
 // PC tests: RE4_TEST_QUICK_WEAPON="free+N:H[;free+M:H...]" (H +1, -1 or nK for the case's K-th; frames after the
-// player is free), RE4_QUICK_WEAPON="1[,1]" the switch (and the grenades) on from the start;
+// player is free), RE4_QUICK_WEAPON="1[,1[,M]]" the switch (and the grenades; M the menu's mode, 1 D-pad only, 2 Swipe
+// only, 3 both) on from the start;
 // RE4_TEST_QUICK_TOUCH="free+N:G[;...]" a finger on the gauge (G tap, left, right), as the app's drag events
 struct Test {
     long at;
@@ -297,19 +346,28 @@ void hook(unsigned frame)
 
 void ensureHook();
 
-// PADRead's buttons (the game thread): the D-pad's left and right while the switch is on and the player plays without
-// aiming: taken from the game, a press a request
+// PADRead's buttons (the game thread): the D-pad's left and right while the switch is on and the player plays (allowed:
+// free, not aiming): taken from the game, a press a request. Anywhere else (menus, the memory card screens, events,
+// aiming: its fine aim) they stay the game's.
 unsigned short dpadFilter(unsigned short buttons)
 {
     static unsigned short last;
     const unsigned short lr = buttons & 3;  // PAD_BUTTON_LEFT 1, RIGHT 2
     const unsigned short pressed = lr & ~last;
     last = lr;
-    GLOBAL_WK* g = pG;
-    cPlayer* pl = pPL;
-    if (!gOn || !g || !pl || g->Rno0 != 3 || StaFlagChk(g, STA_SUB_SCRN) || StaFlagChk(g, STA_EVENT) ||
-        g->pl_type == 1 || pl->r_no_1 == 6 || pl->r_no_1 == 0xB || StaFlagChk(g, STA_SCOPE_CAMERA) ||
-        StaFlagChk(g, STA_BINOCULAR)) {
+    const char* why = "";
+    const bool take = gOn && !gNoDpad && allowed(&why);
+    // RE4_TRACE_QUICK_DPAD=1 (PC): a line for each press of left or right, whether the game got it or the switch took it
+    static int trace = -1;
+    if (trace < 0) {
+        const char* v = getenv("RE4_TRACE_QUICK_DPAD");
+        trace = v && *v == '1';
+    }
+    if (trace && pressed && pG) {
+        re4_log("quick weapon: D-pad %s at frame %u: %s (%s)", pressed & 1 ? "left" : "right", (unsigned) pG->Frame_cnt,
+                take ? "taken: switch" : "to the game", take ? "in play" : !gOn ? "the switch is off" : gNoDpad ? "the switch leaves the D-pad (Swipe only)" : why);
+    }
+    if (!take) {
         return buttons;
     }
     if (pressed & 1) {
@@ -346,8 +404,14 @@ struct Init {
             gOn = atoi(on) != 0;
             const char* c = strchr(on, ',');
             gGrenades = c && atoi(c + 1) != 0;
+            // (1.2.1) a third value: the app's mode, 1 the D-pad only, 2 a finger on the life gauge only, 3 both (the default)
+            const char* m = c ? strchr(c + 1, ',') : 0;
+            const int mode = m ? atoi(m + 1) : 3;
+            gNoDpad = !(mode & 1);
+            gNoTouch = !(mode & 2);
             ensureHook();
-            re4_log("quick weapon: %s%s (RE4_QUICK_WEAPON)", gOn ? "on" : "off", gGrenades ? ", grenades too" : "");
+            re4_log("quick weapon: %s%s%s (RE4_QUICK_WEAPON)", gOn ? "on" : "off", gGrenades ? ", grenades too" : "",
+                    !gOn ? "" : gNoDpad ? ", Swipe only" : gNoTouch ? ", D-pad only" : "");
         }
         for (int k = 0; k < 2; k++) {
             const char* t = getenv(k ? "RE4_TEST_QUICK_TOUCH" : "RE4_TEST_QUICK_WEAPON");
@@ -384,7 +448,8 @@ struct Init {
 
 extern "C" {
 
-// The app: how 0x40000000 | on | grenades << 1 the menu's switches; +1 / -1 the next / previous weapon; 100 + n the
+// The app: how 0x40000000 | on | grenades << 1 (since 1.2.1 | 4 without the D-pad, | 8 without a finger on the life
+// gauge: the menu's "D-pad only" / "Swipe only"; the mapped keys, 1..9 and the wheel whenever on) the menu's switches; +1 / -1 the next / previous weapon; 100 + n the
 // case's n-th (the keyboard's 1..9); 0 asks only. The reply: the switches done so far (the app's label shows a new
 // one), the last one's weapon name into `name` (`size` bytes) and info[0] its place, info[1] the case's count; info[2]
 // and info[3] where the life gauge lies for the label to its left (its left end across the picture x 10000, its lowest
@@ -392,12 +457,17 @@ extern "C" {
 int re4_core_quick_weapon(int how, char* name, int size, int* info)
 {
     if (how & 0x40000000) {
-        const int on = how & 1, grenades = (how >> 1) & 1;
-        if (on != gOn || grenades != gGrenades) {
-            re4_log("quick weapon: %s%s (the menu)", on ? "on" : "off", on && grenades ? ", grenades too" : "");
+        const int on = how & 1, grenades = (how >> 1) & 1, noDpad = (how >> 2) & 1, noTouch = (how >> 3) & 1;
+        if (on != gOn || grenades != gGrenades || noDpad != gNoDpad || noTouch != gNoTouch) {
+            re4_log("quick weapon: %s%s%s (the menu)", on ? "on" : "off",
+                    !on ? "" : noDpad && noTouch ? ", neither the D-pad nor the life gauge" : noDpad
+                    ? ", a finger on the life gauge (Swipe only)" : noTouch ? ", the D-pad (D-pad only)"
+                    : ", the D-pad and the life gauge", on && grenades ? ", grenades too" : "");
         }
         gOn = on;
         gGrenades = grenades;
+        gNoDpad = noDpad;
+        gNoTouch = noTouch;
         if (on) {
             ensureHook();
         }
@@ -441,7 +511,7 @@ int re4_quick_weapon_wheel(int notches)
 void re4_quick_weapon_touch(int phase, float u, float v)
 {
     GLOBAL_WK* g = pG;
-    if (!gOn || !g || g->Rno0 != 3 || StaFlagChk(g, STA_SUB_SCRN)) {
+    if (!gOn || gNoTouch || !g || g->Rno0 != 3 || StaFlagChk(g, STA_SUB_SCRN)) {
         gFinger = 0;
         return;
     }

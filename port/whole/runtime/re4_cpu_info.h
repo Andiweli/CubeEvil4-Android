@@ -662,19 +662,107 @@ inline bool PutOnSlowCores(const Layout& l, int tid, cpu_set_t* set, char* out, 
 // least as good) and its last move is 5 s ago:
 // no back and forth. The slowest kind only where the helpers do not go there (HelpersGoSlow) and RE4_RENDER_SLOW is
 // not 0. It starts on the cores KeepOffSlowCores gave it (as before); without a change in the clocks nothing moves.
+//
+// (1.2.4, GitHub issue 419: a user's POCO X6 Pro, Dimensity 8300 with HyperOS, cores 0-3 at 2200 MHz, 4-6 at 3200, 7 at
+// 3350) Once core 7's limit was back RenderPick put the render thread on core 7 alone, and HyperOS took it off again and
+// again: KeepOnWantedCores put it back 2288 times in a minute, it ran 11-18 % of the pictures on the slow cores, and the
+// pictures stuttered. When the system fights the render thread's cores like that (FightWatch) it uses the fast pool from
+// then on (UsePool): every online core above the slowest kind whose allowed clock is at least kPoolPercent of the best
+// of them (there 4 5 6 7), its clock changes followed as before. Phones whose one fast core holds (a Snapdragon's prime
+// core, the Retroid, the vivo with a Dimensity 9200 of 1.1.1) put it back now and then (the app between Android's groups
+// of cores: a dialog, the menu), never dozens of times a second, and keep the one core.
 struct RenderPick {
     static constexpr unsigned kMarginPercent = 115;
     static constexpr double kPause = 5.0;
+    static constexpr unsigned kPoolPercent = 70;
     bool have = false;      // `set` is known (the first call takes the thread's cores as they are)
+    bool pool = false;      // (1.2.4) the fast pool instead of one kind's best cores (UsePool)
     cpu_set_t set;
     double movedAt = -1e9;  // seconds (CLOCK_MONOTONIC) of the last move
     unsigned moves = 0;
-    char last[160] = "";    // the last move, for the log: "from core 7 (633 MHz allowed) to cores 0 1 (2016 MHz)"
+    char last[200] = "";    // the last move, for the log: "from core 7 (633 MHz allowed) to cores 0 1 (2016 MHz)"
 
     static unsigned Score(int kind, unsigned khz)
     {
         const unsigned percent = kind == 0 ? 45 : 100;
         return static_cast<unsigned>(static_cast<unsigned long long>(khz) * percent / 100);
+    }
+
+    // The fast pool: the online cores above the slowest kind whose allowed clock (0: its highest) is at least
+    // kPoolPercent of the best of them; `best` that clock in kHz. Empty when none of them is online (or all are alike:
+    // then every online core).
+    static cpu_set_t Pool(const Layout& l, const unsigned* allowed, const bool* online, unsigned* best)
+    {
+        cpu_set_t p;
+        CPU_ZERO(&p);
+        unsigned top = 0;
+        for (int cpu = 0; cpu < l.count; cpu++) {
+            if (l.maxKHz[cpu] && online[cpu] && (l.Kind(cpu) != 0 || l.Alike())) {
+                const unsigned khz = allowed[cpu] ? allowed[cpu] : l.maxKHz[cpu];
+                top = khz > top ? khz : top;
+            }
+        }
+        for (int cpu = 0; cpu < l.count && top; cpu++) {
+            if (!l.maxKHz[cpu] || !online[cpu] || (l.Kind(cpu) == 0 && !l.Alike())) {
+                continue;
+            }
+            const unsigned khz = allowed[cpu] ? allowed[cpu] : l.maxKHz[cpu];
+            if (static_cast<unsigned long long>(khz) * 100 >= static_cast<unsigned long long>(top) * kPoolPercent) {
+                CPU_SET(cpu, &p);
+            }
+        }
+        if (best) {
+            *best = top;
+        }
+        return p;
+    }
+
+    // "from cores 7 (3350 MHz allowed) to cores 4 5 6 7": `last` for a move from `set` to `to`
+    void Describe(const Layout& l, const unsigned* allowed, const cpu_set_t& to, const char* tail)
+    {
+        int len = snprintf(last, sizeof(last), "from cores");
+        unsigned fromKHz = 0;
+        for (int cpu = 0; cpu < l.count && len < static_cast<int>(sizeof(last)); cpu++) {
+            if (CPU_ISSET(cpu, &set)) {
+                len += snprintf(last + len, sizeof(last) - len, " %d", cpu);
+                const unsigned a = allowed[cpu] ? allowed[cpu] : l.maxKHz[cpu];
+                fromKHz = a > fromKHz ? a : fromKHz;
+            }
+        }
+        if (len < static_cast<int>(sizeof(last))) {
+            len += snprintf(last + len, sizeof(last) - len, " (%u MHz allowed) to cores", fromKHz / 1000);
+        }
+        for (int cpu = 0; cpu < l.count && len < static_cast<int>(sizeof(last)); cpu++) {
+            if (CPU_ISSET(cpu, &to)) {
+                len += snprintf(last + len, sizeof(last) - len, " %d", cpu);
+            }
+        }
+        if (len < static_cast<int>(sizeof(last))) {
+            snprintf(last + len, sizeof(last) - len, "%s", tail);
+        }
+    }
+
+    // (1.2.4) From now on the fast pool (the system fights the cores it has): true when that moved it (its cores
+    // were fewer), false when it had them already. At once, without the pause.
+    bool UsePool(const Layout& l, const unsigned* allowed, const bool* online, const cpu_set_t& current, double now)
+    {
+        if (!have) {
+            set = current;
+            have = true;
+        }
+        pool = true;
+        unsigned best = 0;
+        const cpu_set_t p = Pool(l, allowed, online, &best);
+        if (CPU_COUNT(&p) == 0 || CPU_EQUAL(&p, &set)) {
+            return false;
+        }
+        char tail[96];
+        snprintf(tail, sizeof(tail), " (the fast pool: at least %u %% of %u MHz)", kPoolPercent, best / 1000);
+        Describe(l, allowed, p, tail);
+        set = p;
+        movedAt = now;
+        moves++;
+        return true;
     }
 
     // `allowed[cpu]`: the clock core cpu may reach now in kHz (0: not readable, its highest then), `online[cpu]`: it is
@@ -686,6 +774,31 @@ struct RenderPick {
         if (!have) {
             set = current;
             have = true;
+        }
+        // (1.2.4) the fast pool follows the clocks (a core switched off at once, else after the pause)
+        if (pool) {
+            unsigned best = 0;
+            const cpu_set_t p = Pool(l, allowed, online, &best);
+            if (CPU_COUNT(&p) > 0 && !CPU_EQUAL(&p, &set)) {
+                bool off = false;
+                for (int cpu = 0; cpu < l.count; cpu++) {
+                    off = off || (CPU_ISSET(cpu, &set) && !online[cpu]);
+                }
+                if (off || now - movedAt >= kPause) {
+                    char tail[96];
+                    snprintf(tail, sizeof(tail), " (the fast pool: at least %u %% of %u MHz)", kPoolPercent,
+                             best / 1000);
+                    Describe(l, allowed, p, tail);
+                    set = p;
+                    movedAt = now;
+                    moves++;
+                    return true;
+                }
+            }
+            if (CPU_COUNT(&p) > 0) {
+                return false;
+            }
+            // nothing above the slowest kind online: the pick below (the slowest cores, where allowed)
         }
         unsigned best = 0, have_ = 0;
         int bestCpu = -1, bestKind = -1;
@@ -795,6 +908,61 @@ inline bool RenderCoresNow(cpu_set_t* set)
     RenderPick& pick = TheRenderPick();
     pick.Update(l, allowed, online, Wanted().set, slowOk, ts.tv_sec + ts.tv_nsec / 1e9);
     *set = pick.set;
+    return true;
+}
+
+// (1.2.4, issue 419) Whether the system fights the render thread's cores: a put-back of KeepOnWantedCores at `now`
+// (seconds) noted, true once kFights of them came within kSeconds (HyperOS on the POCO X6 Pro: 38 a second; a phone
+// whose one core holds: a few a minute, when the app changes Android's group of cores).
+struct FightWatch {
+    static constexpr unsigned kFights = 30;
+    static constexpr double kSeconds = 10.0;
+    double at[kFights] = {};
+    unsigned count = 0;
+
+    bool Note(double now)
+    {
+        at[count % kFights] = now;
+        count++;
+        // the oldest of the last kFights is the next one to be overwritten
+        return count >= kFights && now - at[count % kFights] <= kSeconds;
+    }
+};
+
+// (1.2.4) The system fought the render thread's cores in this run: every render thread of it (a new one comes after the
+// app was in the background) starts on the fast pool.
+inline bool& RenderPoolLearned()
+{
+    static bool learned;
+    return learned;
+}
+
+// (1.2.4) The calling render thread on the fast pool from now on (RenderPick::UsePool), its cores set at once; `out`
+// the move ("from cores 7 (3350 MHz allowed) to cores 4 5 6 7 (the fast pool: ...)") or why not. True when it moved.
+inline bool RenderPoolNow(char* out, size_t size)
+{
+    const Layout& l = GetLayout();
+    RenderPoolLearned() = true;
+    if (!l.fastest || l.count <= 0 || !Wanted().on) {
+        snprintf(out, size, "its cores are Android's");
+        return false;
+    }
+    unsigned allowed[Layout::kMax] = {};
+    bool online[Layout::kMax] = {};
+    for (int cpu = 0; cpu < l.count; cpu++) {
+        online[cpu] = CoreOnline(cpu);
+        allowed[cpu] = online[cpu] ? AllowedKHz(cpu) : 0;
+    }
+    timespec ts{};
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    RenderPick& pick = TheRenderPick();
+    if (!pick.UsePool(l, allowed, online, Wanted().set, ts.tv_sec + ts.tv_nsec / 1e9)) {
+        snprintf(out, size, "it has the fast pool already");
+        return false;
+    }
+    Wanted().set = pick.set;
+    sched_setaffinity(0, sizeof(pick.set), &pick.set);
+    snprintf(out, size, "%s", pick.last);
     return true;
 }
 

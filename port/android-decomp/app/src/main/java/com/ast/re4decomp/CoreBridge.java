@@ -111,6 +111,8 @@ public final class CoreBridge {
    *  gameplay autofocus of the first Android port: 0 off, 1 light (as until 0.98.3), 2 strong (the autofocus
    *  blurs more and wider; wish of the project owner, 05.11.2026). */
   public static native void setDof(int level);
+  /** The depth of field's focus (1.1.8): false "Dynamic" (the autofocus), true "Static" (a fixed distance). */
+  public static native void setDofStatic(boolean on);
   /**
    * The menu's "Force Performance": true keeps the game and the graphics thread on the fast cores
    * with Android's performance hint, false (the default) leaves them to Android.
@@ -147,8 +149,11 @@ public final class CoreBridge {
    *  runtime/bloody.cpp). */
   public static native void setBloody(boolean on);
   /** "Rapid fire" (1.1.6, Controls): the guns of every playable character fire twice as fast (patch 0263,
-   *  runtime/rapid_fire.cpp). */
-  public static native void setRapidFire(boolean on);
+   *  runtime/rapid_fire.cpp); since 1.1.8 `mode` bit 0 the guns, bit 1 the knife's slash (patch 0265). */
+  public static native void setRapidFire(int mode);
+  /** "Knife parry" (1.1.8, Controls → Assists): a knife slash just before a Ganado's melee swing parries it (patch 0264,
+   *  runtime/parry.cpp). */
+  public static native void setKnifeParry(boolean on);
   /** The cheats "All weapons at the merchant" (bit 0) and "All tune-ups at the merchant" (bit 1) (1.1.3, Cheats & Mods;
    *  patch 0259): the merchant offers them from the next shop visit, never saved with the game. */
   public static native void setMerchantAll(int bits);
@@ -318,7 +323,8 @@ public final class CoreBridge {
   /** The minimap's "Treasures and items" (1.1.6, Display): 0 off, 1 the room's treasures (gold), items (blue) and blue
    *  medallions, 2 also those hidden in closed chests, crates and enemies (rings; runtime/minimap.cpp). */
   public static native void setMinimapPickups(int mode);
-  /** The laser sight's colour (CONTROLS, LASER SIGHT): 0 the game's red, 1 blue, 2 green, 3 yellow. */
+  /** The laser sight's colour (CONTROLS, LASER SIGHT): 0 the game's red, 1 blue, 2 green, 3 yellow; (1.2.3) the aim
+   *  sight in bits 4..7: 0 laser beam, 1 laser dot, 2 crosshair, 3 off (CoreActivity.laserSight). */
   public static native void setLaserColour(int colour);
   /** Vertex ring (experimental, for Mali): a new renderer takes it. */
   public static native void setVertexRing(boolean on);
@@ -343,6 +349,12 @@ public final class CoreBridge {
    * asked for its vsync at 60 on screens faster than 60 Hz); off each picture at the next free vsync.
    */
   public static native void setEvenPacing(boolean on);
+  /**
+   * "Hold higher clocks" (1.2.4, Performance → Experimental; GitHub issue 419): on, the render thread's performance hint
+   * target is a quarter of the picture's time with "Use performance cores" (a third with "Default"), so Android keeps the
+   * clock up between pictures; off (the default) the targets as before. Android's thermal throttling stays.
+   */
+  public static native void setHoldClocks(boolean on);
   /**
    * Save bandwidth (Vulkan; 0.99.8): the clear after an EFB copy goes with the next pass, which then loads nothing
    * there (less memory traffic on a tiling GPU such as Mali or Adreno); the pictures stay the same. OpenGL ES: nothing.
@@ -430,6 +442,10 @@ public final class CoreBridge {
   /** The cheat "Costumes · Leon's jacket" (1.0, runtime/cheats.cpp, patch 0235): Leon keeps the brown jacket of chapter
    *  1 for the whole story; the story's Leon changes at once (his room starts again where he stands). */
   public static native void setLeonJacket(boolean on);
+  /** The cheat "Neck break (HUNK)" (1.2.2, GitHub issue 401; runtime/cheats.cpp, patch 0271): Leon finishes a staggered
+   *  Ganado with HUNK's neck break from The Mercenaries (always fatal); with a parasite out, kneeling or from behind his
+   *  own kick and suplex. */
+  public static native void setNeckBreak(boolean on);
   /**
    * A tap on the picture at (x, y) pixels of the surface (CoreActivity): the core uses it in the
    * game's sub screens (runtime/menu_touch.cpp: tabs, the attache case, its command menu); cores

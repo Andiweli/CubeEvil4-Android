@@ -1918,6 +1918,26 @@ void TestPictureHold() {
         "picture hold: not at 120 or 72 Hz");
 }
 
+// 1.2.2: 60 FPS on a screen a game mode holds at 90 Hz (picture_cadence.h SixtyScreen, a user's RedMagic 7S Pro): off
+// after the rate held a second there, on again a second after it went back to 60 or 120 Hz; a short blip changes
+// nothing, nor does an unknown period
+void TestSixtyScreen() {
+  const long long p60 = 16611295, p90 = 11074197, p120 = 8305648, p144 = 6944444;  // 60.2, 90.3, 120.4, 144 Hz
+  Check(!re4gx::SixtyScreen::Uneven(p60) && re4gx::SixtyScreen::Uneven(p90) && !re4gx::SixtyScreen::Uneven(p120) &&
+            !re4gx::SixtyScreen::Uneven(p144),
+        "60 FPS screen: uneven only at 85..95 Hz (not 60, 120, 144)");
+  re4gx::SixtyScreen s;
+  Check(!s.Note(0, 0.0) && !s.uneven, "60 FPS screen: unknown period: nothing");
+  Check(!s.Note(p60, 0.0) && !s.uneven, "60 FPS screen: 60 Hz: on");
+  Check(!s.Note(p90, 10.0) && !s.Note(p90, 10.5) && !s.uneven, "60 FPS screen: 90 Hz for half a second: still on");
+  Check(!s.Note(p60, 10.6) && !s.Note(p90, 10.7) && !s.Note(p90, 11.5) && !s.uneven,
+        "60 FPS screen: a blip back to 60 Hz starts the second anew");
+  Check(s.Note(p90, 11.8) && s.uneven, "60 FPS screen: 90 Hz held a second: off (an even 30)");
+  Check(!s.Note(p90, 20.0) && s.uneven, "60 FPS screen: stays off at 90 Hz");
+  Check(!s.Note(p120, 30.0) && s.uneven && s.Note(p120, 31.1) && !s.uneven,
+        "60 FPS screen: 120 Hz held a second: on again");
+}
+
 // 1.0.0: the display's vsync period (picture_cadence.h VsyncPeriod) from the vsyncs as the user's Xiaomi reported
 // them: 120 Hz, now and then one a fraction of a vsync after the one before (2.2 ms), and late callbacks (two vsyncs
 // and more). Until 1.0.0 the period fell to 2.2 ms ("448 Hz") and stayed there; the median stays at 120 Hz and
@@ -2150,6 +2170,97 @@ void TestWideLines() {
   Check(GxCore::WideLineMove(1, 1.0f) == 1.0f && GxCore::WideLineMove(2, 1.0f) == -1.0f &&
             GxCore::WideLineMove(3, 1.0f) == 2.0f && GxCore::WideLineMove(4, 1.0f) == -2.0f,
         "wide lines: the copies 1, -1, 2, -2 px across");
+}
+
+// (1.2.2, "Leons Schatten hat eine Glatze") the alpha test as the least alpha a figure's cut part keeps in the shadow
+// map (GxCore::ShadowAlphaLeast; BP 0xF3: ref0, ref1, comp0 bits 16-18, comp1 bits 19-21, op bits 22-23): Leon's hair
+// (alpha > 0 or alpha > 255) keeps from 1; a test that keeps all or a window is not a cut; one that keeps none, 256
+void TestShadowAlphaLeast() {
+  using re4gx::GxCore;
+  auto reg = [](unsigned ref0, unsigned ref1, unsigned c0, unsigned c1, unsigned op) {
+    return ref0 | ref1 << 8 | c0 << 16 | c1 << 19 | op << 22;
+  };
+  Check(GxCore::ShadowAlphaLeast(0x64FF00) == 1, "shadow cuts: Leon's hair (greater 0 or greater 255) keeps from 1");
+  Check(GxCore::ShadowAlphaLeast(0x7F0000) == -1, "shadow cuts: always (the solid parts): no cut");
+  Check(GxCore::ShadowAlphaLeast(reg(128, 0, 6, 7, 0)) == 128, "shadow cuts: greater or equal 128 and always: 128");
+  Check(GxCore::ShadowAlphaLeast(reg(127, 0, 4, 0, 1)) == 128, "shadow cuts: greater 127 or never: 128");
+  Check(GxCore::ShadowAlphaLeast(reg(0, 0, 0, 0, 0)) == 256, "shadow cuts: never: keeps none");
+  Check(GxCore::ShadowAlphaLeast(reg(128, 0, 1, 7, 0)) == -1, "shadow cuts: less than 128 (a hole above): whole");
+  Check(GxCore::ShadowAlphaLeast(reg(10, 200, 4, 1, 0)) == -1, "shadow cuts: a window (10 < a < 200): whole");
+}
+
+// (1.2.2) A parallel light's shadow map anchored to the world (GxCore::ShadowFitParallel with the camera's view
+// matrix): the same figure, the same light, three cameras (turned by 0, 17 and 41 degrees, moved): a point on the
+// ground falls on the same place within its map texel each time (the texels stay on the ground: no shimmer while the
+// camera turns); in the view's frame of before (no matrix) they did not.
+void TestShadowWorldGrid() {
+  using re4gx::GxCore;
+  const float Lw[3] = {0.29f, -0.92f, 0.26f};  // the direction the light travels (unit, world)
+  std::vector<float> world;
+  auto box = [&](float x, float z) {  // a figure: two triangles across, 1.8 m high
+    const float c[6][3] = {{x - 40, 0, z}, {x + 40, 0, z}, {x, 1800, z}, {x, 0, z - 40}, {x, 0, z + 40}, {x, 1700, z}};
+    for (auto &v : c)
+      world.insert(world.end(), v, v + 3);
+  };
+  box(1000.0f, 2000.0f);
+  box(1300.0f, 2600.0f);
+  const float ground[4][3] = {{1100, 0, 2100}, {900, 0, 1700}, {1500, 0, 2500}, {1210, 0, 2333}};
+  struct Cam {
+    float yaw, x, y, z;
+  } cams[3] = {{0.0f, 0, 1600, -2000}, {17.0f, 150, 1600, -1900}, {41.0f, -300, 1650, -1700}};
+  double texel[2][3][4][2];  // [anchored?][camera][point][u, v] in texels
+  float extent[2][3];
+  for (int anchored = 0; anchored < 2; anchored++) {
+    for (int k = 0; k < 3; k++) {
+      const float a = cams[k].yaw * 3.14159265f / 180.0f, ca = std::cos(a), sa = std::sin(a);
+      // world to view: turned by `a` about y, then moved to the camera
+      const float Rm[3][3] = {{ca, 0.0f, -sa}, {0.0f, 1.0f, 0.0f}, {sa, 0.0f, ca}};
+      const float C[3] = {cams[k].x, cams[k].y, cams[k].z};
+      float V[12];
+      for (int r = 0; r < 3; r++) {
+        for (int c = 0; c < 3; c++)
+          V[r * 4 + c] = Rm[r][c];
+        V[r * 4 + 3] = -(Rm[r][0] * C[0] + Rm[r][1] * C[1] + Rm[r][2] * C[2]);
+      }
+      auto toView = [&](const float *w, float *o) {
+        for (int r = 0; r < 3; r++)
+          o[r] = V[r * 4] * w[0] + V[r * 4 + 1] * w[1] + V[r * 4 + 2] * w[2] + V[r * 4 + 3];
+      };
+      std::vector<float> tris(world.size());
+      for (std::size_t i = 0; i < world.size(); i += 3)
+        toView(&world[i], &tris[i]);
+      float D[3];
+      for (int r = 0; r < 3; r++)
+        D[r] = Rm[r][0] * Lw[0] + Rm[r][1] * Lw[1] + Rm[r][2] * Lw[2];
+      GxCore::ShadowMapParams m{};
+      Check(GxCore::ShadowFitParallel(tris, tris.size() / 9, D, 2048, anchored ? V : nullptr, &m),
+            "shadow grid: the map fits");
+      extent[anchored][k] = m.extent;
+      for (int j = 0; j < 4; j++) {
+        float pv[3];
+        toView(ground[j], pv);
+        for (int c = 0; c < 2; c++) {
+          const double clip = m.row[c][0] * pv[0] + m.row[c][1] * pv[1] + m.row[c][2] * pv[2] + m.row[c][3];
+          texel[anchored][k][j][c] = (clip * 0.5 + 0.5) * m.size;
+        }
+      }
+    }
+  }
+  auto offGrid = [&](int anchored) {  // the most a point's place within its texel differs from camera 0's
+    double worst = 0.0;
+    for (int k = 1; k < 3; k++)
+      for (int j = 0; j < 4; j++)
+        for (int c = 0; c < 2; c++) {
+          const double d = texel[anchored][k][j][c] - texel[anchored][0][j][c];
+          worst = std::max(worst, std::fabs(d - std::floor(d + 0.5)));
+        }
+    return worst;
+  };
+  Check(extent[1][0] == extent[1][1] && extent[1][0] == extent[1][2], "shadow grid: the same map size for each camera");
+  Check(offGrid(1) < 0.02, "shadow grid: anchored to the world, a ground point keeps its place in its texel");
+  Check(offGrid(0) > 0.05, "shadow grid: in the view's frame (no view matrix) it did not (the test sees the shimmer)");
+  std::printf("shadow grid: a ground point's place in its texel moves by up to %.3f texels anchored, %.3f in the "
+              "view's frame\n", offGrid(1), offGrid(0));
 }
 
 void TestMadeMips(re4gx::GxApi api, const char *tag) {
@@ -5840,17 +5951,22 @@ void TestHdKeptWords() {
     std::uint64_t tex;
     bool kept;
     const char *what;
+    bool word = true;  // a menu word all the same (IsMenuWord: "Sharper menu text" sharpens it)
   };
   const Case cases[] = {
       {8, 66, 14, 0xe45b61626fb865f4ull, true, "START (tex1_66x14_e45b61626fb865f4_a2f12b9001ef7ea9_8) is kept"},
-      {8, 67, 14, 0xe45b61626fb865f4ull, false, "the same hash at another size is replaced"},
-      {8, 66, 14, 0x0123456789abcdefull, false, "another 66x14 4-bit texture is replaced"},
-      {9, 66, 14, 0xe45b61626fb865f4ull, false, "the same hash in another format is replaced"},
+      {8, 67, 14, 0xe45b61626fb865f4ull, false, "the same hash at another size is replaced", false},
+      {8, 66, 14, 0x0123456789abcdefull, false, "another 66x14 4-bit texture is replaced", false},
+      {9, 66, 14, 0xe45b61626fb865f4ull, false, "the same hash in another format is replaced", false},
       {8, 61, 20, 0x03fd2573f41831b9ull, true, "the Spanish FACIL (61x20) is kept"},
       {2, 92, 25, 0xd45601f463f2cb85ull, true, "RUMBLE of the options menu is kept"},
-      {2, 21, 20, 0xfa3a3d795c91ba85ull, false, "the options menu's plus sign is replaced"},
-      {8, 187, 30, 0x9d55c627235f5640ull, true, "Move selection with its X button (attache case) is kept"},
-      {8, 399, 24, 0xc99dc329ca3c457aull, false, "the attache case's bar is replaced"},
+      {2, 21, 20, 0xfa3a3d795c91ba85ull, false, "the options menu's plus sign is replaced", false},
+      // the English words with a button symbol (kButtonWords, 29.11.2026): a pack's buttons replace them, still menu
+      // words; the other languages' ones stay kept
+      {8, 187, 30, 0x9d55c627235f5640ull, false, "Move selection with its X button (attache case): the pack's buttons"},
+      {14, 450, 24, 0x4b51cfe7e550ddffull, false, "the map's help line with its buttons: the pack's buttons"},
+      {14, 472, 32, 0x075fc624a0771462ull, true, "the German map help line keeps the game's picture"},
+      {8, 399, 24, 0xc99dc329ca3c457aull, false, "the attache case's bar is replaced", false},
       {8, 152, 20, 0x2252bc20c2d67696ull, true, "Enemise Killed (chapter end) is kept"},
       {8, 64, 64, 0x8a87a69f00898f87ull, true, "EMPTY on the HUD is kept"},
   };
@@ -5860,6 +5976,19 @@ void TestHdKeptWords() {
     sorted &= std::tie(a.tex, a.width, a.height, a.format) < std::tie(b.tex, b.width, b.height, b.format);
   }
   Check(sorted, "HD kept words: the list is sorted, no word twice");
+  bool buttons = true;
+  for (std::size_t i = 0; i < std::size(re4gx::kButtonWords); i++) {
+    const re4gx::KeptTexture &b = re4gx::kButtonWords[i];
+    buttons &= i == 0 || std::tie(re4gx::kButtonWords[i - 1].tex, re4gx::kButtonWords[i - 1].width) <
+                             std::tie(b.tex, b.width);
+    re4gx::TexKey k;
+    k.tex = b.tex;
+    k.width = b.width;
+    k.height = b.height;
+    k.format = b.format;
+    buttons &= re4gx::IsMenuWord(k) && !re4gx::KeepsGameTexture(k);
+  }
+  Check(buttons, "HD kept words: the button words are sorted menu words a pack may replace");
   for (const Case &c : cases) {
     re4gx::TexKey key;
     key.format = c.format;
@@ -5876,6 +6005,7 @@ void TestHdKeptWords() {
     key.tlut ^= 1;
     key.hasTlut = !key.hasTlut;
     Check(re4gx::KeepsGameTexture(key) == c.kept, (std::string("HD kept words, any palette: ") + c.what).c_str());
+    Check(re4gx::IsMenuWord(key) == c.word, (std::string("HD kept words, a menu word: ") + c.what).c_str());
     pack.Close();
     std::remove(path.c_str());
   }
@@ -6093,6 +6223,84 @@ void TestHdBackground(re4gx::GxApi api, const char *name) {
   std::remove(path.c_str());
 }
 
+// A menu word with buttons that a pack replaces (kButtonWords, 29.11.2026) with "Sharper menu text" on, both read in
+// the background as on the device: the pack's picture stays. A 4x4 RGBA8 game texture, cyan, registered as such a word
+// (AddTestMenuWord with button), has a red 8x8 replacement in the pack; drawn at 2x. In 1.2.0 the first picture asked
+// for the sharper word as well, and the sharper game word took the pack's place when it came after it (a player's own
+// buttons in the map and the case did not show on the device). Without the pack the word is sharpened as before. GL
+// looks at the pixels, Vulkan at the counts.
+void TestHdButtonWord(re4gx::GxApi api, const char *name) {
+  std::vector<std::uint8_t> game(64);
+  for (int i = 0; i < 16; i++) {
+    game[i * 2] = 255, game[i * 2 + 1] = 0;              // A, R
+    game[32 + i * 2] = 255, game[32 + i * 2 + 1] = 255;  // G, B: cyan (not the other tests' colours)
+  }
+  re4gx::TexKey key;
+  const std::string path = MakeHdPack(game, 6, 4, 4, 255, 0, 0, &key);
+  re4gx::AddTestMenuWord(key.tex, 4, 4, 6, true);
+  auto pack = std::make_shared<re4gx::TexPack>();
+  std::string error;
+  Require(pack->Open(path, &error), ("HD button word: the test pack opens: " + error).c_str());
+  Require(pack->Find(key) != nullptr, "HD button word: the pack has the word's replacement (a word with buttons)");
+  const std::string what = std::string("HD button word (") + name + "): ";
+  const bool gl = api == re4gx::GxApi::kGl;
+  {
+    re4gx::GxRenderer r(api);
+    Require(r.Init(2, &error), error.c_str());
+    r.SetTexturePack(pack, 0, 64u << 20);
+    r.SetWordSharpen(true);
+    auto run = [&](bool reset, bool withData) {
+      Builder b;
+      Baseline(b);
+      if (!reset)
+        b.flags = 0;
+      DisplayCopy(b, true, kBlack);
+      b.Bp(0x00, 1u | 1u << 4);
+      b.Xf(0x103F, {1});
+      b.Xf(0x1040, {5u << 7});
+      b.Bp(0x28, 0 | 0 << 3 | 1 << 6 | 0 << 7 | 0x3F7u << 12);
+      b.Bp(0xC0, 8u | 15u << 4 | 15u << 8 | 15u << 12 | 1u << 19);  // colour = texture
+      b.Bp(0x80, 0);
+      b.Bp(0x84, 0);
+      b.Bp(0x88, 3 | 3 << 10 | 6u << 20);
+      b.Bp(0x30, 3);
+      b.Bp(0x31, 3);
+      b.Texture(0, 0x5678, 0, 0x100000, 4, 4, 6, withData ? game : std::vector<std::uint8_t>{});
+      std::vector<std::uint8_t> v;
+      VT(v, 100, 100, 0, kWhite, 0, 0);
+      VT(v, 164, 100, 0, kWhite, 1, 0);
+      VT(v, 164, 164, 0, kWhite, 1, 1);
+      VT(v, 100, 164, 0, kWhite, 0, 1);
+      b.Draw(RE4_GX_V_COLOR0 | RE4_GX_V_TEX0, 24, v, 4, 0x80);
+      r.Run(b.Chunk());
+    };
+    auto settle = [] { std::this_thread::sleep_for(std::chrono::milliseconds(300)); };
+    run(true, true);
+    Check(r.Stats().hdQueued == 1 && r.Stats().hdWaitingNow == 1 && r.Stats().wordsQueued == 0,
+          (what + "the first picture asks the pack for it, not for a sharper word").c_str());
+    settle();
+    run(false, false);
+    settle();
+    run(false, false);
+    Check(r.Stats().hdSwapped == 1 && r.Stats().wordsSharpened == 0 && r.Stats().wordBytesNow == 0,
+          (what + "the pack's replacement in place, no sharper game word over it").c_str());
+    if (gl)
+      Check(Near(EfbPixel(r, 260, 260), 255, 0, 0, 8), (what + "the pack's picture shows (red)").c_str());
+    // without the pack: the same word sharpened, as any menu word
+    r.SetTexturePack(nullptr, 0, 0);
+    const auto queued = r.Stats().wordsQueued, sharpened = r.Stats().wordsSharpened;
+    run(true, true);
+    settle();
+    run(false, false);
+    Check(r.Stats().wordsQueued == queued + 1 && r.Stats().wordsSharpened == sharpened + 1,
+          (what + "without a pack it is sharpened as any menu word").c_str());
+    if (gl)
+      Check(Near(EfbPixel(r, 260, 260), 0, 255, 255, 8), (what + "then the game's own picture, sharper (cyan)").c_str());
+    r.Release();
+  }
+  std::remove(path.c_str());
+}
+
 // The Mods page's "Costumes" and "Weapons" (1.0.0, GxRenderer::SetTexturePackKeep, tex_pack_groups.h): the list's own
 // entries say their groups; a 4x4 RGBA8 game texture, magenta, registered as a costume (AddTestGroupTexture), has a red
 // replacement in the pack. With nothing kept the replacement shows; "Costumes · Original" drops the textures (the game
@@ -6190,6 +6398,9 @@ void TestHdGroups(re4gx::GxApi api, const char *name) {
 }
 
 int main() {
+  // (1.2.2) the render thread's split timed in every chunk (GxCore times it in one chunk of kSplitEvery otherwise): the
+  // checks compare one chunk's split with its Run
+  setenv("RE4_GX_SPLIT", "1", 1);
   // the rules alone, without a GPU (RE4_CHECK_RULES=1: Dynamic and the benchmark's steps, quick to run)
   if (const char *rules = std::getenv("RE4_CHECK_RULES")) {
     if (*rules == '1') {
@@ -6202,6 +6413,7 @@ int main() {
       TestPictureCadence();  // (1.0.0: the pictures' pacing, no GPU either)
       TestVsyncPeriod();
       TestPictureHold();
+      TestSixtyScreen();  // (1.2.2)
       TestSmoothPacer();  // (1.0.0: the pauses' steps of 60 FPS, no GPU either)
       std::fprintf(stderr, "gx_gl_check (rules): %d failed\n", gFailures);
       return gFailures ? 1 : 0;
@@ -6233,6 +6445,8 @@ int main() {
   }
   TestMipFunctions();
   TestWideLines();
+  TestShadowWorldGrid();
+  TestShadowAlphaLeast();  // (1.2.2)
   TestMadeMips(re4gx::GxApi::kGl, "GL");
   TestMaxAnisotropy(re4gx::GxApi::kGl, "GL");
   TestSoftAlpha(re4gx::GxApi::kGl, "GL");
@@ -6253,11 +6467,13 @@ int main() {
   TestHdBackground(re4gx::GxApi::kGl, "GL");
   TestHdGroups(re4gx::GxApi::kGl, "GL");
   TestWordSharpen(re4gx::GxApi::kGl, "GL");
+  TestHdButtonWord(re4gx::GxApi::kGl, "GL");
 #ifdef RE4_GX_VULKAN
   if (VulkanStarts()) {
     TestHdBackground(re4gx::GxApi::kVulkan, "Vulkan");
     TestHdGroups(re4gx::GxApi::kVulkan, "Vulkan");
     TestWordSharpen(re4gx::GxApi::kVulkan, "Vulkan");
+    TestHdButtonWord(re4gx::GxApi::kVulkan, "Vulkan");
     TestVkRescale();
     TestVkHandOverCopies();
     TestVkOverlay();
@@ -6309,6 +6525,7 @@ int main() {
     TestPictureCadence();
     TestVsyncPeriod();
     TestPictureHold();
+    TestSixtyScreen();
     if (!poison) {
       TestPresentPacer();
       TestAutoSkip();

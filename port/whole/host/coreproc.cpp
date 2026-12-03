@@ -137,6 +137,7 @@ struct Core {
     void (*setMoreEnemies)(int);  // optional (cores since 1.1.0): "More enemies"
     void (*setGentleQte)(int);    // optional (cores since 14.11.2026, 0.99.15): "Gentler QTEs"
     void (*setLeonJacket)(int);   // optional (cores since 17.11.2026, 1.0): the cheat "Leon's jacket"
+    void (*setNeckBreak)(int);    // optional (cores since 1.2.2): the cheat "HUNK's neck break"
     void (*mouseMenu)(float, float, int);  // optional (cores since 1.1.0): the mouse in the game's menus
     void (*quickReload)(void);    // optional (cores since 1.1.0): one reload without the aim
     void (*photoMode)(int, int);  // optional (cores since 1.1.0): photo mode
@@ -831,6 +832,7 @@ bool loadCore(std::string& problem)
     bind(core.setMoreEnemies, "re4_core_set_more_enemies", false);
     bind(core.setGentleQte, "re4_core_set_gentle_qte", false);
     bind(core.setLeonJacket, "re4_core_set_leon_jacket", false);
+    bind(core.setNeckBreak, "re4_core_set_neck_break", false);
     bind(core.mouseMenu, "re4_core_mouse_menu", false);
     bind(core.quickReload, "re4_core_quick_reload", false);
     bind(core.photoMode, "re4_core_photo_mode", false);
@@ -1044,6 +1046,9 @@ void serve()
             break;
         case kLeonJacket:
             if (core.setLeonJacket) core.setLeonJacket(h.a);
+            break;
+        case kNeckBreak:
+            if (core.setNeckBreak) core.setNeckBreak(h.a);
             break;
         case kRtShadows:
             reply(h.id, core.rtShadows ? core.rtShadows() : 0, "");

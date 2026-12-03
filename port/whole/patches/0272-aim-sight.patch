@@ -1,0 +1,49 @@
+# Port patch (1.2.3, wish of the project owner, 01.12.2026): the aim sight of the app menu (CONTROLS, "Aim sight": Laser
+# beam / Laser dot / Crosshair / Off). cObjWep's laser sight draws the beam (EspDrawLaserLine, the shooting gallery's
+# line) only with "Laser beam" (the game's own, the default), the dot (drawPoint, est 0x50) with "Laser beam" and
+# "Laser dot" (there also on the scenery, the game shows it on enemies only); with "Crosshair" runtime/laser_colour.cpp notes the aim's end and draws a small plus there in the HUD's
+# table (as the enemy health bars, patch 0238); "Off" shows neither. Aiming, the shots and the lock-on stay the game's.
+# Not a bug of the prototype: a port feature.
+--- a/src/game/objWep.cpp	2026-12-01 22:02:07.162405465 +0100
++++ b/src/game/objWep.cpp	2026-12-01 22:02:07.193941511 +0100
+@@ -4,6 +4,10 @@
+ #include "esp.h"
+ /* PORT (patch 0198): the laser sight colour of the app menu (runtime/laser_colour.cpp) */
+ extern "C" void re4_laser_tint(cEsp* esp, int dot);
++/* PORT (patch 0272): the app menu's aim sight (runtime/laser_colour.cpp): beam, dot only, crosshair or none */
++extern "C" int re4_laser_beam(const Vec* aim);
++extern "C" int re4_laser_dot(void);
++extern "C" int re4_laser_dot_on_scenery(void);
+ #include "global.h"
+ #include "math_sub.h"
+ #include "snd.h"
+@@ -250,6 +254,10 @@
+                     donfire = res;
+                 }
+             }
++            /* PORT (patch 0272): with "Laser dot" (no beam) the dot also where the line hits the scenery, as on an enemy */
++            if (draw && dist > 250000.0f && re4_laser_dot_on_scenery()) {
++                drawPoint(lpos, lcross);
++            }
+             break;
+         }
+         case 2:
+@@ -267,7 +275,7 @@
+         PSVECScale(&dir, &dir, 500.0f);
+         PSVECAdd(&lpos, &dir, &lpos);
+     }
+-    if (draw) {
++    if (draw && re4_laser_beam(&lcross)) { /* PORT (patch 0272): the beam only with the aim sight "Laser beam" */
+         f32 width;
+ 
+         if (pG->stage_no == 2 && pG->room_no == 0x2C || pG->stage_no == 0x22 && pG->room_no == 0x28) {
+@@ -305,6 +313,9 @@
+     if (DbgFlagChk(pG, DBG_NO_LASER_LINE)) {
+         return;
+     }
++    if (!re4_laser_dot()) { /* PORT (patch 0272): the dot with "Laser beam" and "Laser dot" only */
++        return;
++    }
+     if (EspEstSetSelect(EFF_CORE, 0x50, 0, &esp, 1) != 1) {
+         return;
+     }

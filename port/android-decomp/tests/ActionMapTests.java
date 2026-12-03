@@ -161,6 +161,60 @@ public final class ActionMapTests {
     ActionMap none = ActionMap.decode(ActionMap.KIND_KEYBOARD, k.encode() == null ? old + ";16=" : k.encode());
     check(none.keys(ActionMap.C_UP).length == 0);
 
+    // 1.2.2: aim moved to L2 (the knife takes R2): fire and reload hold aim on L2 now, slash the knife on R2 (until 1.2.1
+    // they kept R2 and L2: both triggers pressed aim and the knife); the second keys stay; the keyboard alike
+    {
+      ActionMap moved = ActionMap.defaults(ActionMap.KIND_CONTROLLER).assign(ActionMap.AIM, new int[] {L2});
+      check(moved.keys(ActionMap.AIM)[0] == L2 && moved.keys(ActionMap.KNIFE)[0] == R2);
+      check(moved.keys(ActionMap.FIRE)[0] == L2 && moved.keys(ActionMap.FIRE)[1] == A);
+      check(moved.keys(ActionMap.RELOAD)[0] == L2 && moved.keys(ActionMap.RELOAD)[1] == B);
+      check(moved.keys(ActionMap.SLASH)[0] == R2 && moved.keys(ActionMap.SLASH)[1] == A);
+      check(press(moved, L2) == CoreInput.GC_R && press(moved, R2) == CoreInput.GC_L);
+      check(press(moved, L2, A) == (CoreInput.GC_R | CoreInput.GC_A) && press(moved, R2, A) == (CoreInput.GC_L | CoreInput.GC_A));
+      // the knife moved to a free key: slash follows, fire and reload stay on aim's R2
+      ActionMap knife = ActionMap.defaults(ActionMap.KIND_CONTROLLER).assign(ActionMap.KNIFE, new int[] {L1});
+      check(knife.keys(ActionMap.SLASH)[0] == L1 && knife.keys(ActionMap.FIRE)[0] == R2);
+      // aim onto fire's second key (A): fire would hold and press A, it keeps its keys (the player maps it)
+      ActionMap onA = ActionMap.defaults(ActionMap.KIND_CONTROLLER).assign(ActionMap.AIM, new int[] {A});
+      check(onA.keys(ActionMap.FIRE)[0] == R2 && onA.keys(ActionMap.RELOAD)[0] == A);
+      // a combination mapped by the player stays where it is when aim moves from elsewhere
+      ActionMap own = ActionMap.defaults(ActionMap.KIND_CONTROLLER).assign(ActionMap.FIRE, new int[] {L1, A});
+      ActionMap own2 = own.assign(ActionMap.AIM, new int[] {R1});
+      check(own2.keys(ActionMap.FIRE)[0] == L1 && own2.keys(ActionMap.RELOAD)[0] == R1);
+      ActionMap kb = ActionMap.defaults(ActionMap.KIND_KEYBOARD).assign(ActionMap.AIM, new int[] {ActionMap.KEY_Q});
+      check(kb.keys(ActionMap.FIRE)[0] == ActionMap.KEY_Q && kb.keys(ActionMap.RELOAD)[0] == ActionMap.KEY_Q);
+    }
+    // 1.2.2: secondOfHeld: R1 is reload's second key with aim's key held (or aim latched), not otherwise
+    {
+      ActionMap m = ActionMap.defaults(ActionMap.KIND_CONTROLLER).assign(ActionMap.RELOAD, new int[] {R2, R1})
+          .assign(ActionMap.NEXT_WEAPON, new int[] {R1});
+      Set<Integer> held = new HashSet<>();
+      check(!m.secondOfHeld(R1, held::contains, false, false));
+      held.add(R2);
+      check(m.secondOfHeld(R1, held::contains, false, false));
+      held.clear();
+      check(m.secondOfHeld(R1, held::contains, true, false) && !m.secondOfHeld(R1, held::contains, false, true));
+      check(!m.secondOfHeld(Y, held::contains, true, true));
+    }
+    // 1.2.2: an app function's key that is a combination's second key belongs to the combination while its first key is
+    // held (reload = R2 + R1 with "Next weapon" on R1), else to the app function
+    {
+      CoreInput in = new CoreInput();
+      ActionMap rm = ActionMap.defaults(ActionMap.KIND_CONTROLLER)
+          .assign(ActionMap.RELOAD, new int[] {CoreInput.KEYCODE_BUTTON_R2, CoreInput.KEYCODE_BUTTON_R1})
+          .assign(ActionMap.NEXT_WEAPON, new int[] {CoreInput.KEYCODE_BUTTON_R1});
+      in.setControllerMap(rm);
+      check(in.appFunctionOf(CoreInput.KEYCODE_BUTTON_R1, false) == CoreInput.APP_NEXT_WEAPON);
+      check(!in.combinationSecond(1, CoreInput.KEYCODE_BUTTON_R1, false));
+      in.key(1, CoreInput.KEYCODE_BUTTON_R2, true);
+      check(in.combinationSecond(1, CoreInput.KEYCODE_BUTTON_R1, false));
+      check(!in.combinationSecond(2, CoreInput.KEYCODE_BUTTON_R1, false));  // another controller holds nothing
+      in.key(1, CoreInput.KEYCODE_BUTTON_R1, true);
+      check((in.pad()[0] & CoreInput.GC_B) != 0);  // R1 with R2: reload's B (and aim's R)
+      in.key(1, CoreInput.KEYCODE_BUTTON_R1, false);
+      in.key(1, CoreInput.KEYCODE_BUTTON_R2, false);
+      check(!in.combinationSecond(1, CoreInput.KEYCODE_BUTTON_R1, false));
+    }
     System.out.println("ActionMapTests: " + checks + " checks passed");
   }
 }
