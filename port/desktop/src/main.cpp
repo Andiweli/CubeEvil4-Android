@@ -442,6 +442,7 @@ int main(int argc, char **argv) {
   // the depth of pictures that peek at it (GXPeekZ: torches and glows stay behind walls)
   gx.SetDepthSink([](const std::uint32_t *cells, std::uint32_t serial) { re4_core_gx_depth(cells, serial); });
   re4desk::ApplySettings(settings, gx, input, false);
+  gx.TakeTexturesDropped();  // (nothing sent yet: the core's first chunk carries every texture anyway)
   if (!re4_core_start()) {
     std::string message = std::string("The game could not start: ") + re4_core_message();
     fatal(message.c_str());
@@ -735,8 +736,20 @@ int main(int argc, char **argv) {
       const unsigned r = ui.Options();
       ui.Notes();
       ui.End();
-      if (r & re4desk::kUiApply)
+      if (r & re4desk::kUiApply) {
         re4desk::ApplySettings(settings, gx, input, true);
+        // (1.2.5, a Windows user's report 03.12.2026: "Sharper menu text" while playing turned the loaded textures
+        // white) a setting that drops every texture ("Sharper menu text", HD textures, their groups, the PSone
+        // demake): the game core sends them all again, as the app does (core_mode.cpp drawGx, TakeTexturesDropped)
+        if (gx.TakeTexturesDropped()) {
+          dropKept();
+          if (waiting)
+            re4_core_gx_release(waiting);
+          waiting = nullptr;
+          re4_core_gx_detach();
+          re4_desktop_log("shell", "the game's textures are sent again (a setting dropped them)");
+        }
+      }
       if (r & re4desk::kUiFullscreen)
         setFullscreen(settings.Int("fullscreen", 0) != 0);
       if (r & re4desk::kUiRescale) {

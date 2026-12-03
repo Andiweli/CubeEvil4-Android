@@ -301,3 +301,29 @@ Master 39a52b73 (Android 1.2.4, vc 137) merged into `windows` on top of 1.2.3 (1
   / 0x27 with the silencer): "quiet shot: weapon 1 type 1 ... the silenced sound 0x18 at volume 107", the same for
   weapon 4; the Ganado at 3.5 m hears it. The fast pool (3c7beaea) and "Hold higher clocks" (d2a6f8ac) are Android's
   only: compiled along, no change on Windows.
+
+## First Windows user reports (03.12.2026, 1.2.4)
+
+- **"Sharper menu text" while playing turned the loaded textures white** (GTX 1050 Ti, Vulkan, log in
+  `builds/windows/user-reports/2026-12-03-fog-sharper-text`). Cause: the switch (as HD textures on/off, their
+  Costumes/Weapons groups, the PSone demake) drops every texture in the shared renderer (`GxCore::UpdateWordSharpener`
+  -> `DropTextures`, `texturesDropped`), and the game core must send them again. The app does that in core_mode.cpp
+  drawGx (`TakeTexturesDropped` -> `gxDetach`); the Windows shell never asked, so the core kept sending only new
+  textures and everything drawn with an old one sampled the empty slot (white). Fix in `main.cpp`: after the options
+  apply a change, `TakeTexturesDropped` -> the held chunks back, `re4_core_gx_detach()`; the core's next chunk is a
+  reset with every texture ("the game's textures are sent again (a setting dropped them)" in CubeEvil4.log). Android
+  had it right all along (shared renderer unchanged). New PC check: `RE4_TEST_UI_ACTION="set:KEY=VALUE"` changes a
+  setting as its switch does and closes the options (with `RE4_TEST_OPTIONS`). Checked on the PC (debug, r103,
+  options at 25 s, `set:wordSharpen=1`): with the fix the village as before; the same build without the call: the
+  whole picture white and grey, the user's report.
+- **Fog "slightly desaturated" against Dolphin**: the user's core log shows View distance "Far" (160 %: the fog's end
+  times 1.6, "view: fog type 7 ... -> ..."). Our fog (`gx_gl_shader.cpp`, both renderers) is Dolphin's formula line by
+  line (perspective/orthographic z, A/B/C from BP 0xEE-0xF2, the four exp kinds, `(prev * (256 - ifog) + colour * ifog)
+  >> 8`); the game never turns on the fog range adjustment (GXSetFogRangeAdj only off, GXInit). No change: at Normal
+  the fog is as on the GameCube.
+- **Chapter 1-3 crash "after passing the stone"** (no log): the boulder of chapter 1-3 is r10a (the gorge; chapter 1-2
+  ends in r105), the way on its door 1 to r10b. Checked on the PC (debug discs): r10a by the debug start, Leon walks
+  down, the boulder rolls (automatic QTEs: A, then L+R), it ends at (9114 -2394 71351), Leon placed further down
+  (`RE4_TEST_PLACE`) and the door to r10b (`RE4_TEST_AT_EXEC="free+1500:1"`): r10b runs, no crash; also the door with
+  the room flag "boulder down" set and without the boulder. The retail discs cannot jump to r10a (no
+  debug/roomInfo.dat). Not reproduced: the user is asked for the logs.

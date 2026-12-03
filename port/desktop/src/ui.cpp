@@ -1250,7 +1250,7 @@ unsigned Ui::Options() {
     return 0;
   d.takeWork();
   // the PC checks: RE4_TEST_UI_ACTION does one action of the menus once they are open ("texpack:FILE",
-  // "langpack:FILE", "langchoose:ID", "exportzip:FOLDER", "wipe", "shaders")
+  // "langpack:FILE", "langchoose:ID", "exportzip:FOLDER", "set:KEY=VALUE", "wipe", "shaders")
   static std::string testAction = std::getenv("RE4_TEST_UI_ACTION") ? std::getenv("RE4_TEST_UI_ACTION") : "";
   if (!testAction.empty()) {
     const std::string a = testAction;
@@ -1262,7 +1262,14 @@ unsigned Ui::Options() {
     else if (what == "langpack") d.langImport(arg);
     else if (what == "langchoose") d.chooseGameLanguage(100 + std::atoi(arg.c_str()));
     else if (what == "exportzip") d.exportZip(arg);
-    else if (what == "wipe" || what == "shaders") {
+    else if (what == "set") {
+      // (1.2.5) "set:KEY=VALUE": a setting changed as by its switch, the options closed again (the game goes on)
+      const size_t eq = arg.find('=');
+      if (eq != std::string::npos) {
+        d.setInt(arg.substr(0, eq).c_str(), std::atoi(arg.c_str() + eq + 1));
+        d.closeAsked = true;
+      }
+    } else if (what == "wipe" || what == "shaders") {
       d.settings->SetInt(what == "wipe" ? "wipeAtStart" : "clearShaders", 1);
       d.settings->Save();
       d.request |= kUiRestart;
