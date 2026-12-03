@@ -643,11 +643,11 @@ public class CoreMenuLayoutTest {
       assertEquals(android.view.KeyEvent.KEYCODE_BUTTON_A, now.keys(ActionMap.RUN)[0]);
       String swapped = activity.getString(R.string.ingame_map_swapped, activity.getString(R.string.ingame_act_run), "A");
       assertEquals(swapped, ((TextView) field(menu, "mapStatus")).getText().toString());
-      // the D-pad stays the D-pad: refused, still waiting
+      // the D-pad stays the D-pad: refused (1.2.5: its own words, the controller's only fixed key), still waiting
       keys = (Button[]) field(menu, "bindingButtons");
       keys[ActionMap.MAP].performClick();
       menu.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_DPAD_UP));
-      assertEquals(activity.getString(R.string.ingame_map_fixed_key), ((TextView) field(menu, "mapStatus")).getText().toString());
+      assertEquals(activity.getString(R.string.ingame_map_fixed_dpad), ((TextView) field(menu, "mapStatus")).getText().toString());
       assertEquals(ActionMap.MAP, (int) (Integer) field(menu, "captureAction"));
       // (1.2.2) the phone's volume key: Android's (not taken, the wait goes on); a key no controller sent: refused; a
       // button without a key code: refused with its own words

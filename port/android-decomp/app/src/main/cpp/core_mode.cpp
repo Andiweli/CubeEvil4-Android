@@ -82,6 +82,7 @@ struct CoreApi {
   const char *(*message)(void){};
   void (*pad)(const Re4CorePad *){};
   unsigned (*rumble)(void){};
+  unsigned (*qteButtons)(void){};  // optional (1.2.5): the quick-time prompt's buttons
   int (*audio)(int16_t *, int){};
   void (*audioStats)(unsigned *){};
   // optional (cores since 20.10.2026): the four channels (Dolby Pro Logic II) and whether the game uses them
@@ -459,6 +460,7 @@ void loadCore(JNIEnv *env) {
   ok = bind(api.gxRelease, "re4_core_gx_release") && ok;
   ok = bind(api.gxDetach, "re4_core_gx_detach") && ok;
   api.vsync = reinterpret_cast<void (*)(int64_t)>(dlsym(api.main, "re4_core_vsync"));
+  api.qteButtons = reinterpret_cast<unsigned (*)(void)>(dlsym(api.main, "re4_core_qte_buttons"));
   api.audio4 = reinterpret_cast<int (*)(int16_t *, int)>(dlsym(api.main, "re4_core_audio4"));
   api.audioSurround = reinterpret_cast<int (*)(void)>(dlsym(api.main, "re4_core_audio_surround"));
   api.logFileLine = reinterpret_cast<void (*)(const char *)>(dlsym(api.main, "re4_log_file_line"));
@@ -3577,6 +3579,7 @@ void useCoreProcess(const std::string &why) {
   api.message = re4ipc_message;
   api.pad = re4ipc_pad;
   api.rumble = re4ipc_rumble;
+  api.qteButtons = re4ipc_qte_buttons;
   api.audio = re4ipc_audio;
   api.audio4 = re4ipc_audio4;
   api.audioSurround = re4ipc_audio_surround;
@@ -3799,6 +3802,12 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_slash(JNIEnv
 // The game's rumble motor (re4_core_rumble) for the vibrator (CoreActivity).
 extern "C" JNIEXPORT jint JNICALL Java_com_ast_re4decomp_CoreBridge_rumble(JNIEnv *, jclass) {
   return api.rumble ? static_cast<jint>(api.rumble()) : 0;
+}
+
+// (1.2.5) The GameCube buttons of the quick-time prompt shown now (re4_core_qte_buttons), 0 for none: CoreActivity
+// asks while the rumble word's bit 5 says a prompt shows, for the button mapping (CoreInput.setQtePrompt).
+extern "C" JNIEXPORT jint JNICALL Java_com_ast_re4decomp_CoreBridge_qtePrompt(JNIEnv *, jclass) {
+  return api.qteButtons ? static_cast<jint>(api.qteButtons()) : 0;
 }
 
 // The game's sound for the app's audio thread (CoreAudio): `frames` stereo

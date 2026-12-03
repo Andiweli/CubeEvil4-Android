@@ -33,9 +33,14 @@ public class MapPageShotTest {
     Assume.assumeTrue(folder != null && !folder.isEmpty());
     String only = System.getenv("RE4_MENU_SHOTS_LANGUAGES");
     String[] languages = only != null && !only.isEmpty() ? only.split(",") : new String[] {"en", "de"};
+    // (1.2.5) the controller also with a mapping of its own (GitHub #433's wish: A runs, B acts, R2 + X fires, START the
+    // inventory, Y the options): every key but the D-pad takes an action
+    final ActionMap[] own = {null};
     CoreMenu.Host host = (CoreMenu.Host) Proxy.newProxyInstance(CoreMenu.Host.class.getClassLoader(),
         new Class<?>[] {CoreMenu.Host.class},
-        (proxy, method, args) -> method.getReturnType() == boolean.class ? Boolean.TRUE
+        (proxy, method, args) -> "mapping".equals(method.getName())
+            ? ((Integer) args[0] == ActionMap.KIND_CONTROLLER ? own[0] : null)
+            : method.getReturnType() == boolean.class ? Boolean.TRUE
             : method.getReturnType() == float.class ? (Object) 1f : method.getReturnType() == int.class ? (Object) 0
             : method.getReturnType() == double.class ? (Object) 60.0 : null);
     new File(folder).mkdirs();
@@ -52,7 +57,17 @@ public class MapPageShotTest {
         CoreMenu menu = new CoreMenu(activity, host, false, 1920, 1080);
         View root = (View) CoreMenuLayoutTest.field(menu, "root"), body = (View) CoreMenuLayoutTest.field(menu, "body");
         root.setLayoutDirection(config.getLayoutDirection());
-        for (int k : new int[] {ActionMap.KIND_KEYBOARD, ActionMap.KIND_CONTROLLER}) {
+        for (int k : new int[] {ActionMap.KIND_KEYBOARD, ActionMap.KIND_CONTROLLER, -1}) {
+          final boolean custom = k < 0;
+          own[0] = custom ? ActionMap.defaults(ActionMap.KIND_CONTROLLER).assign(ActionMap.RUN, new int[] {96})
+              .assign(ActionMap.FIRE, new int[] {105, 99}).assign(ActionMap.INVENTORY, new int[] {108}) : null;
+          if (custom) {
+            k = ActionMap.KIND_CONTROLLER;
+            // the status line as after a press on the D-pad while waiting for a key
+            Field status = CoreMenu.class.getDeclaredField("pendingStatus");
+            status.setAccessible(true);
+            status.set(menu, activity.getString(R.string.ingame_map_fixed_dpad));
+          }
           kind.setInt(menu, k);
           show.invoke(menu, 7, false);  // (CoreMenu.CONTROLLER, private)
           for (int width : new int[] {960, 360}) {
@@ -66,8 +81,8 @@ public class MapPageShotTest {
             Canvas canvas = new Canvas(picture);
             canvas.drawColor(0xff191f1c);
             body.draw(canvas);
-            String name = language + "-mapping-" + (k == ActionMap.KIND_KEYBOARD ? "keyboard" : "controller") + "-"
-                + width + ".png";
+            String name = language + "-mapping-" + (k == ActionMap.KIND_KEYBOARD ? "keyboard" : "controller")
+                + (custom ? "-own" : "") + "-" + width + ".png";
             try (FileOutputStream out = new FileOutputStream(new File(folder, name))) {
               picture.compress(Bitmap.CompressFormat.PNG, 100, out);
             }

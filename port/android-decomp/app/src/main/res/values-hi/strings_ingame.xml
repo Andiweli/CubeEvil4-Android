@@ -523,6 +523,8 @@
     <string name="ingame_map_no_code">Android इस बटन को कोई की कोड नहीं देता: इसे असाइन नहीं किया जा सकता।</string>
     <string name="ingame_map_fixed_keyboard">स्थिर: तीर कुंजियाँ D-पैड हैं, Enter पुष्टि करता है, Backspace वापस जाता है।</string>
     <string name="ingame_map_fixed_controller">स्थिर: बायाँ स्टिक चलाता है, दायाँ देखता है, D-पैड D-पैड ही रहता है।</string>
+    <string name="ingame_map_controller_menus">गेम के मेनू और संदेशों में A हमेशा पुष्टि करता है और B वापस जाता है। QTE में दिखाए गए बटन और आपके अपने बटन, दोनों काम करते हैं।</string>
+    <string name="ingame_map_fixed_dpad">D-पैड स्थिर रहता है।</string>
     <string name="ingame_map_default">डिफ़ॉल्ट: %1$s</string>
     <string name="ingame_map_second">%1$s + दूसरी कुंजी …</string>
     <string name="ingame_map_hold">पहली कुंजी पकड़े रखें …</string>

@@ -526,6 +526,8 @@
     <string name="ingame_map_no_code">Android no da a este botón ningún código de tecla: no se puede asignar.</string>
     <string name="ingame_map_fixed_keyboard">Fijo: las flechas son la cruceta, Intro confirma, Retroceso vuelve.</string>
     <string name="ingame_map_fixed_controller">Fijo: el stick izquierdo mueve, el derecho mira, la cruceta sigue siendo la cruceta.</string>
+    <string name="ingame_map_controller_menus">En los menús y mensajes del juego, A siempre confirma y B vuelve atrás. En los QTE funcionan los botones mostrados y también los tuyos.</string>
+    <string name="ingame_map_fixed_dpad">La cruceta es fija.</string>
     <string name="ingame_map_default">Por defecto: %1$s</string>
     <string name="ingame_map_second">%1$s + la segunda tecla …</string>
     <string name="ingame_map_hold">Mantén la primera tecla …</string>

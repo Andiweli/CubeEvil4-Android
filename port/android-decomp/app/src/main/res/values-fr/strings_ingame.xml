@@ -528,6 +528,8 @@
     <string name="ingame_map_no_code">Android ne donne aucun code de touche à ce bouton\u00A0: il ne peut pas être attribué.</string>
     <string name="ingame_map_fixed_keyboard">Fixe : les flèches sont la croix, Entrée valide, Retour arrière revient.</string>
     <string name="ingame_map_fixed_controller">Fixe : le stick gauche déplace, le droit regarde, la croix reste la croix.</string>
+    <string name="ingame_map_controller_menus">Dans les menus et messages du jeu, A confirme toujours et B revient en arrière. Pendant les QTE, les boutons affichés fonctionnent, et les tiens aussi.</string>
+    <string name="ingame_map_fixed_dpad">La croix reste fixe.</string>
     <string name="ingame_map_default">Par défaut : %1$s</string>
     <string name="ingame_map_second">%1$s + la seconde touche …</string>
     <string name="ingame_map_hold">Maintenez la première touche …</string>

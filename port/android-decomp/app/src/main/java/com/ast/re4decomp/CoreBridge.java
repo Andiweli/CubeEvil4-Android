@@ -33,6 +33,9 @@ public final class CoreBridge {
    * (bit 0 the newest), bits 8-31 = game frames so far; 0 without the core.
    */
   public static native int rumble();
+  /** (1.2.5) The GameCube buttons of the quick-time prompt shown now (A+B, L+R, a mash ...), 0 for none (the plain A of
+   *  doors and ladders, the stick prompts): the button mapping lets the keys that show them press them. */
+  public static native int qtePrompt();
   /**
    * The game's sound: `frames` stereo frames (left, right) at 32 kHz into
    * `pcm` (silence while there is none); returns the frames from the game.

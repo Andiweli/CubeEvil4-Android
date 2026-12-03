@@ -541,6 +541,8 @@
     <string name="ingame_map_no_code">Android gives this button no key code: it cannot be assigned.</string>
     <string name="ingame_map_fixed_keyboard">Fixed: the arrows are the D-pad, Enter confirms, Backspace goes back.</string>
     <string name="ingame_map_fixed_controller">Fixed: the left stick moves, the right stick looks, the D-pad stays the D-pad.</string>
+    <string name="ingame_map_controller_menus">In the game\'s menus and messages A always confirms and B goes back. At QTEs the buttons shown work, and so do your own.</string>
+    <string name="ingame_map_fixed_dpad">The D-pad stays fixed.</string>
     <string name="ingame_map_default">Default: %1$s</string>
     <string name="ingame_map_second">%1$s + the second key …</string>
     <string name="ingame_map_hold">Hold the first key …</string>

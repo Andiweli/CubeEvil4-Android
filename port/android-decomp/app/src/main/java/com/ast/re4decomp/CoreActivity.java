@@ -3625,6 +3625,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
   // over the game's picture (0..1), moved by the captured mouse while the game shows a menu, from the middle each time
   private float menuPointerU = .5f, menuPointerV = .5f;
   private boolean menuPointerShown;
+  private int qteLines;  // (1.2.5) the log's quick-time prompt lines
   /** The pointer's way across the picture per count of the captured mouse at sensitivity 1. */
   static final float MENU_POINTER_STEP = 0.0015f;
   private int mouseCaptures;
@@ -3908,6 +3909,17 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       if (gameMenu != input.menu()) {
         input.setMenu(gameMenu);
         if (!gameMenu) menuPointerShown = false;  // the next menu's pointer starts in the middle (1.1.0)
+        send();
+      }
+      // (1.2.5) a quick-time prompt (bit 5 a prompt of the action button; its buttons from the core, 0 for the plain A
+      // of doors and ladders): with the controller's own mapping the keys that show its buttons press them
+      int qte = (r & 0x20) != 0 ? CoreBridge.qtePrompt() : 0;
+      if (qte != input.qtePrompt()) {
+        input.setQtePrompt(qte);
+        if (qte != 0 && qteLines++ < 40) {
+          Log.i(TAG, "quick-time prompt " + CoreInput.names(qte) + (input.ownControllerMap()
+              ? ": the keys that show it press it, the others keep the mapping" : ""));
+        }
         send();
       }
       // the scope or the binoculars (bit 6, cores since 12.11.2026): the mouse's movement keeps off the C stick

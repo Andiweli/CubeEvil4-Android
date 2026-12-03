@@ -247,6 +247,19 @@ extern "C" void re4_core_set_gentle_qte(int on)
     }
 }
 
+// (1.2.5) The buttons of the quick-time prompt shown now for the app's button mapping (re4_core.h
+// re4_core_qte_buttons): the prompts re4_qte_buttons answers, while the game plays (Rno0 3, events included) and no
+// sub screen is open; 0 otherwise (the plain A of doors and ladders, the stick prompts). Any thread (a byte and two
+// flags read; a frame late at worst).
+extern "C" unsigned re4_core_qte_buttons(void)
+{
+    if (!pG || pG->Rno0 != 3 || StaFlagChk(pG, STA_SUB_SCRN) || !ActBtn.isActive()) {
+        return 0;
+    }
+    const u8 shown = *reinterpret_cast<const u8*>(&Cckpt.m_ActBttn);
+    return shown ? re4_qte_buttons(shown) : 0;
+}
+
 // (1.2.0) Whether the action button shows a quick-time prompt now (a button pair, a single button or a mash: the prompts
 // re4_qte_buttons answers; not the plain A of doors and ladders): runtime/quick_weapon.cpp switches no weapon then
 extern "C" int re4_qte_prompt(void)

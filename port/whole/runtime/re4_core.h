@@ -209,8 +209,19 @@ void re4_core_pad(const Re4CorePad* pad);
  * gives way to the device's default (29.10.2026). Bit 5: a button prompt ("A
  * Open", the quick-time events; noted only). Bit 6: the scope or the
  * binoculars are up, where the C stick zooms (cores since 12.11.2026,
- * runtime/wheel_zoom.cpp; the app keeps the mouse off the C stick there). */
+ * runtime/wheel_zoom.cpp; the app keeps the mouse off the C stick there).
+ * Since 1.2.5 bit 4 also covers the memory card screens (the typewriter), the
+ * result tables, the debug tool menu and a room's message while the game stands
+ * for it (examining, a locked door, a question). */
 unsigned re4_core_rumble(void);
+/* (1.2.5) The GameCube buttons (Re4CorePad bits: A 0x100, B 0x200, X 0x400,
+ * Y 0x800, Z 0x10, L 0x40, R 0x20) of the quick-time prompt shown now: "A+B",
+ * "L+R", a mash of A or B, a single button; 0 without one, for the plain "A" of
+ * doors and ladders, the stick prompts, a sub screen or no play
+ * (runtime/qte_touch.cpp). A button mapping lets the keys that show these
+ * buttons press them while the prompt stays (CoreInput.setQtePrompt; the
+ * Windows shell the same). Optional for the app (cores since 03.12.2026). */
+unsigned re4_core_qte_buttons(void);
 /* A vsync of the device's display at `ns` (CLOCK_MONOTONIC, e.g. the
  * Choreographer's frame time), any thread, every vsync while the game is
  * shown: the game's retraces follow a display near 60 Hz (runtime/vi.cpp).

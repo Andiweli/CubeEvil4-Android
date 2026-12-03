@@ -99,6 +99,8 @@ public final class CoreInput {
     float lt, rt;           // analog triggers 0..1
     // the touch controls' two ways to the C stick (touchLook): the look zone and the C stick control
     float lookX, lookY, cStickX, cStickY;
+    // (1.2.5) the keys held when the quick-time prompt came up: they keep their mapped meaning until let go
+    final java.util.Set<Integer> qteOld = new java.util.HashSet<>();
   }
 
   private final Map<Integer, Device> devices = new HashMap<>();
@@ -121,6 +123,17 @@ public final class CoreInput {
   private static final int HELD_ACTIONS = GC_A | GC_B | GC_R | GC_L;
   private boolean menuChanged;
   private int lastButtons, carried;
+  /**
+   * (1.2.5) The quick-time prompt shown now (setQtePrompt: its GameCube buttons, 0 none). The prompts show the GameCube's
+   * buttons ("A+B", "L+R", a mash of A ...); with the controller's own mapping a key whose default is one of them
+   * presses just that button while the prompt stays, every other key keeps the mapping (so the mapped key of the action
+   * works as well). Not a switch to the default as in the menus: the plain "A" of doors and ladders keeps the mapping
+   * (switching there made the first mapping of 27.10.2026 unusable), and a key gives one button, not its two meanings
+   * at once (some prompts take only the exact buttons: act_btn.cpp ACTCTR_EXACT_KEY).
+   */
+  private int qte;
+  private static final int QTE_BUTTONS = GC_A | GC_B | GC_X | GC_Y | GC_Z | GC_L | GC_R;
+  private static final ActionMap CONTROLLER_DEFAULT = ActionMap.defaults(ActionMap.KIND_CONTROLLER);
 
   /** The controller's mapping; null or the default: the layout above. */
   public void setControllerMap(ActionMap map) {
@@ -154,6 +167,57 @@ public final class CoreInput {
   }
 
   public boolean menu() { return menu; }
+
+  /**
+   * (1.2.5) The quick-time prompt the game shows now (CoreBridge.qtePrompt: its GameCube buttons, 0 none; see qte). The
+   * keys held as it comes up keep their mapped meaning until let go (a run key held is no press of the prompt).
+   */
+  public void setQtePrompt(int buttons) {
+    buttons &= QTE_BUTTONS;
+    if (buttons == qte) return;
+    for (Device d : devices.values()) {
+      d.qteOld.clear();
+      if (buttons == 0) continue;
+      d.qteOld.addAll(d.held);
+      if (d.trigL || d.l2Key) d.qteOld.add(KEYCODE_BUTTON_L2);
+      if (d.trigR || d.r2Key) d.qteOld.add(KEYCODE_BUTTON_R2);
+    }
+    qte = buttons;
+  }
+
+  public int qtePrompt() { return qte; }
+
+  /** (1.2.5) The GameCube button a controller key (its label) gives in the default layout alone, 0 for none (SELECT, L1, L3, R3, the D-pad). */
+  static int defaultButton(int label) {
+    int a = CONTROLLER_DEFAULT.singleOn(label);
+    return a < 0 ? 0 : ActionMap.OUT[a];
+  }
+
+  /**
+   * The buttons of `d`'s held keys through mapping `m` (aim or the knife latched as given), with the quick-time prompt's
+   * rule (1.2.5, qte): a controller key whose default button the prompt shows gives that button alone, unless it was
+   * held when the prompt came up.
+   */
+  private int mappedButtons(Device d, ActionMap m, boolean aimLatched, boolean knifeLatched) {
+    final ActionMap.Held all = mappedHeld(d);
+    if (qte == 0 || d.keyboard) return m.buttons(all, aimLatched, knifeLatched);
+    // let go: the prompt's rule from its next press on (an iterator: Collection.removeIf needs Android 7)
+    for (java.util.Iterator<Integer> i = d.qteOld.iterator(); i.hasNext(); ) if (!all.held(i.next())) i.remove();
+    int shown = 0;
+    final java.util.Set<Integer> taken = new java.util.HashSet<>();
+    java.util.List<Integer> keys = new java.util.ArrayList<>(d.held);
+    if (all.held(KEYCODE_BUTTON_L2)) keys.add(KEYCODE_BUTTON_L2);
+    if (all.held(KEYCODE_BUTTON_R2)) keys.add(KEYCODE_BUTTON_R2);
+    for (int code : keys) {
+      if (d.qteOld.contains(code)) continue;
+      int b = defaultButton(code) & qte;
+      if (b == 0) continue;
+      shown |= b;
+      taken.add(code);
+    }
+    if (taken.isEmpty()) return m.buttons(all, aimLatched, knifeLatched);
+    return m.buttons(code -> !taken.contains(code) && all.held(code), aimLatched, knifeLatched) | shown;
+  }
 
   /** The mapping a key of `keyboard` (or the controller) goes through now; null: the layout above. */
   private ActionMap mapping(boolean keyboard) {
@@ -470,7 +534,18 @@ public final class CoreInput {
   /** What a key of a controller or of a keyboard does for the app now (its mapping's menu key; R3 without a function). */
   public int appFunctionOf(int keyCode, boolean keyboard) {
     ActionMap m = mapping(keyboard);
-    if (m == null) return appFunction(keyCode);
+    if (m == null) {
+      // (1.2.5) a game menu with the controller's own mapping: its "App menu" key opens the app's menu there too, unless
+      // the default gives that key a button of the game (A confirms and B goes back there as ever)
+      if (!keyboard && menu && !alternate && controllerMap != null
+          && controllerMap.singleOn(keyCode) == ActionMap.APP_MENU && layoutButton(keyCode) == 0) {
+        return APP_MENU;
+      }
+      return appFunction(keyCode);
+    }
+    // (1.2.5) a quick-time prompt: a key that shows one of its buttons is the game's (never the app's menu or a weapon
+    // switch the mapping gave it)
+    if (!keyboard && qte != 0 && (defaultButton(keyCode) & qte) != 0) return APP_NONE;
     int single = m.singleOn(keyCode);
     if (single == ActionMap.APP_MENU) return APP_MENU;
     if (single == ActionMap.NEXT_WEAPON) return APP_NEXT_WEAPON;
@@ -768,7 +843,7 @@ public final class CoreInput {
         d.trigL = d.lt >= (d.trigL ? LATCH_RELEASE : LATCH_PRESS);
         d.trigR = d.rt >= (d.trigR ? LATCH_RELEASE : LATCH_PRESS);
         final Device dev = d;
-        int bits = m.buttons(mappedHeld(d));
+        int bits = mappedButtons(d, m, false, false);
         d.mapped = bits;  // (again below, after the latching)
         if ((bits & GC_L) != 0) padL = 1f;
         if ((bits & GC_R) != 0) padR = 1f;
@@ -795,7 +870,7 @@ public final class CoreInput {
     for (Map.Entry<Integer, Device> e : devices.entrySet()) {
       Device d = e.getValue();
       if (e.getKey() == TOUCH || d.mapped < 0) continue;
-      int bits = mapping(d.keyboard).buttons(mappedHeld(d), latchLR && latchedR, latchLR && latchedL);
+      int bits = mappedButtons(d, mapping(d.keyboard), latchLR && latchedR, latchLR && latchedL);
       for (int code : d.held) bits |= d.keyboard ? ActionMap.fixedKeyboardButton(code) : dpad(code);
       if (!d.keyboard) bits |= d.hats;
       d.mapped = bits;

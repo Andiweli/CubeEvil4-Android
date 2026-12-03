@@ -32,7 +32,7 @@
 namespace re4ipc {
 
 const uint32_t kMagic = 0x43344552;  // "RE4C"
-const uint32_t kVersion = 5;  // 5: GxInfo::coreCpuUs (0.99.12)
+const uint32_t kVersion = 6;  // 5: GxInfo::coreCpuUs (0.99.12); 6: qteButtons (1.2.5)
 // the socket in the core process: file 3, inherited
 const int kSocketFd = 3;
 
@@ -170,6 +170,7 @@ struct Control {
 
     // core process -> app, written once per game frame (its frame hook)
     alignas(64) std::atomic<uint32_t> rumble, frames;
+    std::atomic<uint32_t> qteButtons;  // (1.2.5) re4_core_qte_buttons: the quick-time prompt's buttons
     std::atomic<int32_t> freeAt;
     std::atomic<uint32_t> audioStats[5];
     std::atomic<uint32_t> audioSurround;  // re4_core_audio_surround: the game plays in Dolby Pro Logic II
