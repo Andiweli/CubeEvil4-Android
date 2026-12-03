@@ -392,3 +392,11 @@ both behave alike:
   - Default layout: A 0x0100, B 0x0200, X 0x0400, RT 0x0020, RB 0x0010 (map), BACK opened and closed the options over
     the map; input_test all passed.
   - Not checked: a real controller, the retail discs, the stick prompts.
+
+### 1.2.5: every button of the options as high (owner: "es sollen alle gleich hoch sein")
+
+The plain buttons (48) and the sliders (52) were lower than the toggles and selectors (56); now every cell of the
+options is 56 high (`Ui::Impl::button`, `Ui::Impl::slider`), the text stays centred, the dots and arrows inside. The
+instant page's Save/Load use the default height (their own 48 gone) and sit 4 higher to stay centred in their row.
+Pictures (before/after, German 1280x720, Russian 1920x1080, all pages) in `builds/windows/1.2.5-pictures/equal-buttons`;
+owner: "Ja, passt". Not checked: Arabic (right to left), other window sizes.

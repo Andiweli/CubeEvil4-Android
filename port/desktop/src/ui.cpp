@@ -1045,7 +1045,7 @@ bool Ui::Impl::toggle(const char *id, const char *label, bool on, float width, c
 
 bool Ui::Impl::slider(const char *id, const char *label, int *value, int lo, int hi, int step, const std::string &shown,
                       float width, const char *helpText) {
-  const float h = S(52);
+  const float h = S(56);  // (1.2.5) every cell of the options as high as the toggles and selectors (owner)
   place(width);
   const bool rtl = text::RightToLeft();
   ImGui::PushID(id);
@@ -1092,7 +1092,7 @@ bool Ui::Impl::slider(const char *id, const char *label, int *value, int lo, int
 }
 
 bool Ui::Impl::button(const char *id, const char *label, float width, bool primary, bool enabled, float height) {
-  const float h = height > 0 ? height : S(48);
+  const float h = height > 0 ? height : S(56);  // (1.2.5) as high as the toggles and selectors (owner)
   place(width);
   ImGui::PushID(id);
   ImGui::BeginDisabled(!enabled);
@@ -2786,9 +2786,9 @@ void Ui::Impl::pageInstant() {
     }
   }
   const float bw = S(150);
-  ImGui::SetCursorScreenPos(ImVec2(rtl ? p.x + S(16) + bw + S(12) : p.x + w - S(16) - 2 * bw - S(12), p.y + S(24)));
+  ImGui::SetCursorScreenPos(ImVec2(rtl ? p.x + S(16) + bw + S(12) : p.x + w - S(16) - 2 * bw - S(12), p.y + S(20)));
   noPlace = true;
-  if (button("save", T(ingame_instant_save), bw, true, idle && slotCanSave, S(48))) {
+  if (button("save", T(ingame_instant_save), bw, true, idle && slotCanSave)) {
     if (slotPresent)
       question(T(ingame_instant_overwrite_title), T(ingame_instant_overwrite), T(ingame_replace),
                [this]() { startWork(1, RE4_INSTANT_SAVE); });
@@ -2796,9 +2796,9 @@ void Ui::Impl::pageInstant() {
       startWork(1, RE4_INSTANT_SAVE);
   }
   ImGui::SameLine(0, S(12));
-  ImGui::SetCursorScreenPos(ImVec2(rtl ? p.x + S(16) : p.x + w - S(16) - bw, p.y + S(24)));
+  ImGui::SetCursorScreenPos(ImVec2(rtl ? p.x + S(16) : p.x + w - S(16) - bw, p.y + S(20)));
   noPlace = true;
-  if (button("load", T(ingame_instant_load), bw, false, idle && slotCanLoad, S(48)))
+  if (button("load", T(ingame_instant_load), bw, false, idle && slotCanLoad))
     question(T(ingame_instant_load_title), T(ingame_instant_load_warning), T(ingame_instant_load),
              [this]() { startWork(1, RE4_INSTANT_LOAD); });
   ImGui::SetCursorScreenPos(ImVec2(p.x, p.y + h + S(10)));
