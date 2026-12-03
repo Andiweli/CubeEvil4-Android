@@ -90,7 +90,32 @@ final class OuyaMenu extends Dialog {
                 // (re4ipc_quick_weapon), the minimap and its "Treasures and items" (0 off, 1 shown, 2 the hidden too)
                 RAPID_FIRE = "rapidFire", BLOODY = "bloody", MERCHANT_WEAPONS = "merchantWeapons",
                 MERCHANT_TUNES = "merchantTunes", QUICK_WEAPON = "quickWeapon",
-                QUICK_WEAPON_GRENADES = "quickWeaponGrenades", MINIMAP = "minimap", MINIMAP_PICKUPS = "minimapPickups";
+                QUICK_WEAPON_GRENADES = "quickWeaponGrenades", MINIMAP = "minimap", MINIMAP_PICKUPS = "minimapPickups",
+                // 1.3.0-OUYA (the project owner, 03.12.2026; the main app's 1.1.8 to 1.2.4): the AUDIO page (music and
+                // effects 0..100 %, each with its mute; re4ipc_set_sound_volume), "Knife parry" (aim bit 31, patch
+                // 0264), "Rapid fire" in four steps (0 off, 1 firearms, 2 knife, 3 both: aim bits 30 and 19, patch
+                // 0265), the cheat "Neck break (HUNK)" (re4ipc_set_neck_break, patch 0271), "Aim sight" (0 the laser
+                // beam, 1 its dot, 2 a crosshair, 3 off: re4ipc_set_laser_colour bits 4..7, patch 0272), "Aim curve"
+                // (the app's: the aiming stick on a curve while L or R is held)
+                MUSIC_VOLUME = "musicVolume", EFFECTS_VOLUME = "effectsVolume", MUSIC_ON = "musicOn",
+                EFFECTS_ON = "effectsOn", KNIFE_PARRY = "knifeParry", RAPID_MODE = "rapidFireMode",
+                NECK_BREAK = "neckBreak", AIM_SIGHT = "aimSight", AIM_CURVE = "aimCurve";
+        /** re4_core_set_sound_volume: music | effects << 8 in percent, a muted one 0. */
+        static int sound(SharedPreferences p) {
+            int music = p.getBoolean(MUSIC_ON, true) ? Math.max(0, Math.min(100, p.getInt(MUSIC_VOLUME, 100))) : 0;
+            int effects = p.getBoolean(EFFECTS_ON, true) ? Math.max(0, Math.min(100, p.getInt(EFFECTS_VOLUME, 100))) : 0;
+            return music | effects << 8;
+        }
+        /** "Rapid fire": 0 off, 1 firearms only, 2 knife only, 3 both; the switch of 1.2.0-OUYA "on" is firearms. */
+        static int rapidMode(SharedPreferences p) {
+            if (p.contains(RAPID_MODE))
+                return Math.max(0, Math.min(3, p.getInt(RAPID_MODE, 0)));
+            return p.getBoolean(RAPID_FIRE, false) ? 1 : 0;
+        }
+        static boolean neckBreak(SharedPreferences p) { return p.getBoolean(NECK_BREAK, false); }
+        /** re4_core_set_laser_colour: the colour (0, the game's red) | the aim sight << 4. */
+        static int laser(SharedPreferences p) { return Math.max(0, Math.min(3, p.getInt(AIM_SIGHT, 0))) << 4; }
+        static boolean aimCurve(SharedPreferences p) { return p.getBoolean(AIM_CURVE, false); }
         static boolean minimap(SharedPreferences p) { return p.getBoolean(MINIMAP, false); }
         static int minimapPickups(SharedPreferences p) { return Math.max(0, Math.min(2, p.getInt(MINIMAP_PICKUPS, 0))); }
         static boolean quickWeapon(SharedPreferences p) { return p.getBoolean(QUICK_WEAPON, false); }
@@ -165,7 +190,8 @@ final class OuyaMenu extends Dialog {
                     | (p.getBoolean(ALWAYS_RUN, false) ? 4 : 0) | (p.getBoolean(FAR_CAMERA, false) ? 8 : 0)
                     | stackStep(p) << 21
                     | (p.getBoolean(MERCHANT_WEAPONS, false) ? 1 << 6 : 0) | (p.getBoolean(MERCHANT_TUNES, false) ? 1 << 7 : 0)
-                    | (p.getBoolean(BLOODY, false) ? 1 << 23 : 0) | (p.getBoolean(RAPID_FIRE, false) ? 1 << 30 : 0);
+                    | (p.getBoolean(BLOODY, false) ? 1 << 23 : 0) | ((rapidMode(p) & 1) != 0 ? 1 << 30 : 0)
+                    | ((rapidMode(p) & 2) != 0 ? 1 << 19 : 0) | (p.getBoolean(KNIFE_PARRY, false) ? 1 << 31 : 0);
         }
         static boolean fastCores(SharedPreferences p) { return p.getBoolean(FAST_CORES, false); }
     }
@@ -183,12 +209,12 @@ final class OuyaMenu extends Dialog {
     private final Button resume;
     // the pages (1.2.0-OUYA, wish of the project owner, 29.11.2026: "in Subseiten ordnen wie das Hauptspiel"): the main
     // page with the instant save, the pages' buttons, the game's language and the source; the pages behind them
-    static final int HOME = 0, DISPLAY = 1, PERFORMANCE = 2, CONTROLS = 3, CHEATS = 4, MANAGEMENT = 5;
+    static final int HOME = 0, DISPLAY = 1, PERFORMANCE = 2, CONTROLS = 3, CHEATS = 4, MANAGEMENT = 5, AUDIO = 6;
     private int page = HOME;
     private final TextView title;
     private final Button back;
     private final ScrollView scroll;
-    private final Button[] navigation = new Button[6];
+    private final Button[] navigation = new Button[7];
     private Button first;
     private int stickX, stickY;  // the left stick as D-pad steps: -1, 0, 1 each axis
     private int hatX, hatY;      // the D-pad as a joystick's hat (other controllers), the same
@@ -309,7 +335,7 @@ final class OuyaMenu extends Dialog {
         first = null;
         back.setVisibility(page == HOME ? View.GONE : View.VISIBLE);
         final int[] titles = {R.string.ingame_title, R.string.ingame_display, R.string.ingame_performance,
-                R.string.ingame_controls_page, R.string.ouya_cheats, R.string.ingame_management};
+                R.string.ingame_controls_page, R.string.ouya_cheats, R.string.ingame_management, R.string.ingame_audio};
         title.setText(s(titles[page]));
         // the app's icon before "CubeEvil4 Potato Options" on the main page only, as in the main app
         android.graphics.drawable.Drawable icon = page == HOME
@@ -327,6 +353,8 @@ final class OuyaMenu extends Dialog {
             controls();
         else if (page == CHEATS)
             cheats();
+        else if (page == AUDIO)
+            audio();
         else
             management();
         final Button focus = page == HOME ? (from != null ? from : navigation[DISPLAY]) : back;
@@ -355,12 +383,14 @@ final class OuyaMenu extends Dialog {
         instantSave();
         heading(R.string.ingame_settings);
         LinearLayout one = buttonsRow(), second = buttonsRow(), third = buttonsRow();
+        // (1.3.0-OUYA) six pages in three rows, as the main app's: Display | Audio, Performance | Controls,
+        // Cheats | Management
         navigation[DISPLAY] = nav(one, R.string.ingame_display, R.string.ouya_display_summary, DISPLAY);
-        navigation[PERFORMANCE] = nav(one, R.string.ingame_performance, R.string.ouya_performance_summary,
+        navigation[AUDIO] = nav(one, R.string.ingame_audio, R.string.ingame_audio_summary, AUDIO);
+        navigation[PERFORMANCE] = nav(second, R.string.ingame_performance, R.string.ouya_performance_summary,
                 PERFORMANCE);
         navigation[CONTROLS] = nav(second, R.string.ingame_controls_page, R.string.ouya_controls_summary, CONTROLS);
-        navigation[CHEATS] = nav(second, R.string.ouya_cheats, R.string.ouya_cheats_summary, CHEATS);
-        // "Management" over the whole width (the project owner, 29.11.2026)
+        navigation[CHEATS] = nav(third, R.string.ouya_cheats, R.string.ouya_cheats_summary, CHEATS);
         navigation[MANAGEMENT] = nav(third, R.string.ingame_management, R.string.ouya_management_summary, MANAGEMENT);
         // the game's language before "Source and updates", as in the main app (wish of the project owner, 15.11.2026)
         if (host.gameLanguages())
@@ -411,6 +441,81 @@ final class OuyaMenu extends Dialog {
         minimapRows();
     }
 
+    /**
+     * AUDIO (1.3.0-OUYA, a player's wish through the project owner, 03.12.2026; the main app's audio page): the music's
+     * and the sound effects' volume (0..100 % in steps of 5; the D-pad's left and right move a focused slider), each
+     * with its mute switch; the core's re4_core_set_sound_volume at once.
+     */
+    private void audio() {
+        heading(R.string.ingame_volume);
+        LinearLayout levels = captionRow(s(R.string.ingame_side_levels));
+        volumeSlider(levels, R.string.ingame_music_volume, Settings.MUSIC_VOLUME);
+        volumeSlider(levels, R.string.ingame_effects_volume, Settings.EFFECTS_VOLUME);
+        LinearLayout mute = captionRow(s(R.string.ingame_side_mute));
+        toggle(mute, R.string.ingame_music_volume, Settings.MUSIC_ON, true);
+        toggle(mute, R.string.ingame_effects_volume, Settings.EFFECTS_ON, true);
+        help(R.string.ingame_volume_help);
+    }
+
+    /** A volume as a slider in a cell: "Music · 80 %" over it; 0..100 % in steps of 5, kept in `key`. */
+    private void volumeSlider(LinearLayout parent, final int label, final String key) {
+        LinearLayout cellView = column();
+        cellView.setBackgroundDrawable(shape(SURFACE, BORDER, 6));
+        cellView.setPadding(dp(12), dp(6), dp(12), dp(6));
+        final TextView name = text("", 16, true);
+        cellView.addView(name);
+        final android.widget.SeekBar bar = new android.widget.SeekBar(getContext());
+        bar.setMax(20);
+        bar.setKeyProgressIncrement(1);
+        int now = Math.max(0, Math.min(100, prefs.getInt(key, 100)));
+        bar.setProgress(Math.round(now / 5f));
+        name.setText(getContext().getString(R.string.ingame_toggle_value, s(label), now + " %"));
+        bar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(android.widget.SeekBar seekBar, int progress, boolean fromUser) {
+                name.setText(getContext().getString(R.string.ingame_toggle_value, s(label), progress * 5 + " %"));
+                prefs.edit().putInt(key, progress * 5).apply();
+                host.settingsChanged();
+            }
+
+            @Override
+            public void onStartTrackingTouch(android.widget.SeekBar seekBar) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(android.widget.SeekBar seekBar) {
+            }
+        });
+        cellView.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        parent.addView(cellView, cell());
+    }
+
+    /**
+     * A switch through several values, "Name · value", each press the next (the main app's arrow selectors as one
+     * button): `values` the texts, the step kept in `key` (int), lit when not the first.
+     */
+    private void cycle(LinearLayout parent, final int label, final String[] values, final String key, int now) {
+        final Button b = button("", null);
+        final int[] step = {Math.max(0, Math.min(values.length - 1, now))};
+        b.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                step[0] = (step[0] + 1) % values.length;
+                prefs.edit().putInt(key, step[0]).apply();
+                cycleLabel(b, label, values[step[0]], step[0] != 0);
+                host.settingsChanged();
+            }
+        });
+        cycleLabel(b, label, values[step[0]], step[0] != 0);
+        parent.addView(b, cell());
+    }
+
+    private void cycleLabel(Button b, int label, String value, boolean lit) {
+        b.setSelected(lit);
+        b.setText(getContext().getString(R.string.ingame_toggle_value, s(label), value));
+    }
+
     /** PERFORMANCE: frame skip, the performance cores and the Potato mode's effects. */
     private void performance() {
         heading(R.string.ingame_perf_section);
@@ -458,6 +563,12 @@ final class OuyaMenu extends Dialog {
         LinearLayout camera = captionRow("");
         toggle(camera, R.string.ingame_far_camera, Settings.FAR_CAMERA);
         toggle(camera, R.string.ingame_aim_invert_v, Settings.INVERT);
+        // 1.3.0-OUYA: "Aim sight" (laser beam, laser dot, crosshair, off) and "Aim curve"
+        LinearLayout aiming = captionRow("");
+        cycle(aiming, R.string.ingame_aim_sight, new String[] {s(R.string.ingame_aim_sight_beam),
+                s(R.string.ingame_aim_sight_dot), s(R.string.ingame_aim_sight_cross), s(R.string.ingame_off)},
+                Settings.AIM_SIGHT, prefs.getInt(Settings.AIM_SIGHT, 0));
+        toggle(aiming, R.string.ingame_aim_curve, Settings.AIM_CURVE);
         LinearLayout reload = captionRow(s(R.string.ingame_map_keyboard));
         toggle(reload, R.string.ingame_quick_reload, Settings.QUICK_RELOAD);
         reload.addView(new View(getContext()), cell());
@@ -469,13 +580,18 @@ final class OuyaMenu extends Dialog {
         LinearLayout assists2 = captionRow("");
         toggle(assists2, R.string.ingame_quick_weapon, Settings.QUICK_WEAPON);
         toggle(assists2, R.string.ingame_quick_weapon_grenades, Settings.QUICK_WEAPON_GRENADES);
+        // 1.3.0-OUYA: "Rapid fire" in four steps beside "Knife parry"
         LinearLayout assists3 = captionRow("");
-        toggle(assists3, R.string.ingame_rapid_fire, Settings.RAPID_FIRE);
-        assists3.addView(new View(getContext()), cell());
+        cycle(assists3, R.string.ingame_rapid_fire, new String[] {s(R.string.ingame_off),
+                s(R.string.ingame_rapid_firearms), s(R.string.ingame_rapid_knife), s(R.string.ingame_rapid_both)},
+                Settings.RAPID_MODE, Settings.rapidMode(prefs));
+        toggle(assists3, R.string.ingame_knife_parry, Settings.KNIFE_PARRY);
         help(R.string.ingame_auto_aim_help);
         help(R.string.ingame_always_run_help);
         help(R.string.ingame_far_camera_help);
         help(R.string.ouya_invert_help);
+        help(R.string.ingame_aim_sight_help);
+        help(R.string.ingame_aim_curve_help);
         // keyboard and mouse (1.0.0): the main app's default keys (OuyaKeyboard); "Reload without aiming" (1.1.0)
         help(R.string.ouya_keyboard_help);
         help(R.string.ingame_quick_reload_help);
@@ -483,6 +599,7 @@ final class OuyaMenu extends Dialog {
         help(R.string.ingame_skip_intro_help);
         help(R.string.ouya_quick_weapon_help);
         help(R.string.ingame_rapid_fire_help);
+        help(R.string.ingame_knife_parry_help);
         // Ashley's catch-up (1.1.0, runtime/ashley_catchup.cpp): no switch, the game always does it
         help(R.string.ingame_ashley_hold_help);
     }
@@ -603,15 +720,25 @@ final class OuyaMenu extends Dialog {
         LinearLayout player3 = captionRow("");
         cheatSwitch(player3, R.string.ingame_cheat_steady, Settings.STEADY_AIM_BIT);
         costumeSwitch(player3);
-        LinearLayout weapons = captionRow(s(R.string.ingame_cheat_section_weapons));
-        cheatButton(weapons, 5, R.string.ingame_cheat_handcannon);
-        cheatButton(weapons, 1, R.string.ingame_cheat_killer7);
+        // 1.3.0-OUYA (the main app's 1.2.3): "Into the case" instead of the six weapon buttons, four pickers
+        LinearLayout weapons = captionRow(s(R.string.ingame_side_into_case));
+        cheatPicker(weapons, R.string.ingame_cheat_pick_weapon, PICK_WEAPONS, PICK_WEAPON_NAMES);
+        cheatPicker(weapons, R.string.ingame_cheat_pick_special, PICK_SPECIALS, PICK_SPECIAL_NAMES);
         LinearLayout weapons2 = captionRow("");
-        cheatButton(weapons2, 9, R.string.ingame_cheat_matilda);
-        cheatButton(weapons2, 6, R.string.ingame_cheat_chicago);
-        LinearLayout weapons3 = captionRow("");
-        cheatButton(weapons3, 8, R.string.ingame_cheat_mine);
-        cheatButton(weapons3, 7, R.string.ingame_cheat_rocket);
+        cheatPicker(weapons2, R.string.ingame_cheat_pick_upgrade, PICK_UPGRADES, PICK_UPGRADE_NAMES);
+        cheatPicker(weapons2, R.string.ingame_cheat_pick_grenade, PICK_GRENADES, PICK_GRENADE_NAMES);
+        // (the main app's 1.2.4) "Health": a First Aid Spray, the herbs
+        LinearLayout health = captionRow(s(R.string.ingame_side_health));
+        final Button spray = button(s(R.string.ingame_item_first_aid_spray), null);
+        spray.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                flash(spray);
+                putInCase(FIRST_AID_SPRAY, s(R.string.ingame_item_first_aid_spray), false);
+            }
+        });
+        health.addView(spray, cell());
+        cheatPicker(health, R.string.ingame_cheat_pick_herb, PICK_HERBS, PICK_HERB_NAMES);
         LinearLayout unlocks = captionRow(s(R.string.ingame_side_unlocks));
         cheatSwitch(unlocks, R.string.ingame_cheat_qte, 8);
         final Button extras = button(s(R.string.ingame_cheat_extras), null);
@@ -636,7 +763,7 @@ final class OuyaMenu extends Dialog {
         toggle(merchant, R.string.ingame_cheat_merchant_tunes, Settings.MERCHANT_TUNES);
         LinearLayout world = captionRow(s(R.string.ingame_cheat_section_world));
         toggle(world, R.string.ingame_cheat_bloody, Settings.BLOODY);
-        world.addView(new View(getContext()), cell());
+        toggle(world, R.string.ingame_cheat_neck_break, Settings.NECK_BREAK);
         cheatStatus = text("", 15, false);
         cheatStatus.setTextColor(GOLD);
         cheatStatus.setPadding(dp(GAP), dp(6), dp(GAP), dp(2));
@@ -647,6 +774,98 @@ final class OuyaMenu extends Dialog {
         help(R.string.ingame_cheat_refill_help);
         help(R.string.ingame_cheat_merchant_help);
         help(R.string.ingame_cheat_bloody_help);
+        help(R.string.ingame_cheat_neck_break_help);
+    }
+
+    // "Into the case" (1.3.0-OUYA, the main app's CoreMenu.PICK_*): the core's action 0x100 + the item (runtime/cheats.cpp)
+    static final int CHEAT_PUT = 0x100;
+    static final int[] PICK_WEAPONS = {0x23, 0x21, 0x30, 0x25, 0x27, 0x36, 0x2C, 0x2E, 0x94, 0x2D, 0x2F, 0x29, 0x2A, 0x35};
+    static final int[] PICK_WEAPON_NAMES = {R.string.ingame_item_handgun, R.string.ingame_item_punisher,
+            R.string.ingame_item_tmp, R.string.ingame_item_red9, R.string.ingame_item_blacktail, R.string.ingame_cheat_mine,
+            R.string.ingame_item_shotgun, R.string.ingame_item_rifle, R.string.ingame_item_riot_gun,
+            R.string.ingame_item_striker, R.string.ingame_item_rifle_semi, R.string.ingame_item_broken_butterfly,
+            R.string.ingame_cheat_killer7, R.string.ingame_cheat_rocket};
+    static final int[] PICK_SPECIALS = {0x03, 0x34, 0x37, 0x6D};
+    static final int[] PICK_SPECIAL_NAMES = {R.string.ingame_cheat_matilda, R.string.ingame_cheat_chicago,
+            R.string.ingame_cheat_handcannon, R.string.ingame_item_infinite_launcher};
+    static final int[] PICK_UPGRADES = {0x3F, 0x42, 0x43, 0x44, 0x45, 0xC5, 0xAA};
+    static final int[] PICK_UPGRADE_NAMES = {R.string.ingame_item_silencer, R.string.ingame_item_stock_red9,
+            R.string.ingame_item_stock_tmp, R.string.ingame_item_scope_rifle, R.string.ingame_item_scope_semi,
+            R.string.ingame_item_scope_infrared, R.string.ingame_item_scope_mine};
+    static final int[] PICK_GRENADES = {0x0E, 0x02, 0x01};
+    static final int[] PICK_GRENADE_NAMES = {R.string.ingame_item_flash_grenade, R.string.ingame_item_incendiary,
+            R.string.ingame_item_hand_grenade};
+    static final int FIRST_AID_SPRAY = 0x05;
+    static final int[] PICK_HERBS = {0x06, 0x19, 0x1C};
+    static final int[] PICK_HERB_NAMES = {R.string.ingame_item_green_herb, R.string.ingame_item_red_herb,
+            R.string.ingame_item_yellow_herb};
+
+    /**
+     * A picker of "Into the case" in a cell: "‹" and "›" choose, the middle ("Weapon" over "Red9") puts the item shown
+     * into the case once (the main app's ArrowSelector with its action).
+     */
+    private void cheatPicker(LinearLayout parent, final int name, final int[] ids, final int[] names) {
+        LinearLayout group = row();
+        final int[] index = {0};
+        final Button middle = button("", null);
+        final Runnable show = new Runnable() {
+            @Override
+            public void run() {
+                android.text.SpannableStringBuilder t = new android.text.SpannableStringBuilder(s(name) + "\n");
+                int from = t.length();
+                t.append(s(names[index[0]]));
+                t.setSpan(new android.text.style.RelativeSizeSpan(0.75f), 0, from, 0);
+                t.setSpan(new android.text.style.StyleSpan(Typeface.NORMAL), 0, from, 0);
+                middle.setText(t);
+            }
+        };
+        show.run();
+        middle.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                flash(middle);
+                putInCase(ids[index[0]], s(names[index[0]]), ids == PICK_SPECIALS);
+            }
+        });
+        Button left = button("‹", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                index[0] = (index[0] + ids.length - 1) % ids.length;
+                show.run();
+            }
+        });
+        Button right = button("›", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                index[0] = (index[0] + 1) % ids.length;
+                show.run();
+            }
+        });
+        LinearLayout.LayoutParams arrow = new LinearLayout.LayoutParams(dp(44), ViewGroup.LayoutParams.MATCH_PARENT);
+        LinearLayout.LayoutParams mid = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+        mid.leftMargin = dp(4);
+        mid.rightMargin = dp(4);
+        group.addView(left, arrow);
+        group.addView(middle, mid);
+        group.addView(right, arrow);
+        LinearLayout.LayoutParams lp = cell();
+        parent.addView(group, lp);
+    }
+
+    /** The core's action "into the case" for `item` (0x100 + item), its answer under the cheats. */
+    private void putInCase(final int item, final String name, final boolean raises) {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final int done = host.cheatAction(CHEAT_PUT + item);
+                main.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        showCheatText(CHEAT_PUT + item, name, raises, done);
+                    }
+                });
+            }
+        }, "cheat").start();
     }
 
     /** "Stack ammo · Standard / 250 / 500 / 999" (1.1.0, the main app's selector): each press the next step. */
@@ -814,17 +1033,21 @@ final class OuyaMenu extends Dialog {
     }
 
     private void showCheatResult(int what, int label, int done) {
+        showCheatText(what, s(label), what == 1 || (what >= 5 && what < CHEAT_PUT), done);
+    }
+
+    private void showCheatText(int what, String label, boolean raises, int done) {
         if (!isShowing() || cheatStatus == null)
             return;
         final String text;
         if (done == 2 && what == 10)
             text = s(R.string.ingame_cheat_refill_full);
         else if (done == 1)
-            text = getContext().getString(R.string.ingame_cheat_done, s(label));
-        else if (done == 2 && (what == 1 || what >= 5))
-            text = getContext().getString(R.string.ingame_cheat_raised, s(label));
+            text = getContext().getString(R.string.ingame_cheat_done, label);
+        else if (done == 2 && raises)
+            text = getContext().getString(R.string.ingame_cheat_raised, label);
         else if (done == 2)
-            text = getContext().getString(R.string.ingame_cheat_already, s(label));
+            text = getContext().getString(R.string.ingame_cheat_already, label);
         else if (done == 0)
             text = s(R.string.ingame_cheat_not_now);
         else if (done == -1)
@@ -1711,6 +1934,12 @@ final class OuyaMenu extends Dialog {
             View start = focused != null ? focused : page == HOME ? navigation[DISPLAY] : back;
             if (start != null)
                 start.requestFocusFromTouch();
+            return;
+        }
+        if (focused instanceof android.widget.SeekBar
+                && (keyCode == KeyEvent.KEYCODE_DPAD_LEFT || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT)) {
+            android.widget.SeekBar bar = (android.widget.SeekBar) focused;
+            bar.setProgress(bar.getProgress() + (keyCode == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1));
             return;
         }
         final int direction = keyCode == KeyEvent.KEYCODE_DPAD_LEFT ? View.FOCUS_LEFT

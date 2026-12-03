@@ -60,7 +60,7 @@ public class OuyaActivity extends Activity implements OuyaMenu.Host, OuyaInstall
     /** The menu's settings (OuyaMenu.Settings): before the start for the core's start, then at once. */
     static native void nativeSettings(int resolutionEighths, boolean fastTev, int viewPercent, int potato, int aim,
             int frameSkip, int cheats, boolean gentleQte, boolean simpleLight, boolean leonJacket, boolean fastCores,
-            boolean skipIntro);
+            boolean skipIntro, int sound, int laser, boolean neckBreak);
     /** The mouse in the game's title and options menus (1.1.0, runtime/mouse_menu.cpp): the pointer across the game's
      *  picture (u, v 0..1), `click` for a left click. */
     static native void nativeMouseMenu(float u, float v, boolean click);
@@ -108,6 +108,7 @@ public class OuyaActivity extends Activity implements OuyaMenu.Host, OuyaInstall
     private boolean keyboardLogged;
     private boolean quickReload;  // "Reload without aiming" (1.1.0, OuyaMenu.Settings.QUICK_RELOAD)
     private boolean quickWeapon;  // "Quick weapon switch" (1.2.0-OUYA, OuyaMenu.Settings.QUICK_WEAPON)
+    private boolean aimCurve;     // "Aim curve" (1.3.0-OUYA, OuyaMenu.Settings.AIM_CURVE)
     private OuyaQuickWeaponLabel quickLabel;
     private final int[] quickState = new int[5];
     private int menuPointerLines; // log lines of the mouse in the game's menus
@@ -483,7 +484,9 @@ public class OuyaActivity extends Activity implements OuyaMenu.Host, OuyaInstall
         nativeSettings(OuyaMenu.Settings.eighths(p), OuyaMenu.Settings.fastTev(p), OuyaMenu.Settings.view(p),
                 OuyaMenu.Settings.potato(p), OuyaMenu.Settings.aim(p), OuyaMenu.Settings.frameSkip(p),
                 OuyaMenu.Settings.cheats(p), OuyaMenu.Settings.gentleQte(p), OuyaMenu.Settings.simpleLight(p),
-                OuyaMenu.Settings.leonJacket(p), OuyaMenu.Settings.fastCores(p), OuyaMenu.Settings.skipIntro(p));
+                OuyaMenu.Settings.leonJacket(p), OuyaMenu.Settings.fastCores(p), OuyaMenu.Settings.skipIntro(p),
+                OuyaMenu.Settings.sound(p), OuyaMenu.Settings.laser(p), OuyaMenu.Settings.neckBreak(p));
+        aimCurve = OuyaMenu.Settings.aimCurve(p);
         quickReload = OuyaMenu.Settings.quickReload(p);
         nativeMinimap(OuyaMenu.Settings.minimap(p), OuyaMenu.Settings.minimapPickups(p));
         if (running)
@@ -664,6 +667,31 @@ public class OuyaActivity extends Activity implements OuyaMenu.Host, OuyaInstall
         }
     }
 
+    // the game's main stick after the SDK's PADClamp (15 off each axis, the octagon with 72 straight and 40 at its corner
+    // edges), the app's scale (nativePad sends x 100); the curve's power: half way a quarter as fast
+    static final float MAIN_RAW = 100f, CLAMP_DEAD = 15f, CLAMP_MAX = 72f, CLAMP_XY = 40f, AIM_CURVE_POWER = 2f;
+
+    /**
+     * "Aim curve" (the main app's CoreInput.aimCurve, 1.2.4): the push past PADClamp's dead zone as a share u of the way
+     * to the octagon's edge in its direction becomes edge * u^2, at least 1 (the game's slowest turn); inside the dead
+     * zone and at the edge (the full push, the keyboard's keys) it stays as it is.
+     */
+    static float[] aimCurve(float x, float y) {
+        float ax = Math.max(0f, Math.round(Math.abs(x) * MAIN_RAW) - CLAMP_DEAD);
+        float ay = Math.max(0f, Math.round(Math.abs(y) * MAIN_RAW) - CLAMP_DEAD);
+        float length = (float) Math.sqrt((double) ax * ax + (double) ay * ay);
+        if (!(length > 0f))
+            return new float[] {x, y};
+        float major = Math.max(ax, ay) / length, minor = Math.min(ax, ay) / length;
+        float edge = CLAMP_XY * CLAMP_MAX / (CLAMP_XY * major + (CLAMP_MAX - CLAMP_XY) * minor);
+        if (length >= edge)
+            return new float[] {x, y};
+        float curved = Math.max(1f, edge * (float) Math.pow(length / edge, AIM_CURVE_POWER));
+        float k = curved / length;
+        return new float[] {Math.signum(x) * (ax > 0f ? ax * k + CLAMP_DEAD : Math.abs(x) * MAIN_RAW) / MAIN_RAW,
+                Math.signum(y) * (ay > 0f ? ay * k + CLAMP_DEAD : Math.abs(y) * MAIN_RAW) / MAIN_RAW};
+    }
+
     /** The menu's quick weapon switches to the core, and the label's watch on or off (1.2.0-OUYA). */
     private void quickWeaponSend() {
         SharedPreferences p = getSharedPreferences(OuyaMenu.Settings.PREFS, MODE_PRIVATE);
@@ -802,6 +830,13 @@ public class OuyaActivity extends Activity implements OuyaMenu.Host, OuyaInstall
         if (tcx * tcx + tcy * tcy > cx * cx + cy * cy) {
             cx = Math.max(-1f, Math.min(1f, tcx));
             cy = Math.max(-1f, Math.min(1f, tcy));
+        }
+        // "Aim curve" (1.3.0-OUYA, the main app's CoreInput.aimCurve): the main stick on a curve while L or R holds a
+        // weapon or the knife ready, not in a game menu
+        if (aimCurve && ((buttons & (GC_L | GC_R)) != 0 || lt > 0.3f || rt > 0.3f) && !nativeGameMenu()) {
+            float[] curved = aimCurve(sx, sy);
+            sx = curved[0];
+            sy = curved[1];
         }
         // Android's y grows downwards, the GameCube's upwards; the game applies its own dead zones
         nativePad(buttons, Math.round(sx * 100), Math.round(-sy * 100), Math.round(cx * 90), Math.round(-cy * 90),

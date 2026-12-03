@@ -114,7 +114,11 @@ unsigned gChunksSecond = 0;  // GL thread: chunks taken since the last choice (f
 int gViewPercent = 50, gPotato = 3, gAim = 100 << 8, gCheats = 0;  // under gLock
 // the cheat "Costumes · Leon's jacket" (1.0.0, patches 0235/0236; re4ipc_set_leon_jacket), under gLock
 bool gLeonJacket = false;
-bool gSkipIntro = false;  // "Skip intro" (1.1.0, patch 0242): RE4_SKIP_INTRO at the start
+bool gSkipIntro = false;
+// 1.3.0-OUYA: the AUDIO page (music | effects << 8, percent), the aim sight (re4_core_set_laser_colour: bits 4..7), the
+// cheat "Neck break (HUNK)"; sent at the start and on each change
+int gVolume = 100 | 100 << 8, gLaser = 0;
+bool gNeckBreak = false;  // "Skip intro" (1.1.0, patch 0242): RE4_SKIP_INTRO at the start
 // "Use performance cores" (1.0.0 for old phones with fast and slow cores, wish of the project owner, 17.11.2026; the
 // main app's Force Performance): the core puts the game thread and the GX decoder on the fast cores
 // (re4_core_set_fast_cores), the GL thread goes there itself (nativeFrame); the OUYA's four cores are alike
@@ -480,6 +484,9 @@ extern "C" JNIEXPORT jstring JNICALL Java_com_ast_cubeevil4_ouya_OuyaActivity_na
   gRunning = true;
   re4ipc_set_aim(gAim);  // invert, auto aim, always run, far camera (no environment for them)
   re4ipc_set_fast_cores(gFastCores ? 1 : 0);
+  re4ipc_set_sound_volume(gVolume);
+  re4ipc_set_laser_colour(gLaser);
+  re4ipc_set_neck_break(gNeckBreak ? 1 : 0);
   std::thread(Fetch).detach();
   if (!StartSound())
     LOG("no sound (OpenSL ES)");
@@ -538,7 +545,9 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_cubeevil4_ouya_OuyaActivity_nativ
                                                                                          jboolean simpleLight,
                                                                                          jboolean leonJacket,
                                                                                          jboolean fastCores,
-                                                                                         jboolean skipIntro) {
+                                                                                         jboolean skipIntro,
+                                                                                         jint sound, jint laser,
+                                                                                         jboolean neckBreak) {
   gSkipIntro = skipIntro == JNI_TRUE;  // taken at the start only (a change: from the next start)
   gWantSimpleLight = simpleLight == JNI_TRUE;
   // 0 off, 1 Normal (the renderer leaves out older pictures, the core pictures without draws), 2 Aggressive
@@ -551,7 +560,11 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_cubeevil4_ouya_OuyaActivity_nativ
   gWantFastTev = fastTev == JNI_TRUE;
   std::lock_guard<std::mutex> l(gLock);
   const bool view = viewPercent != gViewPercent, pot = potato != gPotato, aimed = aim != gAim,
-             cheated = cheats != gCheats, jacket = (leonJacket == JNI_TRUE) != gLeonJacket;
+             cheated = cheats != gCheats, jacket = (leonJacket == JNI_TRUE) != gLeonJacket,
+             sounded = sound != gVolume, lasered = laser != gLaser, necked = (neckBreak == JNI_TRUE) != gNeckBreak;
+  gVolume = sound;
+  gLaser = laser;
+  gNeckBreak = neckBreak == JNI_TRUE;
   gCheats = cheats;
   gLeonJacket = leonJacket == JNI_TRUE;
   gViewPercent = viewPercent < 20 ? 20 : viewPercent > 100 ? 100 : static_cast<int>(viewPercent);
@@ -575,9 +588,17 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_cubeevil4_ouya_OuyaActivity_nativ
     re4ipc_set_leon_jacket(gLeonJacket ? 1 : 0);
   if (fastChanged)
     re4ipc_set_fast_cores(fast ? 1 : 0);
-  LOG("settings: view %d %%, potato %d, aim 0x%x, frame skip %s, cheats 0x%x, Leon's jacket %s, performance cores %s",
+  if (sounded)
+    re4ipc_set_sound_volume(gVolume);
+  if (lasered)
+    re4ipc_set_laser_colour(gLaser);
+  if (necked)
+    re4ipc_set_neck_break(gNeckBreak ? 1 : 0);
+  LOG("settings: view %d %%, potato %d, aim 0x%x, frame skip %s, cheats 0x%x, Leon's jacket %s, performance cores %s, "
+      "music %d %%, effects %d %%, aim sight %d, neck break %s",
       gViewPercent, gPotato, gAim, cpuSkip ? "aggressive" : gFrameSkip ? "normal" : "off", gCheats,
-      gLeonJacket ? "on" : "off", fast ? "on" : "off");
+      gLeonJacket ? "on" : "off", fast ? "on" : "off", gVolume & 0xFF, (gVolume >> 8) & 0xFF, gLaser >> 4,
+      gNeckBreak ? "on" : "off");
 }
 
 // "Use performance cores" for the GL thread (the main app's drawGx): off the slow cores, Android's performance hint
