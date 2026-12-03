@@ -91,7 +91,7 @@ final class OuyaMenu extends Dialog {
                 RAPID_FIRE = "rapidFire", BLOODY = "bloody", MERCHANT_WEAPONS = "merchantWeapons",
                 MERCHANT_TUNES = "merchantTunes", QUICK_WEAPON = "quickWeapon",
                 QUICK_WEAPON_GRENADES = "quickWeaponGrenades", MINIMAP = "minimap", MINIMAP_PICKUPS = "minimapPickups",
-                // 1.3.0-OUYA (the project owner, 03.12.2026; the main app's 1.1.8 to 1.2.4): the AUDIO page (music and
+                // 1.2.5-OUYA (the project owner, 03.12.2026; the main app's 1.1.8 to 1.2.4): the AUDIO page (music and
                 // effects 0..100 %, each with its mute; re4ipc_set_sound_volume), "Knife parry" (aim bit 31, patch
                 // 0264), "Rapid fire" in four steps (0 off, 1 firearms, 2 knife, 3 both: aim bits 30 and 19, patch
                 // 0265), the cheat "Neck break (HUNK)" (re4ipc_set_neck_break, patch 0271), "Aim sight" (0 the laser
@@ -383,7 +383,7 @@ final class OuyaMenu extends Dialog {
         instantSave();
         heading(R.string.ingame_settings);
         LinearLayout one = buttonsRow(), second = buttonsRow(), third = buttonsRow();
-        // (1.3.0-OUYA) six pages in three rows, as the main app's: Display | Audio, Performance | Controls,
+        // (1.2.5-OUYA) six pages in three rows, as the main app's: Display | Audio, Performance | Controls,
         // Cheats | Management
         navigation[DISPLAY] = nav(one, R.string.ingame_display, R.string.ouya_display_summary, DISPLAY);
         navigation[AUDIO] = nav(one, R.string.ingame_audio, R.string.ingame_audio_summary, AUDIO);
@@ -442,7 +442,7 @@ final class OuyaMenu extends Dialog {
     }
 
     /**
-     * AUDIO (1.3.0-OUYA, a player's wish through the project owner, 03.12.2026; the main app's audio page): the music's
+     * AUDIO (1.2.5-OUYA, a player's wish through the project owner, 03.12.2026; the main app's audio page): the music's
      * and the sound effects' volume (0..100 % in steps of 5; the D-pad's left and right move a focused slider), each
      * with its mute switch; the core's re4_core_set_sound_volume at once.
      */
@@ -563,7 +563,7 @@ final class OuyaMenu extends Dialog {
         LinearLayout camera = captionRow("");
         toggle(camera, R.string.ingame_far_camera, Settings.FAR_CAMERA);
         toggle(camera, R.string.ingame_aim_invert_v, Settings.INVERT);
-        // 1.3.0-OUYA: "Aim sight" (laser beam, laser dot, crosshair, off) and "Aim curve"
+        // 1.2.5-OUYA: "Aim sight" (laser beam, laser dot, crosshair, off) and "Aim curve"
         LinearLayout aiming = captionRow("");
         cycle(aiming, R.string.ingame_aim_sight, new String[] {s(R.string.ingame_aim_sight_beam),
                 s(R.string.ingame_aim_sight_dot), s(R.string.ingame_aim_sight_cross), s(R.string.ingame_off)},
@@ -580,7 +580,7 @@ final class OuyaMenu extends Dialog {
         LinearLayout assists2 = captionRow("");
         toggle(assists2, R.string.ingame_quick_weapon, Settings.QUICK_WEAPON);
         toggle(assists2, R.string.ingame_quick_weapon_grenades, Settings.QUICK_WEAPON_GRENADES);
-        // 1.3.0-OUYA: "Rapid fire" in four steps beside "Knife parry"
+        // 1.2.5-OUYA: "Rapid fire" in four steps beside "Knife parry"
         LinearLayout assists3 = captionRow("");
         cycle(assists3, R.string.ingame_rapid_fire, new String[] {s(R.string.ingame_off),
                 s(R.string.ingame_rapid_firearms), s(R.string.ingame_rapid_knife), s(R.string.ingame_rapid_both)},
@@ -720,7 +720,7 @@ final class OuyaMenu extends Dialog {
         LinearLayout player3 = captionRow("");
         cheatSwitch(player3, R.string.ingame_cheat_steady, Settings.STEADY_AIM_BIT);
         costumeSwitch(player3);
-        // 1.3.0-OUYA (the main app's 1.2.3): "Into the case" instead of the six weapon buttons, four pickers
+        // 1.2.5-OUYA (the main app's 1.2.3): "Into the case" instead of the six weapon buttons, four pickers
         LinearLayout weapons = captionRow(s(R.string.ingame_side_into_case));
         cheatPicker(weapons, R.string.ingame_cheat_pick_weapon, PICK_WEAPONS, PICK_WEAPON_NAMES);
         cheatPicker(weapons, R.string.ingame_cheat_pick_special, PICK_SPECIALS, PICK_SPECIAL_NAMES);
@@ -777,7 +777,7 @@ final class OuyaMenu extends Dialog {
         help(R.string.ingame_cheat_neck_break_help);
     }
 
-    // "Into the case" (1.3.0-OUYA, the main app's CoreMenu.PICK_*): the core's action 0x100 + the item (runtime/cheats.cpp)
+    // "Into the case" (1.2.5-OUYA, the main app's CoreMenu.PICK_*): the core's action 0x100 + the item (runtime/cheats.cpp)
     static final int CHEAT_PUT = 0x100;
     static final int[] PICK_WEAPONS = {0x23, 0x21, 0x30, 0x25, 0x27, 0x36, 0x2C, 0x2E, 0x94, 0x2D, 0x2F, 0x29, 0x2A, 0x35};
     static final int[] PICK_WEAPON_NAMES = {R.string.ingame_item_handgun, R.string.ingame_item_punisher,

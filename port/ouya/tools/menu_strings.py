@@ -52,7 +52,7 @@ keys = ['ingame_title', 'ingame_back', 'ingame_graphics', 'ingame_resolution', '
         'ingame_side_merchant', 'ingame_side_stacking', 'ingame_cheat_section_world', 'ingame_quick_weapon',
         'ingame_quick_weapon_grenades', 'ingame_minimap', 'ingame_minimap_pickups', 'ingame_minimap_pickups_hidden',
         'ingame_minimap_pickups_help', 'ingame_side_features',
-        # 1.3.0-OUYA (the project owner, 03.12.2026; the main app's 1.1.8 to 1.2.4): the AUDIO page, knife parry, rapid
+        # 1.2.5-OUYA (the project owner, 03.12.2026; the main app's 1.1.8 to 1.2.4): the AUDIO page, knife parry, rapid
         # fire's steps, neck break, "Into the case" and "Health", aim sight, aim curve
         'ingame_audio', 'ingame_audio_summary', 'ingame_volume', 'ingame_side_levels', 'ingame_music_volume',
         'ingame_effects_volume', 'ingame_side_mute', 'ingame_volume_help', 'ingame_knife_parry', 'ingame_knife_parry_help',

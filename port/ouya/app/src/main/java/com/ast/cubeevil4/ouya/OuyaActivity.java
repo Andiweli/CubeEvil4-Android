@@ -109,7 +109,7 @@ public class OuyaActivity extends Activity implements OuyaMenu.Host, OuyaInstall
     private boolean keyboardLogged;
     private boolean quickReload;  // "Reload without aiming" (1.1.0, OuyaMenu.Settings.QUICK_RELOAD)
     private boolean quickWeapon;  // "Quick weapon switch" (1.2.0-OUYA, OuyaMenu.Settings.QUICK_WEAPON)
-    private boolean aimCurve;     // "Aim curve" (1.3.0-OUYA, OuyaMenu.Settings.AIM_CURVE)
+    private boolean aimCurve;     // "Aim curve" (1.2.5-OUYA, OuyaMenu.Settings.AIM_CURVE)
     private OuyaQuickWeaponLabel quickLabel;
     private final int[] quickState = new int[5];
     private int menuPointerLines; // log lines of the mouse in the game's menus
@@ -457,7 +457,7 @@ public class OuyaActivity extends Activity implements OuyaMenu.Host, OuyaInstall
     }
 
     /**
-     * (1.3.0, a player's wish) A finger touching down on the picture beside the touch controls presses the quick-time
+     * (1.2.5, a player's wish) A finger touching down on the picture beside the touch controls presses the quick-time
      * prompt's buttons, as in the main app (CoreActivity.watchTap, CoreBridge.touchDown; runtime/qte_touch.cpp): at
      * once, any finger, a second one too (two thumbs in turn mash twice as fast). Not while the app's menu or the
      * installer is up; the core ignores it without a prompt, in sub screens and outside the game.
@@ -851,7 +851,7 @@ public class OuyaActivity extends Activity implements OuyaMenu.Host, OuyaInstall
             cx = Math.max(-1f, Math.min(1f, tcx));
             cy = Math.max(-1f, Math.min(1f, tcy));
         }
-        // "Aim curve" (1.3.0-OUYA, the main app's CoreInput.aimCurve): the main stick on a curve while L or R holds a
+        // "Aim curve" (1.2.5-OUYA, the main app's CoreInput.aimCurve): the main stick on a curve while L or R holds a
         // weapon or the knife ready, not in a game menu
         if (aimCurve && ((buttons & (GC_L | GC_R)) != 0 || lt > 0.3f || rt > 0.3f) && !nativeGameMenu()) {
             float[] curved = aimCurve(sx, sy);

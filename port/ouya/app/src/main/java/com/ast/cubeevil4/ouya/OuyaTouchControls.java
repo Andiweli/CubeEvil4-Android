@@ -320,7 +320,7 @@ final class OuyaTouchControls {
     }
   }
 
-  /** (1.3.0) A finger at x, y (window pixels) presses a shown control (look zones excepted, as in the main app's
+  /** (1.2.5) A finger at x, y (window pixels) presses a shown control (look zones excepted, as in the main app's
    *  TouchControls.onControl): such a finger is no tap on the picture for a quick-time prompt. */
   boolean onControl(float x, float y) {
     if (!shown)

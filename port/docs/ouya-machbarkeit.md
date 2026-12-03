@@ -894,7 +894,7 @@ zusammengeführt a54a5931); die lokale 1.2.0-Arbeit der Haupt-App ist nicht dabe
   und wie auf dem Tegra 3 je 0 abweichende Bilder; Menütexte ohne Befund. Nicht geprüft: auf der OUYA (Minikarte,
   Waffenanzeige, Unterseiten mit dem Controller, Berserker-Zeile fehlt), mit echter Tastatur (1–9, Mausrad).
 
-### 1.3.0-OUYA: aus der Haupt-App 1.2.4 übernommen (03.12.2026)
+### 1.2.5-OUYA: aus der Haupt-App 1.2.4 übernommen (03.12.2026)
 
 Auswahl des Projektinhabers (03.12.2026, Gruppen 1 bis 4) aus 1.1.8 bis 1.2.4 (origin/master d2a6f8ac, zusammengeführt
 acf00048; Konflikt nur in `berserker.cpp`: das Ausblenden der japanischen Zeile vor dem `RE4_BERSERKER=0` der OUYA).

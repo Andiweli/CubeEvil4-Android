@@ -115,7 +115,7 @@ int gViewPercent = 50, gPotato = 3, gAim = 100 << 8, gCheats = 0;  // under gLoc
 // the cheat "Costumes · Leon's jacket" (1.0.0, patches 0235/0236; re4ipc_set_leon_jacket), under gLock
 bool gLeonJacket = false;
 bool gSkipIntro = false;
-// 1.3.0-OUYA: the AUDIO page (music | effects << 8, percent), the aim sight (re4_core_set_laser_colour: bits 4..7), the
+// 1.2.5-OUYA: the AUDIO page (music | effects << 8, percent), the aim sight (re4_core_set_laser_colour: bits 4..7), the
 // cheat "Neck break (HUNK)"; sent at the start and on each change
 int gVolume = 100 | 100 << 8, gLaser = 0;
 bool gNeckBreak = false;  // "Skip intro" (1.1.0, patch 0242): RE4_SKIP_INTRO at the start
@@ -1109,7 +1109,7 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_cubeevil4_ouya_OuyaActivity_nativ
     re4ipc_quick_reload();
 }
 
-// (1.3.0) A finger on the picture beside the touch controls: the quick-time prompt's press (the main app's
+// (1.2.5) A finger on the picture beside the touch controls: the quick-time prompt's press (the main app's
 // CoreBridge.touchDown; re4_core_touch with u -2 hands it to runtime/qte_touch.cpp only)
 extern "C" JNIEXPORT void JNICALL Java_com_ast_cubeevil4_ouya_OuyaActivity_nativeQteTap(JNIEnv *, jclass) {
   if (gRunning)
