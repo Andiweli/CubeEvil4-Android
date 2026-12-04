@@ -1078,6 +1078,31 @@ auf Wort des Projektinhabers über den Koordinator. Nächster freier Patch 0275.
   (auch GX auf dem Kern-Thread); die fertige Fassung zeichnet bildpunktgenau dasselbe wie der Entwurf A der
   Vergleichsbilder (r10b und r10c, Rot und Gelb, 1x und 3x: je 0 abweichende Bildpunkte); Kern für Android beide ABIs
   ohne Fehler (47 Stubs + 1 Daten-Stub wie erwartet). Nicht getestet: auf einem Gerät.
+- **Vulkan auf Adreno 610 seit 1.2.6 langsamer** (Nutzerbericht 1 für 1.2.7 über den Koordinator, 05.12.2026:
+  „In 1.2.4 lief Vulkan flüssig, seit 1.2.6 Ruckler und Zeitlupe“, Kirchenbereich und andere Stellen;
+  `builds/workthread-1.2.7/user-reports/2026-12-05-vulkan-slow-126`, Analyse in der Notiz
+  `work-127-vulkan-slow-report.md` des Koordinators). OPPO A53 (Snapdragon 460, Adreno 610, Treiber 0.502), 1x,
+  720p. Nur der Dorf-Lauf (r100–r108) war Vulkan; der Lauf in r111–r113 war OpenGL ES. Das Gerät war bei jedem Start
+  „severe“ heiß, und schon 1.2.0 lief dort mit GLES knapp unter 30 (Bericht vom 29.11.: Spiel-Thread 25–27 ms je
+  Bild, 23,5–28,3 Spielbilder/s). Von 1.2.4 zu 1.2.6 hat sich für Vulkan auf Adreno nur eines geändert, das hier
+  wirkt: b1edd80a, jede durchsichtige Zeichnung schreibt ihre Tiefe selbst (ohne LRZ und frühen Tiefentest; das
+  gleichmäßige 30 ist mit „Even frame pacing“ aus nicht aktiv, der Kern unverändert). Im Log steigt die GPU-Zeit je
+  Bild mit diesen Zeichnungen: 40 je Bild 7,9 ms, 156 27,8 ms, 166 32,7 ms, 238 34,0 ms (über 33,4 ms: langsamer als
+  30); der Render-Thread hängt dabei 12–19 ms in `vkQueuePresent`. Am PC (lavapipe, ohne LRZ) zeigt sich kein
+  Unterschied, die Bilder sind gleich. Jetzt (`gx_vk.cpp` `AdrenoLrzAcrossPasses`): die eigene Tiefe nur noch auf
+  Adrenos, deren LRZ über einen Durchgang hinaus leben kann; nicht auf den Chip-Kennungen 6.1.x (Adreno 610, 612, 615,
+  616, 618, 619) und 6.3.x (630). Grund: laut Mesas turnip verfolgt die GPU vor dem A650 die Richtung von LRZ nicht,
+  LRZ wird dort nicht zwischen Durchgängen weiterverwendet, und innerhalb eines Durchgangs schaltet eine Zeichnung mit
+  ALWAYS und Tiefenschreiben LRZ für den Rest ab; der Fehler der schwarzen Blöcke braucht also die neuere Hardware.
+  Unsichere Chips (620, 640, 642L, 650 und neuer, 7xx, die Kennungen 0x43…) behalten die Regel, die RedMagic (Adreno
+  730) unverändert. Log einmal „see-through draws as drawn (an Adreno 610-619 or 630 …)“. `RE4_GX_VK_LRZ=0/1`
+  übersteuert weiter. Keine Einstellung geändert.
+- Tests (05.12.2026, PC): Regel gegen Chip-Kennungen (610, 618, 619, 630 wie gezeichnet; 640, 650, 730 der RedMagic,
+  740 eigene Tiefe; Mali, lavapipe wie gezeichnet: 0 falsch); gx_gl_check (vk-Build) 0 Fehler; r10c-Dumps (c35)
+  mit Standard-Regel auf lavapipe („as drawn“) und `RE4_GX_VK_LRZ=1`: Validierung 2 mit 0 Meldungen, 6 von 6 Bildern
+  byteweise gleich; Zeitvergleich `RE4_GX_VK_LRZ=0/1` (r10c, r10e, r101 bei 1x und 3x, je 3 Runden): auf lavapipe
+  kein messbarer Unterschied (kein LRZ dort); NDK-Build beider ABIs. Nicht getestet: auf einem Adreno 610 (ob es
+  wieder flüssig läuft und keine schwarzen Blöcke kommen) und die Kosten auf dem Gerät.
 
 ## 1.2.6 (ab 04.12.2026, Branch `workthread-126` auf 1.2.5 = ffb5dd3e)
 

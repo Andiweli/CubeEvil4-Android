@@ -148,6 +148,17 @@ bool NanCheck() {
   return on;
 }
 
+// (1.2.7) The Adrenos whose fast depth test (LRZ) may outlive a render pass, so `lrzSafe` is needed there: every
+// Adreno (vendor 0x5143) except the chip ids 6.1.x (Adreno 610, 612, 615, 616, 618, 619) and 6.3.x (630), which keep
+// it within one pass (Mesa's turnip: no direction tracking on the GPU before the A650, no LRZ reuse between passes).
+// Unsure chips keep the rule (its cost is speed only).
+bool AdrenoLrzAcrossPasses(std::uint32_t vendor, std::uint32_t device) {
+  if (vendor != 0x5143)
+    return false;
+  const std::uint32_t chip = device >> 16;
+  return chip != 0x0601 && chip != 0x0603;
+}
+
 // A GX fragment shader for Vulkan; `depthOut`: it writes the depth it was given as its own (`lrzSafe`, the
 // see-through draws on an Adreno). The depth test's result stays the same (with MSAA all samples of a pixel are then
 // tested with the pixel's middle).
@@ -1257,6 +1268,11 @@ struct VkRenderer final : GxCore {
   // passes it carries its copy across. On an Adreno (vendor 0x5143) a see-through draw (depth test on, no depth write)
   // gets the fragment shader that writes its own depth (gl_FragDepth = gl_FragCoord.z, the same test: FragmentFor),
   // which takes it out of LRZ (Qualcomm's Adreno guide); cost: those draws without the early depth test.
+  // (1.2.7) Not on the Adreno 610 to 619 and 630 (AdrenoLrzAcrossPasses): an OPPO A53 (Adreno 610, driver 0.502)
+  // ran slower with Vulkan since 1.2.6, its GPU time a picture rising with these draws (40 a picture: 8 ms, 156: 28 ms,
+  // 238: 34 ms in the village; report of 05.12.2026). Those older Adrenos keep their LRZ within a pass only (Mesa's
+  // turnip: before the A650 the GPU does not track LRZ's direction, so LRZ cannot be reused between render passes),
+  // and within a pass a draw with compare ALWAYS and depth write turns LRZ off for the rest of it.
   // RE4_GX_VK_LRZ=0: off; RE4_GX_VK_LRZ=1: on any GPU (the PC check).
   bool lrzSafe = false;
   // RE4_GX_VK_GRANULARITY=WxH: a driver's granularity of W x H (the PC check: lavapipe has 1x1)
@@ -5064,12 +5080,15 @@ struct VkRenderer final : GxCore {
               "of 32 pixels and the granularity)", efbGranularity.width, efbGranularity.height);
       }
       const char *lrz = std::getenv("RE4_GX_VK_LRZ");
-      lrzSafe = lrz && *lrz ? *lrz == '1' : vk.properties.vendorID == 0x5143;
+      lrzSafe = lrz && *lrz ? *lrz == '1' : AdrenoLrzAcrossPasses(vk.properties.vendorID, vk.properties.deviceID);
       static bool saidLrz = false;
       if (!saidLrz) {
         saidLrz = true;
         GXLOG("Vulkan: see-through draws %s",
-              lrzSafe ? "write their own depth (an Adreno: its fast depth test dropped blocks of them)" : "as drawn");
+              lrzSafe ? "write their own depth (an Adreno: its fast depth test dropped blocks of them)"
+              : vk.properties.vendorID == 0x5143 ? "as drawn (an Adreno 610-619 or 630: its fast depth test stays "
+                                                   "within a pass)"
+                                                 : "as drawn");
       }
     }
     // the layouts of the GX draws: set 0 the uniform blocks (dynamic offsets), set 1 the eight textures
