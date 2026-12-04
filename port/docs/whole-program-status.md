@@ -1032,6 +1032,29 @@ versionName 1.2.6, versionCode 139, Releasetext `port/android-decomp/docs/releas
 (Worktree RE4-wt116, WSL `~/re4-wt116`, Tests `~/p126`), nur lokal; RE4-Fixed master per Fast-Forward, Push und Tags nur
 auf Wort des Projektinhabers über den Koordinator. Nächster freier Patch 0275.
 
+- **Gleichmäßige 30 FPS auf 60-Hz-Bildschirmen** (Projektinhaber 04.12.2026 „Ja, bauen“; Nutzerbericht Galaxy S10e,
+  Exynos 9820, Vulkan, 30 FPS: 30–43 % der neuen Bilder 1 oder 3 Bildwechsel lang statt 2, „fühlt sich an wie
+  15–25 FPS“; Analyse und PC-Modell `reports/30fps-pacing-2026-12-04`). Ursache: Bei 30 Spielbildern pro Sekunde zeigte
+  die Zeichenschleife an jedem freien Bildwechsel das alte Bild noch einmal; in der Vulkan-Warteschlange schob so eine
+  Wiederholung ein neues Bild um einen Bildwechsel nach hinten, das nächste kam dann einen zu früh. Neu „ruhige 30“
+  (`core_mode.cpp` `thirtyMode`): bei 30 Spielbildern (60 FPS aus), Bildschirm 59,94–60,5 Hz, „Gleichmäßige
+  Bildausgabe“ an und Bildzeiten vorhanden (Vulkan VK_GOOGLE_display_timing, GLES EGL_ANDROID_presentation_time),
+  solange das Spiel Bilder schickt (nicht bei pausiertem Kern durch das App-Menü, letztes Bild jünger als 0,1 s), nicht
+  im Fotomodus und nicht, wenn der PresentPacer beiseitegetreten ist. Dann bittet jedes neue Bild um „Bildwechsel
+  seines Zeichnens + 3“ auf einem Raster von zwei (`PresentPacer::Target` mit `thirty`, `FitsThirty`; Verzögerung 2–4
+  wie bisher gelernt), und dazwischen wird nichts wiederholt: Vulkan zeigt nichts (der Bildschirm behält das Bild; das
+  erste auf einer neuen Swapchain immer), OpenGL ES wartet vor dem Zeichnen bis zu 2,5 Bildwechsel auf das nächste
+  Spielbild (`CoreBridge.draw`; eine Wiederholung ohne Zeit hinter einem Bild mit Zeit ließe Android das zeitgesteuerte
+  verwerfen). PictureHold ruht in dieser Zeit. Logzeilen „picture pacing: the steady 30 on/off“ und „screen pacing: …
+  the game's 30 a second“. Prüfschalter `RE4_GX_THIRTY=0` (wie bis 1.2.5). Bildschirme über 60 Hz, 60 FPS und
+  Geräte ohne Bildzeiten unverändert.
+- Tests: gx_gl_check (vk-Build, GLES + Vulkan) 0 Fehler, neu `TestPresentPacerThirty` (49 % → 100 % der Bilder 2
+  Bildwechsel lang, GLES und Vulkan, keines verloren; langsamere GPU 97 % mit Verzögerung 4; nichts auf 90/120 Hz);
+  PC-Modell `pace30.py` Zeile „1.2.6 as built“: 0,0 / 0,3 / 0,5 % daneben (bisher 0,1 / 33 / 57 %); NDK-Build beider
+  ABIs, Gradle-Unit-Tests und Lint. Nicht getestet: auf einem Gerät (Retroid 60 Hz mit GLES und Vulkan, ein 90/120-Hz-
+  Gerät, ein Gerät ohne Bildzeiten, das S10e des Nutzers). Der GL-only-Build von gx_gl_check (`app-host-gl`) baut
+  seit 1.1.3 nicht (476ca3db: `TestMaxAnisotropy` nur unter `RE4_GX_VULKAN`), der vk-Build prüft GLES und Vulkan.
+
 ## 1.2.5 (ab 03.12.2026, Branch `workthread-125` auf 1.2.4 = d2a6f8ac)
 
 versionName 1.2.5, versionCode 138, Releasetext `port/android-decomp/docs/releases/v1.2.5.md`. Arbeitsthread wie 1.2.4

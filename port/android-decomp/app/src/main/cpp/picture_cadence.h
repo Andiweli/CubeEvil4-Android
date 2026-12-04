@@ -251,6 +251,11 @@ struct PresentPacer {
     return frame >= 16529000LL && frame <= 16695000LL;
   }
 
+  // (1.2.6, the steady 30: a user's Galaxy S10e, 30 FPS on its 60 Hz screen, "feels like 15-25 FPS", 30-43 % of the
+  // pictures one or three vsyncs long) a screen of a 60th of a second, where the game's 30 pictures a second are two
+  // vsyncs each (59.94 .. 60.5 Hz: the game's retraces follow such a screen, runtime/vi.cpp)
+  static bool FitsThirty(long long period) { return period >= 16529000LL && period <= 16695000LL; }
+
   void Reset() {
     latency = every = 0;
     period = lastBase = lastTarget = 0;
@@ -261,8 +266,10 @@ struct PresentPacer {
 
   // The time to ask for (ns, the clock of the vsyncs) for the picture drawn now: `vsync` the latest vsync when its
   // drawing began; 0: none (the screen does not fit, or a gap: the grid starts anew at the next picture).
-  long long Target(long long vsync, long long periodNs, int everyNow) {
-    if (!Fits(periodNs, everyNow) || vsync <= 0) {
+  // `thirty` (1.2.6): a new game picture of 30 a second on a ~60 Hz screen, its grid two vsyncs (`everyNow` 2, the
+  // render loop draws at any vsync; core_mode.cpp present::kThirtyNew), the latency from 3 vsyncs, 2 to 4 as below.
+  long long Target(long long vsync, long long periodNs, int everyNow, bool thirty = false) {
+    if (!(thirty ? everyNow == 2 && FitsThirty(periodNs) : Fits(periodNs, everyNow)) || vsync <= 0) {
       if (latency)
         Reset();
       return 0;

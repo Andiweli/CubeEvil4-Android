@@ -2013,9 +2013,11 @@ struct PresentRun {
 // pipeline), and the pacer learns when it was ready only from what the swapchain tells (the time shown, the earliest
 // possible, the margin; its calculation as in Android's swapchain.cpp TimingInfo::calculate) through VkReadyFor.
 // `estimateOff` counts the pictures shown at their vsync whose spare time came out more than 0.1 ms off.
+// `thirty` (1.2.6): the steady 30, the game's 30 pictures a second on a 60 Hz screen (59.94 Hz), each new picture asked
+// on PresentPacer's grid of two (Target's `thirty`) instead of 60 a second on 120 Hz.
 static PresentRun PresentSim(bool pace, double from, double to, int pictures, unsigned seed = 4711, bool vulkan = false,
-                             unsigned *estimateOff = nullptr, long long latchLead = 2000000LL) {
-  const long long period = 8302889;  // 120.44 Hz, the report's
+                             unsigned *estimateOff = nullptr, long long latchLead = 2000000LL, bool thirty = false) {
+  const long long period = thirty ? 16683333 : 8302889;  // 59.94 Hz; 120.44 Hz, the report's
   const long long start = 2000000000LL;
   re4gx::PresentPacer pacer;
   struct Shot {
@@ -2029,7 +2031,7 @@ static PresentRun PresentSim(bool pace, double from, double to, int pictures, un
     // now and then the drawing begins a vsync late: the latest vsync it sees is the one after its own
     const long long began = (seed >> 24) % 23 == 0 ? grid + period : grid;
     const long long done = grid + static_cast<long long>(r * period);
-    long long asked = pace ? pacer.Target(began, period, 2) : 0;
+    long long asked = pace ? pacer.Target(began, period, 2, thirty) : 0;
     long long earliest = vulkan ? done + latchLead : done + 2000000LL;
     if (asked > 0)
       earliest = std::max(earliest, asked);
@@ -2074,7 +2076,7 @@ static PresentRun PresentSim(bool pace, double from, double to, int pictures, un
   unsigned two = 0, intervals = 0;
   for (std::size_t i = 0; i < shownAt.size(); i++) {
     std::string line;
-    if (cadence.Note(shownAt[i], period, 120.44, &line))
+    if (cadence.Note(shownAt[i], period, thirty ? 59.94 : 120.44, &line))
       out.line = line;
     if (i > 0) {
       intervals++;
@@ -2408,6 +2410,43 @@ void TestSoftAlpha(re4gx::GxApi api, const char *tag) {
             (std::string("soft alpha test (") + tag + "): with 1 sample (and OpenGL ES) the hard edge").c_str());
     r.Release();
   }
+}
+
+// 1.2.6, the steady 30 (core_mode.cpp thirtyMode; a user's Galaxy S10e at 30 FPS on 60 Hz: 30-43 % of the pictures one
+// or three vsyncs long, "feels like 15-25 FPS"): the game's 30 pictures a second on a 60 Hz screen, each asked for its
+// vsync on a grid of two, OpenGL ES and Vulkan
+void TestPresentPacerThirty() {
+  const long long sixty = 16683333LL;
+  re4gx::PresentPacer p;
+  const long long v = 3000000000LL;
+  Check(p.Target(v, sixty, 1) == 0 && p.Target(v, sixty, 2) == 0,
+        "steady 30: a 60 Hz screen without it asks for nothing (as until 1.2.5)");
+  Check(p.Target(v, sixty, 2, true) == v + 3 * sixty - sixty / 2 && p.latency == 3,
+        "steady 30: the first picture asks for 3 vsyncs after its drawing's");
+  // a drawing a vsync late keeps its slot of the grid; the targets two vsyncs apart
+  const long long t1 = p.Target(v + 2 * sixty, sixty, 2, true), t2 = p.Target(v + 5 * sixty, sixty, 2, true);
+  Check(t1 == v + 5 * sixty - sixty / 2 && t2 == t1 + 2 * sixty, "steady 30: a late drawing stays on the grid of two");
+  Check(re4gx::PresentPacer().Target(v, 11111111LL, 2, true) == 0 && re4gx::PresentPacer().Target(v, 8333333LL, 2, true) == 0,
+        "steady 30: only on a screen near 60 Hz (not 90, not 120)");
+  Check(re4gx::PresentPacer::FitsThirty(16666667LL) && re4gx::PresentPacer::FitsThirty(16683333LL) &&
+            !re4gx::PresentPacer::FitsThirty(16949153LL) && !re4gx::PresentPacer::FitsThirty(11111111LL),
+        "steady 30: 59.94 and 60 Hz fit, 59 and 90 Hz not");
+  // the report's load: done 1.3 .. 2.3 vsyncs after the game picture's vsync (render thread 9 ms, GPU 15-25 ms)
+  const PresentRun before = PresentSim(false, 1.3, 2.3, 1300, 4711, false, nullptr, 2000000LL, true);
+  const PresentRun after = PresentSim(true, 1.3, 2.3, 1300, 4711, false, nullptr, 2000000LL, true);
+  const PresentRun afterVk = PresentSim(true, 1.3, 2.3, 1300, 4711, true, nullptr, 2000000LL, true);
+  std::fprintf(stderr, "  steady 30 off: %s (%d %% at 2 vsyncs)\n  steady 30 on:  %s (%d %% at 2 vsyncs, latency %d, "
+               "%.2f vsyncs to the screen), Vulkan %d %%\n", before.line.c_str(), before.twoShare, after.line.c_str(),
+               after.twoShare, after.latency, after.delay, afterVk.twoShare);
+  Check(before.twoShare < 70, "steady 30: without it the pictures show 1 and 3 vsyncs in turn (the report's pattern)");
+  Check(after.twoShare >= 97 && after.dropped == 0 && after.shown == 1300 && afterVk.twoShare >= 97 &&
+            afterVk.dropped == 0,
+        "steady 30: at least 97 % of the pictures 2 vsyncs, none lost (OpenGL ES and Vulkan)");
+  // clocks down (done 2.5 .. 3.4 vsyncs after): one vsync more, the rhythm holds
+  const PresentRun slow = PresentSim(true, 2.5, 3.4, 1300, 4711, false, nullptr, 2000000LL, true);
+  std::fprintf(stderr, "  steady 30, slower GPU: %s (%d %% at 2 vsyncs, latency %d, %u up)\n", slow.line.c_str(),
+               slow.twoShare, slow.latency, slow.ups);
+  Check(slow.latency == 4 && slow.twoShare >= 90 && slow.dropped == 0, "steady 30: a slower GPU: one vsync more");
 }
 
 void TestPresentPacer() {
@@ -6528,6 +6567,7 @@ int main() {
     TestSixtyScreen();
     if (!poison) {
       TestPresentPacer();
+      TestPresentPacerThirty();
       TestAutoSkip();
     }
     TestFrameSkip(renderer);

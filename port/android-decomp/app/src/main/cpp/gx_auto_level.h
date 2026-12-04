@@ -711,6 +711,8 @@ public:
       n += t - c < 1.0 ? 1u : 0u;
     return n >= 45;
   }
+  // (1.2.6) the time of the last chunk noted (-1e9: none yet)
+  double Last() const { return times_[(at_ + kRing - 1) % kRing]; }
 
 private:
   double times_[kRing] = {};
