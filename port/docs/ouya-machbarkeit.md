@@ -926,27 +926,30 @@ acf00048; Konflikt nur in `berserker.cpp`: das Ausblenden der japanischen Zeile 
   abweichende Bilder; Menütexte ohne Befund. Nicht geprüft: auf der OUYA und dem Retroid (Audio-Regler mit dem
   Steuerkreuz, die Auswahlfelder „In den Koffer“, Zielhilfe, Ziel-Kurve, Parade, QTEs per Tippen auf dem Retroid).
 
-### 1.2.6-OUYA: Waffen-Schnellwechsel im Boot (04.12.2026)
+### 1.2.7-OUYA (04.12.2026; zuerst 1.2.6-OUYA genannt)
 
-Aus der Haupt-App 1.2.6 übernommen (2fdcb73d; Freigabe des Projektinhabers 04.12.2026 über den Koordinator), nur
-`port/whole/runtime/quick_weapon.cpp`; die Datei der OUYA war bis auf die Zeilenenden gleich der der Haupt-App vor dem
-Fix. Der Schnellwechsel setzt Leons Routine auf ihren Anfang zurück (`switchTask`); im Boot auf dem See stand er dabei
-auf, lief über das Wasser und kam nicht mehr ins Boot (das Boot blieb im Fahrzustand 1/1, nur der Wartezustand 1/0
-bietet das Einsteigen an; Nutzerbericht über den Projektinhaber). Jetzt verweigert `allowed()` den Wechsel im Boot
-(`STA_PL_BOAT`, Routine 0xF) und geduckt in niedrigen Durchgängen (Routine 0x11, dort stand er ebenso auf); Log „quick
-weapon: not now (in the boat or crouched in a low passage)“, das Steuerkreuz bleibt dort beim Spiel. versionName
-1.2.6-OUYA, versionCode 7 (unabhängig von der Haupt-App 1.2.7).
+versionName 1.2.7-OUYA wie die Haupt-App 1.2.7 (Wunsch des Projektinhabers, 04.12.2026 abends), versionCode 7: als
+1.2.6-OUYA gebaut, aber nie veröffentlicht (wie 1.3.0-OUYA → 1.2.5-OUYA mit versionCode 6).
+
+**Waffen-Schnellwechsel im Boot.** Aus der Haupt-App 1.2.6 übernommen (2fdcb73d; Freigabe des Projektinhabers
+04.12.2026 über den Koordinator), nur `port/whole/runtime/quick_weapon.cpp`; die Datei der OUYA war bis auf die
+Zeilenenden gleich der der Haupt-App vor dem Fix. Der Schnellwechsel setzt Leons Routine auf ihren Anfang zurück
+(`switchTask`); im Boot auf dem See stand er dabei auf, lief über das Wasser und kam nicht mehr ins Boot (das Boot
+blieb im Fahrzustand 1/1, nur der Wartezustand 1/0 bietet das Einsteigen an; Nutzerbericht über den Projektinhaber).
+Jetzt verweigert `allowed()` den Wechsel im Boot (`STA_PL_BOAT`, Routine 0xF) und geduckt in niedrigen Durchgängen
+(Routine 0x11, dort stand er ebenso auf); Log „quick weapon: not now (in the boat or crouched in a low passage)“, das
+Steuerkreuz bleibt dort beim Spiel.
 
 - **Geprüft (04.12.2026, PC, Stand 3c6962be):** Kern für Android 4.1 ohne Fehler (114 Module, 47 Stubs wie erwartet);
   i686 `-O2` mit `whole_build.sh`: `--runtime-test` und `--core-test` 0 Fehler; Boot auf dem See (r10b, der Ablauf
   `qwboat` der Haupt-App: drei Anfragen, zwei Tipper auf die Lebensanzeige, zwei Mausrad-Rasten) 7-mal „not now“, kein
   Wechsel, Leon bleibt im Boot (Routine 0/15), der Stick fährt das Boot, das Steuerkreuz bleibt beim Spiel; geduckt
   (r107) bleibt er geduckt (0/17); zu Fuß (r100, `qw117`) 9 Wechsel und 1 „not now“, in denselben Frames wie die
-  Haupt-App 1.2.6; App mit Gradle gebaut (versionCode 7, 1.2.6-OUYA), Lint ohne `NewApi` (einziger Fehler-Eintrag
-  `ExpiredTargetSdkVersion`: targetSdk 16 mit Absicht), die 211 Android-Funktionen der App-Bibliothek gibt es alle
-  in API 16; `check.sh` alle Szenen bestanden; `compare_frames.sh` r100 und r101 je 0 abweichende Bilder. Nicht
-  geprüft: auf der OUYA und im Boot nach Del Lago.
+  Haupt-App 1.2.6; App mit Gradle gebaut (versionCode 7, damals 1.2.6-OUYA), Lint ohne `NewApi` (einziger
+  Fehler-Eintrag `ExpiredTargetSdkVersion`: targetSdk 16 mit Absicht), die 211 Android-Funktionen der App-Bibliothek
+  gibt es alle in API 16; `check.sh` alle Szenen bestanden; `compare_frames.sh` r100 und r101 je 0 abweichende Bilder.
+  Nicht geprüft: auf der OUYA und im Boot nach Del Lago.
 
-Changelog (English, for testers):
+Changelog 1.2.7-OUYA (English, for testers; changes since 1.2.5-OUYA):
 
 - Quick weapon switch: in the boat on the lake and while crouching through low passages, switching weapons no longer makes Leon stand up and leave the boat (he could not get back on); the switch is simply not available there.
