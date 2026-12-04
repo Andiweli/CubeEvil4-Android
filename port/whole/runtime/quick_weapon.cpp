@@ -18,9 +18,10 @@
 // change), the bullet type, weaponInit, the player's routine back to its start. Only where the game would open the
 // case (SubScreenCall: the player and Ashley alive, the sub screen enabled and no request, cPlayer::subScrCheck), in
 // play (no event, no sub screen; since 1.2.0 also no memory card screen, menu, result table, scene stop, message,
-// ladder, shop, item taken, quick-time prompt or photo mode: allowed), not as Ashley, not while he aims or holds the
-// knife, and one at a time; the D-pad's left and right stay the game's wherever it may not switch. The new
-// weapon's English name and its place in the order for the app's label (re4_core_quick_weapon's reply).
+// ladder, shop, item taken, quick-time prompt or photo mode; since 1.2.6 not in the boat or crouched in a low passage:
+// allowed), not as Ashley, not while he aims or holds the knife, and one at a time; the D-pad's left and right stay
+// the game's wherever it may not switch. The new weapon's English name and its place in the order for the app's
+// label (re4_core_quick_weapon's reply).
 #include "types.h"
 #include "global.h"
 #include "item.h"
@@ -163,6 +164,17 @@ bool allowed(const char** why)
     }
     if (pl->r_no_0 != 0 || pl->r_no_1 == 6 || pl->r_no_1 == 0xB) {
         *why = "aiming, the knife or a move of his own";
+        return false;
+    }
+    // (1.2.6) Not in a boat (the lake's, the jet ski's: STA_PL_BOAT, routine 0xF pl_R1_Boat) and not crouched in a low
+    // passage (routine 0x11 pl_R1_Crouch, PlSetCrouch), where the case opens too (subScrCheck). The switch puts the
+    // routine back to its start (switchTask), which stood him up there: in the lake's boat he walked off over the
+    // water and could not board again (the boat stayed in its ride state 1/1, only its wait state 1/0 offers to board:
+    // pl0fRideActEvtCk), a user's report through the project owner, 04.12.2026. The game's own case does not restart
+    // the routine, and in the boat it puts the weapon away (SubScreenExit: ItemMgr.arm(0)), so a switch would change
+    // nothing there; the D-pad stays the game's.
+    if (StaFlagChk(g, STA_PL_BOAT) || pl->r_no_1 == 0xF || pl->r_no_1 == 0x11) {
+        *why = "in the boat or crouched in a low passage";
         return false;
     }
     if (pl->subScrCheck() != 1) {

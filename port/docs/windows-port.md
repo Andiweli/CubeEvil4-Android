@@ -400,3 +400,11 @@ options is 56 high (`Ui::Impl::button`, `Ui::Impl::slider`), the text stays cent
 instant page's Save/Load use the default height (their own 48 gone) and sit 4 higher to stay centred in their row.
 Pictures (before/after, German 1280x720, Russian 1920x1080, all pages) in `builds/windows/1.2.5-pictures/equal-buttons`;
 owner: "Ja, passt". Not checked: Arabic (right to left), other window sizes.
+
+## 1.2.6: quick weapon switch not in the boat or crouched (04.12.2026, owner OK)
+
+Only the `port/whole/runtime/quick_weapon.cpp` part of master 2fdcb73d (Android 1.2.6, a user's report on 1.2.5): the
+D-pad quick switch put Leon's routine back to its start, which stood him up in the lake's boat (he walked off over the
+water and could not board again) and while crouched in low passages. `allowed()` now refuses with STA_PL_BOAT or the
+routine 0xF (boat) or 0x11 (crouch); there the D-pad stays the game's. The rest of master 1.2.6 (30 FPS pacing, Adreno
+fixes) is not taken in yet; the version commit b4d6219e is (1.2.6, vc 139).
