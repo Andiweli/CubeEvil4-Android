@@ -937,6 +937,16 @@ bietet das Einsteigen an; Nutzerbericht über den Projektinhaber). Jetzt verweig
 weapon: not now (in the boat or crouched in a low passage)“, das Steuerkreuz bleibt dort beim Spiel. versionName
 1.2.6-OUYA, versionCode 7 (unabhängig von der Haupt-App 1.2.7).
 
+- **Geprüft (04.12.2026, PC, Stand 3c6962be):** Kern für Android 4.1 ohne Fehler (114 Module, 47 Stubs wie erwartet);
+  i686 `-O2` mit `whole_build.sh`: `--runtime-test` und `--core-test` 0 Fehler; Boot auf dem See (r10b, der Ablauf
+  `qwboat` der Haupt-App: drei Anfragen, zwei Tipper auf die Lebensanzeige, zwei Mausrad-Rasten) 7-mal „not now“, kein
+  Wechsel, Leon bleibt im Boot (Routine 0/15), der Stick fährt das Boot, das Steuerkreuz bleibt beim Spiel; geduckt
+  (r107) bleibt er geduckt (0/17); zu Fuß (r100, `qw117`) 9 Wechsel und 1 „not now“, in denselben Frames wie die
+  Haupt-App 1.2.6; App mit Gradle gebaut (versionCode 7, 1.2.6-OUYA), Lint ohne `NewApi` (einziger Fehler-Eintrag
+  `ExpiredTargetSdkVersion`: targetSdk 16 mit Absicht), die 211 Android-Funktionen der App-Bibliothek gibt es alle
+  in API 16; `check.sh` alle Szenen bestanden; `compare_frames.sh` r100 und r101 je 0 abweichende Bilder. Nicht
+  geprüft: auf der OUYA und im Boot nach Del Lago.
+
 Changelog (English, for testers):
 
 - Quick weapon switch: in the boat on the lake and while crouching through low passages, switching weapons no longer makes Leon stand up and leave the boat (he could not get back on); the switch is simply not available there.
