@@ -436,3 +436,14 @@ own characters and "Unlock extra games" are untouched; the core's debug start (R
   - The cheats page in English (top, middle, bottom) and German (bottom): no character section, no gap.
   - The Mercenaries by the debug start (r400, RE4_TEST_MERC, HUNK): HUNK plays, the mission text shows.
   - Not checked: The Mercenaries started from the title menu itself (the same game flag), Assignment Ada.
+
+## 1.2.7: Android 1.2.7's version, its 30 FPS fix not needed (04.12.2026, owner: Windows 1.2.7 too)
+
+The version commit d98dc354 (versionName 1.2.7, versionCode 140, `docs/releases/v1.2.7.md`) is taken as at 1.2.6; the
+window title, the log and the ZIP's name come from it (CMake at configure, `package.sh`).
+Android's third 30 FPS round aeafed6c ("Even frame pacing: never slower than off") is not taken, as nothing of it runs
+on Windows: it changes `core_mode.cpp` (the app's render thread, not built here) and, in `picture_cadence.h`,
+`PictureHold`, `PresentPacer::FitsThirty` and `SteadyThirtyGuard`, which only `core_mode.cpp` uses. The Windows shell
+includes that header for `AutoSkip` only, which the commit leaves as it was; it has no "Even frame
+pacing" switch and no steady 30 (its own `display_pacing.h` paces 60 FPS on fast monitors). The core (`port/whole`) is
+unchanged by it. A later merge of master brings the header's new lines in without effect on Windows.
