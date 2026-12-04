@@ -140,9 +140,57 @@ bool VertexWait() {
   return on;
 }
 
+// RE4_GX_VK_NAN_CHECK=1 (the PC check, 1.2.6): a GX fragment shader paints its pixel magenta where a number it turns
+// into an integer is not a number or infinite (the colours and texture coordinates from the vertex shader, the fog's
+// depth): what a GPU makes of such a value is undefined, an Adreno could turn it black.
+bool NanCheck() {
+  static const bool on = std::getenv("RE4_GX_VK_NAN_CHECK") && *std::getenv("RE4_GX_VK_NAN_CHECK") == '1';
+  return on;
+}
+
+// A GX fragment shader for Vulkan; `depthOut`: it writes the depth it was given as its own (`lrzSafe`, the
+// see-through draws on an Adreno). The depth test's result stays the same (with MSAA all samples of a pixel are then
+// tested with the pixel's middle).
+std::string GxFragmentGlsl(const ShaderKey &k, bool depthOut) {
+  std::string fs = VulkanGlsl(GxFragmentShader(k), false);
+  static const char kMain[] = "void main() {\n";
+  if (NanCheck()) {
+    std::string bad = "any(isnan(vColor0)) || any(isinf(vColor0)) || any(isnan(vColor1)) || any(isinf(vColor1))";
+    for (unsigned i = 0; i < k.numTexGens; i++) {
+      char t[320];
+      std::snprintf(t, sizeof(t),
+                    " || any(isnan(vTex%u)) || any(isinf(vTex%u)) || any(greaterThan(abs((vTex%u.z == 0.0 ? vTex%u.xy "
+                    ": vTex%u.xy / vTex%u.z) * coordSize[%u].xy * 128.0), vec2(2.0e9)))",
+                    i, i, i, i, i, i, i);
+      bad += t;
+    }
+    const std::string paint = "{ oColor = vec4(1.0, 0.0, 1.0, 1.0); return; }\n";
+    static const char kPsx[] = "  gl_FragDepth = fragZ;\n";
+    // (behind the PSone demake's depth: a pixel left by `return` keeps what it wrote)
+    std::size_t at = fs.find(kPsx);
+    if (at != std::string::npos)
+      at += sizeof(kPsx) - 1;
+    else if ((at = fs.find(kMain)) != std::string::npos)
+      at += sizeof(kMain) - 1;
+    if (at != std::string::npos)
+      fs.insert(at, "  if (" + bad + ") " + paint);
+    static const char kFog[] = "  int ifog = int(round(fog * 256.0));\n";
+    const std::size_t fog = fs.find(kFog);
+    if (fog != std::string::npos)
+      fs.insert(fog, "  if (isnan(ze) || isinf(ze) || isnan(fog)) " + paint);
+  }
+  if (depthOut && fs.find("gl_FragDepth") == std::string::npos) {
+    const std::size_t at = fs.find(kMain);
+    if (at != std::string::npos)
+      fs.insert(at + sizeof(kMain) - 1, "  gl_FragDepth = gl_FragCoord.z;\n");
+  }
+  return fs;
+}
+
 struct Program {
-  VkShaderModule vs = VK_NULL_HANDLE, fs = VK_NULL_HANDLE, merged = VK_NULL_HANDLE;
-  bool ok = false, mergedTried = false;
+  // (fsDepth: the fragment shader that writes its own depth, `lrzSafe`; made at the first see-through pipeline)
+  VkShaderModule vs = VK_NULL_HANDLE, fs = VK_NULL_HANDLE, merged = VK_NULL_HANDLE, fsDepth = VK_NULL_HANDLE;
+  bool ok = false, mergedTried = false, fsDepthTried = false;
   std::uint32_t lastUse = 0;
   ShaderKey key{};  // (its pipelines go into the room's list by it)
 };
@@ -1205,6 +1253,18 @@ struct VkRenderer final : GxCore {
   VkRect2D efbArea{};
   bool efbWhole = false;
   VkExtent2D efbGranularity{1, 1};
+  // (1.2.6, second round) That proved wrong: on that phone the blocks stayed (every pass on the whole EFB). They are
+  // dark blocks of 32 x 16 EFB pixels where the game draws see-through things over the scene: the torches' big lens
+  // glows (esp 0x0E) with "Shadows & light" on, none with it off (the user's finding, 04.12.2026); the rain's mist in
+  // 1.2.3. The PC finds our commands clean (validation with synchronization, poison, no NaN or infinity in the GX
+  // shaders: RE4_GX_VK_NAN_CHECK), so most likely the driver's fast depth test is wrong there (LRZ: a coarse copy of
+  // the depth that drops whole blocks of a draw before its fragment shader runs): each picture resets the depth with
+  // draws it cannot follow (the game's depth-clearing quads with compare ALWAYS, our masked clears, ClearRect) in
+  // passes it carries its copy across. On an Adreno (vendor 0x5143) a see-through draw (depth test on, no depth write)
+  // gets the fragment shader that writes its own depth (gl_FragDepth = gl_FragCoord.z, the same test: FragmentFor),
+  // which takes it out of LRZ (Qualcomm's Adreno guide); cost: those draws without the early depth test.
+  // RE4_GX_VK_LRZ=0: off; RE4_GX_VK_LRZ=1: on any GPU (the PC check).
+  bool lrzSafe = false;
   // RE4_GX_VK_GRANULARITY=WxH: a driver's granularity of W x H (the PC check: lavapipe has 1x1)
   static void GranularityTest(VkExtent2D &g) {
     unsigned w = 0, h = 0;
@@ -1477,7 +1537,7 @@ struct VkRenderer final : GxCore {
     p.lastUse = stats.chunks;
     p.key = k;
     std::string log;
-    const std::string vs = VulkanGlsl(GxVertexShader(k), true, vk.depthClipControl), fs = VulkanGlsl(GxFragmentShader(k), false);
+    const std::string vs = VulkanGlsl(GxVertexShader(k), true, vk.depthClipControl), fs = GxFragmentGlsl(k, false);
     p.vs = Module(vs, true, &log);
     if (p.vs)
       p.fs = Module(fs, false, &log);
@@ -1491,6 +1551,23 @@ struct VkRenderer final : GxCore {
     stats.programs++;
     stats.programsLive = static_cast<unsigned>(programs.size());
     return &p;
+  }
+  // the fragment module of a pipeline: a see-through draw's (depth test on, no depth write) writes its own depth where
+  // `lrzSafe` is on
+  bool DepthOut(const PipeKey &k) const {
+    return lrzSafe && k.depthTest && !k.depthWrite && k.depthFunc != VK_COMPARE_OP_ALWAYS;
+  }
+  VkShaderModule FragmentFor(Program &p, const PipeKey &k) {
+    if (!DepthOut(k))
+      return p.fs;
+    if (!p.fsDepthTried) {
+      p.fsDepthTried = true;
+      std::string log;
+      p.fsDepth = Module(GxFragmentGlsl(p.key, true), false, &log);
+      if (!p.fsDepth)
+        GXLOG("Vulkan fragment shader with its own depth failed: %s", log.c_str());
+    }
+    return p.fsDepth ? p.fsDepth : p.fs;
   }
   bool MergedModule(Program &p) {
     if (!p.mergedTried) {
@@ -1525,6 +1602,8 @@ struct VkRenderer final : GxCore {
       k.dstAlpha = state.dstAlpha;
     }
     k.cull = static_cast<std::uint8_t>(primitive == RE4_GX_TRIANGLES ? state.cull : 0);
+    if (DepthOut(k))
+      timing.depthOut++;
     auto it = pipelines.find(k);
     if (it != pipelines.end())
       return it->second;
@@ -1533,8 +1612,8 @@ struct VkRenderer final : GxCore {
   // a GX pipeline from its key (a draw's, or a room's list ahead of its first draw: Prewarm)
   VkPipeline MakePipeline(const PipeKey &k) {
     const auto t0 = std::chrono::steady_clock::now();
-    const Program *p = k.program;
-    const VkPipeline made = CreateGxPipeline(k, k.merged ? p->merged : p->vs, p->fs);
+    Program *p = const_cast<Program *>(k.program);
+    const VkPipeline made = CreateGxPipeline(k, k.merged ? p->merged : p->vs, FragmentFor(*p, k));
     pipelines[k] = made;
     const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
     timing.pipelines++;
@@ -1870,7 +1949,8 @@ struct VkRenderer final : GxCore {
       return;
     }
     // the mark: the list, the driver, what changes the pipelines (samples, centroid, merged draws, PSone demake, the
-    // lerp's way of writing when the movie check chose another one: 0.99.13, the marks before it stay valid)
+    // lerp's way of writing when the movie check chose another one: 0.99.13, the marks before it stay valid; the
+    // see-through draws' own fragment shaders on an Adreno: 1.2.6, `lrzSafe`)
     char markText[160];
     std::snprintf(markText, sizeof(markText), "%016llx %016llx%016llx %d %u %d %d",
                   static_cast<unsigned long long>(Fnv(data.data(), data.size())),
@@ -1880,6 +1960,8 @@ struct VkRenderer final : GxCore {
     std::string mark = markText;
     if (a.tevMath != kTevMathShift)
       mark += " lerp " + std::to_string(a.tevMath);
+    if (lrzSafe)
+      mark += " depth-out";
     const std::vector<char> was = ReadFileBytes(a.markFile, 1024);
     if (std::string(was.begin(), was.end()) == mark) {
       GXLOG("Vulkan pipelines ahead: the app's list (%u pipelines) was made on this driver before", head[1]);
@@ -1915,13 +1997,13 @@ struct VkRenderer final : GxCore {
     prep.done = 0;
     prep.state = 1;
     struct Modules {
-      VkShaderModule vs = VK_NULL_HANDLE, fs = VK_NULL_HANDLE, merged = VK_NULL_HANDLE;
-      bool mergedTried = false;
+      VkShaderModule vs = VK_NULL_HANDLE, fs = VK_NULL_HANDLE, merged = VK_NULL_HANDLE, fsDepth = VK_NULL_HANDLE;
+      bool mergedTried = false, fsDepthTried = false;
     };
     std::unordered_map<ShaderKey, Modules, KeyHash, KeyEqual> modules;
     auto dropModules = [&] {
       for (auto &m : modules)
-        for (VkShaderModule s : {m.second.vs, m.second.fs, m.second.merged})
+        for (VkShaderModule s : {m.second.vs, m.second.fs, m.second.merged, m.second.fsDepth})
           if (s)
             vkDestroyShaderModule(dev, s, nullptr);
       modules.clear();
@@ -1978,7 +2060,7 @@ struct VkRenderer final : GxCore {
       if (found == modules.end()) {
         Modules m;
         m.vs = AheadModule(VulkanGlsl(GxVertexShader(r.key), true, vk.depthClipControl), true, &compiled);
-        m.fs = AheadModule(VulkanGlsl(GxFragmentShader(r.key), false), false, &compiled);
+        m.fs = AheadModule(GxFragmentGlsl(r.key, false), false, &compiled);
         found = modules.emplace(r.key, m).first;
       }
       Modules &m = found->second;
@@ -1986,13 +2068,19 @@ struct VkRenderer final : GxCore {
         m.mergedTried = true;
         m.merged = AheadModule(VulkanGlsl(GxMergedVertexShader(r.key), true, vk.depthClipControl), true, &compiled);
       }
+      // (a see-through draw's fragment shader as MakePipeline takes it: FragmentFor)
+      if (DepthOut(r.k) && !m.fsDepthTried) {
+        m.fsDepthTried = true;
+        m.fsDepth = AheadModule(GxFragmentGlsl(r.key, true), false, &compiled);
+      }
       const VkShaderModule vertex = r.k.merged ? m.merged : m.vs;
-      if (!vertex || !m.fs) {
+      const VkShaderModule fragment = DepthOut(r.k) && m.fsDepth ? m.fsDepth : m.fs;
+      if (!vertex || !fragment) {
         failed++;
         continue;
       }
       const auto t0 = std::chrono::steady_clock::now();
-      const VkPipeline p = CreateGxPipeline(r.k, vertex, m.fs);
+      const VkPipeline p = CreateGxPipeline(r.k, vertex, fragment);
       const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
       if (!p) {
         failed++;
@@ -4985,6 +5073,14 @@ struct VkRenderer final : GxCore {
               efbWhole ? "always on the whole EFB (an Adreno: its driver showed black blocks with passes on a part)"
                        : "on a part where a picture draws only there (in steps of 32 pixels and the granularity)");
       }
+      const char *lrz = std::getenv("RE4_GX_VK_LRZ");
+      lrzSafe = lrz && *lrz ? *lrz == '1' : vk.properties.vendorID == 0x5143;
+      static bool saidLrz = false;
+      if (!saidLrz) {
+        saidLrz = true;
+        GXLOG("Vulkan: see-through draws %s",
+              lrzSafe ? "write their own depth (an Adreno: its fast depth test dropped blocks of them)" : "as drawn");
+      }
     }
     // the layouts of the GX draws: set 0 the uniform blocks (dynamic offsets), set 1 the eight textures
     {
@@ -5337,6 +5433,7 @@ struct VkRenderer final : GxCore {
     // 0.99.9: EFB copies (CopyPass), the GPU time of the frames' work (timestamps, ReadGpuTime)
     unsigned copies = 0, gpuMeasured = 0, gpuSubmits = 0;  // (submissions with timestamps, of them read)
     double gpuMs = 0;
+    unsigned depthOut = 0;  // 1.2.6: draws with the fragment shader that writes its own depth (lrzSafe)
   } timing;
   std::string TimingLine() override {
     Timing &t = timing;
@@ -5357,14 +5454,15 @@ struct VkRenderer final : GxCore {
                   "made (%.0f ms, the longest %.1f ms; %u of them anew, not from the driver's cache); %u swapchains "
                   "made; images %.0f of %.0f MB; %u of the app's list made ahead so far; EFB passes %.1f, of them "
                   "%.1f on a part (%.0f %% of the EFB on average, %u widened); save bandwidth %s: %.1f clears "
-                  "folded into the next pass (of %.1f); EFB copy passes %.1f; GPU work %s; passes %s",
+                  "folded into the next pass (of %.1f); EFB copy passes %.1f; GPU work %s; passes %s; see-through "
+                  "draws with their own depth %.1f",
                   t.acquireMs / n, t.fenceMs / n, t.submitMs / n, t.presentMs / n, t.presents, t.compiled,
                   t.compileMs, t.spirvFound, Spirv().Count(), t.pipelines, t.pipelineMs, t.pipelineMax, t.pipelinesAnew,
                   swapMade - t.swapchains, heap.Used() / 1048576.0, heap.Reserved() / 1048576.0, aheadMade.load(),
                   t.efbPasses / n, t.efbParts / n, t.efbParts ? 100.0 * t.efbPartShare / t.efbParts : 0.0,
                   t.efbWidened, !bwSave ? "off" : samples > 1 ? "on (not with MSAA)" : "on", t.clearsFolded / n,
                   t.clearsKept / n, t.copies / n, gpuText,
-                  VertexWait() ? "wait for the vertex stage (as 0.99.8)" : "overlap (0.99.9)");
+                  VertexWait() ? "wait for the vertex stage (as 0.99.8)" : "overlap (0.99.9)", t.depthOut / n);
     const unsigned made = swapMade;
     t = Timing();
     t.swapchains = made;
@@ -5491,7 +5589,7 @@ struct VkRenderer final : GxCore {
         vkDestroyPipeline(dev, p.second, nullptr);
     pipelines.clear();
     for (auto &p : programs) {
-      for (VkShaderModule m : {p.second.vs, p.second.fs, p.second.merged})
+      for (VkShaderModule m : {p.second.vs, p.second.fs, p.second.merged, p.second.fsDepth})
         if (m)
           vkDestroyShaderModule(dev, m, nullptr);
     }
