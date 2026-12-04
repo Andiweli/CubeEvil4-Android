@@ -447,3 +447,15 @@ on Windows: it changes `core_mode.cpp` (the app's render thread, not built here)
 includes that header for `AutoSkip` only, which the commit leaves as it was; it has no "Even frame
 pacing" switch and no steady 30 (its own `display_pacing.h` paces 60 FPS on fast monitors). The core (`port/whole`) is
 unchanged by it. A later merge of master brings the header's new lines in without effect on Windows.
+
+## 1.2.7: the subtler aim sight crosshair (owner's choice A, 04.12.2026)
+
+Android's c7ee150d (`runtime/laser_colour.cpp` `drawCross`: four short ticks with an open centre and a dot, slightly
+see-through, in the laser's colour) taken as e5777cac; `laser_colour.cpp` is the same as master's. The two doc files
+(`v1.2.7.md`, `whole-program-status.md`) had conflicts as aeafed6c is not on windows: only the crosshair's lines taken.
+- Checked on the PC from the unpacked ZIPs 1.2.6 and 1.2.7 (portable, 1600x900, debug discs, aimSight=2), the scenes of
+  the Android pictures (r10b bright sky, r10c dark rock; core RE4_PAD_*_SCRIPT, R held): red at 1x and 3x, yellow at
+  1x, `builds/windows/1.2.7-pictures` (crosshair-compare-windows.png): 1.2.7 draws the new shape, 1.2.6 the old plus,
+  both in the chosen colour, the core log "aim sight: crosshair".
+- Not checked: a real controller, the retail discs, moving aim, 1.5x/2.5x steps, other renderers (Windows has only
+  Vulkan).
