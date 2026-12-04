@@ -63,11 +63,12 @@
   X(vkCmdClearColorImage) X(vkCmdClearDepthStencilImage) X(vkCmdPipelineBarrier) X(vkCmdCopyBufferToImage)          \
   X(vkCmdCopyImageToBuffer) X(vkCmdCopyImage) X(vkCmdBlitImage) X(vkCmdCopyBuffer) X(vkCmdResolveImage)            \
   X(vkCmdResetQueryPool) X(vkCmdWriteTimestamp)
-// (swapchain, debug names, VK_GOOGLE_display_timing)
+// (swapchain, debug names, VK_GOOGLE_display_timing; 1.2.6 the render-area granularity: Vulkan 1.0's, but only a
+// hint, so its absence stops nothing)
 #define RE4_VK_DEVICE_OPTIONAL(X)                                                                                     \
   X(vkCreateSwapchainKHR) X(vkDestroySwapchainKHR) X(vkGetSwapchainImagesKHR) X(vkAcquireNextImageKHR)              \
   X(vkQueuePresentKHR) X(vkSetDebugUtilsObjectNameEXT) X(vkGetRefreshCycleDurationGOOGLE)                          \
-  X(vkGetPastPresentationTimingGOOGLE)
+  X(vkGetPastPresentationTimingGOOGLE) X(vkGetRenderAreaGranularity)
 
 namespace re4vk {
 

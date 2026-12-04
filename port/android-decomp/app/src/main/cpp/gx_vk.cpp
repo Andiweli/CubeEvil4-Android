@@ -1194,7 +1194,41 @@ struct VkRenderer final : GxCore {
   // area a Mali-G52 MC2 loaded and stored it 24 times more a picture (12-15 pictures a second in the scope, report of
   // 09.11.2026), now the corner. A draw outside the area begins the pass again on both. Not with MSAA (the resolve);
   // RE4_GX_VK_PART=0: always the whole EFB (the comparison)
+  // (1.2.6) Not on an Adreno (vendor 0x5143): a user's nubia NX709S (Adreno 730, driver 0.615 of 2022) showed rows of
+  // wide black or garbled blocks over the picture with Vulkan (rain and mist in r10c, r10e, r11b, r120; report
+  // 04.12.2026), with "Save bandwidth" on or off. The PC's Vulkan checks found our commands clean (validation with
+  // synchronization, nothing undefined read, RE4_GX_VK_POISON) and the pictures with every pass on the whole EFB the
+  // same to the byte; most likely that driver writes its compressed blocks wrongly at the edge of a pass on a part.
+  // There every EFB pass covers the whole EFB (`efbWhole`; cost: those ~5 passes a picture load and store all of it).
+  // RE4_GX_VK_PART=1: parts on an Adreno too, RE4_GX_VK_PART=adreno: as on an Adreno (the PC check). And everywhere a
+  // part's edges lie on the driver's render-area granularity (vkGetRenderAreaGranularity, `efbGranularity`, logged once).
   VkRect2D efbArea{};
+  bool efbWhole = false;
+  VkExtent2D efbGranularity{1, 1};
+  // RE4_GX_VK_GRANULARITY=WxH: a driver's granularity of W x H (the PC check: lavapipe has 1x1)
+  static void GranularityTest(VkExtent2D &g) {
+    unsigned w = 0, h = 0;
+    if (const char *e = std::getenv("RE4_GX_VK_GRANULARITY"))
+      if (std::sscanf(e, "%ux%u", &w, &h) == 2 && w > 0 && h > 0)
+        g = {w, h};
+  }
+  // a render area's edges on a granularity: the offset a multiple of it, the end too or the image's edge
+  static void Granular(int &x0, int &y0, int &x1, int &y1, VkExtent2D g, int w, int h) {
+    const int gw = std::max(1, static_cast<int>(g.width)), gh = std::max(1, static_cast<int>(g.height));
+    x0 = std::max(0, x0 / gw * gw);
+    y0 = std::max(0, y0 / gh * gh);
+    x1 = std::min(w, (x1 + gw - 1) / gw * gw);
+    y1 = std::min(h, (y1 + gh - 1) / gh * gh);
+  }
+  // an EFB pass's area: in steps of 32 pixels (the GPUs' tiles are 16 or 32 wide), then on the driver's granularity
+  void EfbAlign(int &x0, int &y0, int &x1, int &y1) const {
+    const int w = static_cast<int>(efbColor.width), h = static_cast<int>(efbColor.height);
+    x0 = std::max(0, x0 & ~31);
+    y0 = std::max(0, y0 & ~31);
+    x1 = std::min(w, (x1 + 31) & ~31);
+    y1 = std::min(h, (y1 + 31) & ~31);
+    Granular(x0, y0, x1, y1, efbGranularity, w, h);
+  }
   // "Save bandwidth (Vulkan)" (GxCore::bwSave, the menu, 0.99.8) for a tiling GPU (Mali, Adreno): the clear after a
   // copy (most: the display copy's) no longer begins a pass of its own that loads the whole EFB (colour and depth),
   // clears and stores it for the next pass to load it again. DeferClear keeps it, and the next pass begins on the
@@ -1267,12 +1301,8 @@ struct VkRenderer final : GxCore {
     Begin();
     static const bool partsOff = std::getenv("RE4_GX_VK_PART") && *std::getenv("RE4_GX_VK_PART") == '0';
     const int w = static_cast<int>(efbColor.width), h = static_cast<int>(efbColor.height);
-    // (in steps of 32 pixels: the GPUs' tiles are 16 or 32 wide)
-    x0 = std::max(0, x0 & ~31);
-    y0 = std::max(0, y0 & ~31);
-    x1 = std::min(w, (x1 + 31) & ~31);
-    y1 = std::min(h, (y1 + 31) & ~31);
-    if (samples > 1 || partsOff || x1 <= x0 || y1 <= y0) {
+    EfbAlign(x0, y0, x1, y1);
+    if (samples > 1 || partsOff || efbWhole || x1 <= x0 || y1 <= y0) {
       x0 = y0 = 0;
       x1 = w;
       y1 = h;
@@ -1300,8 +1330,9 @@ struct VkRenderer final : GxCore {
       if (BwLog())
         GXLOG("save bandwidth: the clear on %d,%d..%d,%d not folded: the pass wants %d,%d..%d,%d (op %u)%s", c.x0, c.y0,
               c.x1, c.y1, x0, y0, x1, y1, curOpAt, whole ? "" : ", the clear on a part");
-      BeginEfbRaw(std::max(0, std::min(x0, c.x0) & ~31), std::max(0, std::min(y0, c.y0) & ~31),
-                  std::min(w, (std::max(x1, c.x1) + 31) & ~31), std::min(h, (std::max(y1, c.y1) + 31) & ~31), 0, nullptr);
+      int ux0 = std::min(x0, c.x0), uy0 = std::min(y0, c.y0), ux1 = std::max(x1, c.x1), uy1 = std::max(y1, c.y1);
+      EfbAlign(ux0, uy0, ux1, uy1);
+      BeginEfbRaw(ux0, uy0, ux1, uy1, 0, nullptr);
       VkClearAttachment a[2]{};
       std::uint32_t n = 0;
       if (c.color) {
@@ -2580,6 +2611,7 @@ struct VkRenderer final : GxCore {
   Image shadowAtlas, shadowMarks, shadowMask;
   // the depth map's pass (its depth only), the marks' pass (their colour, the EFB's depth loaded and kept)
   VkRenderPass shadowMapPass = VK_NULL_HANDLE, shadowMarkPass = VK_NULL_HANDLE;
+  VkExtent2D shadowGranularity{1, 1};  // (1.2.6) vkGetRenderAreaGranularity of shadowMapPass
   VkFramebuffer shadowMarkFb = VK_NULL_HANDLE;
   VkImageView shadowMarkFbDepth = VK_NULL_HANDLE;  // the EFB depth view shadowMarkFb was made with
   VkSampler shadowCompare = VK_NULL_HANDLE;        // the map compared (sampler2DShadow), linear where it can
@@ -2722,6 +2754,10 @@ struct VkRenderer final : GxCore {
       rci.pDependencies = dep;
       if (!Check(vkCreateRenderPass(dev, &rci, nullptr, &shadowMapPass), "vkCreateRenderPass (shadow map)"))
         return false;
+      shadowGranularity = {1, 1};
+      if (vkGetRenderAreaGranularity)
+        vkGetRenderAreaGranularity(dev, shadowMapPass, &shadowGranularity);  // (1.2.6: the atlas's part, efbArea)
+      GranularityTest(shadowGranularity);
     }
     // the marks: their colour cleared, the EFB's depth (single-sampled: with MSAA the resolved copy) loaded and kept
     shadowMarkPass = MakePass(VK_FORMAT_R8G8B8A8_UNORM, depthFormat, VK_ATTACHMENT_LOAD_OP_CLEAR,
@@ -2927,6 +2963,16 @@ struct VkRenderer final : GxCore {
         ax0 = ay0 = 0;
         ax1 = map.width;
         ay1 = map.height;
+      }
+      {
+        // (1.2.6) on the driver's render-area granularity
+        int gx0 = static_cast<int>(ax0), gy0 = static_cast<int>(ay0), gx1 = static_cast<int>(ax1),
+            gy1 = static_cast<int>(ay1);
+        Granular(gx0, gy0, gx1, gy1, shadowGranularity, static_cast<int>(map.width), static_cast<int>(map.height));
+        ax0 = static_cast<std::uint32_t>(gx0);
+        ay0 = static_cast<std::uint32_t>(gy0);
+        ax1 = static_cast<std::uint32_t>(gx1);
+        ay1 = static_cast<std::uint32_t>(gy1);
       }
       auto rbi = Make<VkRenderPassBeginInfo>(VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO);
       rbi.renderPass = shadowMapPass;
@@ -4921,6 +4967,24 @@ struct VkRenderer final : GxCore {
     if (!efbPass || !copyPass || !screenPass) {
       *error = "Vulkan render passes";
       return false;
+    }
+    // (1.2.6, black blocks on an Adreno 730: efbArea) the EFB passes on an Adreno on the whole EFB; the driver's
+    // render-area granularity for the parts elsewhere
+    {
+      efbGranularity = {1, 1};
+      if (vkGetRenderAreaGranularity)
+        vkGetRenderAreaGranularity(dev, efbPass, &efbGranularity);
+      GranularityTest(efbGranularity);
+      const char *part = std::getenv("RE4_GX_VK_PART");
+      const bool adreno = vk.properties.vendorID == 0x5143 || (part && !std::strcmp(part, "adreno"));
+      efbWhole = adreno && !(part && !std::strcmp(part, "1"));
+      static bool said = false;
+      if (!said) {
+        said = true;
+        GXLOG("Vulkan: render area granularity %ux%u; EFB passes %s", efbGranularity.width, efbGranularity.height,
+              efbWhole ? "always on the whole EFB (an Adreno: its driver showed black blocks with passes on a part)"
+                       : "on a part where a picture draws only there (in steps of 32 pixels and the granularity)");
+      }
     }
     // the layouts of the GX draws: set 0 the uniform blocks (dynamic offsets), set 1 the eight textures
     {

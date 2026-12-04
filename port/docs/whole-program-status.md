@@ -1054,6 +1054,27 @@ auf Wort des Projektinhabers über den Koordinator. Nächster freier Patch 0275.
   ABIs, Gradle-Unit-Tests und Lint. Nicht getestet: auf einem Gerät (Retroid 60 Hz mit GLES und Vulkan, ein 90/120-Hz-
   Gerät, ein Gerät ohne Bildzeiten, das S10e des Nutzers). Der GL-only-Build von gx_gl_check (`app-host-gl`) baut
   seit 1.1.3 nicht (476ca3db: `TestMaxAnisotropy` nur unter `RE4_GX_VULKAN`), der vk-Build prüft GLES und Vulkan.
+- **Schwarze Blöcke mit Vulkan auf Adreno** (Projektinhaber 04.12.2026 „Ja, mit einbauen“; Nutzerbericht nubia NX709S,
+  Adreno 730, Treiber 0.615 von 2022: Reihen breiter schwarzer oder verfälschter Blöcke über dem Bild, vor allem in
+  Regen und Nebel, r10c/r10e/r11b/r120, mit „Bandbreite sparen“ an und aus; Analyse
+  `reports/vk-black-blocks-2026-12-04/findings.md`). Unsere Vulkan-Befehle sind am PC sauber (Validierung mit
+  Synchronisationsprüfung, nichts Undefiniertes gelesen), Bilder mit jedem EFB-Durchgang auf dem ganzen EFB gleich bis
+  aufs Byte; am wahrscheinlichsten schreibt dieser Treiber seine komprimierten Blöcke am Rand eines Durchgangs auf einer
+  Teilfläche (seit 0.99.7) falsch. Jetzt (`gx_vk.cpp` `efbWhole`): auf einem Adreno (Hersteller 0x5143) deckt jeder
+  EFB-Durchgang das ganze EFB (Kosten: die ~5 Teil-Durchgänge je Bild laden und speichern alles); überall sonst bleiben
+  die Teilflächen, ihre Ränder jetzt zusätzlich auf der Render-Area-Granularität des Treibers
+  (`vkGetRenderAreaGranularity`, `EfbAlign`/`Granular`, auch die Teilfläche des Schattenatlas; einmal im Log: „Vulkan:
+  render area granularity WxH; EFB passes …“; `vk_api.h` lädt die Funktion optional). Prüfschalter `RE4_GX_VK_PART=1`
+  (Teilflächen auch auf Adreno), `RE4_GX_VK_PART=adreno` (wie auf einem Adreno), `RE4_GX_VK_GRANULARITY=WxH` (PC:
+  lavapipe meldet 1x1). Die Vorgabe von „Bandbreite sparen“ bleibt unverändert (Projektinhaber: keine geänderten
+  Einstellungen).
+- Tests (WSL `~/p126`, Dumps `~/p125/c30-*`): r10c (Regen, Nebel; 1,5×, Bandbreite sparen an/aus, mit und ohne
+  Zwischenbilder) und r101 je dreifach (wie gebaut, `adreno`, `PART=0`) durch lavapipe mit `RE4_VK_VALIDATION=2`: 0
+  Meldungen, alle Bilder byteweise gleich, auf „adreno“ 0 Teil-Durchgänge (r10c 80 statt 92 Durchgänge); Poison
+  (`RE4_GX_VK_POISON=1`) wie auf Adreno: 0 Magenta-Pixel in 10 Bildern; Granularität 48x40 erzwungen: 0 Meldungen, jede
+  geloggte Teilfläche auf 48/40 oder dem Rand (Anteil 31 → 34 % des EFB), Bilder gleich; gx_gl_check 0 Fehler,
+  NDK-Build beider ABIs, Gradle-Unit-Tests. Nicht getestet: auf einem Adreno-Gerät (der Beweis, dass die Blöcke weg
+  sind, steht aus) und die Kosten dort (geschätzt unter 1 ms je Bild).
 
 ## 1.2.5 (ab 03.12.2026, Branch `workthread-125` auf 1.2.4 = d2a6f8ac)
 
