@@ -418,3 +418,21 @@ fixes) is not taken in yet; the version commit b4d6219e is (1.2.6, vc 139).
     0/17, the D-pad turns him as the game does.
   - Not checked: a real controller, the retail discs, r10b after Del Lago, the keyboard's 1..9 and the mouse wheel in
     the boat (the same allowed() check).
+
+## 1.2.6: no "Player character" cheat on Windows (owner 04.12.2026: "Ganz raus")
+
+Leon is the only player of the main game on Windows. The cheats page's PLAYER CHARACTER section (Leon / Ada, HUNK /
+Krauser, Wesker and its warning) is gone; after "Neck break (HUNK)" the page goes on with its help text and MODS.
+The character bits of the cheat word (7 << 5) are taken out of the settings at the start (a game set to another
+character starts as Leon again, CubeEvil4.log: "the player character of the settings ... taken out: Leon"), out of a
+test's RE4_CHEATS, and `ApplySettings` never sends them (`re4_core_set_cheats(cheats & ~kCharacterBits)`, the only
+way the shell gives the core its cheat word). The core and Android are unchanged (the cheat stays there); the texts
+`ingame_cheat_character*` stay in the shared string table for Android. The Mercenaries and Assignment Ada with their
+own characters and "Unlock extra games" are untouched; the core's debug start (RE4_TEST_PLAYER) is a test path only.
+- Checked on the PC (debug discs, pictures `builds/windows/1.2.6-pictures`):
+  - settings.ini with cheats = steady aim + Ada + health (0x80000041): the log line, the file afterwards 0x80000001
+    (steady aim and health kept), the core got "cheats 1", Leon in r103.
+  - RE4_CHEATS=64 (Ada): Leon in r103.
+  - The cheats page in English (top, middle, bottom) and German (bottom): no character section, no gap.
+  - The Mercenaries by the debug start (r400, RE4_TEST_MERC, HUNK): HUNK plays, the mission text shows.
+  - Not checked: The Mercenaries started from the title menu itself (the same game flag), Assignment Ada.

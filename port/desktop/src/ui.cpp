@@ -2354,30 +2354,8 @@ void Ui::Impl::pageCheats() {
   if (toggle("neck", T(ingame_cheat_neck_break), setting(s, "neckBreak") != 0, half(),
              T(ingame_cheat_neck_break_help)))
     flip("neckBreak");
-  // PLAYER CHARACTER: Leon; Ada, HUNK; Krauser, Wesker (a warning before any but Leon)
-  sectionTitle(T(ingame_cheat_character));
-  {
-    const char *names[] = {"Leon", "Ada", "HUNK", "Krauser", "Wesker"};
-    const int values[] = {0, 2, 3, 4, 5};
-    const int current = (bits & kCharacterBits) >> 5;
-    for (int i = 0; i < 5; i++) {
-      if (i == 2 || i == 4)
-        sameRow();
-      const float width = i == 0 ? pageWidth : half();
-      if (button(names[i], names[i], width, values[i] == current)) {
-        const int value = values[i];
-        auto choose = [this, value]() {
-          const int now = setting(*settings, "cheats");
-          setInt("cheats", (now & ~kCharacterBits) | (value << 5));
-        };
-        if (value == 0 || value == current)
-          choose();
-        else
-          question(names[i], T(ingame_cheat_character_warning), T(ingame_understood), choose, true);
-      }
-    }
-    paragraph(T(ingame_cheat_character_help), ImGui::GetContentRegionAvail().x);
-  }
+  // (1.2.6, the project owner 04.12.2026: "Ganz raus") no "Player character" on Windows: Leon is the story's player
+  // (the bits are never sent: ApplySettings; cleared at the start: main.cpp). Android keeps its section.
   paragraph(T(ingame_cheats_help), ImGui::GetContentRegionAvail().x);
   pageMods(ImGui::GetContentRegionAvail().x);
 }
@@ -3663,7 +3641,8 @@ void ApplySettings(const Settings &s, re4gx::GxRenderer &gx, Input &input, bool 
                        ((rapid & 1) ? 1u << 30 : 0u) |                                      // bit 30 rapid fire
                        (setting(s, "parry") ? 0x80000000u : 0u);                             // bit 31 knife parry
   re4_core_set_aim(static_cast<int>(aim));
-  re4_core_set_cheats(setting(s, "cheats"));
+  // (1.2.6) never a player character from the Windows build: Leon (the bits 5..7 of the cheat word always 0)
+  re4_core_set_cheats(setting(s, "cheats") & ~kCharacterBits);
   re4_core_set_leon_jacket(setting(s, "leonJacket") != 0);
   {
     // the colour in bits 0..3, (1.2.3) the aim sight in bits 4..7 (CoreActivity.laserSight; a test's RE4_LASER_MODE

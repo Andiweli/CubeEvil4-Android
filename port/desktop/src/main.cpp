@@ -344,6 +344,22 @@ int main(int argc, char **argv) {
   re4_desktop_log("shell", ("CubeEvil4 " RE4_DESKTOP_VERSION " for Windows; data " + paths.dataDir +
                             (paths.portable ? " (portable)" : "")).c_str());
   re4desk::text::SetLanguage(settings.Int("menuLanguage", -1));
+  {
+    // (1.2.6, the project owner 04.12.2026: "Ganz raus") no "Player character" on Windows: a story set to Ada, HUNK,
+    // Krauser or Wesker before (the cheat word's bits 5..7) starts as Leon again; the bits leave the settings and a
+    // test's RE4_CHEATS (the core reads it before the shell's first word), and ApplySettings never sends them
+    constexpr int kCharacterBits = 7 << 5;
+    if (const int cheats = settings.Int("cheats", 0); cheats & kCharacterBits) {
+      settings.SetInt("cheats", cheats & ~kCharacterBits);
+      settings.Save();
+      re4_desktop_log("shell", "the player character of the settings (no longer on Windows) taken out: Leon");
+    }
+    if (const char *e = std::getenv("RE4_CHEATS"); e && *e) {
+      const int v = static_cast<int>(std::strtoul(e, nullptr, 0));
+      if (v & kCharacterBits)
+        _putenv_s("RE4_CHEATS", std::to_string(v & ~kCharacterBits).c_str());
+    }
+  }
 
   if (importNumber) {
     // the disc import without a window (the setup does the same, disc_import.h)
