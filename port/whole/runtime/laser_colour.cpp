@@ -16,11 +16,12 @@
 // (the dot and the shots, cObjWep::m_ShotPos) stays as the game aimed it, so aiming is the same as before.
 //
 // (1.2.3, wish of the project owner, 01.12.2026) The aim sight: CONTROLS, "Aim sight": Laser beam (the game's, the
-// default) / Laser dot (no beam) / Crosshair (a small plus where the aim ends, in the laser's colour; no beam, no dot)
-// / Off. Patch 0272 asks re4_laser_beam and re4_laser_dot in cObjWep's laser sight; the crosshair is drawn once a frame
-// by re4_aim_sight_frame (from patch 0238's call after the HUD's move) as a flat 2D plus in the HUD's table 0x13, as
-// the enemy health bars (health_bars.cpp re4_hud_quads_*). The app sends colour | aim sight << 4 through
-// re4_core_set_laser_colour (one setting, no new channel); RE4_LASER_MODE=N at the start for the PC checks.
+// default) / Laser dot (no beam) / Crosshair (a small crosshair where the aim ends, in the laser's colour; no beam, no
+// dot; since 1.2.7 subtler, drawCross) / Off. Patch 0272 asks re4_laser_beam and re4_laser_dot in cObjWep's laser
+// sight; the crosshair is drawn once a frame by re4_aim_sight_frame (from patch 0238's call after the HUD's move) as
+// flat 2D quads in the HUD's table 0x13, as the enemy health bars (health_bars.cpp re4_hud_quads_*). The app sends
+// colour | aim sight << 4 through re4_core_set_laser_colour (one setting, no new channel); RE4_LASER_MODE=N at the
+// start for the PC checks.
 #include "types.h"
 #include "global.h"
 #include "esp.h"
@@ -29,6 +30,7 @@
 #include "trans_ot.h"
 #include "math_sub_decl.h"
 
+#include <math.h>
 #include <stdlib.h>
 
 extern "C" void re4_log(const char* fmt, ...);
@@ -66,8 +68,26 @@ struct Cross {
     u8 r, g, b;
 };
 
-// the plus in the laser's colour (Default red, Blue, Green, Yellow), a thin dark edge so it shows on bright walls too
+// the crosshair in the laser's colour (Default red, Blue, Green, Yellow)
 const u8 kCrossColour[4][3] = {{235, 38, 32}, {70, 150, 255}, {60, 235, 80}, {245, 220, 40}};
+
+// (1.2.7, the project owner's choice "Vorschlag A", 04.12.2026: smaller and subtler, as his sample picture) Four short
+// arms with an open middle and a one-unit dot, 11 units across: an arm 1 unit thick and 3 long, 2 units from the dot;
+// slightly see-through (alpha 205) and a faint dark frame of one unit around each arm (alpha 70, no corners) so it
+// stays visible on bright walls. Every edge is on whole units, the aim's pixel the middle (one unit is one pixel of
+// the game's picture at 1x): nothing falls on half a pixel, so at 1x, 2x, 3x, 4x the shape stays the same while the
+// aim moves. Until 1.2.6: a plus of arms 5 and 1.2 units thick at the aim's exact point, alpha 225, a dark edge 0.7.
+const f32 kGap = 2.0f, kArm = 3.0f;
+const u8 kArmA = 205, kDotA = 205, kFrameA = 70;
+
+// a box's frame: one unit on each side, no corners
+void frame(f32 x0, f32 y0, f32 x1, f32 y1)
+{
+    re4_hud_quad(x0, y0 - 1.0f, x1, y0, 0, 0, 0, kFrameA);
+    re4_hud_quad(x0, y1, x1, y1 + 1.0f, 0, 0, 0, kFrameA);
+    re4_hud_quad(x0 - 1.0f, y0, x0, y1, 0, 0, 0, kFrameA);
+    re4_hud_quad(x1, y0, x1 + 1.0f, y1, 0, 0, 0, kFrameA);
+}
 
 void drawCross(void* data)
 {
@@ -75,12 +95,22 @@ void drawCross(void* data)
     if (!c) {
         return;
     }
-    const f32 arm = 5.0f, half = 0.6f, edge = 0.7f;  // in the 512 units of the game's screen
-    re4_hud_quads_begin(c->vw, c->vh, 4);
-    re4_hud_quad(c->x - arm - edge, c->y - half - edge, c->x + arm + edge, c->y + half + edge, 0, 0, 0, 90);
-    re4_hud_quad(c->x - half - edge, c->y - arm - edge, c->x + half + edge, c->y + arm + edge, 0, 0, 0, 90);
-    re4_hud_quad(c->x - arm, c->y - half, c->x + arm, c->y + half, c->r, c->g, c->b, 225);
-    re4_hud_quad(c->x - half, c->y - arm, c->x + half, c->y + arm, c->r, c->g, c->b, 225);
+    const f32 px = floorf(c->x), py = floorf(c->y);  // the aim's pixel
+    // the arms: up, down, left, right
+    const f32 box[4][4] = {
+        {px, py - kGap - kArm, px + 1.0f, py - kGap},
+        {px, py + 1.0f + kGap, px + 1.0f, py + 1.0f + kGap + kArm},
+        {px - kGap - kArm, py, px - kGap, py + 1.0f},
+        {px + 1.0f + kGap, py, px + 1.0f + kGap + kArm, py + 1.0f},
+    };
+    re4_hud_quads_begin(c->vw, c->vh, 4 * 4 + 4 + 1);
+    for (const auto& b : box) {
+        frame(b[0], b[1], b[2], b[3]);
+    }
+    for (const auto& b : box) {
+        re4_hud_quad(b[0], b[1], b[2], b[3], c->r, c->g, c->b, kArmA);
+    }
+    re4_hud_quad(px, py, px + 1.0f, py + 1.0f, c->r, c->g, c->b, kDotA);
     re4_hud_quads_end();
 }
 

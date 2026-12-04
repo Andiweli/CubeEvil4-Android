@@ -940,6 +940,12 @@ Jetzt verweigert `allowed()` den Wechsel im Boot (`STA_PL_BOAT`, Routine 0xF) un
 (Routine 0x11, dort stand er ebenso auf); Log „quick weapon: not now (in the boat or crouched in a low passage)“, das
 Steuerkreuz bleibt dort beim Spiel.
 
+**Dezenteres Fadenkreuz** (Wahl des Projektinhabers „Vorschlag A“, 04.12.2026 abends; gleiche Änderung wie die
+Haupt-App 1.2.7 c7ee150d, `port/whole/runtime/laser_colour.cpp` unverändert übernommen, die Datei der OUYA war
+gleich der der Haupt-App davor): die Zielhilfe „Crosshair“ (OUYA-Menü seit 1.2.5-OUYA) zeichnet statt des vollen Plus
+vier kurze Striche mit offener Mitte und einem kleinen Punkt, 11 Einheiten breit, leicht durchsichtig, mit feinem
+dunklem Rand, in der Laserfarbe; alle Kanten auf ganzen Bildpunkten (die OUYA zeichnet immer bei 1x).
+
 - **Geprüft (04.12.2026, PC, Stand 3c6962be):** Kern für Android 4.1 ohne Fehler (114 Module, 47 Stubs wie erwartet);
   i686 `-O2` mit `whole_build.sh`: `--runtime-test` und `--core-test` 0 Fehler; Boot auf dem See (r10b, der Ablauf
   `qwboat` der Haupt-App: drei Anfragen, zwei Tipper auf die Lebensanzeige, zwei Mausrad-Rasten) 7-mal „not now“, kein
@@ -953,3 +959,4 @@ Steuerkreuz bleibt dort beim Spiel.
 Changelog 1.2.7-OUYA (English, for testers; changes since 1.2.5-OUYA):
 
 - Quick weapon switch: in the boat on the lake and while crouching through low passages, switching weapons no longer makes Leon stand up and leave the boat (he could not get back on); the switch is simply not available there.
+- Aim sight "Crosshair": smaller and more subtle, with an open centre and a small dot, slightly see-through (still in the laser's colour).
