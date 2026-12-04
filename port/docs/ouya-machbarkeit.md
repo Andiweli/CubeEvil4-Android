@@ -925,3 +925,18 @@ acf00048; Konflikt nur in `berserker.cpp`: das Ausblenden der japanischen Zeile 
   `re4_host --runtime-test` 0 Fehler; `check.sh` alle Szenen bestanden; `compare_frames.sh` r100 und r101 je 0
   abweichende Bilder; Menütexte ohne Befund. Nicht geprüft: auf der OUYA und dem Retroid (Audio-Regler mit dem
   Steuerkreuz, die Auswahlfelder „In den Koffer“, Zielhilfe, Ziel-Kurve, Parade, QTEs per Tippen auf dem Retroid).
+
+### 1.2.6-OUYA: Waffen-Schnellwechsel im Boot (04.12.2026)
+
+Aus der Haupt-App 1.2.6 übernommen (2fdcb73d; Freigabe des Projektinhabers 04.12.2026 über den Koordinator), nur
+`port/whole/runtime/quick_weapon.cpp`; die Datei der OUYA war bis auf die Zeilenenden gleich der der Haupt-App vor dem
+Fix. Der Schnellwechsel setzt Leons Routine auf ihren Anfang zurück (`switchTask`); im Boot auf dem See stand er dabei
+auf, lief über das Wasser und kam nicht mehr ins Boot (das Boot blieb im Fahrzustand 1/1, nur der Wartezustand 1/0
+bietet das Einsteigen an; Nutzerbericht über den Projektinhaber). Jetzt verweigert `allowed()` den Wechsel im Boot
+(`STA_PL_BOAT`, Routine 0xF) und geduckt in niedrigen Durchgängen (Routine 0x11, dort stand er ebenso auf); Log „quick
+weapon: not now (in the boat or crouched in a low passage)“, das Steuerkreuz bleibt dort beim Spiel. versionName
+1.2.6-OUYA, versionCode 7 (unabhängig von der Haupt-App 1.2.7).
+
+Changelog (English, for testers):
+
+- Quick weapon switch: in the boat on the lake and while crouching through low passages, switching weapons no longer makes Leon stand up and leave the boat (he could not get back on); the switch is simply not available there.
