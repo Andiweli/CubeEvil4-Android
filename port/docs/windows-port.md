@@ -408,3 +408,13 @@ D-pad quick switch put Leon's routine back to its start, which stood him up in t
 water and could not board again) and while crouched in low passages. `allowed()` now refuses with STA_PL_BOAT or the
 routine 0xF (boat) or 0x11 (crouch); there the D-pad stays the game's. The rest of master 1.2.6 (30 FPS pacing, Adreno
 fixes) is not taken in yet; the version commit b4d6219e is (1.2.6, vc 139).
+- Checked on the PC (debug discs, O2 core, the shell with "Quick weapon switch" on, virtual controller, CubeEvil4-core.log
+  with RE4_TRACE_QUICK_DPAD and RE4_TRACE_POS; pictures `builds/windows/1.2.6-pictures`):
+  - On foot (r103, shotgun and rifle put in the case): 5 D-pad presses, 5 switches (Shotgun, Rifle, Handgun, Rifle,
+    Shotgun), as before.
+  - Boat (r10b, Leon placed beside the boat as in the Android check, A boards: routine 0/15): right, right, left all
+    "to the game (in the boat or crouched in a low passage)"; Leon stays 0/15 and the stick drives the boat with him.
+  - Crouched (r107, the low passage's area 2 run: routine 0/17): right, right, left refused the same way, he stays
+    0/17, the D-pad turns him as the game does.
+  - Not checked: a real controller, the retail discs, r10b after Del Lago, the keyboard's 1..9 and the mouse wheel in
+    the boat (the same allowed() check).
