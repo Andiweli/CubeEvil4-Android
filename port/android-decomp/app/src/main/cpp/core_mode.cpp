@@ -786,13 +786,13 @@ std::atomic<int> optEvenPacing{1};
 namespace present {
 std::string Summary();  // 0.99.13: the present times of the last window (below)
 }
-// a new picture drawn at this refresh: noted at its vsync, every 10 s a line for the log
-void NotePicture() {
-  const long long now = std::chrono::duration_cast<std::chrono::nanoseconds>(
-                            std::chrono::steady_clock::now().time_since_epoch())
-                            .count();
+// a new picture drawn at this refresh: noted at its vsync, every 10 s a line for the log. `drawnNs`: when its drawing
+// began (the steady clock; drawGx's `now`, as PictureHold's Due takes it). (1.2.6, third round) Until then the time
+// after the drawing: a render thread that took more than half a vsync (the S10e at scale 3: 12 ms) noted its pictures
+// a vsync late, and PictureHold held every second one: one and three vsyncs by turns instead of two.
+void NotePicture(long long drawnNs) {
   const long long at = displayVsyncAt.load(), period = displayVsyncPeriod.load();
-  const long long vsync = re4gx::PictureCadence::Snap(now, at, period);
+  const long long vsync = re4gx::PictureCadence::Snap(drawnNs, at, period);
   pictureHold.Shown(vsync);
   std::string line;
   if (pictureCadence.Note(vsync, period, period > 0 ? 1e9 / period : 0.0, &line))
@@ -2359,6 +2359,10 @@ void levelBenchTick(std::chrono::steady_clock::time_point now, bool chunk, unsig
 // game slower) Not while its guard rests (re4gx::SteadyThirtyGuard, thirtyRest): the renderer behind the game (drawGx:
 // the next chunk there already at a new picture) or PresentPacer stepped aside while it ran; each picture then comes as
 // soon as possible, as without it, so the steady 30 never leaves the game slower than without it.
+// (1.2.6, third round: his second report, the screen measured at 16.70-16.72 ms a vsync, 59.8-59.9 Hz) On a screen
+// within 1 % of 59.94 Hz (PresentPacer::FitsThirty, where the game's retraces follow the screen; before 59.9 .. 60.5
+// Hz, and on its edge the steady 30 went on and off many times a second), and on only after its conditions held half
+// a second (SteadyThirtyGuard::Settled). The log's "off" line says why (thirtyWhy).
 re4gx::SteadyThirtyGuard thirtyGuard;
 
 // (1.2.6, second round) The steady 30 rests (thirtyGuard) from `nowNs` (the steady clock) on; `why` for the log.
@@ -2371,10 +2375,14 @@ void thirtyRest(long long nowNs, bool late, const char *why) {
         rest / 1000000000LL, why, thirtyGuard.asides, thirtyGuard.behind, thirtyGuard.late);
 }
 
+// (1.2.6, third round) Why the steady 30 is off at this drawing (the log's "off" line); nullptr while it is on.
+const char *thirtyWhy = nullptr;
+
 bool thirtyMode(bool smoothOn, double nowSec) {
   static const bool off = std::getenv("RE4_GX_THIRTY") && *std::getenv("RE4_GX_THIRTY") == '0';
   static bool wasOn = false;
   static unsigned pacerAsides = 0;
+  static char screen[96];
   const long long nowNs = static_cast<long long>(nowSec * 1e9);
   // PresentPacer stepped aside while the steady 30 ran (pictures late even 4 vsyncs after their drawing, or chunks Frame
   // skip left out): its own rest would end at the next picture shown the usual way (Target's Reset), the guard's stays
@@ -2383,13 +2391,41 @@ bool thirtyMode(bool smoothOn, double nowSec) {
     if (wasOn)
       thirtyRest(nowNs, true, "pictures late against the times asked, or chunks left out");
   }
-  bool on = !(off || !gx || !optEvenPacing.load() || smoothOn || chunkRate.Sixty(nowSec) ||
-              present::every.load() != 1 || photoOn.load() || corePaused.load() || nowSec - chunkRate.Last() > 0.1 ||
-              present::pacer.Aside() || thirtyGuard.Aside(nowNs) ||
-              !re4gx::PresentPacer::FitsThirty(displayVsyncPeriod.load()));
-  if (on)
-    on = gx->Api() == re4gx::GxApi::kVulkan ? gx->PresentTimes() && !present::vkOff
-                                            : present::presentationTime != nullptr;
+  const long long period = displayVsyncPeriod.load();
+  const char *why = nullptr;
+  if (off)
+    why = "RE4_GX_THIRTY=0";
+  else if (!gx)
+    why = "no renderer";
+  else if (!optEvenPacing.load())
+    why = "Even frame pacing off";
+  else if (smoothOn)
+    why = "60 FPS on";
+  else if (chunkRate.Sixty(nowSec))
+    why = "the game at 60 pictures a second";
+  else if (present::every.load() != 1)
+    why = "a picture every few vsyncs of a faster screen";
+  else if (photoOn.load())
+    why = "photo mode";
+  else if (corePaused.load())
+    why = "the game paused";
+  else if (nowSec - chunkRate.Last() > 0.1)
+    why = "no game picture for 0.1 s";
+  else if (present::pacer.Aside())
+    why = "present times set aside";
+  else if (thirtyGuard.Aside(nowNs))
+    why = "resting";
+  else if (!re4gx::PresentPacer::FitsThirty(period)) {
+    std::snprintf(screen, sizeof(screen), "the screen at %.2f ms a vsync, not within 1 %% of 59.94 Hz",
+                  period / 1e6);
+    why = screen;
+  } else if (gx->Api() == re4gx::GxApi::kVulkan ? !gx->PresentTimes() || present::vkOff
+                                                : present::presentationTime == nullptr)
+    why = "no present times";
+  // (third round) on once its conditions held half a second: a condition on its edge (the S10e's screen period)
+  // switched it on and off many times a second
+  const bool on = thirtyGuard.Settled(!why, wasOn, nowNs);
+  thirtyWhy = on ? nullptr : why ? why : "settling";
   wasOn = on;
   if (on)
     thirtyGuard.Running(nowNs);
@@ -2869,25 +2905,44 @@ bool drawGx() {
     static int thirtyWas = -1;
     if (thirtyNow != (thirtyWas == 1)) {
       static unsigned lines;
-      if (thirtyWas >= 0 && ++lines <= 40)
-        LOG("picture pacing: the steady 30 %s", thirtyNow
-            ? "on (each new picture asked for its vsync on a grid of two, no picture again in between)"
-            : "off (each picture at the next free vsync as before)");
+      if (thirtyWas >= 0 && (++lines <= 40 || lines % 100 == 0)) {
+        if (thirtyNow)
+          LOG("picture pacing: the steady 30 on (each new picture asked for its vsync on a grid of two, no picture "
+              "again in between; %u switches so far)", lines);
+        else
+          LOG("picture pacing: the steady 30 off (%s; each picture at the next free vsync as before; %u switches so "
+              "far)", thirtyWhy ? thirtyWhy : "?", lines);
+      }
       thirtyWas = thirtyNow ? 1 : 0;
     }
   }
   bool drewNew = false;  // (1.2.6) this drawing made a new picture
+  // (1.2.6, third round) the core's next chunk, taken when a picture would have been held: the renderer behind
+  const Re4GxChunk *ahead = nullptr;
+  const bool capturing = gxDumpWanted || gxDumpSeriesLeft || gxHitShotsLeft || gxHitSeriesPending;
   if (chunk && fresh && !smoothOn && !thirtyNow) {
     const long long nowNs = std::chrono::duration_cast<std::chrono::nanoseconds>(now.time_since_epoch()).count();
     const long long at = displayVsyncAt.load(), period = displayVsyncPeriod.load();
     const double nowSec = std::chrono::duration<double>(now.time_since_epoch()).count();
     if (optEvenPacing.load() && !chunkRate.Sixty(nowSec) &&
-        pictureHold.Wait(re4gx::PictureCadence::Snap(nowNs, at, period), period)) {
-      skipNext = chunk;
-      chunk = nullptr;
-      if (pictureHold.held == 1 || pictureHold.held % 600 == 0)
-        LOG("picture pacing: %u new pictures held back one vsync so far (a steady rhythm at 30 a second: %d vsyncs a "
-            "picture)", pictureHold.held, re4gx::PictureHold::Target(period));
+        pictureHold.Due(re4gx::PictureCadence::Snap(nowNs, at, period), period)) {
+      // (third round, the S10e: with only this hold on, the game waited 9.9 ms a picture for the renderer) held only
+      // while the renderer keeps up; the game's next picture there already: this one now, the next at the next refresh
+      if (!capturing && (ahead = api.gxAcquire()) != nullptr) {
+        autoNote(ahead, smoothOn);
+        pictureHold.behind++;
+        if (pictureHold.behind == 1 || pictureHold.behind % 600 == 0)
+          LOG("picture pacing: %u new pictures not held back so far (the renderer behind the game: its next picture "
+              "there already; %u held)", pictureHold.behind, pictureHold.held);
+      } else {
+        pictureHold.held++;
+        skipNext = chunk;
+        chunk = nullptr;
+        if (pictureHold.held == 1 || pictureHold.held % 600 == 0)
+          LOG("picture pacing: %u new pictures held back one vsync so far (a steady rhythm at 30 a second: %d vsyncs a "
+              "picture; %u not held, the renderer behind)", pictureHold.held, re4gx::PictureHold::Target(period),
+              pictureHold.behind);
+      }
     }
   }
   // Behind: the core has finished the next chunk already. Then the in-between picture (60 FPS) is
@@ -2899,12 +2954,14 @@ bool drawGx() {
   // a new picture comes two vsyncs after the last at the soonest, so a renderer behind never catches up and the game
   // would wait for it (the S10e: 22-26 game pictures a second); behind, it rests (thirtyRest), this picture and the
   // next come as soon as possible.
+  // (1.2.6, third round) A picture PictureHold did not hold (`ahead`, the renderer behind): as here, Frame skip leaves
+  // it out or the next one comes at the next refresh.
   bool behind = false;
-  if (chunk && !deferred && (skipNow() || smoothOn || thirtyNow) && !gxDumpWanted && !gxDumpSeriesLeft &&
-      !gxHitShotsLeft && !gxHitSeriesPending) {
-    if (const Re4GxChunk *next = api.gxAcquire()) {
+  if (chunk && !deferred && (ahead || ((skipNow() || smoothOn || thirtyNow) && !capturing))) {
+    if (const Re4GxChunk *next = ahead ? ahead : api.gxAcquire()) {
       behind = true;
-      autoNote(next, smoothOn);
+      if (!ahead)
+        autoNote(next, smoothOn);
       if (thirtyNow) {
         thirtyRest(std::chrono::duration_cast<std::chrono::nanoseconds>(now.time_since_epoch()).count(), false,
                    "the renderer behind the game: its next picture was there already");
@@ -3035,14 +3092,14 @@ bool drawGx() {
         smoothNext = chunk;
         picturesMade++;
         drewNew = true;
-        NotePicture();
+        NotePicture(std::chrono::duration_cast<std::chrono::nanoseconds>(now.time_since_epoch()).count());
       }
     }
     if (!between) {
       gx->Run(*chunk);
       picturesMade++;
       drewNew = true;
-      NotePicture();
+      NotePicture(std::chrono::duration_cast<std::chrono::nanoseconds>(now.time_since_epoch()).count());
       if (smoothPrev) {
         api.gxRelease(smoothPrev);
         smoothPrev = nullptr;

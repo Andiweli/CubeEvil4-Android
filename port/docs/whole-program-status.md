@@ -1033,6 +1033,37 @@ versionName 1.2.7, versionCode 140, Releasetext `port/android-decomp/docs/releas
 (Worktree RE4-wt116, WSL `~/re4-wt116`, Tests `~/p126`), nur lokal; RE4-Fixed master per Fast-Forward, Push und Tags nur
 auf Wort des Projektinhabers über den Koordinator. Nächster freier Patch 0275.
 
+- **Ruhige 30, dritte Runde: „Gleichmäßige Bildausgabe“ nie langsamer als aus** (Koordinator 04.12.2026; zweiter
+  Bericht des S10e-Nutzers mit 1.2.6, `builds/workthread-1.2.6/user-reports/2026-12-04-30fps-slowdown`, Analyse
+  `reports/30fps-pacing-2026-12-04/findings.md` „Round 3“). Der Bericht zeigt drei Dinge: (1) Sein Bildschirm misst
+  16,70–16,72 ms je Bildwechsel (59,8–59,9 Hz), die ruhigen 30 nahmen nur 59,9–60,5 Hz (`FitsThirty` = `Fits`), der Kern
+  dagegen folgt dem Bildschirm in 1 % um 59,94 Hz (`vi.cpp` `re4_vi_locked_field`). Der Median der Bildwechsel lag auf
+  der Kante: die ruhigen 30 gingen bis zu zwanzigmal je Sekunde an und aus (40 Logzeilen in 28 s), bei 16,72 ms blieben
+  sie 26 Minuten aus. (2) Mit ruhigen 30 aus und nur PictureHold (seit 0.99.12) wartete das Spiel 9,9 ms je Bild auf die
+  Zeichenschleife (09:59:26, Skalierung 2,5–3, GPU 24–30 ms je Bild, Zeichenschleife 12 ms): PictureHold hielt auch
+  dann ein Bild einen Bildwechsel zurück, wenn das nächste schon da war; bei zwei Bildwechseln je Bild holt eine
+  Zeichenschleife einen verschenkten nie auf. Und `NotePicture` merkte sich das Bild mit der Zeit *nach* `gx->Run`: bei
+  mehr als einem halben Bildwechsel (12 ms) einen Bildwechsel zu spät, dann hielt PictureHold jedes zweite Bild (1 und 3
+  Bildwechsel im Wechsel statt 2). (3) Mit Frame skip Auto hielt das Spiel 30 (33,4 ms je Bild), ließ aber 500–1000
+  Chunks aus. Jetzt: `FitsThirty` mit der Regel des Kerns (1 % um das NTSC-Halbbild, 59,35–60,54 Hz); die ruhigen 30
+  kommen erst, wenn ihre Bedingungen 0,5 s hielten (`SteadyThirtyGuard::Settled`), aus gehen sie sofort; die Logzeile
+  „the steady 30 off (Grund; …)“ nennt den Grund (`thirtyWhy`), nach 40 Zeilen jede 100. PictureHold fragt erst
+  (`Due`, zählt nichts) und hält nur, wenn der Kern noch kein nächstes Bild hat; sonst kommt dieses Bild sofort und das
+  nächste am nächsten Bildwechsel (oder Frame skip lässt es aus), gezählt in `behind`, Log „N new pictures not held back
+  so far (the renderer behind …)“. `NotePicture(drawnNs)` nimmt den Beginn des Zeichnens (das `now` von `drawGx`, wie
+  `Due`). Keine Voreinstellung geändert.
+- Tests: gx_gl_check (vk-Build, GLES + Vulkan) 0 Fehler. `TestPresentPacerThirty`: 59,8 und 59,88 Hz passen, 60,6 und
+  59,3 Hz nicht, das S10e bekommt Zeiten. `TestPictureHold`: `Due` zählt nichts; ein Bild einen Bildwechsel zu spät
+  gemerkt ließe das nächste auf dem Raster warten. `TestSteadyThirtyGuard`: `Settled` (an nach 0,5 s, aus sofort) und
+  das Schleifenmodell jetzt mit vier Arten (Gleichmäßige Bildausgabe aus, 1.2.5, 1.2.6 wie gebaut, jetzt), PictureHold,
+  gemessener Bildwechsel mit ±0,05 ms Zittern, Bildschirm 59,94 oder 59,88 Hz; Spielbilder je Sekunde in 120 s: S10e
+  zweiter Bericht (59,88 Hz, Zeichenschleife 11–13 ms, GPU 24–30 ms) aus 29,9, 1.2.5 25,6 (das Spiel wartete 6261 Mal),
+  1.2.6 25,5 (196 Wechsel an/aus), jetzt 29,9 (nie gewartet); dasselbe mit Present, das aufs vorige Bild wartet: 29,9 /
+  25,6 / 26,2 / 29,9; erster Bericht (GPU 15–22 / 20–28): 30,0 / 30,0 bzw. 29,8 / 19,0 bzw. 15,7 / 30,0; schnelles Gerät
+  auf 59,88 Hz: 1.2.6 11 % ruhige 30 mit 244 Wechseln, jetzt 99 % mit einem, 99 % zwei Bildwechsel; überall „jetzt“ nie
+  langsamer als „aus“. NDK-Build beider ABIs, Gradle-Unit-Tests, Lint. Nicht getestet: auf einem Gerät (das S10e des
+  Nutzers, der Retroid); der Kern ist unverändert (kein Kern-Build nötig).
+
 ## 1.2.6 (ab 04.12.2026, Branch `workthread-126` auf 1.2.5 = ffb5dd3e)
 
 versionName 1.2.6, versionCode 139, Releasetext `port/android-decomp/docs/releases/v1.2.6.md`. Arbeitsthread wie 1.2.5
