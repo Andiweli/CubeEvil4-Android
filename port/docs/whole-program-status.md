@@ -1056,6 +1056,22 @@ versionName 1.2.7, versionCode 140, Releasetext `port/android-decomp/docs/releas
 (Worktree RE4-wt116, WSL `~/re4-wt116`, Tests `~/p126`), nur lokal; RE4-Fixed master per Fast-Forward, Push und Tags nur
 auf Wort des Projektinhabers über den Koordinator. Nächster freier Patch 0275.
 
+- **Dezenteres Fadenkreuz der Zielhilfe** (Wunsch des Projektinhabers 04.12.2026 abends mit einem Vorlagebild aus
+  einem anderen Spiel, `builds/workthread-1.2.7/crosshair/owner-wish-subtle-crosshair.png`; erst Bilder, gewählt
+  „Vorschlag A“). `runtime/laser_colour.cpp` `drawCross`: statt des vollen Plus (Arme 5, Strich 1,2 Einheiten, Alpha
+  225, dunkler Rand 0,7, genau am Zielpunkt) vier kurze Striche mit offener Mitte und einem Punkt, 11 Einheiten breit:
+  Punkt 1×1, 2 Einheiten Lücke, Striche 3 lang und 1 dick, Alpha 205, je Strich ein feiner dunkler Rahmen von 1
+  Einheit (Alpha 70, ohne Ecken), damit es auf hellen Wänden sichtbar bleibt; Laserfarben unverändert. Alle Kanten auf
+  ganzen Einheiten, die Mitte ist das Pixel des Zielpunkts (`floorf`; eine Einheit = ein Bildpunkt des Spielbilds bei
+  1x, mit dem 1/12-Pixel-Versatz des Renderers liegt keine Kante auf einer Pixelgrenze): bei 1x, 2x, 3x, 4x bleibt die
+  Form beim Bewegen gleich, bei 1,5x/2,5x/3,5x ist ein Strich je nach Stelle 2 oder 3 Bildpunkte dick.
+  Vergleichsbilder (heute/A/B, hell r10b-Himmel und dunkel r10c, 1x/2,5x/3x, vier Farben) in
+  `builds/workthread-1.2.7/crosshair`. Kern-Änderung: für die APK ist wieder ein Kern-Build nötig.
+- Fadenkreuz geprüft (04.12.2026, PC): i686 `-O2` mit `whole_build.sh`: `--runtime-test` und `--core-test` 0 Fehler
+  (auch GX auf dem Kern-Thread); die fertige Fassung zeichnet bildpunktgenau dasselbe wie der Entwurf A der
+  Vergleichsbilder (r10b und r10c, Rot und Gelb, 1x und 3x: je 0 abweichende Bildpunkte); Kern für Android beide ABIs
+  ohne Fehler (47 Stubs + 1 Daten-Stub wie erwartet). Nicht getestet: auf einem Gerät.
+
 ## 1.2.6 (ab 04.12.2026, Branch `workthread-126` auf 1.2.5 = ffb5dd3e)
 
 versionName 1.2.6, versionCode 139, Releasetext `port/android-decomp/docs/releases/v1.2.6.md`. Arbeitsthread wie 1.2.5
