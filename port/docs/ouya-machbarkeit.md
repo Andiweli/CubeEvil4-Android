@@ -955,6 +955,13 @@ dunklem Rand, in der Laserfarbe; alle Kanten auf ganzen Bildpunkten (die OUYA ze
   Fehler-Eintrag `ExpiredTargetSdkVersion`: targetSdk 16 mit Absicht), die 211 Android-Funktionen der App-Bibliothek
   gibt es alle in API 16; `check.sh` alle Szenen bestanden; `compare_frames.sh` r100 und r101 je 0 abweichende Bilder.
   Nicht geprüft: auf der OUYA und im Boot nach Del Lago.
+- **Fadenkreuz geprüft (04.12.2026, PC, Stand 8c6b5d4d):** Kern für Android 4.1 ohne Fehler (47 Stubs + 1 Daten-Stub
+  wie erwartet); i686 `-O2` mit `whole_build.sh`: `--runtime-test` und `--core-test` 0 Fehler (auch GP-Thread),
+  Fern- und Filmtests bestanden; Bilder mit dem GLES-2-Renderer der OUYA (`gx_gl2_render`, kompakte Vertices wie die
+  OUYA, 1x, als 720p-Bildschirm wie die App): r10b heller Himmel und r10c dunkler Fels, Rot und Gelb, gegen den
+  Stand davor nur das Fadenkreuz anders (je 61 Bildpunkte in einem Feld von 13×13 um den Zielpunkt), Vergleichsbild
+  `builds/workthread-1.2.7/crosshair/ouya-crosshair-compare.png` (ganze 720p-Bildschirme in `screens/ouya-*`).
+  Renderer und App unverändert (kein Gradle-Lauf nötig). Nicht geprüft: auf der OUYA.
 
 Changelog 1.2.7-OUYA (English, for testers; changes since 1.2.5-OUYA):
 
