@@ -1054,6 +1054,37 @@ auf Wort des Projektinhabers über den Koordinator. Nächster freier Patch 0275.
   ABIs, Gradle-Unit-Tests und Lint. Nicht getestet: auf einem Gerät (Retroid 60 Hz mit GLES und Vulkan, ein 90/120-Hz-
   Gerät, ein Gerät ohne Bildzeiten, das S10e des Nutzers). Der GL-only-Build von gx_gl_check (`app-host-gl`) baut
   seit 1.1.3 nicht (476ca3db: `TestMaxAnisotropy` nur unter `RE4_GX_VULKAN`), der vk-Build prüft GLES und Vulkan.
+- **Ruhige 30, zweite Runde: das Spiel nie langsamer** (Koordinator 04.12.2026; derselbe S10e-Nutzer mit der
+  Test-APK des Projektinhabers, „Gleichmäßige Bildausgabe“ an, Frame skip aus: „the game slows down and shows between
+  22 and 26 fps“, ohne sie die richtige Geschwindigkeit, aber wieder das Ruckeln; mit 60 FPS alles gut. Noch kein Log
+  von 1.2.6). Ursache: Der Kern richtet sich nach den Bildwechseln des Bildschirms und wartet nur auf die Zeichenschleife,
+  wenn seine 4 Chunk-Plätze voll sind (`gx_decode.cpp`). Die ruhigen 30 zeigen ein neues Bild höchstens alle zwei
+  Bildwechsel; eine Zeichenschleife, die einmal hinter dem Spiel liegt, holt dort nie auf, die nicht geholten Chunks
+  bleiben in den Plätzen, und sind sie voll, wartet das Spiel und läuft langsamer. Bemerkt hat das nichts: der
+  PresentPacer tritt nur beiseite, wenn Bilder gegen ihre erbetene Zeit zu spät kommen (hier kamen sie pünktlich, nur
+  zu weit auseinander) oder die Zeichenschleife Chunks auslässt (nur mit Frame skip, beim Nutzer und ab Werk aus), und
+  sein Beiseitetreten endete sofort: das nächste Bild auf dem üblichen Weg ruft `Target` mit `every` 1, das passt auf
+  60 Hz nicht, und dessen `Reset` löscht `asideUntil`; die ruhigen 30 kamen ein Bild später zurück. Geräteseite (am
+  wahrscheinlichsten, ohne Log nicht bewiesen): Auf dem S10e hält ein Present mit erbetener Zeit die Zeichenschleife,
+  bis sein eigenes Bild auf dem Schirm ist (eines ohne Zeit nur bis zum vorigen: „present 14 ms“ im 1.2.4-Bericht, der
+  die 30 hielt); das PC-Schleifenmodell gibt damit 19,5 statt 30 Spielbilder je Sekunde (GPU 15–22 ms) bzw. 15,8
+  (20–28 ms). Jetzt (`picture_cadence.h` `SteadyThirtyGuard`, `core_mode.cpp` `thirtyMode`, `thirtyRest`, `drawGx`):
+  Liegt die Zeichenschleife hinter dem Spiel (beim Zeichnen eines neuen Bildes ist der nächste Chunk schon da) oder tritt
+  der PresentPacer beiseite, während die ruhigen 30 laufen, ruhen sie: dieses und das nächste Bild kommen so früh wie
+  möglich, die Zeichenschleife zeichnet wie bis 1.2.5 an jedem freien Bildwechsel und holt auf; Ruhe 30 s, dann 60, 120,
+  höchstens 240 s; nach 5 Minuten ruhiger 30 ohne Ruhe wieder 30 s. Eigener Zustand (der `Reset` des PresentPacer beendet
+  ihn nicht). Log „picture pacing: the steady 30 rests for N s (…)“. Keine Voreinstellung geändert („Gleichmäßige
+  Bildausgabe“ bleibt ab Werk an, 60 FPS und Frame skip ab Werk aus).
+- Tests: gx_gl_check (vk-Build, GLES + Vulkan) 0 Fehler, neu `TestSteadyThirtyGuard`: der Wächter allein (Ruhe 30,
+  60, 120, 240, 240 s; nach 5 Minuten wieder 30 s; der `Reset` des PresentPacer beendet dessen Ruhe, die des Wächters
+  nicht) und das Schleifenmodell mit dem echten PresentPacer und Wächter (Spiel mit 4 Plätzen, Bildwechsel 59,94 Hz,
+  Zeichenschleife 7–11 ms, GPU 15–22 bzw. 20–28 ms, 120 s): Present mit Zeit wartet aufs eigene Bild (S10e): 1.2.5 30,0
+  je Sekunde, 1.2.6 bisher 19,0 bzw. 15,7 (das Spiel wartete 5308 bzw. 7292 Mal), jetzt 30,0 (3 Ruhen, Bilder wie 1.2.5,
+  90 bzw. 41 % zwei Bildwechsel); Present wartet aufs vorige Bild (GPU 15–22 und 20–28) und schnelles Gerät (GPU 8–12):
+  bisher und jetzt gleich, 30,0 je Sekunde, 100 % zwei Bildwechsel, keine Ruhe. NDK-Build beider ABIs, Gradle-Unit-Tests,
+  Lint. Prüfmodell auch `reports/30fps-pacing-2026-12-04/loop30.cpp` (Abschnitt „Round 2“). Nicht getestet: auf einem
+  Gerät (das S10e des Nutzers, der Retroid); dass ein Present mit Zeit auf dem S10e wirklich aufs eigene Bild wartet, ist
+  ohne sein Log nicht bewiesen; der Wächter greift bei jeder Ursache, die die Zeichenschleife hinter das Spiel bringt.
 - **Schwarze Blöcke mit Vulkan auf Adreno, erste Runde** (ohne Wirkung auf dem Gerät, in der zweiten Runde wieder
   ausgebaut, siehe unten; Projektinhaber 04.12.2026 „Ja, mit einbauen“; Nutzerbericht nubia NX709S,
   Adreno 730, Treiber 0.615 von 2022: Reihen breiter schwarzer oder verfälschter Blöcke über dem Bild, vor allem in

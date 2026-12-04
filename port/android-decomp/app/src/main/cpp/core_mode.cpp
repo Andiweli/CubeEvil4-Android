@@ -2355,15 +2355,45 @@ void levelBenchTick(std::chrono::steady_clock::time_point now, bool chunk, unsig
 // (not while the app's menu pauses it, nor 0.1 s after its last one: loading, its own pauses; there every vsync shows
 // the picture as before, so the menu's changes show at once), not in photo mode, not while the present times stand
 // aside (a device behind). RE4_GX_THIRTY=0: as until 1.2.5 (the comparison).
+// (1.2.6, second round: the same S10e user, "Even frame pacing" on and Frame skip off: 22-26 game pictures a second, the
+// game slower) Not while its guard rests (re4gx::SteadyThirtyGuard, thirtyRest): the renderer behind the game (drawGx:
+// the next chunk there already at a new picture) or PresentPacer stepped aside while it ran; each picture then comes as
+// soon as possible, as without it, so the steady 30 never leaves the game slower than without it.
+re4gx::SteadyThirtyGuard thirtyGuard;
+
+// (1.2.6, second round) The steady 30 rests (thirtyGuard) from `nowNs` (the steady clock) on; `why` for the log.
+void thirtyRest(long long nowNs, bool late, const char *why) {
+  const long long rest = thirtyGuard.StepAside(nowNs, late);
+  static unsigned lines;
+  if (++lines <= 40 || thirtyGuard.asides % 100 == 0)
+    LOG("picture pacing: the steady 30 rests for %lld s (%s); each picture at the next free vsync meanwhile (%u times "
+        "so far: %u behind the game, %u late)",
+        rest / 1000000000LL, why, thirtyGuard.asides, thirtyGuard.behind, thirtyGuard.late);
+}
+
 bool thirtyMode(bool smoothOn, double nowSec) {
   static const bool off = std::getenv("RE4_GX_THIRTY") && *std::getenv("RE4_GX_THIRTY") == '0';
-  if (off || !gx || !optEvenPacing.load() || smoothOn || chunkRate.Sixty(nowSec) || present::every.load() != 1 ||
-      photoOn.load() || corePaused.load() || nowSec - chunkRate.Last() > 0.1 || present::pacer.Aside() ||
-      !re4gx::PresentPacer::FitsThirty(displayVsyncPeriod.load()))
-    return false;
-  if (gx->Api() == re4gx::GxApi::kVulkan)
-    return gx->PresentTimes() && !present::vkOff;
-  return present::presentationTime != nullptr;
+  static bool wasOn = false;
+  static unsigned pacerAsides = 0;
+  const long long nowNs = static_cast<long long>(nowSec * 1e9);
+  // PresentPacer stepped aside while the steady 30 ran (pictures late even 4 vsyncs after their drawing, or chunks Frame
+  // skip left out): its own rest would end at the next picture shown the usual way (Target's Reset), the guard's stays
+  if (present::pacer.asides != pacerAsides) {
+    pacerAsides = present::pacer.asides;
+    if (wasOn)
+      thirtyRest(nowNs, true, "pictures late against the times asked, or chunks left out");
+  }
+  bool on = !(off || !gx || !optEvenPacing.load() || smoothOn || chunkRate.Sixty(nowSec) ||
+              present::every.load() != 1 || photoOn.load() || corePaused.load() || nowSec - chunkRate.Last() > 0.1 ||
+              present::pacer.Aside() || thirtyGuard.Aside(nowNs) ||
+              !re4gx::PresentPacer::FitsThirty(displayVsyncPeriod.load()));
+  if (on)
+    on = gx->Api() == re4gx::GxApi::kVulkan ? gx->PresentTimes() && !present::vkOff
+                                            : present::presentationTime != nullptr;
+  wasOn = on;
+  if (on)
+    thirtyGuard.Running(nowNs);
+  return on;
 }
 
 // (1.2.6) The steady 30 and no new picture yet: wait for the core's next one (taken ahead, drawn at once as skipNext),
@@ -2834,7 +2864,7 @@ bool drawGx() {
   // second without 60 FPS on a screen near 60 Hz (since 1.0.0 also near 90 Hz: three vsyncs a picture, one ready after
   // one or two waits one), and only while the render thread keeps up; never twice for a chunk (skipNext draws it at
   // the next refresh). (1.2.6: not in the steady 30, thirtyMode: there each picture asks for its vsync)
-  const bool thirtyNow = thirtyMode(smoothOn, std::chrono::duration<double>(now.time_since_epoch()).count());
+  bool thirtyNow = thirtyMode(smoothOn, std::chrono::duration<double>(now.time_since_epoch()).count());
   {
     static int thirtyWas = -1;
     if (thirtyNow != (thirtyWas == 1)) {
@@ -2865,13 +2895,21 @@ bool drawGx() {
   // wait for the renderer (Retroid 26.10.2026: 17-19, with the stalls of the blended vertices 3-5
   // game pictures a second). With Frame skip the chunk is also not drawn (its state and textures are
   // applied, GxRenderer::Skip) and the next one drawn at once: the game keeps its pace instead of
-  // waiting for a slow GPU. Not while a graphics capture is on its way.
+  // waiting for a slow GPU. Not while a graphics capture is on its way. (1.2.6, second round) In the steady 30 too: there
+  // a new picture comes two vsyncs after the last at the soonest, so a renderer behind never catches up and the game
+  // would wait for it (the S10e: 22-26 game pictures a second); behind, it rests (thirtyRest), this picture and the
+  // next come as soon as possible.
   bool behind = false;
-  if (chunk && !deferred && (skipNow() || smoothOn) && !gxDumpWanted && !gxDumpSeriesLeft &&
+  if (chunk && !deferred && (skipNow() || smoothOn || thirtyNow) && !gxDumpWanted && !gxDumpSeriesLeft &&
       !gxHitShotsLeft && !gxHitSeriesPending) {
     if (const Re4GxChunk *next = api.gxAcquire()) {
       behind = true;
       autoNote(next, smoothOn);
+      if (thirtyNow) {
+        thirtyRest(std::chrono::duration_cast<std::chrono::nanoseconds>(now.time_since_epoch()).count(), false,
+                   "the renderer behind the game: its next picture was there already");
+        thirtyNow = false;
+      }
       // (Frame skip and 60 FPS are one or the other, CoreMenu; with both set, 60 FPS wins)
       if (skipNow() && !smoothOn && gx->CanSkip(*chunk, *next)) {
         gx->Skip(*chunk);
