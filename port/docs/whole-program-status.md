@@ -1117,6 +1117,33 @@ auf Wort des Projektinhabers über den Koordinator. Nächster freier Patch 0275.
   den Läufen davor (r10c 60 Durchgänge, 36 auf einer Teilfläche, gegen 51 ganze). gx_gl_check (vk-Build) 0 Fehler,
   NDK-Build beider ABIs, Gradle-Unit-Tests, Lint. Nicht getestet: auf einem Adreno (ob die Blöcke weg sind, ob der
   Treiber 0.615 solche Zeichnungen wirklich aus LRZ nimmt, ob OpenGL ES dort Blöcke zeigt, die Kosten dort).
+- **Schnellwechsel im Boot** (Nutzermeldung über den Koordinator, 04.12.2026: im Boot auf dem See steht Leon nach einem
+  Waffenwechsel per Steuerkreuz auf, läuft frei über das Wasser und kommt nicht mehr ins Boot). Am PC mit dem alten
+  Stand nachgestellt (Debug-Start r10b, Leon neben dem Boot, A steigt ein: Leons Ablauf 0/15 = `pl_R1_Boat`): jeder
+  Weg in den Schnellwechsel (Anfrage weiter/zurück wie die belegten Tasten, die 3. Waffe wie Taste 3, Steuerkreuz
+  rechts) setzt ihn auf 0/0, der Stick lässt ihn übers Wasser laufen. Ursache: `switchTask` setzt Leons Ablauf auf den
+  Anfang (`r_no_1 = r_no_2 = r_no_3 = 0`); im Boot (Ablauf 0xF) heißt das aufstehen. Das Boot (Gegner 0x0F) bleibt in
+  seinem Fahrzustand 1/1, und nur sein Wartezustand 1/0 prüft das Einsteigen (`pl0fRideActEvtCk`), also kein Weg
+  zurück. Der Koffer des Spiels setzt den Ablauf nicht zurück und legt im Boot die Waffe weg (`SubScreenExit`:
+  `ItemMgr.arm(0)`). Genauso getroffen: geduckt in niedrigen Durchgängen (Ablauf 0x11 `pl_R1_Crouch`, r107 Bereich
+  „stoop“: 0/17 → 0/0, er stand im Durchgang auf). Jetzt (`quick_weapon.cpp` `allowed`): kein Schnellwechsel, solange
+  `STA_PL_BOAT` gesetzt ist oder Leons Ablauf 0xF oder 0x11 ist („not now (in the boat or crouched in a low
+  passage)“); das Steuerkreuz bleibt dort dem Spiel, wie in den anderen abgelehnten Lagen. Die übrigen Lagen, in denen
+  der Koffer aufgeht (`cPlayer::subScrCheck`: Ablauf 0..4 und 6), sind zu Fuß; alle anderen (Leiter, Fenster,
+  Geschütz, Tragen, Ereignisse) lehnte der Schnellwechsel schon ab; Jetski (r333) schon im alten Stand abgelehnt („the
+  game holds the keys or the player“), Lore (r21b) und Aufzug sind zu Fuß. Ein Spielstand im festgefahrenen Zustand
+  ist nicht kaputt: Leons Ablauf und das Boot werden beim Laden neu angelegt (alter Stand: im Zustand gespeichert,
+  geladen steht Leon an der gespeicherten Stelle, das Boot wartet wieder an seinem Platz (1/0), neben ihm steigt A
+  ein, 0/15). Ein früherer Spielstand hilft also auch.
+- Tests (WSL `~/p126/qwb-*`, `~/p126/qwsave-old`, `~/p116/qw-base-*`; i686 -O2, Kern 0 Fehler, Runtime- und
+  Core-Test 0 Fehler): r10b neu: 3 Anfragen, 2 Gauge-Berührungen, 2 Mausrad-Rasten abgelehnt, Steuerkreuz rechts/links
+  beim Spiel, Leon bleibt 0/15, der Stick fährt das Boot mit ihm (Boot 1/1, wandert mit). r107 geduckt neu:
+  Steuerkreuz beim Spiel, Anfrage abgelehnt, bleibt 0/17. Zu Fuß r100 (Anfragen, Steuerkreuz, Gauge, gleiche Folge wie
+  1.1.7): alter und neuer Stand gleich, 9 Wechsel (TMP, Schrotflinte, TMP, Schrotflinte, Gewehr, Schrotflinte, Gewehr,
+  Handfeuerwaffe, Gewehr) in denselben Bildern, 1 Ablehnung („no such place in the order“). Nicht getestet: r10b nach
+  dem Kampf gegen Del Lago und der Kampf selbst (dieselbe Prüfung auf Ablauf und Flag, unabhängig vom Raum), ein
+  Gerät. Windows (`origin/windows` 82538082) und OUYA (`origin/ouya-potatomode` 01b809c2) haben denselben alten
+  `quick_weapon.cpp`, also denselben Fehler; dort nicht geändert.
 
 ## 1.2.5 (ab 03.12.2026, Branch `workthread-125` auf 1.2.4 = d2a6f8ac)
 
