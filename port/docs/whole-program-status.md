@@ -1054,7 +1054,8 @@ auf Wort des Projektinhabers über den Koordinator. Nächster freier Patch 0275.
   ABIs, Gradle-Unit-Tests und Lint. Nicht getestet: auf einem Gerät (Retroid 60 Hz mit GLES und Vulkan, ein 90/120-Hz-
   Gerät, ein Gerät ohne Bildzeiten, das S10e des Nutzers). Der GL-only-Build von gx_gl_check (`app-host-gl`) baut
   seit 1.1.3 nicht (476ca3db: `TestMaxAnisotropy` nur unter `RE4_GX_VULKAN`), der vk-Build prüft GLES und Vulkan.
-- **Schwarze Blöcke mit Vulkan auf Adreno** (Projektinhaber 04.12.2026 „Ja, mit einbauen“; Nutzerbericht nubia NX709S,
+- **Schwarze Blöcke mit Vulkan auf Adreno, erste Runde** (ohne Wirkung auf dem Gerät, in der zweiten Runde wieder
+  ausgebaut, siehe unten; Projektinhaber 04.12.2026 „Ja, mit einbauen“; Nutzerbericht nubia NX709S,
   Adreno 730, Treiber 0.615 von 2022: Reihen breiter schwarzer oder verfälschter Blöcke über dem Bild, vor allem in
   Regen und Nebel, r10c/r10e/r11b/r120, mit „Bandbreite sparen“ an und aus; Analyse
   `reports/vk-black-blocks-2026-12-04/findings.md`). Unsere Vulkan-Befehle sind am PC sauber (Validierung mit
@@ -1075,6 +1076,47 @@ auf Wort des Projektinhabers über den Koordinator. Nächster freier Patch 0275.
   geloggte Teilfläche auf 48/40 oder dem Rand (Anteil 31 → 34 % des EFB), Bilder gleich; gx_gl_check 0 Fehler,
   NDK-Build beider ABIs, Gradle-Unit-Tests. Nicht getestet: auf einem Adreno-Gerät (der Beweis, dass die Blöcke weg
   sind, steht aus) und die Kosten dort (geschätzt unter 1 ms je Bild).
+- **Schwarze Blöcke mit Vulkan auf Adreno, zweite Runde** (Koordinator 04.12.2026, Projektinhaber OK; Bericht
+  `builds/workthread-1.2.6/user-reports/2026-12-04-black-blocks-126`, Analyse
+  `reports/vk-black-blocks-2026-12-04/findings.md` Abschnitt „Round 2“). Die erste 1.2.6 (`efbWhole`, jeder
+  EFB-Durchgang auf Adreno auf dem ganzen EFB) half nicht: auf dem nubia NX709S (Adreno 730, Treiber 0.615) blieben die
+  Blöcke bei 0 Teil-Durchgängen. Der Nutzer fand den Schalter: „Schatten & Licht“ an = Blöcke, aus = keine. Befund am
+  PC (Dumps der Debug-Starts r10c/r10e mit und ohne Lichter): Der Schalter nimmt genau die großen Linsen-Leuchtsprites
+  der Fackeln (esp 0x0E, additiv, Tiefentest LEQUAL ohne Tiefenschreiben) und die Fußschatten heraus; die Blöcke liegen
+  auf einem festen Raster von 32 x 16 Pixeln des EFB (bei 1,5× und 2× gleich), der Raum darunter bleibt sichtbar, nur
+  dunkler: Es fehlt blockweise die durchsichtige Schicht. Ausgeschlossen am PC: nie geschriebene Texel einer Kopie (jede
+  Kopie deckt ihr Ziel), die App-Lensflares (aus, additiv), die Projektion der Schattentexturen (Muster im
+  Texturraum), der 0..1-Tiefenweg des Adreno (`RE4_VK_DEPTH_CLIP_CONTROL=0`: Bilder byteweise wie der GL-Weg), die
+  Tiefenkarte für GXPeekZ (Validierung sauber), Filter00/Lichtstrahlen (in diesen Szenen nicht da), NaN/Unendlich in
+  den GX-Shadern (neuer Prüfschalter, siehe unten). Ursache (am wahrscheinlichsten, ohne Adreno nicht beweisbar): der
+  schnelle Tiefentest des Treibers (LRZ, eine grobe Kopie der Tiefe, die ganze Blöcke einer Zeichnung vor dem
+  Fragment-Shader verwirft) liegt falsch: Jedes Bild setzt die Tiefe mit Zeichnungen zurück, denen LRZ nicht folgen
+  kann (die Tiefenlösch-Quads des Spiels mit Vergleich ALWAYS, unser maskiertes Löschen per Quad in `ClearRect`; GLES
+  nimmt dort glClear), über Durchgänge, über die der alte Treiber seine Kopie mitnimmt. Jetzt (`gx_vk.cpp` `lrzSafe`,
+  `FragmentFor`, `GxFragmentGlsl`): auf einem Adreno (0x5143) bekommt jede durchsichtige Zeichnung (Tiefentest an,
+  kein Tiefenschreiben, Vergleich nicht ALWAYS) einen Fragment-Shader, der seine Tiefe selbst schreibt
+  (`gl_FragDepth = gl_FragCoord.z`, dasselbe Testergebnis); das nimmt sie aus LRZ heraus (Qualcomms Adreno-Leitfaden).
+  Kosten: diese Zeichnungen ohne frühen Tiefentest, einmal neue Pipelines (die Vorab-Liste läuft auf Adreno einmal neu:
+  Marke „depth-out“). Mit MSAA wird jedes Sample eines Pixels mit der Pixelmitte getestet. Log einmal „Vulkan:
+  see-through draws write their own depth …“, die Zeitzeile zählt „see-through draws with their own depth“ je Bild.
+  Prüfschalter `RE4_GX_VK_LRZ=0` (aus), `=1` (auf jeder GPU, PC), `RE4_GX_VK_NAN_CHECK=1` (GX-Fragment-Shader malen
+  Magenta, wo eine Farbe oder Texturkoordinate aus dem Vertex-Shader oder die Nebeltiefe NaN/unendlich ist oder die
+  Koordinate beim Umwandeln in eine Ganzzahl überläuft). Die Regel `efbWhole` aus 3cfc0749 ist wieder draußen
+  (eigener Commit; Grund: ohne Wirkung auf dem Gerät; Kosten: auf Adreno laden und speichern ~5 von ~14 Durchgängen
+  je Bild das ganze EFB statt ~30 %, bei 1,5× rund 35 MB je Bild, ~2 GB/s bei 60 FPS, Akku und Wärme); die
+  Granularitäts-Ausrichtung bleibt, die Prüfschalter `RE4_GX_VK_PART=1/adreno` sind weg. Keine Einstellung geändert.
+- Tests (WSL `~/p126`, Dumps `~/p126/c35-*`: Debug-Starts r10c Regen mit Fackeln und r10e Höhle mit Fackel, je 3
+  Spielbilder, 1,5×, Einstellungen des Nutzers; Skripte c39/c40/c41 im Arbeits-Scratchpad): `RE4_GX_VK_LRZ=0` gegen
+  `=1`, auf dem Tiefenweg des Adreno (`RE4_VK_DEPTH_CLIP_CONTROL=0`) und dem GL-Weg, mit und ohne Zwischenbilder,
+  GXPeekZ-Tiefenkarte an (`RE4_GX_PEEK_AT`), dazu r10c ohne Lichter: 20 Läufe mit `RE4_VK_VALIDATION=2` 0 Meldungen, 0
+  fehlgeschlagene Shader, alle Bilder byteweise gleich (6 bzw. 10 je Lauf). Je Spielbild durchsichtig: r10c ~230 von
+  ~435 Zeichnungen (2 davon Linsenleuchten), r10e ~95 von ~235. NaN-Prüfung r10c/r10e: 0 Magenta, Bilder mit und ohne
+  Prüfung gleich. Poison wie auf Adreno (0..1, Fix an): 0 Magenta in 12 Bildern (die 8 Validierungsmeldungen
+  WRITE_AFTER_WRITE kommen nur von den Poison-Löschungen selbst, ohne Poison 0). Ohne `efbWhole` (wie ein Adreno jetzt
+  zeichnet): r10c/r10e mit Zwischenbildern an/aus, Teilflächen an und `RE4_GX_VK_PART=0`: 0 Meldungen, Bilder gleich
+  den Läufen davor (r10c 60 Durchgänge, 36 auf einer Teilfläche, gegen 51 ganze). gx_gl_check (vk-Build) 0 Fehler,
+  NDK-Build beider ABIs, Gradle-Unit-Tests, Lint. Nicht getestet: auf einem Adreno (ob die Blöcke weg sind, ob der
+  Treiber 0.615 solche Zeichnungen wirklich aus LRZ nimmt, ob OpenGL ES dort Blöcke zeigt, die Kosten dort).
 
 ## 1.2.5 (ab 03.12.2026, Branch `workthread-125` auf 1.2.4 = d2a6f8ac)
 
