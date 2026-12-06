@@ -122,7 +122,6 @@
     <string name="ingame_side_stacking">Empilhável</string>
     <string name="ingame_cheat_section_world">Inimigos e ambiente</string>
     <string name="ingame_quick_weapon">Troca rápida de arma</string>
-    <string name="ingame_quick_weapon_grenades">Granadas no ciclo</string>
     <string name="ingame_minimap">Minimapa</string>
     <string name="ingame_minimap_pickups">Tesouros e itens</string>
     <string name="ingame_minimap_pickups_hidden">Com ocultos</string>
@@ -252,6 +251,9 @@
     <string name="ouya_controls_summary">Controles de conforto, assistências e toque</string>
     <string name="ouya_cheats_summary">Jogador, armas, desbloqueios e mercador</string>
     <string name="ouya_management_summary">Cartão de memória, dados do jogo e discos</string>
-    <string name="ouya_quick_weapon_help">Troca rápida de arma: troca a arma sem abrir a maleta, na ordem da maleta (de cima à esquerda para baixo à direita); a faca mantém o seu próprio botão. Controle: direcional para a esquerda e para a direita (não enquanto mira). Teclado: 1 a 9 escolhem uma arma, a roda do mouse passa por elas (fora da mira). Granadas no ciclo: as granadas também.</string>
+    <string name="ouya_quick_weapon_help">Troca rápida de arma: troca a arma sem abrir a maleta, na ordem da maleta (de cima à esquerda para baixo à direita); a faca mantém o seu próprio botão. Controle: direcional para a esquerda e para a direita (não enquanto mira). Teclado: 1 a 9 escolhem uma arma, a roda do mouse passa por elas (fora da mira). Granadas: Desligado as deixa de fora; No ciclo as põe entre as armas; Direcional cima/baixo: cima e baixo percorrem a granada de mão, a incendiária, a de luz e o lança-minas (cada tipo uma vez, só o que está na maleta), esquerda e direita as outras armas.</string>
+    <string name="ingame_quick_grenades">Granadas</string>
+    <string name="ingame_grenades_cycle">No ciclo</string>
+    <string name="ingame_grenades_up_down">Direcional cima/baixo</string>
     <string name="ouya_gentle_qte_help">QTEs mais suaves: no Professional, os eventos de botão dão tanto tempo e pedem tantos toques quanto no Normal; o dano e os inimigos continuam os do Professional.</string>
 </resources>

@@ -122,7 +122,6 @@
     <string name="ingame_side_stacking">Стопки</string>
     <string name="ingame_cheat_section_world">Враги и окружение</string>
     <string name="ingame_quick_weapon">Быстрая смена оружия</string>
-    <string name="ingame_quick_weapon_grenades">Гранаты в цикле</string>
     <string name="ingame_minimap">Мини-карта</string>
     <string name="ingame_minimap_pickups">Сокровища и предметы</string>
     <string name="ingame_minimap_pickups_hidden">Со скрытыми</string>
@@ -253,6 +252,9 @@
     <string name="ouya_controls_summary">Удобное управление, помощь и сенсор</string>
     <string name="ouya_cheats_summary">Игрок, оружие, открытия и торговец</string>
     <string name="ouya_management_summary">Карта памяти, игровые данные и диски</string>
-    <string name="ouya_quick_weapon_help">Быстрая смена оружия: оружие меняется без открытия кейса, в порядке кейса (от левого верхнего угла к правому нижнему); у ножа остаётся своя кнопка. Контроллер: крестовина влево и вправо (не во время прицеливания). Клавиатура: клавиши 1–9 выбирают оружие, колесо мыши перебирает его (вне прицела). Гранаты в цикле: гранаты тоже.</string>
+    <string name="ouya_quick_weapon_help">Быстрая смена оружия: оружие меняется без открытия кейса, в порядке кейса (от левого верхнего угла к правому нижнему); у ножа остаётся своя кнопка. Контроллер: крестовина влево и вправо (не во время прицеливания). Клавиатура: клавиши 1–9 выбирают оружие, колесо мыши перебирает его (вне прицела). Гранаты: «Выкл.» оставляет их в стороне; «В цикле» ставит их между оружием; «Крестовина вверх/вниз»: вверх и вниз перебирают ручную, зажигательную и световую гранаты и миномёт (каждый вид один раз, только то, что есть в кейсе), влево и вправо — остальное оружие.</string>
+    <string name="ingame_quick_grenades">Гранаты</string>
+    <string name="ingame_grenades_cycle">В цикле</string>
+    <string name="ingame_grenades_up_down">Крестовина вверх/вниз</string>
     <string name="ouya_gentle_qte_help">Мягкие QTE: в Professional события с кнопками дают столько же времени и требуют столько же нажатий, как в Normal; урон и враги остаются как в Professional.</string>
 </resources>

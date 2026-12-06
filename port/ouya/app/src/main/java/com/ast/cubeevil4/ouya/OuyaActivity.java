@@ -712,11 +712,15 @@ public class OuyaActivity extends Activity implements OuyaMenu.Host, OuyaInstall
                 Math.signum(y) * (ay > 0f ? ay * k + CLAMP_DEAD : Math.abs(y) * MAIN_RAW) / MAIN_RAW};
     }
 
-    /** The menu's quick weapon switches to the core, and the label's watch on or off (1.2.0-OUYA). */
+    /** The menu's quick weapon switches to the core, and the label's watch on or off (1.2.0-OUYA): 0x40000000 | on |
+     *  grenades in the cycle << 1, since 1.2.8-OUYA | 16 the grenades on the D-pad's up and down (the main app's
+     *  quickWeaponHow; the OUYA keeps the D-pad and has no touch gauge, so neither 4 nor 8). */
     private void quickWeaponSend() {
         SharedPreferences p = getSharedPreferences(OuyaMenu.Settings.PREFS, MODE_PRIVATE);
         quickWeapon = OuyaMenu.Settings.quickWeapon(p);
-        nativeQuickWeapon(0x40000000 | (quickWeapon ? 1 : 0) | (OuyaMenu.Settings.quickWeaponGrenades(p) ? 2 : 0));
+        final int grenades = OuyaMenu.Settings.quickWeaponGrenades(p);
+        nativeQuickWeapon(0x40000000 | (quickWeapon ? 1 : 0) | (grenades == OuyaMenu.Settings.GRENADES_CYCLE ? 2 : 0)
+                | (grenades == OuyaMenu.Settings.GRENADES_UP_DOWN ? 16 : 0));
         handler.removeCallbacks(quickWatch);
         quickLabel.reset();
         if (quickWeapon)
@@ -742,7 +746,9 @@ public class OuyaActivity extends Activity implements OuyaMenu.Host, OuyaInstall
                 float bx = (vw - bw) / 2f, by = (vh - bh) / 2f;
                 float left = quickState[3] < 0 ? -1f : bx + quickState[3] / 10000f * bw;
                 float bottom = quickState[4] < 0 ? -1f : by + (quickState[4] / 4480f - 56f / 448f) / (336f / 448f) * bh;
-                quickLabel.update(quickState[0], name, quickState[1], quickState[2], bx, by, bw, bh, left, bottom);
+                // the count | 0x10000: a switch in the grenades' list (1.2.8-OUYA)
+                quickLabel.update(quickState[0], name, quickState[1], quickState[2] & 0xFFFF,
+                        (quickState[2] & 0x10000) != 0, bx, by, bw, bh, left, bottom);
             }
             handler.postDelayed(this, OuyaQuickWeaponLabel.POLL_MS);
         }

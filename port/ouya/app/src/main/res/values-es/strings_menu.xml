@@ -122,7 +122,6 @@
     <string name="ingame_side_stacking">Apilable</string>
     <string name="ingame_cheat_section_world">Enemigos y entorno</string>
     <string name="ingame_quick_weapon">Cambio rápido de arma</string>
-    <string name="ingame_quick_weapon_grenades">Granadas en el ciclo</string>
     <string name="ingame_minimap">Minimapa</string>
     <string name="ingame_minimap_pickups">Tesoros y objetos</string>
     <string name="ingame_minimap_pickups_hidden">Con ocultos</string>
@@ -252,6 +251,9 @@
     <string name="ouya_controls_summary">Controles de comodidad, ayudas y táctil</string>
     <string name="ouya_cheats_summary">Jugador, armas, desbloqueos y comerciante</string>
     <string name="ouya_management_summary">Tarjeta de memoria, datos del juego y discos</string>
-    <string name="ouya_quick_weapon_help">Cambio rápido de arma: cambia de arma sin abrir el maletín, en el orden del maletín (de arriba a la izquierda a abajo a la derecha); el cuchillo mantiene su propio botón. Mando: cruceta a la izquierda y a la derecha (no mientras apuntas). Teclado: del 1 al 9 eligen un arma, la rueda del ratón las recorre (fuera de la mira). Granadas en el ciclo: también las granadas.</string>
+    <string name="ouya_quick_weapon_help">Cambio rápido de arma: cambia de arma sin abrir el maletín, en el orden del maletín (de arriba a la izquierda a abajo a la derecha); el cuchillo mantiene su propio botón. Mando: cruceta a la izquierda y a la derecha (no mientras apuntas). Teclado: del 1 al 9 eligen un arma, la rueda del ratón las recorre (fuera de la mira). Granadas: Desactivado las deja fuera; En el ciclo las pone entre las armas; Cruceta arriba/abajo: arriba y abajo recorren la granada de mano, la incendiaria, la cegadora y el lanzaminas (cada tipo una vez, solo lo que hay en el maletín), izquierda y derecha las demás armas.</string>
+    <string name="ingame_quick_grenades">Granadas</string>
+    <string name="ingame_grenades_cycle">En el ciclo</string>
+    <string name="ingame_grenades_up_down">Cruceta arriba/abajo</string>
     <string name="ouya_gentle_qte_help">QTE más suaves: en Professional, los eventos de botones dan tanto tiempo y piden tantas pulsaciones como en Normal; el daño y los enemigos siguen como en Professional.</string>
 </resources>

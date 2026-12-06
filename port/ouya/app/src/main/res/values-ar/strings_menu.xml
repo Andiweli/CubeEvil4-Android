@@ -122,7 +122,6 @@
     <string name="ingame_side_stacking">التكديس</string>
     <string name="ingame_cheat_section_world">&#x200F;الأعداء والبيئة</string>
     <string name="ingame_quick_weapon">تبديل السلاح السريع</string>
-    <string name="ingame_quick_weapon_grenades">القنابل ضمن التبديل</string>
     <string name="ingame_minimap">خريطة مصغرة</string>
     <string name="ingame_minimap_pickups">الكنوز والعناصر</string>
     <string name="ingame_minimap_pickups_hidden">مع المخفية</string>
@@ -255,6 +254,9 @@
     <string name="ouya_controls_summary">‏التحكم المريح والمساعدات واللمس</string>
     <string name="ouya_cheats_summary">‏اللاعب والأسلحة وفتح المحتوى والتاجر</string>
     <string name="ouya_management_summary">‏بطاقة الذاكرة وبيانات اللعبة والأقراص</string>
-    <string name="ouya_quick_weapon_help">تبديل السلاح السريع: غيّر السلاح دون فتح الحقيبة، بترتيب الحقيبة (من أعلى اليسار إلى أسفل اليمين)؛ ويبقى للسكين زره الخاص. وحدة التحكم: لوحة الاتجاهات يسارًا ويمينًا (ليس أثناء التصويب). لوحة المفاتيح: المفاتيح من 1 إلى 9 تختار سلاحًا، وعجلة الفأرة تتنقل بينها (خارج المنظار). القنابل ضمن التبديل: القنابل أيضًا.</string>
+    <string name="ouya_quick_weapon_help">تبديل السلاح السريع: غيّر السلاح دون فتح الحقيبة، بترتيب الحقيبة (من أعلى اليسار إلى أسفل اليمين)؛ ويبقى للسكين زره الخاص. وحدة التحكم: لوحة الاتجاهات يسارًا ويمينًا (ليس أثناء التصويب). لوحة المفاتيح: المفاتيح من 1 إلى 9 تختار سلاحًا، وعجلة الفأرة تتنقل بينها (خارج المنظار). القنابل: «إيقاف» يتركها خارج التبديل؛ «ضمن التبديل» يضعها بين الأسلحة؛ «أسهم الاتجاه أعلى/أسفل»: أعلى وأسفل يمران على القنبلة اليدوية والحارقة والضوئية وقاذف الألغام (كل نوع مرة واحدة، فقط ما في الحقيبة)، ويمين ويسار على باقي الأسلحة.</string>
+    <string name="ingame_quick_grenades">القنابل</string>
+    <string name="ingame_grenades_cycle">ضمن التبديل</string>
+    <string name="ingame_grenades_up_down">أسهم الاتجاه أعلى/أسفل</string>
     <string name="ouya_gentle_qte_help">أحداث QTE أسهل: في Professional تمنح أحداث الأزرار السريعة الوقت نفسه وتطلب عدد الضغطات نفسه كما في Normal؛ ويبقى الضرر والأعداء كما في Professional.</string>
 </resources>

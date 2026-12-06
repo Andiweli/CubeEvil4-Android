@@ -122,7 +122,6 @@
     <string name="ingame_side_stacking">Stapelbar</string>
     <string name="ingame_cheat_section_world">Gegner und Umgebung</string>
     <string name="ingame_quick_weapon">Waffen-Schnellwechsel</string>
-    <string name="ingame_quick_weapon_grenades">Granaten mit durchschalten</string>
     <string name="ingame_minimap">Minikarte</string>
     <string name="ingame_minimap_pickups">Schätze und Items</string>
     <string name="ingame_minimap_pickups_hidden">Mit versteckten</string>
@@ -251,6 +250,9 @@
     <string name="ouya_controls_summary">Komfortsteuerung, Erleichterungen &amp; Touch</string>
     <string name="ouya_cheats_summary">Spieler, Waffen, Freischaltungen &amp; Händler</string>
     <string name="ouya_management_summary">Speicherkarte, Spieldaten &amp; Discs</string>
-    <string name="ouya_quick_weapon_help">Waffen-Schnellwechsel: die Waffe wechseln, ohne den Koffer zu öffnen, in der Reihenfolge des Koffers (von oben links nach unten rechts); das Messer behält seine eigene Taste. Controller: Steuerkreuz links und rechts (nicht beim Zielen). Tastatur: 1 bis 9 wählen eine Waffe, das Mausrad schaltet durch (außerhalb des Zielfernrohrs). Granaten mit durchschalten: auch die Granaten.</string>
+    <string name="ouya_quick_weapon_help">Waffen-Schnellwechsel: die Waffe wechseln, ohne den Koffer zu öffnen, in der Reihenfolge des Koffers (von oben links nach unten rechts); das Messer behält seine eigene Taste. Controller: Steuerkreuz links und rechts (nicht beim Zielen). Tastatur: 1 bis 9 wählen eine Waffe, das Mausrad schaltet durch (außerhalb des Zielfernrohrs). Granaten: Aus lässt sie weg; Mit durchschalten nimmt sie zwischen die Waffen; Steuerkreuz hoch/runter: hoch und runter gehen durch Hand-, Brand- und Blendgranate und den Minenwerfer (jede Art einmal, nur was im Koffer ist), links und rechts durch die übrigen Waffen.</string>
+    <string name="ingame_quick_grenades">Granaten</string>
+    <string name="ingame_grenades_cycle">Mit durchschalten</string>
+    <string name="ingame_grenades_up_down">Steuerkreuz hoch/runter</string>
     <string name="ouya_gentle_qte_help">Sanftere QTEs: In Professional lassen die Tastenaufforderungen so viel Zeit und brauchen so viele Drücke wie in Normal; Schaden und Gegner bleiben wie in Professional.</string>
 </resources>

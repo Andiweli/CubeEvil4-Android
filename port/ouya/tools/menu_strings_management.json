@@ -17,7 +17,10 @@
     "ouya_controls_summary": "Comfort controls, assists & touch",
     "ouya_cheats_summary": "Player, weapons, unlocks & merchant",
     "ouya_management_summary": "Memory card, player data & discs",
-    "ouya_quick_weapon_help": "Quick weapon switch: change the weapon without opening the case, in the case’s order (top left to bottom right); the knife keeps its own button. Controller: D-pad left and right (not while aiming). Keyboard: 1 to 9 pick a weapon, the mouse wheel goes through them (outside the scope). Grenades in the cycle: the grenades too."
+    "ouya_quick_weapon_help": "Quick weapon switch: change the weapon without opening the case, in the case’s order (top left to bottom right); the knife keeps its own button. Controller: D-pad left and right (not while aiming). Keyboard: 1 to 9 pick a weapon, the mouse wheel goes through them (outside the scope). Grenades: Off leaves them out; In the cycle puts them between the weapons; On D-pad up/down: up and down go through the hand, incendiary and flash grenades and the Mine Thrower (each kind once, only those in the case), left and right through the other weapons.",
+    "ingame_quick_grenades": "Grenades",
+    "ingame_grenades_cycle": "In the cycle",
+    "ingame_grenades_up_down": "On D-pad up/down"
   },
   "values-de": {
     "ouya_card_help": "Spieldaten exportieren: die Spielstände als .gci (für Dolphin oder GameCube) oder alles in einer .zip (Spielstände und Instant-Spielstand; CubeEvil4 auf dem Handy liest sie auch). Die Dateien kommen in den Ordner CubeEvil4-Potato auf dem Laufwerk mit den Spieldaten; der Import zeigt die .gci- und .zip-Dateien dort und im Download-Ordner. „Alle Daten löschen“ leert die Speicherkarte.",
@@ -36,7 +39,10 @@
     "ouya_controls_summary": "Komfortsteuerung, Erleichterungen & Touch",
     "ouya_cheats_summary": "Spieler, Waffen, Freischaltungen & Händler",
     "ouya_management_summary": "Speicherkarte, Spieldaten & Discs",
-    "ouya_quick_weapon_help": "Waffen-Schnellwechsel: die Waffe wechseln, ohne den Koffer zu öffnen, in der Reihenfolge des Koffers (von oben links nach unten rechts); das Messer behält seine eigene Taste. Controller: Steuerkreuz links und rechts (nicht beim Zielen). Tastatur: 1 bis 9 wählen eine Waffe, das Mausrad schaltet durch (außerhalb des Zielfernrohrs). Granaten mit durchschalten: auch die Granaten."
+    "ouya_quick_weapon_help": "Waffen-Schnellwechsel: die Waffe wechseln, ohne den Koffer zu öffnen, in der Reihenfolge des Koffers (von oben links nach unten rechts); das Messer behält seine eigene Taste. Controller: Steuerkreuz links und rechts (nicht beim Zielen). Tastatur: 1 bis 9 wählen eine Waffe, das Mausrad schaltet durch (außerhalb des Zielfernrohrs). Granaten: Aus lässt sie weg; Mit durchschalten nimmt sie zwischen die Waffen; Steuerkreuz hoch/runter: hoch und runter gehen durch Hand-, Brand- und Blendgranate und den Minenwerfer (jede Art einmal, nur was im Koffer ist), links und rechts durch die übrigen Waffen.",
+    "ingame_quick_grenades": "Granaten",
+    "ingame_grenades_cycle": "Mit durchschalten",
+    "ingame_grenades_up_down": "Steuerkreuz hoch/runter"
   },
   "values-fr": {
     "ouya_card_help": "Exporter les données de jeu : les sauvegardes au format .gci (pour Dolphin ou GameCube), ou tout dans un .zip (sauvegardes et sauvegarde instantanée ; CubeEvil4 sur un téléphone le lit aussi). Les fichiers vont dans le dossier CubeEvil4-Potato sur le support des données du jeu ; l’importation liste les fichiers .gci et .zip qui s’y trouvent et dans le dossier Download. Supprimer toutes les données vide la carte mémoire.",
@@ -55,7 +61,10 @@
     "ouya_controls_summary": "Commandes de confort, aides et tactile",
     "ouya_cheats_summary": "Joueur, armes, déblocages et marchand",
     "ouya_management_summary": "Carte mémoire, données de jeu et disques",
-    "ouya_quick_weapon_help": "Changement d’arme rapide : changer d’arme sans ouvrir la mallette, dans l’ordre de la mallette (d’en haut à gauche à en bas à droite) ; le couteau garde son propre bouton. Manette : croix directionnelle à gauche et à droite (pas en visant). Clavier : 1 à 9 choisissent une arme, la molette les fait défiler (hors de la lunette). Grenades dans le cycle : les grenades aussi."
+    "ouya_quick_weapon_help": "Changement d’arme rapide : changer d’arme sans ouvrir la mallette, dans l’ordre de la mallette (d’en haut à gauche à en bas à droite) ; le couteau garde son propre bouton. Manette : croix directionnelle à gauche et à droite (pas en visant). Clavier : 1 à 9 choisissent une arme, la molette les fait défiler (hors de la lunette). Grenades : Désactivé les laisse de côté ; Dans le cycle les place entre les armes ; Croix haut/bas : haut et bas parcourent la grenade, la grenade incendiaire, la grenade aveuglante et le lance-mines (chaque type une fois, seulement ce qui est dans la mallette), gauche et droite les autres armes.",
+    "ingame_quick_grenades": "Grenades",
+    "ingame_grenades_cycle": "Dans le cycle",
+    "ingame_grenades_up_down": "Croix haut/bas"
   },
   "values-es": {
     "ouya_card_help": "Exportar datos del juego: las partidas como .gci (para Dolphin o GameCube), o todo en un .zip (partidas y guardado instantáneo; CubeEvil4 en un móvil también lo lee). Los archivos van a la carpeta CubeEvil4-Potato de la unidad con los datos del juego; la importación muestra los archivos .gci y .zip de allí y de la carpeta Download. Borrar todos los datos vacía la tarjeta de memoria.",
@@ -74,7 +83,10 @@
     "ouya_controls_summary": "Controles de comodidad, ayudas y táctil",
     "ouya_cheats_summary": "Jugador, armas, desbloqueos y comerciante",
     "ouya_management_summary": "Tarjeta de memoria, datos del juego y discos",
-    "ouya_quick_weapon_help": "Cambio rápido de arma: cambia de arma sin abrir el maletín, en el orden del maletín (de arriba a la izquierda a abajo a la derecha); el cuchillo mantiene su propio botón. Mando: cruceta a la izquierda y a la derecha (no mientras apuntas). Teclado: del 1 al 9 eligen un arma, la rueda del ratón las recorre (fuera de la mira). Granadas en el ciclo: también las granadas."
+    "ouya_quick_weapon_help": "Cambio rápido de arma: cambia de arma sin abrir el maletín, en el orden del maletín (de arriba a la izquierda a abajo a la derecha); el cuchillo mantiene su propio botón. Mando: cruceta a la izquierda y a la derecha (no mientras apuntas). Teclado: del 1 al 9 eligen un arma, la rueda del ratón las recorre (fuera de la mira). Granadas: Desactivado las deja fuera; En el ciclo las pone entre las armas; Cruceta arriba/abajo: arriba y abajo recorren la granada de mano, la incendiaria, la cegadora y el lanzaminas (cada tipo una vez, solo lo que hay en el maletín), izquierda y derecha las demás armas.",
+    "ingame_quick_grenades": "Granadas",
+    "ingame_grenades_cycle": "En el ciclo",
+    "ingame_grenades_up_down": "Cruceta arriba/abajo"
   },
   "values-it": {
     "ouya_card_help": "Esporta dati di gioco: i salvataggi come .gci (per Dolphin o GameCube), oppure tutto in un .zip (salvataggi e salvataggio istantaneo; anche CubeEvil4 sul telefono lo legge). I file vanno nella cartella CubeEvil4-Potato dell’unità con i dati di gioco; l’importazione elenca i file .gci e .zip lì e nella cartella Download. Elimina tutti i dati svuota la Memory Card.",
@@ -93,7 +105,10 @@
     "ouya_controls_summary": "Comandi comfort, aiuti e touch",
     "ouya_cheats_summary": "Giocatore, armi, sblocchi e mercante",
     "ouya_management_summary": "Memory Card, dati di gioco e dischi",
-    "ouya_quick_weapon_help": "Cambio rapido dell’arma: cambia arma senza aprire la valigetta, nell’ordine della valigetta (da in alto a sinistra a in basso a destra); il coltello mantiene il suo tasto. Controller: croce direzionale a sinistra e a destra (non mentre miri). Tastiera: da 1 a 9 scelgono un’arma, la rotellina le scorre (fuori dal mirino). Granate nel ciclo: anche le granate."
+    "ouya_quick_weapon_help": "Cambio rapido dell’arma: cambia arma senza aprire la valigetta, nell’ordine della valigetta (da in alto a sinistra a in basso a destra); il coltello mantiene il suo tasto. Controller: croce direzionale a sinistra e a destra (non mentre miri). Tastiera: da 1 a 9 scelgono un’arma, la rotellina le scorre (fuori dal mirino). Granate: Disattivato le lascia fuori; Nel ciclo le mette tra le armi; Croce su/giù: su e giù scorrono la granata a mano, quella incendiaria, quella accecante e il lanciamine (ogni tipo una volta, solo ciò che è nella valigetta), sinistra e destra le altre armi.",
+    "ingame_quick_grenades": "Granate",
+    "ingame_grenades_cycle": "Nel ciclo",
+    "ingame_grenades_up_down": "Croce su/giù"
   },
   "values-pt": {
     "ouya_card_help": "Exportar dados do jogo: os jogos salvos como .gci (para Dolphin ou GameCube), ou tudo em um .zip (jogos salvos e salvamento instantâneo; o CubeEvil4 no celular também o lê). Os arquivos vão para a pasta CubeEvil4-Potato na unidade com os dados do jogo; a importação lista os arquivos .gci e .zip ali e na pasta Download. Apagar todos os dados esvazia o cartão de memória.",
@@ -112,7 +127,10 @@
     "ouya_controls_summary": "Controles de conforto, assistências e toque",
     "ouya_cheats_summary": "Jogador, armas, desbloqueios e mercador",
     "ouya_management_summary": "Cartão de memória, dados do jogo e discos",
-    "ouya_quick_weapon_help": "Troca rápida de arma: troca a arma sem abrir a maleta, na ordem da maleta (de cima à esquerda para baixo à direita); a faca mantém o seu próprio botão. Controle: direcional para a esquerda e para a direita (não enquanto mira). Teclado: 1 a 9 escolhem uma arma, a roda do mouse passa por elas (fora da mira). Granadas no ciclo: as granadas também."
+    "ouya_quick_weapon_help": "Troca rápida de arma: troca a arma sem abrir a maleta, na ordem da maleta (de cima à esquerda para baixo à direita); a faca mantém o seu próprio botão. Controle: direcional para a esquerda e para a direita (não enquanto mira). Teclado: 1 a 9 escolhem uma arma, a roda do mouse passa por elas (fora da mira). Granadas: Desligado as deixa de fora; No ciclo as põe entre as armas; Direcional cima/baixo: cima e baixo percorrem a granada de mão, a incendiária, a de luz e o lança-minas (cada tipo uma vez, só o que está na maleta), esquerda e direita as outras armas.",
+    "ingame_quick_grenades": "Granadas",
+    "ingame_grenades_cycle": "No ciclo",
+    "ingame_grenades_up_down": "Direcional cima/baixo"
   },
   "values-ru": {
     "ouya_card_help": "Экспорт игровых данных: сохранения в формате .gci (для Dolphin или GameCube) или всё в одном .zip (сохранения и мгновенное сохранение; CubeEvil4 на телефоне тоже его читает). Файлы попадают в папку CubeEvil4-Potato на накопителе с данными игры; импорт показывает файлы .gci и .zip оттуда и из папки Download. «Удалить все данные» очищает карту памяти.",
@@ -131,7 +149,10 @@
     "ouya_controls_summary": "Удобное управление, помощь и сенсор",
     "ouya_cheats_summary": "Игрок, оружие, открытия и торговец",
     "ouya_management_summary": "Карта памяти, игровые данные и диски",
-    "ouya_quick_weapon_help": "Быстрая смена оружия: оружие меняется без открытия кейса, в порядке кейса (от левого верхнего угла к правому нижнему); у ножа остаётся своя кнопка. Контроллер: крестовина влево и вправо (не во время прицеливания). Клавиатура: клавиши 1–9 выбирают оружие, колесо мыши перебирает его (вне прицела). Гранаты в цикле: гранаты тоже."
+    "ouya_quick_weapon_help": "Быстрая смена оружия: оружие меняется без открытия кейса, в порядке кейса (от левого верхнего угла к правому нижнему); у ножа остаётся своя кнопка. Контроллер: крестовина влево и вправо (не во время прицеливания). Клавиатура: клавиши 1–9 выбирают оружие, колесо мыши перебирает его (вне прицела). Гранаты: «Выкл.» оставляет их в стороне; «В цикле» ставит их между оружием; «Крестовина вверх/вниз»: вверх и вниз перебирают ручную, зажигательную и световую гранаты и миномёт (каждый вид один раз, только то, что есть в кейсе), влево и вправо — остальное оружие.",
+    "ingame_quick_grenades": "Гранаты",
+    "ingame_grenades_cycle": "В цикле",
+    "ingame_grenades_up_down": "Крестовина вверх/вниз"
   },
   "values-ar": {
     "ouya_card_help": "تصدير بيانات اللعبة: ملفات الحفظ بصيغة &#x200E;.gci (لـ Dolphin أو GameCube)، أو كل شيء في ملف &#x200E;.zip واحد (ملفات الحفظ والحفظ الفوري، ويقرؤه CubeEvil4 على الهاتف أيضًا). تُحفظ الملفات في المجلد &#x200E;CubeEvil4-Potato على وحدة التخزين التي عليها بيانات اللعبة، ويعرض الاستيراد ملفات &#x200E;.gci و&#x200E;.zip الموجودة هناك وفي مجلد Download. يفرغ «حذف كل البيانات» بطاقة الذاكرة.",
@@ -150,7 +171,10 @@
     "ouya_controls_summary": "‏التحكم المريح والمساعدات واللمس",
     "ouya_cheats_summary": "‏اللاعب والأسلحة وفتح المحتوى والتاجر",
     "ouya_management_summary": "‏بطاقة الذاكرة وبيانات اللعبة والأقراص",
-    "ouya_quick_weapon_help": "تبديل السلاح السريع: غيّر السلاح دون فتح الحقيبة، بترتيب الحقيبة (من أعلى اليسار إلى أسفل اليمين)؛ ويبقى للسكين زره الخاص. وحدة التحكم: لوحة الاتجاهات يسارًا ويمينًا (ليس أثناء التصويب). لوحة المفاتيح: المفاتيح من 1 إلى 9 تختار سلاحًا، وعجلة الفأرة تتنقل بينها (خارج المنظار). القنابل ضمن التبديل: القنابل أيضًا."
+    "ouya_quick_weapon_help": "تبديل السلاح السريع: غيّر السلاح دون فتح الحقيبة، بترتيب الحقيبة (من أعلى اليسار إلى أسفل اليمين)؛ ويبقى للسكين زره الخاص. وحدة التحكم: لوحة الاتجاهات يسارًا ويمينًا (ليس أثناء التصويب). لوحة المفاتيح: المفاتيح من 1 إلى 9 تختار سلاحًا، وعجلة الفأرة تتنقل بينها (خارج المنظار). القنابل: «إيقاف» يتركها خارج التبديل؛ «ضمن التبديل» يضعها بين الأسلحة؛ «أسهم الاتجاه أعلى/أسفل»: أعلى وأسفل يمران على القنبلة اليدوية والحارقة والضوئية وقاذف الألغام (كل نوع مرة واحدة، فقط ما في الحقيبة)، ويمين ويسار على باقي الأسلحة.",
+    "ingame_quick_grenades": "القنابل",
+    "ingame_grenades_cycle": "ضمن التبديل",
+    "ingame_grenades_up_down": "أسهم الاتجاه أعلى/أسفل"
   },
   "values-hi": {
     "ouya_card_help": "गेम डेटा एक्सपोर्ट करें: सेव गेम .gci के रूप में (Dolphin या GameCube के लिए), या सब कुछ एक .zip में (सेव और तुरंत सेव; फ़ोन पर CubeEvil4 भी इसे पढ़ता है)। फ़ाइलें गेम डेटा वाली ड्राइव के CubeEvil4-Potato फ़ोल्डर में जाती हैं; इम्पोर्ट वहाँ और Download फ़ोल्डर की .gci और .zip फ़ाइलें दिखाता है। सारा डेटा हटाएँ मेमोरी कार्ड खाली कर देता है।",
@@ -169,7 +193,10 @@
     "ouya_controls_summary": "आसान नियंत्रण, सहायता और टच",
     "ouya_cheats_summary": "खिलाड़ी, हथियार, अनलॉक और व्यापारी",
     "ouya_management_summary": "मेमोरी कार्ड, गेम डेटा और डिस्क",
-    "ouya_quick_weapon_help": "तेज़ हथियार बदलना: ब्रीफ़केस खोले बिना हथियार बदलें, ब्रीफ़केस के क्रम में (ऊपर बाएँ से नीचे दाएँ); चाकू का अपना बटन बना रहता है। कंट्रोलर: डी-पैड बाएँ और दाएँ (निशाना लगाते समय नहीं)। कीबोर्ड: 1 से 9 एक हथियार चुनते हैं, माउस व्हील उनके बीच बदलता है (स्कोप के बाहर)। ग्रेनेड भी चक्र में: ग्रेनेड भी शामिल होते हैं।"
+    "ouya_quick_weapon_help": "तेज़ हथियार बदलना: ब्रीफ़केस खोले बिना हथियार बदलें, ब्रीफ़केस के क्रम में (ऊपर बाएँ से नीचे दाएँ); चाकू का अपना बटन बना रहता है। कंट्रोलर: डी-पैड बाएँ और दाएँ (निशाना लगाते समय नहीं)। कीबोर्ड: 1 से 9 एक हथियार चुनते हैं, माउस व्हील उनके बीच बदलता है (स्कोप के बाहर)। ग्रेनेड: बंद उन्हें छोड़ देता है; चक्र में उन्हें हथियारों के बीच रखता है; डी-पैड ऊपर/नीचे: ऊपर और नीचे हैंड ग्रेनेड, आग वाले ग्रेनेड, फ़्लैश ग्रेनेड और माइन थ्रोअर से गुज़रते हैं (हर प्रकार एक बार, केवल जो ब्रीफ़केस में है), बाएँ और दाएँ बाकी हथियारों से।",
+    "ingame_quick_grenades": "ग्रेनेड",
+    "ingame_grenades_cycle": "चक्र में",
+    "ingame_grenades_up_down": "डी-पैड ऊपर/नीचे"
   },
   "values-in": {
     "ouya_card_help": "Ekspor data game: data simpanan sebagai .gci (untuk Dolphin atau GameCube), atau semuanya dalam satu .zip (data simpanan dan simpan cepat; CubeEvil4 di ponsel juga bisa membacanya). File masuk ke folder CubeEvil4-Potato di drive tempat data game; impor menampilkan file .gci dan .zip di sana dan di folder Download. Hapus Semua Data mengosongkan kartu memori.",
@@ -188,7 +215,10 @@
     "ouya_controls_summary": "Kontrol nyaman, bantuan & sentuh",
     "ouya_cheats_summary": "Pemain, senjata, buka kunci & pedagang",
     "ouya_management_summary": "Kartu memori, data game & disk",
-    "ouya_quick_weapon_help": "Ganti senjata cepat: ganti senjata tanpa membuka koper, sesuai urutan koper (dari kiri atas ke kanan bawah); pisau tetap punya tombolnya sendiri. Controller: D-pad kiri dan kanan (tidak saat membidik). Keyboard: 1 sampai 9 memilih senjata, roda mouse berpindah di antaranya (di luar teropong). Granat ikut diputar: granat juga."
+    "ouya_quick_weapon_help": "Ganti senjata cepat: ganti senjata tanpa membuka koper, sesuai urutan koper (dari kiri atas ke kanan bawah); pisau tetap punya tombolnya sendiri. Controller: D-pad kiri dan kanan (tidak saat membidik). Keyboard: 1 sampai 9 memilih senjata, roda mouse berpindah di antaranya (di luar teropong). Granat: Nonaktif membiarkannya di luar; Ikut diputar menaruhnya di antara senjata; D-pad atas/bawah: atas dan bawah melewati granat tangan, granat pembakar, granat kilat, dan Mine Thrower (tiap jenis sekali, hanya yang ada di koper), kiri dan kanan melewati senjata lainnya.",
+    "ingame_quick_grenades": "Granat",
+    "ingame_grenades_cycle": "Ikut diputar",
+    "ingame_grenades_up_down": "D-pad atas/bawah"
   },
   "values-zh": {
     "ouya_card_help": "导出游戏数据：存档为 .gci 格式（用于 Dolphin 或 GameCube），或将全部内容放进一个 .zip（存档和即时存档；手机上的 CubeEvil4 也能读取）。文件保存在游戏数据所在驱动器的 CubeEvil4-Potato 文件夹中；导入时会列出那里和 Download 文件夹中的 .gci 与 .zip 文件。“删除所有数据”会清空记忆卡。",
@@ -207,6 +237,9 @@
     "ouya_controls_summary": "便捷操作、辅助与触屏",
     "ouya_cheats_summary": "玩家、武器、解锁与商人",
     "ouya_management_summary": "记忆卡、游戏数据与光盘",
-    "ouya_quick_weapon_help": "快速切换武器：无需打开手提箱即可切换武器，按手提箱中的顺序（从左上到右下）；小刀保留自己的按键。手柄：方向键左右（瞄准时除外）。键盘：1 到 9 选择一把武器，鼠标滚轮依次切换（瞄准镜外）。手雷也参与切换：手雷也包括在内。"
+    "ouya_quick_weapon_help": "快速切换武器：无需打开手提箱即可切换武器，按手提箱中的顺序（从左上到右下）；小刀保留自己的按键。手柄：方向键左右（瞄准时除外）。键盘：1 到 9 选择一把武器，鼠标滚轮依次切换（瞄准镜外）。手雷：“关”不包括手雷；“参与切换”把手雷放在武器之间；“十字键上/下”：上和下依次切换手雷、燃烧手雷、闪光手雷和地雷发射器（每种一次，仅限手提箱中的），左和右切换其他武器。",
+    "ingame_quick_grenades": "手雷",
+    "ingame_grenades_cycle": "参与切换",
+    "ingame_grenades_up_down": "十字键上/下"
   }
 }

@@ -99,7 +99,11 @@ final class OuyaMenu extends Dialog {
                 // (the app's: the aiming stick on a curve while L or R is held)
                 MUSIC_VOLUME = "musicVolume", EFFECTS_VOLUME = "effectsVolume", MUSIC_ON = "musicOn",
                 EFFECTS_ON = "effectsOn", KNIFE_PARRY = "knifeParry", RAPID_MODE = "rapidFireMode",
-                NECK_BREAK = "neckBreak", AIM_SIGHT = "aimSight", AIM_CURVE = "aimCurve";
+                NECK_BREAK = "neckBreak", AIM_SIGHT = "aimSight", AIM_CURVE = "aimCurve",
+                // 1.2.8-OUYA (the project owner, 06.12.2026; the main app's 1.2.8): "Grenades" Off / In the cycle / On
+                // D-pad up/down (0, 1, 2) in place of the switch QUICK_WEAPON_GRENADES (on: In the cycle)
+                QUICK_WEAPON_GRENADE_MODE = "quickWeaponGrenadeMode";
+        static final int GRENADES_OFF = 0, GRENADES_CYCLE = 1, GRENADES_UP_DOWN = 2;
         /** re4_core_set_sound_volume: music | effects << 8 in percent, a muted one 0. */
         static int sound(SharedPreferences p) {
             int music = p.getBoolean(MUSIC_ON, true) ? Math.max(0, Math.min(100, p.getInt(MUSIC_VOLUME, 100))) : 0;
@@ -119,7 +123,12 @@ final class OuyaMenu extends Dialog {
         static boolean minimap(SharedPreferences p) { return p.getBoolean(MINIMAP, false); }
         static int minimapPickups(SharedPreferences p) { return Math.max(0, Math.min(2, p.getInt(MINIMAP_PICKUPS, 0))); }
         static boolean quickWeapon(SharedPreferences p) { return p.getBoolean(QUICK_WEAPON, false); }
-        static boolean quickWeaponGrenades(SharedPreferences p) { return p.getBoolean(QUICK_WEAPON_GRENADES, false); }
+        /** "Grenades": GRENADES_OFF, _CYCLE or _UP_DOWN; without it the switch of 1.2.0-OUYA (on: In the cycle). */
+        static int quickWeaponGrenades(SharedPreferences p) {
+            if (p.contains(QUICK_WEAPON_GRENADE_MODE))
+                return Math.max(GRENADES_OFF, Math.min(GRENADES_UP_DOWN, p.getInt(QUICK_WEAPON_GRENADE_MODE, 0)));
+            return p.getBoolean(QUICK_WEAPON_GRENADES, false) ? GRENADES_CYCLE : GRENADES_OFF;
+        }
         static final int[] STACK_STEPS = {0, 250, 500, 999};
         static boolean skipIntro(SharedPreferences p) { return p.getBoolean(SKIP_INTRO, false); }
         static boolean quickReload(SharedPreferences p) { return p.getBoolean(QUICK_RELOAD, false); }
@@ -579,7 +588,10 @@ final class OuyaMenu extends Dialog {
         // (the project owner, 29.11.2026) the quick weapon switch beside its grenades, rapid fire last
         LinearLayout assists2 = captionRow("");
         toggle(assists2, R.string.ingame_quick_weapon, Settings.QUICK_WEAPON);
-        toggle(assists2, R.string.ingame_quick_weapon_grenades, Settings.QUICK_WEAPON_GRENADES);
+        // 1.2.8-OUYA: "Grenades" Off / In the cycle / On D-pad up/down (the main app's 1.2.8)
+        cycle(assists2, R.string.ingame_quick_grenades, new String[] {s(R.string.ingame_off),
+                s(R.string.ingame_grenades_cycle), s(R.string.ingame_grenades_up_down)},
+                Settings.QUICK_WEAPON_GRENADE_MODE, Settings.quickWeaponGrenades(prefs));
         // 1.2.5-OUYA: "Rapid fire" in four steps beside "Knife parry"
         LinearLayout assists3 = captionRow("");
         cycle(assists3, R.string.ingame_rapid_fire, new String[] {s(R.string.ingame_off),

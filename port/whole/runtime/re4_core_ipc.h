@@ -96,8 +96,8 @@ enum MsgType : uint32_t {
     kSetMoreEnemies = 51,  // a = the seed of "More enemies", 0 off (no reply; re4_core_set_more_enemies, 1.1.0)
     kQuickReload = 50,     // one reload without the aim (no reply; re4_core_quick_reload, 1.1.0)
     kMoveAim = 54,         // a, b = the left stick x (right), y (forward) as float bits (no reply; re4_core_move_aim, 1.1.5)
-    kQuickWeapon = 56,     // a = how -> a = switches done; data: 4 words (place, count, the gauge's left and
-                           // lowest row), then the name, 40 bytes
+    kQuickWeapon = 56,     // a = how -> a = switches done; data: 4 words (place, count | 0x10000 for the
+                           // grenades' list since 1.2.8, the gauge's left and lowest row), then the name, 40 bytes
                            // (re4_core_quick_weapon, 1.1.7)
     kMouseMenu = 49,       // a, b = the pointer's u, v as float bits, c = a click (no reply; re4_core_mouse_menu, 1.1.0)
     kSetDrawless = 90,     // a = one chunk in a with its draws, 0 all (the OUYA app only; no reply; re4_gx_set_drawless);

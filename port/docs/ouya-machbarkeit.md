@@ -973,6 +973,8 @@ Changelog 1.2.7-OUYA (English, for testers; changes since 1.2.5-OUYA):
 versionName 1.2.8-OUYA wie die Haupt-App 1.2.8, versionCode 8. Entscheidung des Projektinhabers (06.12.2026, über den
 Koordinator): die Fixes aus der ersten Runde der Haupt-App 1.2.8 auch für die OUYA, die neuen Funktionen (Minikarte per
 Taste, Granaten auf dem Steuerkreuz hoch/runter) nicht; wie immer kein Berserker, kein move-aim, keine Sprachpakete.
+Nachtrag (Projektinhaber 06.12.2026): die Granaten auf dem Steuerkreuz hoch/runter doch auch für die OUYA, die
+Minikarten-Taste nicht (die OUYA hat keine Tastenbelegung); versionCode bleibt 8.
 
 **Cheat „Unsichtbarkeit“ und Wegbefehle, Patch 0275** (aus der Haupt-App b73aecab, die Patch-Datei unverändert; die
 OUYA hat dieselben Patches 0001–0274 und den Cheat aus Patch 0204). Mit dem Cheat blieb in 3-3 (r206) der Anführer der
@@ -1004,6 +1006,24 @@ durchs Zielfernrohr auch auf der OUYA immer verwaschen. Jetzt fällt diese Anfra
 Fernglas weg; die Unschärfe beim Zoomen bleibt. Nebenbei spart das im Zielfernrohr je Bild eine EFB-Kopie und vier
 bildschirmfüllende Flächen.
 
+**Granaten auf dem Steuerkreuz hoch/runter** (Nachtrag des Projektinhabers; aus der Haupt-App ec176f88, a784f40f und
+04de9335). Kern: `runtime/quick_weapon.cpp` byte-gleich mit der Haupt-App (Blob 24d6c0e5): eine zweite Liste aus Hand-,
+Brand-, Blendgranate und Minenwerfer, jede Art einmal, nur was im Koffer liegt; mit Bit 16 gehen Steuerkreuz runter/hoch
+(nur im Spiel, wo auch links/rechts wechseln dürfen) durch sie, links/rechts durch die übrigen Waffen (der Raketenwerfer
+bleibt dort); die Antwort meldet die Liste mit 0x10000 in der Anzahl. `re4_core.h` und `re4_core_ipc.h` nur mit den
+Kommentaren der Haupt-App (IPC-Form unverändert). OUYA-Menü (CONTROLS, Assists): aus dem Schalter „Grenades in the cycle“
+wird die Auswahl „Grenades: Off / In the cycle / On D-pad up/down“ (`OuyaMenu.cycle`, Einstellung
+`quickWeaponGrenadeMode` 0/1/2 wie in der Haupt-App; ohne sie gilt der alte Schalter `quickWeaponGrenades`: an = In the
+cycle, aus = Off; Standard Off). `OuyaActivity.quickWeaponSend` schickt Bit 2 für „In the cycle“, Bit 16 für „On D-pad
+up/down“; die Anzeige (`OuyaQuickWeaponLabel`) nimmt 0x10000 aus der Anzahl und zeigt dann wie die Haupt-App seit 04de9335
+die Waffenpfeile ‹ › um 90° gedreht (`TurnedMark`) statt ▲ ▼. Texte `ingame_quick_grenades`, `ingame_grenades_cycle`,
+`ingame_grenades_up_down` und der Hilfetext `ouya_quick_weapon_help` (dessen Granaten-Satz ist jetzt der der Haupt-App ohne
+den Satz zu belegten Tasten) in allen 11 Sprachen aus der Haupt-App, eingetragen in
+`port/ouya/tools/menu_strings_management.json` (die Kopie der Haupt-App-Texte in diesem Branch hat sie nicht);
+`ingame_quick_weapon_grenades` fällt weg; `menu_strings.py` gibt die Dateien so wieder. „Next Grenade“ / „Previous
+Grenade“ gibt es auf der OUYA nicht: keine Tastenbelegung, am Controller keine freie Taste, die Tastatur hat feste Tasten
+(1–9, Mausrad). Die Tastatur-Pfeile kommen als Steuerkreuz (`OuyaKeyboard`), hoch/runter wechseln also auch dort.
+
 - **Geprüft (06.12.2026, PC, Stand 70f3229d):** Kern für Android 4.1 ohne Fehler (47 Stubs + 1 Daten-Stub wie
   erwartet); i686 `-O2` mit `whole_build.sh`: `--runtime-test` und `--core-test` 0 Fehler (auch GP-Thread), Fern-,
   Format- und Filmtests bestanden; `check.sh` alle Szenen bestanden, der Renderer übersetzt für Android 4.1;
@@ -1019,9 +1039,33 @@ bildschirmfüllende Flächen.
   (`gx_gl2_render`, Tegra-3-Pfad, 1x, als 720p-Bildschirm wie die App): mit `RE4_DOF_SCOPE_OLD=1` (wie bis 1.2.7)
   verwaschen, jetzt scharf (415 383 Bildpunkte anders); Bilder `builds/workthread-1.2.8/pictures/scope/ouya`
   (außerhalb des Repositorys). Nicht geprüft: auf der OUYA.
+- **Granaten geprüft (06.12.2026, PC):** OUYA-Baum mit der neuen `quick_weapon.cpp`, i686 `-O2`: `--runtime-test` und
+  `--core-test` 0 Fehler (auch GP-Thread), Fern-, Format- und Filmtests bestanden; `check.sh` alle Szenen bestanden;
+  `compare_frames.sh` r100 und r101 je 0 abweichende Bilder (direct, exact, tegra3). Debug-Start r101, in den Koffer zwei
+  Handgranaten-Stapel, Brand-, Blendgranate, Minenwerfer, Raketenwerfer; Steuerkreuz per Pad-Skript: „On D-pad up/down“
+  runter Hand → Brand → Blend → Minenwerfer → Hand (1–4 of 4), hoch zurück auf den Minenwerfer, rechts/links nur Handgun ↔
+  Rocket Launcher (of 2); „In the cycle“ rechts durch alle 6 (die zwei Stapel ein Halt), hoch/runter beim Spiel; „Off“
+  Minenwerfer und Raketenwerfer unter den Waffen, keine Granaten, hoch/runter beim Spiel; Koffer offen und Pausemenü
+  (START): hoch/runter beim Spiel, danach im Spiel wieder Wechsel; ohne Granaten und Minenwerfer „no grenade and no Mine
+  Thrower in the case“; 0 Abstürze. Java der App übersetzt fehlerfrei (Hilfsprojekt außerhalb des Repositorys:
+  `port/ouya/app/src/main` mit Robolectric, Android 13 statt 4.1, 1080p-Fernseher): die Menüzeile schaltet In the cycle →
+  On D-pad up/down → Off → In the cycle, der alte Schalter „an“ wird „In the cycle“; die Anzeige über einem Bild des
+  GLES-2-Renderers der OUYA (r101, Handgranate in der Hand, 720p). Bilder `builds/workthread-1.2.8/pictures/ouya`
+  (außerhalb des Repositorys). Kern für Android 4.1 mit `ouya-app.ps1 -PrepareOnly` (Stand-Zeile in `kern-build.log`).
+  Nicht geprüft: auf der OUYA, die Tastatur-Pfeile.
 
 Changelog 1.2.8-OUYA (English, for testers; changes since 1.2.7-OUYA):
+
+Fixed:
 
 - Cheat "Invisibility": in chapter 3-3 (the hall where Leon covers Ashley from the balcony) the game no longer gets stuck in the camera scene after the second wave of enemies appears, with Ashley waiting at the gate. Their leader now walks to his place as he does without the cheat; other enemies that a story scene sends somewhere move with the cheat on as well. They still do not notice or attack Leon.
 - Quick weapon switch with "Grenades in the cycle": every kind of grenade is one stop now, however many you carry. Before, every grenade (or stack) was a stop of its own, so a switch could land on the same kind of grenade again.
 - Scope and binoculars: the view through the rifles' scope, the Rocket Launcher's and the binoculars is sharp now (until now it was soft all over); the short blur while you zoom stays.
+
+New:
+
+- Quick weapon switch: "Grenades" has a new choice, "On D-pad up/down". D-pad up and down then go through the hand, incendiary and flash grenades and the Mine Thrower (each kind once, only what is in the case); left and right go through the other weapons, the Rocket Launcher stays with them. The label shows arrows up and down for these switches, drawn like the weapons' arrows. In the game's menus up and down stay the game's.
+
+Changed:
+
+- Quick weapon switch: the switch "Grenades in the cycle" is now a choice "Grenades: Off / In the cycle / On D-pad up/down". Your setting is kept (on is "In the cycle", off is "Off"), Off stays the default.

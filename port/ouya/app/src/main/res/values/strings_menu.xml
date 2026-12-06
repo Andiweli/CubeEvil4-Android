@@ -122,7 +122,6 @@
     <string name="ingame_side_stacking">Stacking</string>
     <string name="ingame_cheat_section_world">Enemies and world</string>
     <string name="ingame_quick_weapon">Quick weapon switch</string>
-    <string name="ingame_quick_weapon_grenades">Grenades in the cycle</string>
     <string name="ingame_minimap">Minimap</string>
     <string name="ingame_minimap_pickups">Treasures and items</string>
     <string name="ingame_minimap_pickups_hidden">With hidden</string>
@@ -251,6 +250,9 @@
     <string name="ouya_controls_summary">Comfort controls, assists &amp; touch</string>
     <string name="ouya_cheats_summary">Player, weapons, unlocks &amp; merchant</string>
     <string name="ouya_management_summary">Memory card, player data &amp; discs</string>
-    <string name="ouya_quick_weapon_help">Quick weapon switch: change the weapon without opening the case, in the case’s order (top left to bottom right); the knife keeps its own button. Controller: D-pad left and right (not while aiming). Keyboard: 1 to 9 pick a weapon, the mouse wheel goes through them (outside the scope). Grenades in the cycle: the grenades too.</string>
+    <string name="ouya_quick_weapon_help">Quick weapon switch: change the weapon without opening the case, in the case’s order (top left to bottom right); the knife keeps its own button. Controller: D-pad left and right (not while aiming). Keyboard: 1 to 9 pick a weapon, the mouse wheel goes through them (outside the scope). Grenades: Off leaves them out; In the cycle puts them between the weapons; On D-pad up/down: up and down go through the hand, incendiary and flash grenades and the Mine Thrower (each kind once, only those in the case), left and right through the other weapons.</string>
+    <string name="ingame_quick_grenades">Grenades</string>
+    <string name="ingame_grenades_cycle">In the cycle</string>
+    <string name="ingame_grenades_up_down">On D-pad up/down</string>
     <string name="ouya_gentle_qte_help">Gentler QTEs: in Professional the quick-time events give as much time and need as many presses as in Normal; damage and enemies stay Professional\'s.</string>
 </resources>
