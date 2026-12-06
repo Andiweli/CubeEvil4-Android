@@ -1026,6 +1026,15 @@ Sprachpaket von rechts nach links, Regeln und Format in `sprachpakete.md` („Ar
   pixelgleich wie vorher. Die Speicherkarten-Frage beim Start bleibt englisch (wie beim Russischen). Nicht
   geprüft: Gerät, Disc 2, Ada/Söldner-Texte, Android-Import der ZIP.
 
+## 1.2.8 (ab 06.12.2026, Branch `workthread-128` auf 1.2.7 = 96d3881a)
+
+versionName 1.2.8, versionCode 141, Releasetext `port/android-decomp/docs/releases/v1.2.8.md`. 1.2.7 ist seit
+06.12.2026 auf GitHub (origin/master = 96d3881a mit der Vorlagen-Zusammenführung des Projektinhabers; Tag und Release
+setzt der Projektinhaber). Arbeitsthread wie 1.2.7 (Worktree RE4-wt116, WSL `~/re4-wt116`, Tests `~/p128`), nur lokal;
+RE4-Fixed master per Fast-Forward, Push und Tags nur auf Wort des Projektinhabers über den Koordinator. Nächster freier
+Patch 0275. Drei Nutzerberichte (Koordinator, 06.12.2026): Ashley hängt in 3-3, Tastenbelegung (vorherige Waffe, Karte
+schließen) und S10e 60 FPS nach „Gleichmäßige Bildausgabe“.
+
 ## 1.2.7 (ab 04.12.2026, Branch `workthread-127` auf 1.2.6 = 2a81671f)
 
 versionName 1.2.7, versionCode 140, Releasetext `port/android-decomp/docs/releases/v1.2.7.md`. 1.2.6 ist seit
