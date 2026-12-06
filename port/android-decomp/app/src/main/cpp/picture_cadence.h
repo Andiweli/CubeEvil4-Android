@@ -367,6 +367,41 @@ struct PresentPacer {
   }
 };
 
+// (1.2.8, a user's Galaxy S10e with 1.2.7, Vulkan: "Even frame pacing" off and 60 FPS on smooth; "Even frame pacing" on
+// and 60 FPS off a steady 30; then "Even frame pacing" off and 60 FPS on again: 60 FPS stutters badly until the app is
+// started anew, four times in a row) Android keeps a window's present time: the time asked for one picture
+// (VK_GOOGLE_display_timing's desiredPresentTime, EGL_ANDROID_presentation_time) stays the window's time for every later
+// picture until another one is set (libgui Surface's mTimestamp); Vulkan's desiredPresentTime 0 ("no time") leaves it
+// as it is (the platform's swapchain sets a time only when it is not 0). So after the steady 30's timed pictures every
+// picture still carried the last of those times, long past: such a picture is "timed" for the screen's compositor
+// (BLASTBufferQueue hands it on as the desired present time), which lets a newer picture replace a waiting one in the
+// same vsync instead of holding the app back one picture a vsync as for untimed ones. The render thread was no longer
+// held to the screen's rate: his log shows 68 to 103 drawings a second (60 before), some pictures never on the screen,
+// the others one or two vsyncs long. Now the first picture without a time after timed ones asks for "no time" itself:
+// NATIVE_WINDOW_TIMESTAMP_AUTO (INT64_MIN), which the window takes as "the time it is queued", as before the first
+// timed picture (Vulkan passes it through as desiredPresentTime 0x8000000000000000, the swapchain casts it back to
+// int64; a platform that took it literally would see a time far in the future, which the compositor ignores).
+// tools/test_gx_gl.cpp TestPresentStamp plays the user's switches through it with a window as Android keeps it.
+struct PresentStamp {
+  static constexpr long long kAuto = -9223372036854775807LL - 1;  // NATIVE_WINDOW_TIMESTAMP_AUTO
+  bool timed = false;  // the window's time is one asked for (not "auto")
+  unsigned resets = 0;
+
+  // The time to give the picture presented now for `want` (> 0 a time, else none): `want`, kAuto for the first picture
+  // without a time after timed ones, else 0 (nothing to set).
+  long long Next(long long want) {
+    if (want > 0) {
+      timed = true;
+      return want;
+    }
+    if (!timed)
+      return 0;
+    timed = false;
+    resets++;
+    return kAuto;
+  }
+};
+
 // (1.2.6, second round: the same Galaxy S10e user with "Even frame pacing" on and Frame skip off: "the game slows down
 // and shows between 22 and 26 fps", without it the speed was right) The steady 30 (core_mode.cpp thirtyMode) shows a
 // new picture at most every two vsyncs, so a render loop that falls behind the game can never catch up there: the

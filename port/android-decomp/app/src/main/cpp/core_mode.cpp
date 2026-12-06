@@ -827,6 +827,14 @@ std::atomic<int> every{1};             // the app's: the picture drawn at every 
 constexpr int kThirtyNew = 1, kThirtyAgain = 2;
 std::atomic<int> thirty{0};
 unsigned vkOnChain = 0;  // Vulkan: presents on the swapchain so far (the first of a new one is never left out)
+// (1.2.8) the window's present time: the first picture without a time after timed ones sets "none" again
+// (picture_cadence.h PresentStamp; OpenGL ES's surface and Vulkan's window, one each)
+re4gx::PresentStamp glStamp, vkStamp;
+void stampLine(const char *api, const re4gx::PresentStamp &s) {
+  if (s.resets <= 20 || s.resets % 100 == 0)
+    LOG("screen pacing (%s): a picture without a time after timed ones: the window's time set to none again (%u times "
+        "so far; until 1.2.7 the last time asked stayed for every picture after it)", api, s.resets);
+}
 re4gx::PresentPacer pacer;
 re4gx::PictureCadence shownCadence;
 bool probed = false;
@@ -985,13 +993,21 @@ void beforeSwap(long long began, bool active, unsigned dropped) {
   if (presentationTime && optEvenPacing.load() && kind != kThirtyAgain) {
     const long long asked = kind == kThirtyNew ? pacer.Target(began, displayVsyncPeriod.load(), 2, true)
                                                : pacer.Target(began, displayVsyncPeriod.load(), active ? n : 1);
-    if (asked > 0 && presentationTime(display, surface, asked) == EGL_TRUE)
+    if (asked > 0 && presentationTime(display, surface, asked) == EGL_TRUE) {
       target = asked + pacer.period / 2;
+      glStamp.Next(asked);
+    }
     if (asked > 0 && pacer.asked == 1)
       LOG("screen pacing: each picture asked for its vsync, %d after its drawing's (every %d vsyncs at %.1f Hz%s)",
           pacer.latency, pacer.every, pacer.period > 0 ? 1e9 / pacer.period : 0.0,
           kind == kThirtyNew ? ", the game's 30 a second" : "");
   }
+  // (1.2.8) no time for this picture (fast pacing, a 60 Hz screen's 60 FPS, the steady 30 off, times set aside): after
+  // timed ones the window's time is set to none again, else the last time asked stays for it (PresentStamp). Not for
+  // the steady 30's picture again (it keeps the time of the picture it repeats, as since 1.2.6).
+  if (presentationTime && target == 0 && kind != kThirtyAgain && glStamp.timed &&
+      presentationTime(display, surface, glStamp.Next(0)) == EGL_TRUE)
+    stampLine("OpenGL ES", glStamp);
   if (stamps && pending < kRing && kind != kThirtyAgain) {  // (1.2.6: a picture again is no picture for the line)
     std::uint64_t id = 0;
     if (nextFrameId(display, surface, &id) == EGL_TRUE)
@@ -1089,7 +1105,12 @@ long long vkHook(void *, std::uint32_t id, const re4gx::GxShownPicture *shown, i
   if (vkPending == kRing)
     vkRing[0] = vkRing[--vkPending];  // (full: the oldest out)
   vkRing[vkPending++] = {id, target, 0};
-  return want;
+  // (1.2.8) the first picture without a time after timed ones: the window's time set to none again (PresentStamp;
+  // desiredPresentTime 0 would leave the last one asked for this and every later picture)
+  const long long given = vkStamp.Next(want);
+  if (given == re4gx::PresentStamp::kAuto)
+    stampLine("Vulkan", vkStamp);
+  return given;
 }
 }  // namespace present
 // 60 FPS (experimental): the chunk run last, kept for the in-between picture after it (its

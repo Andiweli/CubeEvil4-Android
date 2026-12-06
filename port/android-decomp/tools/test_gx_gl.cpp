@@ -2772,6 +2772,109 @@ void TestSteadyThirtyGuard() {
         "steady 30 guard: where it cannot keep up, it rests (30, 60, 120 s) and the pictures come as soon as possible");
 }
 
+// (1.2.8) The S10e's switches (picture_cadence.h PresentStamp; a user's Galaxy S10e with 1.2.7, Vulkan): "Even frame
+// pacing" off and 60 FPS on (smooth), "Even frame pacing" on and 60 FPS off (the steady 30, timed pictures), then off
+// and on again: 60 FPS stuttered until the app started anew. The window as Android keeps it: its present time stays
+// for every later picture until another is set (libgui Surface's mTimestamp; the platform's swapchain sets one only
+// for a desiredPresentTime other than 0, EGL_ANDROID_presentation_time when the app calls it, which core_mode.cpp
+// does only for a time or, now, the reset); the compositor holds the app to one untimed picture a vsync (back-pressure,
+// the render loop waits for a free image of three), a timed one whose time has come may replace the one before it in
+// the same vsync (that one dropped, its image free at once). The render loop draws a picture in 9 ms whenever it has
+// a free image (60 FPS, fast pacing); in the steady 30 one new game picture every two vsyncs with PresentPacer's time.
+struct StampPhaseRun {
+  int drawn = 0, shown = 0, dropped = 0, timed = 0;
+};
+
+void StampSim(bool fixed, StampPhaseRun out[3], unsigned *resets) {
+  const long long p = 16720000LL, drawNs = 9000000LL, step = 250000LL;
+  const int kImages = 3, kVsyncs = 600;
+  struct Pic {
+    bool timed;
+    long long time;
+  };
+  std::vector<Pic> queue;
+  bool onScreen = true, drawing = false;
+  long long drawEnd = 0, drawVsync = 0, window = re4gx::PresentStamp::kAuto;
+  re4gx::PresentStamp stamp;
+  re4gx::PresentPacer pacer;
+  long long now = 1000000000LL, vsync = now;
+  for (int phase = 0; phase < 3; phase++) {
+    StampPhaseRun &r = out[phase];
+    const bool thirty = phase == 1;
+    for (int v = 0; v < kVsyncs; v++) {
+      // the compositor at the vsync: an untimed picture at the front, one; timed ones due, the newest (older dropped)
+      if (!queue.empty() && (!queue.front().timed || queue.front().time <= vsync)) {
+        size_t take = 0;
+        if (queue.front().timed)
+          while (take + 1 < queue.size() && queue[take + 1].timed && queue[take + 1].time <= vsync)
+            take++;
+        r.dropped += static_cast<int>(take);
+        r.shown++;
+        queue.erase(queue.begin(), queue.begin() + static_cast<long>(take) + 1);
+        onScreen = true;  // (the one shown before goes back)
+      }
+      const long long next = vsync + p;
+      for (; now < next; now += step) {
+        if (drawing && now >= drawEnd) {
+          drawing = false;
+          // the present: the hook's time (the steady 30's new picture; none at 60 FPS with fast pacing)
+          const long long want = thirty ? pacer.Target(drawVsync, p, 2, true) : 0;
+          const long long given = fixed ? stamp.Next(want) : want;
+          if (given != 0)
+            window = given;  // (Vulkan: a desiredPresentTime other than 0; OpenGL ES: the app's call)
+          const bool timed = window != re4gx::PresentStamp::kAuto;
+          r.timed += timed ? 1 : 0;
+          queue.push_back({timed, window});
+          r.drawn++;
+        }
+        const int busy = static_cast<int>(queue.size()) + (onScreen ? 1 : 0) + (drawing ? 1 : 0);
+        // the steady 30 draws a new game picture at every second vsync only (the game's 30 a second)
+        const bool wanted = !thirty || (v % 2 == 0 && now < vsync + step);
+        if (!drawing && busy < kImages && wanted) {
+          drawing = true;
+          drawEnd = now + drawNs;
+          drawVsync = vsync;
+        }
+      }
+      vsync = next;
+    }
+  }
+  *resets = stamp.resets;
+}
+
+void TestPresentStamp() {
+  re4gx::PresentStamp s;
+  Check(s.Next(0) == 0 && s.Next(5) == 5 && s.Next(7) == 7 && s.Next(0) == re4gx::PresentStamp::kAuto &&
+            s.Next(0) == 0 && s.Next(0) == 0 && s.resets == 1,
+        "present stamp: no time before any time; after timed pictures \"none\" once, then nothing to set");
+  Check(s.Next(9) == 9 && s.Next(-1) == re4gx::PresentStamp::kAuto && s.resets == 2 && !s.timed,
+        "present stamp: timed again, then \"none\" again");
+  // the Vulkan renderer passes kAuto as desiredPresentTime 0x8000000000000000; the swapchain's int64 is AUTO again
+  Check(static_cast<long long>(static_cast<unsigned long long>(re4gx::PresentStamp::kAuto)) ==
+            re4gx::PresentStamp::kAuto && static_cast<unsigned long long>(re4gx::PresentStamp::kAuto) != 0,
+        "present stamp: \"none\" survives the swapchain's unsigned desiredPresentTime");
+  StampPhaseRun before[3], after[3];
+  unsigned resetsBefore = 0, resetsAfter = 0;
+  StampSim(false, before, &resetsBefore);
+  StampSim(true, after, &resetsAfter);
+  const char *names[3] = {"even off, 60 FPS on", "even on, 60 FPS off (steady 30)", "even off, 60 FPS on again"};
+  for (int i = 0; i < 3; i++)
+    std::fprintf(stderr, "  %-32s until 1.2.7: %3d drawn, %3d shown, %3d dropped, %3d timed | 1.2.8: %3d drawn, %3d "
+                 "shown, %3d dropped, %3d timed (600 vsyncs)\n", names[i], before[i].drawn, before[i].shown,
+                 before[i].dropped, before[i].timed, after[i].drawn, after[i].shown, after[i].dropped, after[i].timed);
+  Check(before[0].dropped == 0 && before[0].drawn <= 601 && before[0].timed == 0,
+        "present stamp: at first 60 FPS one picture a vsync, none dropped (the user: smooth)");
+  Check(before[1].timed == before[1].drawn && before[1].drawn >= 290 && before[1].drawn <= 301,
+        "present stamp: the steady 30 asks a time for each of its pictures");
+  Check(before[2].timed == before[2].drawn && before[2].drawn > 700 && before[2].dropped > 100,
+        "present stamp: until 1.2.7 60 FPS after the steady 30: every picture keeps the last time, more pictures drawn "
+        "than vsyncs, many dropped (the user's stutter; his log: 68-103 drawings a second)");
+  Check(after[2].timed <= 1 && after[2].dropped == 0 && after[2].drawn <= 601 && resetsAfter == 1,
+        "present stamp: 1.2.8 sets \"none\" at the first picture without a time: 60 FPS as at first");
+  Check(after[0].drawn == before[0].drawn && after[1].drawn == before[1].drawn && after[1].timed == before[1].timed,
+        "present stamp: the first 60 FPS and the steady 30 as before");
+}
+
 void TestPresentPacer() {
   // the report's phone: done 1.3 .. 2.3 vsyncs after the drawing began (render thread 8-9 ms, the GPU after it)
   const PresentRun before = PresentSim(false, 1.3, 2.3, 1300);
@@ -6776,6 +6879,7 @@ int main() {
       TestVsyncPeriod();
       TestPictureHold();
       TestSixtyScreen();  // (1.2.2)
+      TestPresentStamp();  // (1.2.8: the window's present time after timed pictures)
       TestSmoothPacer();  // (1.0.0: the pauses' steps of 60 FPS, no GPU either)
       std::fprintf(stderr, "gx_gl_check (rules): %d failed\n", gFailures);
       return gFailures ? 1 : 0;
@@ -6892,6 +6996,7 @@ int main() {
       TestPresentPacer();
       TestPresentPacerThirty();
       TestSteadyThirtyGuard();
+      TestPresentStamp();
       TestAutoSkip();
     }
     TestFrameSkip(renderer);

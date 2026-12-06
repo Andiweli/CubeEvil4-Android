@@ -1086,6 +1086,34 @@ bestanden, ActionMapTests 99. Nicht auf einem Gerät. Windows: eigene Eingabe mi
 `port/desktop/src/input.cpp`: in Menüs `padDefault_`/`keyboardDefault_`), also betroffen; hier nicht geändert. OUYA: dieselbe
 Menüregel in `CoreInput.java` (Stand 1.2.4), betroffen.
 
+### 3. S10e: 60 FPS ruckelt nach der Schaltfolge über die ruhigen 30 (Nutzerbericht 05.12.2026, App 1.2.7, Vulkan)
+
+Bericht `builds/workthread-1.2.8/user-reports/2026-12-05-s10e-60fps-after-even-pacing-127`: (1) Gleichmäßige Bildausgabe aus +
+60 FPS an: einwandfrei; (2) Gleichmäßig an + 60 FPS aus: ruhige 30; (3) Gleichmäßig aus + 60 FPS an: 60 FPS ruckelt stark bis
+zum Neustart, viermal nachgestellt. Im Log: bis 18:09:52 „shown 59,8/s“ und genau 300 Vulkan-Bilder je 5 s (60/s); nach den
+ruhigen 30 (18:09:54 „each picture asked for its vsync … the game's 30 a second“) „shown 68–103/s“ und 341–517 Bilder je 5–6 s,
+mehr Bilder als der 59,8-Hz-Bildschirm zeigen kann, bei FIFO. Ursache: Android behält die Darstellungszeit eines Fensters (libgui
+`Surface::mTimestamp`) für jedes spätere Bild, bis eine neue gesetzt wird; der Swapchain der Plattform setzt sie nur für ein
+`desiredPresentTime` ungleich 0 (EGL: nur wenn die App `eglPresentationTimeANDROID` ruft). Nach den ruhigen 30 trug jedes Bild
+die letzte, längst vergangene Zeit. Ein Bild mit Zeit reicht `BLASTBufferQueue` als Wunschzeit an den Compositor weiter
+(AOSP android12-release `processNextBufferLocked`: `if (!bufferItem.mIsAutoTimestamp) t->setDesiredPresentTime(...)`); für
+solche Bilder bremst der Compositor die App nicht auf ein Bild je Bildwechsel (Gegendruck nur für Bilder ohne Zeit), ein neueres
+ersetzt ein wartendes im selben Bildwechsel. Die Zeichenschleife lief schneller als der Bildschirm, Bilder fielen weg, die
+übrigen standen ein oder zwei Bildwechsel. Erst ein Neustart (neues Fenster) setzte die Zeit zurück.
+Behoben: `picture_cadence.h` `PresentStamp`: das erste Bild ohne Zeit nach Bildern mit Zeit setzt „keine Zeit“
+(`NATIVE_WINDOW_TIMESTAMP_AUTO`, INT64_MIN) selbst; Vulkan (`core_mode.cpp` `vkHook`, `gx_vk.cpp`: als
+`desiredPresentTime` 0x8000000000000000, der Swapchain gibt den Wert als int64 ans Fenster) und OpenGL ES (`beforeSwap`, nicht für
+das „Bild noch einmal“ der ruhigen 30). Logzeile „screen pacing (Vulkan|OpenGL ES): a picture without a time after timed
+ones: the window's time set to none again“ (20 Zeilen, dann jede 100.). Gilt auch für „Zeiten beiseite“ und die Rückkehr aus den
+ruhigen 30 bei an bleibender gleichmäßiger Ausgabe (Spielpause, App-Menü).
+Geprüft am PC (`tools/test_gx_gl.cpp` `TestPresentStamp`, ein Fenster und ein Compositor nach Androids Regeln, die Schaltfolge des
+Nutzers je 600 Bildwechsel bei 16,72 ms): bis 1.2.7 nach der Rückkehr 899 gezeichnet, 300 verworfen (≈ 90/s, sein Log 68–103/s);
+jetzt 600 gezeichnet, 0 verworfen, wie zu Beginn; die ersten 60 FPS und die ruhigen 30 unverändert. `gx_gl_check` (Regeln und
+voller GLES-/Vulkan-Lauf) 0 Fehler, NDK-Build beider ABIs ohne Fehler. Die Android-Quellen nur teilweise gelesen (BLASTBufferQueue wörtlich, Swapchain und SurfaceFlinger nur zusammengefasst);
+nicht auf einem Gerät. Windows: nicht betroffen (keine Darstellungszeiten, `core_mode.cpp` nicht im Desktop-Build). OUYA: die
+OUYA selbst (Android 4.1) hat keine Darstellungszeiten; der OUYA-Build (Stand 1.2.4, ohne ruhige 30) setzt Zeiten nur auf
+schnelleren Bildschirmen, dort wäre derselbe Fehler möglich, nicht geändert.
+
 ## 1.2.7 (ab 04.12.2026, Branch `workthread-127` auf 1.2.6 = 2a81671f)
 
 versionName 1.2.7, versionCode 140, Releasetext `port/android-decomp/docs/releases/v1.2.7.md`. 1.2.6 ist seit

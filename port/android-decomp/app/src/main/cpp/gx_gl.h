@@ -256,6 +256,8 @@ struct GxShownPicture {
 // present gets, `shown` the pictures shown since the last call (`count` of them), `refresh` the screen's refresh
 // period (ns, 0: not known), `swapchain` counts the swapchains made (a new one: the old numbers are gone). Returns
 // the time the picture should be shown at (ns, CLOCK_MONOTONIC), 0: as soon as possible (the next free vsync).
+// (1.2.8) INT64_MIN: as soon as possible too, and the window's time back to "none" (NATIVE_WINDOW_TIMESTAMP_AUTO;
+// Android keeps the last time asked for every later picture, picture_cadence.h PresentStamp).
 using GxPresentHook = long long (*)(void *user, std::uint32_t id, const GxShownPicture *shown, int count,
                                     long long refresh, unsigned swapchain);
 

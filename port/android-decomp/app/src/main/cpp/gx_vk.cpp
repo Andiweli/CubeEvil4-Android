@@ -4921,7 +4921,9 @@ struct VkRenderer final : GxCore {
       when.presentID = ++presentId;
       const long long at = presentHook(presentHookUser, when.presentID, shownPictures.data(),
                                        static_cast<int>(shownPictures.size()), refreshNs, swapMade);
-      when.desiredPresentTime = at > 0 ? static_cast<std::uint64_t>(at) : 0;
+      // (1.2.8) INT64_MIN (PresentStamp::kAuto): "no time" set on the window again; the platform's swapchain hands
+      // the value to the window as int64 (desiredPresentTime 0 would leave the last time asked there)
+      when.desiredPresentTime = at > 0 || at == -9223372036854775807LL - 1 ? static_cast<std::uint64_t>(at) : 0;
       times.swapchainCount = 1;
       times.pTimes = &when;
       pi.pNext = &times;
