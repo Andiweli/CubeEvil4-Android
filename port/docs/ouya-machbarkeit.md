@@ -994,6 +994,16 @@ hat keine Tastenbelegung: Controller (R1 = Z Karte, Y Koffer, START/Systemknopf 
 Esc = START, `OuyaKeyboard.buttons`) geben überall dieselben GameCube-Tasten, im Spiel wie in seinen Menüs; L3/SELECT und
 F1 öffnen und schließen das App-Menü.
 
+**Zielfernrohr und Fernglas scharf, Patch 0276** (aus der Haupt-App aa694762; Patch-Datei und `runtime/dof.cpp`
+unverändert, die Datei der OUYA war gleich der der Haupt-App davor). Anlass: Bericht des Projektinhabers zur Haupt-App
+(„Mit aktivem DoF Static wird im Zielfernrohr alles weichgezeichnet“). Die OUYA hat weder „Static“ noch einen
+Tiefenschärfe-Schalter, aber die Ursache liegt im Kern: Zielfernrohr und Fernglas bitten jedes Bild um die ferne
+Unschärfe des Spiels (Stufe 0, wenn der Zoom steht), und Filter01 legt dann das Bild in halber Größe viermal über alles.
+Die OUYA-App schaltet die Tiefenschärfe des Spiels nie ab (`re4_core_set_dof` bleibt beim Standard an), darum war der Blick
+durchs Zielfernrohr auch auf der OUYA immer verwaschen. Jetzt fällt diese Anfrage beim Blick durch Zielfernrohr oder
+Fernglas weg; die Unschärfe beim Zoomen bleibt. Nebenbei spart das im Zielfernrohr je Bild eine EFB-Kopie und vier
+bildschirmfüllende Flächen.
+
 - **Geprüft (06.12.2026, PC, Stand 70f3229d):** Kern für Android 4.1 ohne Fehler (47 Stubs + 1 Daten-Stub wie
   erwartet); i686 `-O2` mit `whole_build.sh`: `--runtime-test` und `--core-test` 0 Fehler (auch GP-Thread), Fern-,
   Format- und Filmtests bestanden; `check.sh` alle Szenen bestanden, der Renderer übersetzt für Android 4.1;
@@ -1004,8 +1014,14 @@ F1 öffnen und schließen das App-Menü.
   Handgranaten und zwei Brandgranaten einzeln in den Koffer, „Grenades in the cycle“): drei Halte, vorwärts Handgranate →
   Brandgranate → Handgun → Handgranate, rückwärts Handgun → Brandgranate → Handgranate. App-Code unverändert (nur
   versionCode und versionName). Nicht geprüft: auf der OUYA.
+- **Zielfernrohr geprüft (06.12.2026, PC):** OUYA-Baum mit 0276, i686 `-O2`: `--runtime-test` und `--core-test`
+  0 Fehler; Debug-Start r101, Gewehr, R gehalten, kompakte Vertices wie die OUYA, Bild des GLES-2-Renderers der OUYA
+  (`gx_gl2_render`, Tegra-3-Pfad, 1x, als 720p-Bildschirm wie die App): mit `RE4_DOF_SCOPE_OLD=1` (wie bis 1.2.7)
+  verwaschen, jetzt scharf (415 383 Bildpunkte anders); Bilder `builds/workthread-1.2.8/pictures/scope/ouya`
+  (außerhalb des Repositorys). Nicht geprüft: auf der OUYA.
 
 Changelog 1.2.8-OUYA (English, for testers; changes since 1.2.7-OUYA):
 
 - Cheat "Invisibility": in chapter 3-3 (the hall where Leon covers Ashley from the balcony) the game no longer gets stuck in the camera scene after the second wave of enemies appears, with Ashley waiting at the gate. Their leader now walks to his place as he does without the cheat; other enemies that a story scene sends somewhere move with the cheat on as well. They still do not notice or attack Leon.
 - Quick weapon switch with "Grenades in the cycle": every kind of grenade is one stop now, however many you carry. Before, every grenade (or stack) was a stop of its own, so a switch could land on the same kind of grenade again.
+- Scope and binoculars: the view through the rifles' scope, the Rocket Launcher's and the binoculars is sharp now (until now it was soft all over); the short blur while you zoom stays.

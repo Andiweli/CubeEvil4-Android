@@ -1,0 +1,45 @@
+# Port patch (1.2.8; the project owner, 06.12.2026: "Mit aktivem DoF Static wird im Zielfernrohr alles weichgezeichnet.
+# Im Zielfernrohr sollte weiterhin alles scharf zu sehen sein."; not a bug of the prototype: the GameCube draws it so).
+# The scope (the rifles, the Rocket Launcher) and the binoculars have a focus animation (src/game/cam_extra.cpp
+# FocusAnimation::move) that asks Filter01 for a far blur every frame they are up (type 1, focus z 100): levels up to 7
+# while the zoom moves, level 0 when it stands still. Level 0 shifts nothing, but Filter01Render lays the frame, copied
+# at half the size, over all of it four times: with the app's depth of field on (patch 0065; the menu's Light or Strong,
+# either focus) the whole view through the scope was soft, with it off sharp. Looking through them (STA_LOOK_THROUGH,
+# STA_SCOPE_CAMERA, STA_BINOCULAR; runtime/dof.cpp re4_dof_look_through_sharp) a far request below level 1 is now
+# dropped, and neither the room's light cut focus nor the app's autofocus (patch 0065) takes its place; the blur while
+# the zoom moves stays. Back from the scope or the binoculars, all as before. RE4_DOF_SCOPE_OLD=1: as until 1.2.7.
+--- a/src/game/filter01.cpp	2026-12-06 15:26:23.819472424 +0100
++++ b/src/game/filter01.cpp	2026-12-06 15:26:23.843472433 +0100
+@@ -59,6 +59,7 @@
+ extern "C" int re4_dof_autofocus(void);
+ extern "C" void re4_dof_autofocus_mark(void* w);
+ extern "C" void re4_dof_note(int kind, int mode, f32 level, int z, int type);
++extern "C" int re4_dof_look_through_sharp(int farOn, f32 farLevel);  /* patch 0276 */
+ 
+ // Queues a render for the light environment's focus (when no explicit near/far request is pending)
+ // and for each of the near/far requests set this frame, then clears the requests.
+@@ -74,14 +75,22 @@
+             g_LeFar.on = 0;
+             return;
+         }
+-        if (g_LeNear.on == 0 && g_LeFar.on == 0 && env->FocusLevel) {
++        /* port (patch 0276): looking through the scope or the binoculars, their focus animation's far
++           request at rest (below level 1: the frame at half the size laid over all of it) is dropped, and
++           neither the room's light cut focus nor the app's autofocus takes its place: the view stays sharp
++           (runtime/dof.cpp re4_dof_look_through_sharp); the blur while the zoom moves stays */
++        const int sharp = re4_dof_look_through_sharp(g_LeFar.on, g_LeFar.level);
++        if (sharp) {
++            g_LeFar.on = 0;
++        }
++        if (!sharp && g_LeNear.on == 0 && g_LeFar.on == 0 && env->FocusLevel) {
+             g_LeLit.on = 1;
+             g_LeLit.z = env->FocusZ;
+             g_LeLit.level = (f32) env->FocusLevel;
+             g_LeLit.Mode = env->FocusMode;
+             AddOtDirect(0x12, &g_LeLit, (void (*)()) Filter01Render, 7, 0x400, 0, 0.0f);
+             re4_dof_note(1, g_LeLit.Mode, g_LeLit.level, g_LeLit.z, g_LeLit.type);
+-        } else if (g_LeNear.on == 0 && g_LeFar.on == 0 && re4_dof_autofocus()) {
++        } else if (!sharp && g_LeNear.on == 0 && g_LeFar.on == 0 && re4_dof_autofocus()) {
+             /* port: no focus from the game this frame: the app's gameplay
+                autofocus (the first Android port's blur) at the filter's
+                place in the OT, after the scene and before the HUD */

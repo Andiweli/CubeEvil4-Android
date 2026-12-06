@@ -145,6 +145,35 @@ extern "C" int re4_dof_autofocus(void)
     return gAutofocus && g && g->Rno0 == 3 && !StaFlagChk(g, STA_EVENT) && !StaFlagChk(g, STA_SUB_SCRN);
 }
 
+// Patch 0276 (1.2.8; the project owner, 06.12.2026: "Mit aktivem DoF Static wird im Zielfernrohr alles
+// weichgezeichnet. Im Zielfernrohr sollte weiterhin alles scharf zu sehen sein."): 1 when Filter01Trans
+// queues no depth of field this frame. The scope (the rifles, the Rocket Launcher; STA_SCOPE_CAMERA) and the
+// binoculars (STA_BINOCULAR) have a focus animation of their own (src/game/cam_extra.cpp FocusAnimation::move)
+// that asks Filter01 for a far blur every frame they are up, at level 0 when the zoom stands still: a blur
+// without a shift, but its picture is the frame copied at half the size and laid over all of it four times, so
+// with the menu's depth of field on (Light or Strong, either focus) the whole view through them was soft; off,
+// it was sharp. Now, looking through them, a far request below level 1 is dropped, and so are the room's light
+// cut focus and the app's autofocus (with "Static" a fixed focus that ignores the zoom's distance); the blur
+// while the zoom moves (level 1..7) stays, as the game has it. Back from the scope or the binoculars, all as
+// before. RE4_DOF_SCOPE_OLD=1: as until 1.2.7 (the comparisons).
+extern "C" int re4_dof_look_through_sharp(int farOn, f32 farLevel)
+{
+    static int old = -1;
+    if (old < 0) {
+        const char* e = getenv("RE4_DOF_SCOPE_OLD");
+        old = e && e[0] == '1';
+        if (old) {
+            re4_log("dof: the scope and the binoculars as until 1.2.7 (RE4_DOF_SCOPE_OLD=1)");
+        }
+    }
+    GLOBAL_WK* g = pG;
+    if (old || !g ||
+        !(StaFlagChk(g, STA_LOOK_THROUGH) || StaFlagChk(g, STA_SCOPE_CAMERA) || StaFlagChk(g, STA_BINOCULAR))) {
+        return 0;
+    }
+    return !(farOn && farLevel >= 1.0f);
+}
+
 namespace {
 
 bool inMem1(const void* p)
