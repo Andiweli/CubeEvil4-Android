@@ -1055,6 +1055,25 @@ Bild 1680 an (9837 0 -11857); mit 0275 und Cheat wie ohne Cheat, danach die Wegp
 das Spiel weiter nach r20d (Ashleys Teil). Kern-Build i686 mit Laufzeit- und Kerntests 0 Fehler. Nicht auf dem Gerät.
 Windows: gleicher Kern, betroffen, Reparatur kommt mit dem Kern. OUYA: hat den Cheat (Patch 0204) auch, betroffen.
 
+### 2. Tastenbelegung: „Vorherige Waffe“ ohne Wirkung, Granaten nach Stapel (Nutzerbericht 05.12.2026, ohne Log)
+
+Der Nutzer: R1 nächste Waffe, L1 vorherige Waffe, Karte auf L3; die vorherige Waffe geht auf keiner Taste, und mit Granaten
+im Schnellwechsel wird nach Stapel statt nach Art gewechselt.
+a) Ursache im Kern: die App schickt „Vorherige Waffe“ als -1 an `re4_core_quick_weapon` (Android CoreActivity, Windows
+`port/desktop/src/input.cpp`), und der Einstieg prüfte zuerst Bit 30 (0x40000000, die Schalter des Menüs). -1 hat alle Bits
+gesetzt: es wurde als Menü-Schalter gelesen (Granaten an, weder Steuerkreuz noch Lebensanzeige) und wechselte nichts, seit
+1.1.7. „Nächste Waffe“ (+1), die Tasten 1..9, das Steuerkreuz links/rechts und das Mausrad gehen andere Wege. Jetzt werden
+die Anfragen zuerst geprüft, die Schalter nur bei positivem Wert. Die PC-Tests (RE4_TEST_QUICK_WEAPON) gehen jetzt über
+denselben Einstieg wie die App (vorher setzten sie die Anfrage direkt und sahen den Fehler nicht).
+d) „Nach Art statt nach Stapel“ war ein Fehler unseres Schnellwechsels: Granaten stapeln im Spiel nicht (ohne den Cheat
+„Stapeln“), jede Granate war ein eigener Halt; mit zwei Handgranaten konnte ein Wechsel auf die nächste Handgranate gehen und
+nichts ändern. `caseWeapons` hält jetzt jede Art einmal, an der Stelle ihres ersten Feldes in der Lesereihenfolge, mit dem Feld
+in der Hand, wenn es eines davon ist. Die Tasten 1..9 zählen damit Arten.
+Geprüft (PC, i686, Debug-Start r101, Schalter mit Granaten, 3 Hand- und 2 Brandgranaten in den Koffer): „1 of 3“ bis
+„3 of 3“ (Handgun, Hand Grenade, Incendiary Grenade), +1 und -1 über den Einstieg der App laufen vor und zurück (auch über das
+Ende). Kern-Build mit Laufzeit- und Kerntests 0 Fehler. Windows: derselbe Kern, „Previous weapon“ dort genauso betroffen,
+behoben mit dem Kern. OUYA: derselbe Einstieg (`quick_weapon.cpp`, Stand 1.2.4), betroffen.
+
 ## 1.2.7 (ab 04.12.2026, Branch `workthread-127` auf 1.2.6 = 2a81671f)
 
 versionName 1.2.7, versionCode 140, Releasetext `port/android-decomp/docs/releases/v1.2.7.md`. 1.2.6 ist seit
