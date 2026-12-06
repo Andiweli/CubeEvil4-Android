@@ -994,9 +994,37 @@ public final class CoreInputTests {
       check(!n.key(1, L3, true));
       check(n.pad()[0] == 0);
     }
+    // (1.2.8, the project owner's decision 06.12.2026) "Minimap on/off", "Next grenade", "Previous grenade": the app's in
+    // play (no GameCube button), nothing of the app's in a game menu (the default applies there); the keyboard and the
+    // mouse's buttons alike
+    {
+      ActionMap own = ActionMap.defaults(ActionMap.KIND_CONTROLLER)
+          .assign(ActionMap.MINIMAP, new int[] {L3}).assign(ActionMap.NEXT_GRENADE, new int[] {R1})
+          .assign(ActionMap.PREV_GRENADE, new int[] {L1});
+      CoreInput m = new CoreInput();
+      m.setControllerMap(own);
+      check(m.appFunctionOf(L3, false) == CoreInput.APP_MINIMAP);
+      check(m.appFunctionOf(R1, false) == CoreInput.APP_NEXT_GRENADE && m.appFunctionOf(L1, false) == CoreInput.APP_PREV_GRENADE);
+      m.key(1, L3, true);
+      check(m.pad()[0] == 0);  // no button of the game
+      m.key(1, L3, false);
+      m.setMenu(true);
+      check(m.appFunctionOf(L3, false) == CoreInput.APP_NONE && m.appFunctionOf(R1, false) == CoreInput.APP_NONE);
+      m.key(1, R1, true);
+      check(m.pad()[0] == CoreInput.GC_Z);  // the default's R1 in a menu
+      m.key(1, R1, false);
+      CoreInput k = new CoreInput();
+      final int keyN = 42, keyG = 35;
+      k.setKeyboardMap(ActionMap.defaults(ActionMap.KIND_KEYBOARD).assign(ActionMap.MINIMAP, new int[] {keyN})
+          .assign(ActionMap.NEXT_GRENADE, new int[] {keyG})
+          .assign(ActionMap.PREV_GRENADE, new int[] {ActionMap.MOUSE_BACK}));
+      check(k.appFunctionOf(keyN, true) == CoreInput.APP_MINIMAP && k.appFunctionOf(keyG, true) == CoreInput.APP_NEXT_GRENADE);
+      check(k.appFunctionOf(ActionMap.MOUSE_BACK, true) == CoreInput.APP_PREV_GRENADE);
+      check(k.appFunctionOf(41, true) == CoreInput.APP_NONE);  // M, the map's key, stays the map's
+    }
     System.out.println("Core controller: layout, swap, alternate controls, free keys, sticks and triggers through "
         + "PADClamp, devices, button mapping, keyboard, stick dead zone and range, controller aim and move and aim, "
         + "every key free with A and B in the menus and the quick-time prompts (1.2.5), the mapped map, case and options "
-        + "keys in the menus (1.2.8): " + checks + " checks PASS");
+        + "keys in the menus, the minimap's and the grenades' keys (1.2.8): " + checks + " checks PASS");
   }
 }

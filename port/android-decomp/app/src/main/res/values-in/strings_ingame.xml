@@ -706,11 +706,18 @@
     <string name="ingame_lang_bad_zip">File ZIP tidak bisa dibaca (rusak, terenkripsi, atau dikemas dengan cara lain). Ekstrak di PC lalu impor foldernya.</string>
     <string name="ingame_lang_read_failed">Paket tidak bisa dibaca: %1$s</string>
     <string name="ingame_quick_weapon">Ganti senjata cepat</string>
-    <string name="ingame_quick_weapon_grenades">Granat ikut diputar</string>
     <string name="ingame_quick_dpad">Hanya D-pad</string>
     <string name="ingame_quick_swipe">Hanya geser</string>
     <string name="ingame_quick_both">D-pad dan geser</string>
-    <string name="ingame_quick_weapon_help">Ganti senjata cepat: ganti senjata tanpa membuka koper, sesuai urutan koper (dari kiri atas ke kanan bawah); pisau tetap pada tombolnya sendiri. Kontroler: D-pad kiri dan kanan (tidak saat membidik; stik tetap berjalan dan berbelok) atau tombol yang kamu tetapkan untuk \"Senjata berikutnya\" dan \"Senjata sebelumnya\". Keyboard: 1 sampai 9 memilih senjata, roda mouse memutarnya (di luar teropong). Sentuh: ketuk indikator nyawa bundar untuk senjata berikutnya, geser di atasnya ke kiri untuk berikutnya, ke kanan untuk sebelumnya. Hanya D-pad, Hanya geser, D-pad dan geser: mana dari keduanya yang mengganti senjata (geser: ketuk dan geser pada indikator nyawa); tombol yang ditetapkan, keyboard, dan roda mouse selalu mengganti selama tidak Nonaktif. Granat ikut diputar: granat juga.</string>
+    <string name="ingame_quick_weapon_help">Ganti senjata cepat: ganti senjata tanpa membuka koper, sesuai urutan koper (dari kiri atas ke kanan bawah); pisau tetap pada tombolnya sendiri. Kontroler: D-pad kiri dan kanan (tidak saat membidik; stik tetap berjalan dan berbelok) atau tombol yang kamu tetapkan untuk \"Senjata berikutnya\" dan \"Senjata sebelumnya\". Keyboard: 1 sampai 9 memilih senjata, roda mouse memutarnya (di luar teropong). Sentuh: ketuk indikator nyawa bundar untuk senjata berikutnya, geser di atasnya ke kiri untuk berikutnya, ke kanan untuk sebelumnya. Hanya D-pad, Hanya geser, D-pad dan geser: mana dari keduanya yang mengganti senjata (geser: ketuk dan geser pada indikator nyawa); tombol yang ditetapkan, keyboard, dan roda mouse selalu mengganti selama tidak Nonaktif. Granat: Nonaktif membiarkannya di luar; Ikut diputar menaruhnya di antara senjata; D-pad atas/bawah: atas dan bawah melewati granat tangan, granat pembakar, granat kilat, dan Mine Thrower (tiap jenis sekali, hanya yang ada di koper), kiri dan kanan melewati senjata lainnya. Tombol yang diatur untuk \"Granat berikutnya\" dan \"Granat sebelumnya\" melewati daftar itu pada setiap pengaturan.</string>
     <string name="ingame_act_next_weapon">Senjata berikutnya</string>
     <string name="ingame_act_prev_weapon">Senjata sebelumnya</string>
+    <string name="ingame_act_minimap">Peta mini aktif/nonaktif</string>
+    <string name="ingame_act_next_grenade">Granat berikutnya</string>
+    <string name="ingame_act_prev_grenade">Granat sebelumnya</string>
+    <string name="ingame_minimap_on">Peta mini aktif</string>
+    <string name="ingame_minimap_off">Peta mini nonaktif</string>
+    <string name="ingame_quick_grenades">Granat</string>
+    <string name="ingame_grenades_cycle">Ikut diputar</string>
+    <string name="ingame_grenades_up_down">D-pad atas/bawah</string>
 </resources>

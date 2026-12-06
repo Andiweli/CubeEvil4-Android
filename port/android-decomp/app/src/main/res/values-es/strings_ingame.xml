@@ -713,11 +713,18 @@
     <string name="ingame_lang_bad_zip">No se puede leer el archivo ZIP (dañado, cifrado o comprimido de otra forma). Descomprímelo en un PC e importa la carpeta.</string>
     <string name="ingame_lang_read_failed">No se pudo leer el paquete: %1$s</string>
     <string name="ingame_quick_weapon">Cambio rápido de arma</string>
-    <string name="ingame_quick_weapon_grenades">Granadas en el ciclo</string>
     <string name="ingame_quick_dpad">Solo cruceta</string>
     <string name="ingame_quick_swipe">Solo deslizar</string>
     <string name="ingame_quick_both">Cruceta y deslizar</string>
-    <string name="ingame_quick_weapon_help">Cambio rápido de arma: cambia de arma sin abrir el maletín, en el orden del maletín (de arriba a la izquierda a abajo a la derecha); el cuchillo mantiene su propio botón. Mando: cruceta izquierda y derecha (no al apuntar; el stick sigue moviendo y girando) o las teclas que asignes a \"Arma siguiente\" y \"Arma anterior\". Teclado: del 1 al 9 eligen un arma, la rueda del ratón las recorre (fuera de la mira). Táctil: tocar el indicador de vida redondo elige la siguiente arma; deslizar sobre él hacia la izquierda la siguiente, hacia la derecha la anterior. Solo cruceta, Solo deslizar, Cruceta y deslizar: cuál de los dos cambia de arma (deslizar: tocar y deslizar sobre el indicador de vida); las teclas asignadas, el teclado y la rueda del ratón cambian siempre que no esté en Desactivado. Granadas en el ciclo: también las granadas.</string>
+    <string name="ingame_quick_weapon_help">Cambio rápido de arma: cambia de arma sin abrir el maletín, en el orden del maletín (de arriba a la izquierda a abajo a la derecha); el cuchillo mantiene su propio botón. Mando: cruceta izquierda y derecha (no al apuntar; el stick sigue moviendo y girando) o las teclas que asignes a \"Arma siguiente\" y \"Arma anterior\". Teclado: del 1 al 9 eligen un arma, la rueda del ratón las recorre (fuera de la mira). Táctil: tocar el indicador de vida redondo elige la siguiente arma; deslizar sobre él hacia la izquierda la siguiente, hacia la derecha la anterior. Solo cruceta, Solo deslizar, Cruceta y deslizar: cuál de los dos cambia de arma (deslizar: tocar y deslizar sobre el indicador de vida); las teclas asignadas, el teclado y la rueda del ratón cambian siempre que no esté en Desactivado. Granadas: Desactivado las deja fuera; En el ciclo las pone entre las armas; Cruceta arriba/abajo: arriba y abajo recorren la granada de mano, la incendiaria, la cegadora y el lanzaminas (cada tipo una vez, solo lo que hay en el maletín), izquierda y derecha las demás armas. Las teclas que asignes a \"Granada siguiente\" y \"Granada anterior\" recorren esa lista con cualquier ajuste.</string>
     <string name="ingame_act_next_weapon">Arma siguiente</string>
     <string name="ingame_act_prev_weapon">Arma anterior</string>
+    <string name="ingame_act_minimap">Mostrar/ocultar minimapa</string>
+    <string name="ingame_act_next_grenade">Granada siguiente</string>
+    <string name="ingame_act_prev_grenade">Granada anterior</string>
+    <string name="ingame_minimap_on">Minimapa activado</string>
+    <string name="ingame_minimap_off">Minimapa desactivado</string>
+    <string name="ingame_quick_grenades">Granadas</string>
+    <string name="ingame_grenades_cycle">En el ciclo</string>
+    <string name="ingame_grenades_up_down">Cruceta arriba/abajo</string>
 </resources>

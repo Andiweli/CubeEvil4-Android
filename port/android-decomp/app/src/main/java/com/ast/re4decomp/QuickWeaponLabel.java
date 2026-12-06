@@ -15,6 +15,8 @@ import android.widget.TextView;
  * player's name on the gauge ("Leon"), as large as the gauge's own words are with the picture's height. The name is the
  * game's English item name, like every text in the picture. CoreActivity asks the core every 100 ms while the switch
  * is on (CoreBridge.quickWeaponState) and hands the state over (update); a new count of switches shows the label.
+ * (1.2.8) A switch in the grenades' list (the D-pad's up and down, "Next grenade" / "Previous grenade") shows "▲  Hand
+ * Grenade  ▼   1/3", its place among the grenades and the Mine Thrower in the case.
  */
 final class QuickWeaponLabel {
   static final long SHOW_MS = 1500, POLL_MS = 100;
@@ -52,8 +54,11 @@ final class QuickWeaponLabel {
   }
 
   /** The label's text: "‹  name  ›   place/count" (the place only with a count). */
-  static CharSequence text(String name, int place, int count) {
-    String s = "‹  " + name + "  ›";
+  static CharSequence text(String name, int place, int count) { return text(name, place, count, false); }
+
+  /** The label's text; `grenades`: a switch in the grenades' list (1.2.8), "▲  name  ▼   place/count". */
+  static CharSequence text(String name, int place, int count, boolean grenades) {
+    String s = (grenades ? "▲  " : "‹  ") + name + (grenades ? "  ▼" : "  ›");
     if (count <= 0 || place <= 0) return s;
     android.text.SpannableString t = new android.text.SpannableString(s + "   " + place + "/" + count);
     t.setSpan(new android.text.style.ForegroundColorSpan(PLACE), s.length(), t.length(), 0);
@@ -69,10 +74,16 @@ final class QuickWeaponLabel {
    */
   boolean update(int serial, String name, int place, int count, float x, float y, float w, float h, float gaugeLeft,
       float gaugeBottom) {
+    return update(serial, name, place, count, false, x, y, w, h, gaugeLeft, gaugeBottom);
+  }
+
+  /** As above; `grenades`: the switch was one in the grenades' list (1.2.8). */
+  boolean update(int serial, String name, int place, int count, boolean grenades, float x, float y, float w, float h,
+      float gaugeLeft, float gaugeBottom) {
     boolean fresh = seen >= 0 && serial != seen && name != null && !name.isEmpty();
     seen = serial;
     if (!fresh) return false;
-    show(name, place, count, x, y, w, h, gaugeLeft, gaugeBottom);
+    show(name, place, count, grenades, x, y, w, h, gaugeLeft, gaugeBottom);
     return true;
   }
 
@@ -86,13 +97,19 @@ final class QuickWeaponLabel {
 
   /** Shows the label now (also the tests' pictures). */
   void show(String name, int place, int count, float x, float y, float w, float h, float gaugeLeft, float gaugeBottom) {
+    show(name, place, count, false, x, y, w, h, gaugeLeft, gaugeBottom);
+  }
+
+  /** Shows the label now; `grenades`: with the grenades' marks (1.2.8). */
+  void show(String name, int place, int count, boolean grenades, float x, float y, float w, float h, float gaugeLeft,
+      float gaugeBottom) {
     final float size = Math.max(10f, h * SIZE), gap = h * GAP;
     view.setTextSize(TypedValue.COMPLEX_UNIT_PX, size);
     view.setShadowLayer(size * 0.12f, size * 0.04f, size * 0.05f, SHADOW);
     plate.setCornerRadius(size * 0.3f);
     view.setPadding(Math.round(size * 0.45f), Math.round(size * 0.12f), Math.round(size * 0.45f),
         Math.round(size * 0.16f));
-    view.setText(text(name, place, count));
+    view.setText(text(name, place, count, grenades));
     view.setAlpha(1f);
     view.setVisibility(View.VISIBLE);
     view.animate().cancel();

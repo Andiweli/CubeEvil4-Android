@@ -714,11 +714,18 @@
     <string name="ingame_lang_bad_zip">Não é possível ler o arquivo ZIP (danificado, criptografado ou compactado de outra forma). Descompacte-o em um PC e importe a pasta.</string>
     <string name="ingame_lang_read_failed">Não foi possível ler o pacote: %1$s</string>
     <string name="ingame_quick_weapon">Troca rápida de arma</string>
-    <string name="ingame_quick_weapon_grenades">Granadas no ciclo</string>
     <string name="ingame_quick_dpad">Só direcional</string>
     <string name="ingame_quick_swipe">Só deslizar</string>
     <string name="ingame_quick_both">Direcional e deslizar</string>
-    <string name="ingame_quick_weapon_help">Troca rápida de arma: troque de arma sem abrir a maleta, na ordem da maleta (de cima à esquerda até embaixo à direita); a faca mantém seu próprio botão. Controle: direcional esquerda e direita (não ao mirar; o analógico continua andando e girando) ou as teclas atribuídas a \"Próxima arma\" e \"Arma anterior\". Teclado: 1 a 9 escolhem uma arma, a roda do mouse passa por elas (fora da mira). Toque: tocar no medidor de vida redondo escolhe a próxima arma; deslizar sobre ele para a esquerda a próxima, para a direita a anterior. Só direcional, Só deslizar, Direcional e deslizar: qual dos dois troca de arma (deslizar: tocar e deslizar no medidor de vida); as teclas atribuídas, o teclado e a roda do mouse trocam sempre que não estiver em Desligado. Granadas no ciclo: as granadas também.</string>
+    <string name="ingame_quick_weapon_help">Troca rápida de arma: troque de arma sem abrir a maleta, na ordem da maleta (de cima à esquerda até embaixo à direita); a faca mantém seu próprio botão. Controle: direcional esquerda e direita (não ao mirar; o analógico continua andando e girando) ou as teclas atribuídas a \"Próxima arma\" e \"Arma anterior\". Teclado: 1 a 9 escolhem uma arma, a roda do mouse passa por elas (fora da mira). Toque: tocar no medidor de vida redondo escolhe a próxima arma; deslizar sobre ele para a esquerda a próxima, para a direita a anterior. Só direcional, Só deslizar, Direcional e deslizar: qual dos dois troca de arma (deslizar: tocar e deslizar no medidor de vida); as teclas atribuídas, o teclado e a roda do mouse trocam sempre que não estiver em Desligado. Granadas: Desligado as deixa de fora; No ciclo as põe entre as armas; Direcional cima/baixo: cima e baixo percorrem a granada de mão, a incendiária, a de luz e o lança-minas (cada tipo uma vez, só o que está na maleta), esquerda e direita as outras armas. As teclas que você atribuir a \"Próxima granada\" e \"Granada anterior\" percorrem essa lista em qualquer ajuste.</string>
     <string name="ingame_act_next_weapon">Próxima arma</string>
     <string name="ingame_act_prev_weapon">Arma anterior</string>
+    <string name="ingame_act_minimap">Mostrar/ocultar minimapa</string>
+    <string name="ingame_act_next_grenade">Próxima granada</string>
+    <string name="ingame_act_prev_grenade">Granada anterior</string>
+    <string name="ingame_minimap_on">Minimapa ligado</string>
+    <string name="ingame_minimap_off">Minimapa desligado</string>
+    <string name="ingame_quick_grenades">Granadas</string>
+    <string name="ingame_grenades_cycle">No ciclo</string>
+    <string name="ingame_grenades_up_down">Direcional cima/baixo</string>
 </resources>

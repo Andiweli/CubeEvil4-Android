@@ -139,9 +139,10 @@ final class CoreMenu extends Dialog {
     /** "Knife parry" (1.1.8, Assists; CoreActivity.KNIFE_PARRY holds it): a knife slash just before a Ganado's swing. */
     default void knifeParryChanged(boolean on) { }
     /** "Quick weapon switch" (1.1.7; since 1.2.1 CoreActivity.QUICK_WEAPON_MODE: 0 off, 1 the D-pad only, 2 a swipe on
-     *  the life gauge only, 3 both) and its "Grenades in the cycle". */
+     *  the life gauge only, 3 both) and its "Grenades" (since 1.2.8 CoreActivity.QUICK_WEAPON_GRENADE_MODE: 0 off, 1 in
+     *  the cycle, 2 on the D-pad's up and down; until 1.2.7 the switch "Grenades in the cycle"). */
     default void quickWeaponModeChanged(int mode) { }
-    default void quickWeaponGrenadesChanged(boolean on) { }
+    default void quickWeaponGrenadesChanged(int mode) { }
     /** The cheat "Costumes · Leon's jacket" (1.0): Leon keeps his brown jacket (CoreBridge.setLeonJacket). */
     void leonJacketChanged(boolean on);
     /** The European discs are imported: the home page offers "Game language". */
@@ -1556,8 +1557,11 @@ final class CoreMenu extends Dialog {
     selector(quickRow, R.string.ingame_quick_weapon, texts(new int[] {R.string.ingame_off, R.string.ingame_quick_dpad,
         R.string.ingame_quick_swipe, R.string.ingame_quick_both}), CoreActivity.quickWeaponMode(input), 0,
         next -> host.quickWeaponModeChanged(next));
-    toggle(quickRow, R.string.ingame_quick_weapon_grenades,
-        input.getBoolean(CoreActivity.QUICK_WEAPON_GRENADES, false), on -> host.quickWeaponGrenadesChanged(on));
+    // (1.2.8, the project owner, 06.12.2026) "Grenades in the cycle" became a selector: Off › In the cycle › On D-pad
+    // up/down (the grenades and the Mine Thrower a list of their own on up and down); "On" of before is "In the cycle"
+    selector(quickRow, R.string.ingame_quick_grenades, texts(new int[] {R.string.ingame_off,
+        R.string.ingame_grenades_cycle, R.string.ingame_grenades_up_down}), CoreActivity.quickWeaponGrenades(input), 0,
+        next -> host.quickWeaponGrenadesChanged(next));
     // "Gentler QTEs" (wish of the project owner, 14.11.2026: Professional's quick-time events "not to be done by touch,
     // just about with a controller"): on by default; since 1.1.8 (the project owner, 28.11.2026) the whole width at the
     // comfort controls' end, under the quick weapon switch
@@ -1729,7 +1733,8 @@ final class CoreMenu extends Dialog {
       R.string.ingame_act_slash, R.string.ingame_act_ashley, R.string.ingame_act_inventory, R.string.ingame_act_map,
       R.string.ingame_act_options, R.string.ingame_act_menu, R.string.ingame_act_c_up, R.string.ingame_act_c_down,
       R.string.ingame_act_c_left, R.string.ingame_act_c_right, R.string.ingame_act_next_weapon,
-      R.string.ingame_act_prev_weapon};
+      R.string.ingame_act_prev_weapon, R.string.ingame_act_minimap, R.string.ingame_act_next_grenade,
+      R.string.ingame_act_prev_grenade};
 
   /** An action's name; the app menu's says "held: debug menu" only with the debug build's discs (the retail discs
    *  have none, 06.11.2026). */

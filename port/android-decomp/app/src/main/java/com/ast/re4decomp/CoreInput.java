@@ -55,7 +55,9 @@ public final class CoreInput {
   // what a key does for the app instead of the game
   public static final int APP_NONE = 0, APP_MENU = 1, APP_GX_DUMP = 2,
       // "Quick weapon switch" (1.1.7): the mapping's "Next weapon" / "Previous weapon"
-      APP_NEXT_WEAPON = 3, APP_PREV_WEAPON = 4;
+      APP_NEXT_WEAPON = 3, APP_PREV_WEAPON = 4,
+      // (1.2.8) the mapping's "Minimap on/off" and "Next grenade" / "Previous grenade"
+      APP_MINIMAP = 5, APP_NEXT_GRENADE = 6, APP_PREV_GRENADE = 7;
   // android.view.KeyEvent key codes
   static final int KEYCODE_DPAD_UP = 19, KEYCODE_DPAD_DOWN = 20, KEYCODE_DPAD_LEFT = 21,
       KEYCODE_DPAD_RIGHT = 22, KEYCODE_BUTTON_A = 96, KEYCODE_BUTTON_B = 97,
@@ -559,6 +561,9 @@ public final class CoreInput {
     if (single == ActionMap.APP_MENU) return APP_MENU;
     if (single == ActionMap.NEXT_WEAPON) return APP_NEXT_WEAPON;
     if (single == ActionMap.PREV_WEAPON) return APP_PREV_WEAPON;
+    if (single == ActionMap.MINIMAP) return APP_MINIMAP;
+    if (single == ActionMap.NEXT_GRENADE) return APP_NEXT_GRENADE;
+    if (single == ActionMap.PREV_GRENADE) return APP_PREV_GRENADE;
     return !keyboard && keyCode == KEYCODE_BUTTON_THUMBR && !m.uses(keyCode) ? APP_GX_DUMP : APP_NONE;
   }
 

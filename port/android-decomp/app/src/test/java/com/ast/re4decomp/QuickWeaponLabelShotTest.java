@@ -24,8 +24,9 @@ import org.robolectric.annotation.GraphicsMode;
  * "Quick weapon switch" (1.1.7): the label to the left of the life gauge, on its lowest line. The text and its place
  * (always); with RE4_LABEL_SHOTS, pictures for the project owner, ";" between them, each "base|x,y|name,place,count|
  * lang|touch|out": a picture of the game at the screen's size as the app shows it (gx_chunk_render with
- * RE4_GX_SCREEN), the gauge's left end and lowest line there (from the core's log), the label's text, the language
- * (de, en), 1 for the touch controls over it (the default layout) and the picture's file.
+ * RE4_GX_SCREEN), the gauge's left end and lowest line there (from the core's log), the label's text (name, place,
+ * count and, 1.2.8, ",g" for a switch in the grenades' list), the language (de, en), 1 for the touch controls over it
+ * (the default layout) and the picture's file.
  */
 @RunWith(org.robolectric.RobolectricTestRunner.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -34,6 +35,9 @@ public class QuickWeaponLabelShotTest {
   @Test public void textAndPlace() {
     assertEquals("‹  Red9  ›   2/5", QuickWeaponLabel.text("Red9", 2, 5).toString());
     assertEquals("‹  Handgun  ›", QuickWeaponLabel.text("Handgun", 0, 0).toString());
+    // (1.2.8) a switch in the grenades' list (the D-pad's up and down): up and down marks
+    assertEquals("▲  Hand Grenade  ▼   1/3", QuickWeaponLabel.text("Hand Grenade", 1, 3, true).toString());
+    assertEquals("‹  Red9  ›   2/5", QuickWeaponLabel.text("Red9", 2, 5, false).toString());
     try (var controller = Robolectric.buildActivity(Activity.class).create()) {
       QuickWeaponLabel label = new QuickWeaponLabel(controller.get());
       new FrameLayout(controller.get()).addView(label.view, new FrameLayout.LayoutParams(
@@ -59,6 +63,11 @@ public class QuickWeaponLabelShotTest {
       assertTrue(label.update(6, "Striker", 2, 4, 0, 0, 1920, 1080, 1457, 1037));
       assertTrue(label.view.getTranslationX() + label.view.getMeasuredWidth() <= 1400f);
       assertEquals(1037f, label.view.getTranslationY() + label.view.getMeasuredHeight(), 1f);
+      // (1.2.8) the grenades' list: its marks, the same place
+      assertTrue(label.update(7, "Flash Grenade", 3, 4, true, 0, 0, 1920, 1080, 1457, 1037));
+      assertEquals("▲  Flash Grenade  ▼   3/4", label.view.getText().toString());
+      assertTrue(label.update(8, "Rifle", 3, 4, false, 0, 0, 1920, 1080, 1457, 1037));
+      assertEquals("‹  Rifle  ›   3/4", label.view.getText().toString());
       label.reset();
       assertEquals(View.GONE, label.view.getVisibility());
     }
@@ -107,8 +116,8 @@ public class QuickWeaponLabelShotTest {
       }
       // as CoreActivity: clear of the touch controls shown
       label.avoid(touch != null ? touch.shownControls() : null);
-      label.show(n[0], Integer.parseInt(n[1]), Integer.parseInt(n[2]), 0, 0, w, h, Float.parseFloat(g[0]),
-          Float.parseFloat(g[1]));
+      label.show(n[0], Integer.parseInt(n[1]), Integer.parseInt(n[2]), n.length > 3 && "g".equals(n[3]), 0, 0, w, h,
+          Float.parseFloat(g[0]), Float.parseFloat(g[1]));
       if (touch != null) {
         android.graphics.RectF box = new android.graphics.RectF(label.view.getTranslationX(),
             label.view.getTranslationY(), label.view.getTranslationX() + label.view.getMeasuredWidth(),

@@ -148,6 +148,67 @@ public final class ActionMapTests {
     check(qw != null && qw.singleOn(CoreInput.KEYCODE_BUTTON_R1) == ActionMap.NEXT_WEAPON);
     check(qw.keys(ActionMap.MAP).length == 0);  // the map's R1 went (a key does one single action)
     check(ActionMap.decode(ActionMap.KIND_CONTROLLER, qw.encode()).equals(qw));
+    // (1.2.8) "Minimap on/off", "Next grenade", "Previous grenade": for both kinds, at the end of the numbers (saved
+    // mappings keep theirs), without keys by default, no GameCube button; the page has the minimap after the map and the
+    // grenades after the weapons; a key on one is its single action (CoreInput.appFunctionOf)
+    check(ActionMap.MINIMAP == 22 && ActionMap.NEXT_GRENADE == 23 && ActionMap.PREV_GRENADE == 24
+        && ActionMap.ACTIONS == 25 && ActionMap.NAMES.length == ActionMap.ACTIONS
+        && ActionMap.OUT.length == ActionMap.ACTIONS && ActionMap.HOLD.length == ActionMap.ACTIONS);
+    for (int kind : new int[] {ActionMap.KIND_CONTROLLER, ActionMap.KIND_KEYBOARD}) {
+      ActionMap d = ActionMap.defaults(kind);
+      for (int a : new int[] {ActionMap.MINIMAP, ActionMap.NEXT_GRENADE, ActionMap.PREV_GRENADE}) {
+        check(ActionMap.available(kind, a) && d.keys(a).length == 0 && !ActionMap.combination(a)
+            && ActionMap.OUT[a] == 0);
+      }
+    }
+    {
+      int at = -1, map = -1, prev = -1, nextG = -1, prevG = -1;
+      boolean[] once = new boolean[ActionMap.ACTIONS];
+      for (int i = 0; i < ActionMap.PAGE.length; i++) {
+        check(!once[ActionMap.PAGE[i]]);
+        once[ActionMap.PAGE[i]] = true;
+        if (ActionMap.PAGE[i] == ActionMap.MINIMAP) at = i;
+        if (ActionMap.PAGE[i] == ActionMap.MAP) map = i;
+        if (ActionMap.PAGE[i] == ActionMap.PREV_WEAPON) prev = i;
+        if (ActionMap.PAGE[i] == ActionMap.NEXT_GRENADE) nextG = i;
+        if (ActionMap.PAGE[i] == ActionMap.PREV_GRENADE) prevG = i;
+      }
+      check(at == map + 1 && nextG == prev + 1 && prevG == nextG + 1);
+    }
+    ActionMap mm = ActionMap.defaults(ActionMap.KIND_CONTROLLER)
+        .assign(ActionMap.MINIMAP, new int[] {CoreInput.KEYCODE_BUTTON_THUMBL})
+        .assign(ActionMap.NEXT_GRENADE, new int[] {CoreInput.KEYCODE_BUTTON_R1})
+        .assign(ActionMap.PREV_GRENADE, new int[] {CoreInput.KEYCODE_BUTTON_L1});
+    check(mm.singleOn(CoreInput.KEYCODE_BUTTON_THUMBL) == ActionMap.MINIMAP
+        && mm.singleOn(CoreInput.KEYCODE_BUTTON_R1) == ActionMap.NEXT_GRENADE
+        && mm.singleOn(CoreInput.KEYCODE_BUTTON_L1) == ActionMap.PREV_GRENADE);
+    check(mm.keys(ActionMap.MAP).length == 0);  // the map's R1 went to the grenades
+    check(press(mm, CoreInput.KEYCODE_BUTTON_THUMBL) == 0 && press(mm, CoreInput.KEYCODE_BUTTON_R1) == 0);
+    check(ActionMap.decode(ActionMap.KIND_CONTROLLER, mm.encode()).equals(mm));
+    check(mm.encode().contains("22=106") && mm.encode().contains("23=103") && mm.encode().contains("24=102"));
+    // the player's mapping of the report (1.2.7: next weapon R1, previous L1, the map L3), saved before 1.2.8: it stays
+    // as it was, the three new actions without keys
+    {
+      ActionMap was = ActionMap.defaults(ActionMap.KIND_CONTROLLER)
+          .assign(ActionMap.NEXT_WEAPON, new int[] {CoreInput.KEYCODE_BUTTON_R1})
+          .assign(ActionMap.PREV_WEAPON, new int[] {CoreInput.KEYCODE_BUTTON_L1})
+          .assign(ActionMap.MAP, new int[] {CoreInput.KEYCODE_BUTTON_THUMBL});
+      StringBuilder saved = new StringBuilder();
+      for (String part : was.encode().split(";")) {
+        int n = Integer.parseInt(part.substring(0, part.indexOf('=')));
+        if (n < ActionMap.MINIMAP) saved.append(saved.length() == 0 ? "" : ";").append(part);
+      }
+      check(!saved.toString().contains("22=") && saved.toString().contains("21=102"));
+      ActionMap back = ActionMap.decode(ActionMap.KIND_CONTROLLER, saved.toString());
+      check(back.equals(was));
+      check(back.keys(ActionMap.MINIMAP).length == 0 && back.keys(ActionMap.NEXT_GRENADE).length == 0
+          && back.keys(ActionMap.PREV_GRENADE).length == 0);
+      check(back.singleOn(CoreInput.KEYCODE_BUTTON_THUMBL) == ActionMap.MAP
+          && back.singleOn(CoreInput.KEYCODE_BUTTON_L1) == ActionMap.PREV_WEAPON);
+      // ... and the minimap then put on L3: the map takes the minimap's old key, none
+      ActionMap moved = back.assign(ActionMap.MINIMAP, new int[] {CoreInput.KEYCODE_BUTTON_THUMBL});
+      check(moved.singleOn(CoreInput.KEYCODE_BUTTON_THUMBL) == ActionMap.MINIMAP && moved.keys(ActionMap.MAP).length == 0);
+    }
     // a mapping saved before 0.99.15 (no C stick in it): the C stick takes its default keys where they are free
     String old = "0=51;1=47;2=29;3=32;4=33;5=59;6=65538;7=65538+65537;8=65538+46;9=31;10=31+65537;11=45;12=61;13=41;"
         + "14=111;15=131";

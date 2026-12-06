@@ -1394,8 +1394,8 @@ public class CoreMenuLayoutTest {
   }
 
   /** "Quick weapon switch" (1.2.1, the project owner, 29.11.2026): a selector Off › D-pad only › Swipe only › D-pad and
-   *  swipe under Controls → Assists, beside "Grenades in the cycle"; a saved "On" of before is "D-pad and swipe"; each
-   *  step goes to the host; the core's word leaves out the D-pad or the life gauge. */
+   *  swipe under Controls → Assists, beside "Grenades" (1.2.8; until 1.2.7 "Grenades in the cycle"); a saved "On" of
+   *  before is "D-pad and swipe"; each step goes to the host; the core's word leaves out the D-pad or the life gauge. */
   @Test public void quickWeaponSelectorWithItsFourSteps() throws Exception {
     try (var controller = Robolectric.buildActivity(Activity.class).create()) {
       Activity activity = controller.get();
@@ -1415,7 +1415,7 @@ public class CoreMenuLayoutTest {
       show.invoke(menu, 3, false);  // CONTROLS
       View root = (View) field(menu, "root");
       ArrowSelector quick = selectorNamed(root, activity.getString(R.string.ingame_quick_weapon));
-      Button grenades = findButton(root, activity.getString(R.string.ingame_quick_weapon_grenades));
+      ArrowSelector grenades = selectorNamed(root, activity.getString(R.string.ingame_quick_grenades));
       assertNotNull(quick);
       assertNotNull(grenades);
       assertSame("beside the grenades", grenades.getParent(), quick.getParent());
@@ -1437,10 +1437,59 @@ public class CoreMenuLayoutTest {
       input.edit().clear().apply();
       assertEquals(0, CoreActivity.quickWeaponMode(input));
       // the core's word (re4_core_quick_weapon): on | grenades << 1 | 4 without the D-pad | 8 without the life gauge
-      assertEquals(0x40000000 | 4 | 8, CoreActivity.quickWeaponHow(0, false));
-      assertEquals(0x40000000 | 1 | 8, CoreActivity.quickWeaponHow(CoreActivity.QUICK_DPAD, false));
-      assertEquals(0x40000000 | 1 | 2 | 4, CoreActivity.quickWeaponHow(CoreActivity.QUICK_SWIPE, true));
-      assertEquals(0x40000000 | 1, CoreActivity.quickWeaponHow(3, false));
+      // | 16 the grenades on the D-pad's up and down (1.2.8)
+      assertEquals(0x40000000 | 4 | 8, CoreActivity.quickWeaponHow(0, CoreActivity.GRENADES_OFF));
+      assertEquals(0x40000000 | 1 | 8, CoreActivity.quickWeaponHow(CoreActivity.QUICK_DPAD, CoreActivity.GRENADES_OFF));
+      assertEquals(0x40000000 | 1 | 2 | 4,
+          CoreActivity.quickWeaponHow(CoreActivity.QUICK_SWIPE, CoreActivity.GRENADES_CYCLE));
+      assertEquals(0x40000000 | 1, CoreActivity.quickWeaponHow(3, CoreActivity.GRENADES_OFF));
+      assertEquals(0x40000000 | 1 | 16, CoreActivity.quickWeaponHow(3, CoreActivity.GRENADES_UP_DOWN));
+    }
+  }
+
+  /** "Grenades" (1.2.8, the project owner, 06.12.2026): the switch "Grenades in the cycle" became a selector Off › In the
+   *  cycle › On D-pad up/down; a saved switch of before is taken over (on: In the cycle, off: Off), Off without either;
+   *  each step goes to the host; the help says what the three do. */
+  @Test public void grenadesSelectorWithItsThreeSteps() throws Exception {
+    try (var controller = Robolectric.buildActivity(Activity.class).create()) {
+      Activity activity = controller.get();
+      android.content.SharedPreferences input = activity.getSharedPreferences(CoreActivity.INPUT_PREFS, 0);
+      input.edit().clear().apply();
+      assertEquals("nothing saved: Off", CoreActivity.GRENADES_OFF, CoreActivity.quickWeaponGrenades(input));
+      input.edit().putBoolean(CoreActivity.QUICK_WEAPON_GRENADES, false).apply();
+      assertEquals("Off of 1.2.7", CoreActivity.GRENADES_OFF, CoreActivity.quickWeaponGrenades(input));
+      input.edit().putBoolean(CoreActivity.QUICK_WEAPON_GRENADES, true).apply();
+      assertEquals("On of 1.2.7: In the cycle", CoreActivity.GRENADES_CYCLE, CoreActivity.quickWeaponGrenades(input));
+      final int[] sent = {-1};
+      CoreMenu.Host host = (CoreMenu.Host) java.lang.reflect.Proxy.newProxyInstance(CoreMenu.Host.class.getClassLoader(),
+          new Class<?>[] {CoreMenu.Host.class}, (proxy, method, args) -> {
+            if (method.getName().equals("quickWeaponGrenadesChanged")) sent[0] = (Integer) args[0];
+            return method.getReturnType() == boolean.class ? Boolean.TRUE
+                : method.getReturnType() == float.class ? (Object) 1f : method.getReturnType() == int.class ? (Object) 0
+                : method.getReturnType() == double.class ? (Object) 60.0 : null;
+          });
+      CoreMenu menu = new CoreMenu(activity, host, false, 1920, 1080);
+      Method show = CoreMenu.class.getDeclaredMethod("showPage", int.class, boolean.class); show.setAccessible(true);
+      show.invoke(menu, 3, false);  // CONTROLS
+      View root = (View) field(menu, "root");
+      ArrowSelector grenades = selectorNamed(root, activity.getString(R.string.ingame_quick_grenades));
+      assertNotNull(grenades);
+      assertEquals(3, grenades.count());
+      assertTrue(grenades.getText().toString().contains(activity.getString(R.string.ingame_grenades_cycle)));
+      assertTrue(grenades.step(1));
+      assertEquals(CoreActivity.GRENADES_UP_DOWN, sent[0]);
+      assertTrue(grenades.getText().toString().contains(activity.getString(R.string.ingame_grenades_up_down)));
+      assertTrue(grenades.step(1));
+      assertEquals(CoreActivity.GRENADES_OFF, sent[0]);
+      assertTrue(grenades.getText().toString().contains(activity.getString(R.string.ingame_off)));
+      String help = activity.getString(R.string.ingame_quick_weapon_help);
+      assertTrue(help.contains(activity.getString(R.string.ingame_grenades_up_down))
+          && help.contains(activity.getString(R.string.ingame_act_next_grenade)));
+      // the new setting wins over the switch of before
+      input.edit().putInt(CoreActivity.QUICK_WEAPON_GRENADE_MODE, CoreActivity.GRENADES_UP_DOWN).apply();
+      assertEquals(CoreActivity.GRENADES_UP_DOWN, CoreActivity.quickWeaponGrenades(input));
+      input.edit().putInt(CoreActivity.QUICK_WEAPON_GRENADE_MODE, 7).apply();
+      assertEquals("out of range: the last", CoreActivity.GRENADES_UP_DOWN, CoreActivity.quickWeaponGrenades(input));
     }
   }
 

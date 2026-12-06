@@ -4371,13 +4371,14 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_quickReload(
 }
 
 // "Quick weapon switch" (1.1.7, runtime/quick_weapon.cpp): how 0x40000000 | on | grenades << 1 the menu's switches,
-// +1 / -1 the next / previous weapon of the case, 101..109 its 1st..9th (the keyboard's 1..9)
+// +1 / -1 the next / previous weapon of the case, 101..109 its 1st..9th (the keyboard's 1..9), +2 / -2 the next /
+// previous grenade (1.2.8, the grenades and the Mine Thrower)
 extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_quickWeapon(JNIEnv *, jclass, jint how) {
   if (api.quickWeapon) api.quickWeapon(how, nullptr, 0, nullptr);
 }
 
 // The quick weapon switch's state for the app's label (CoreActivity): out[0] the switches done, out[1] the last one's
-// place, out[2] the count; out[3..6] the picture's box on the surface (x, y down, width, height, buffer pixels);
+// place, out[2] the count (| 0x10000: a switch in the grenades' list, 1.2.8); out[3..6] the picture's box on the surface (x, y down, width, height, buffer pixels);
 // out[7], out[8] the life gauge's left end and its lowest line on the surface (the label goes to its left on that
 // line; -1 when the core does not know it). Returns the last weapon's name, null with a core without it.
 extern "C" JNIEXPORT jstring JNICALL Java_com_ast_re4decomp_CoreBridge_quickWeaponState(JNIEnv *env, jclass,

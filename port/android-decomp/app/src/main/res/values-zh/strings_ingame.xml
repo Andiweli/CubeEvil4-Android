@@ -708,11 +708,18 @@
     <string name="ingame_lang_bad_zip">无法读取 ZIP 文件（已损坏、已加密或以其他方式压缩）。请在电脑上解压并导入文件夹。</string>
     <string name="ingame_lang_read_failed">无法读取语言包：%1$s</string>
     <string name="ingame_quick_weapon">快速切换武器</string>
-    <string name="ingame_quick_weapon_grenades">手雷也参与切换</string>
     <string name="ingame_quick_dpad">仅十字键</string>
     <string name="ingame_quick_swipe">仅滑动</string>
     <string name="ingame_quick_both">十字键和滑动</string>
-    <string name="ingame_quick_weapon_help">快速切换武器：无需打开手提箱即可切换武器，按手提箱中的顺序（从左上到右下）；小刀保留自己的按键。手柄：十字键左右（瞄准时除外；摇杆仍可行走和转身），或你为“下一把武器”和“上一把武器”设置的按键。键盘：1 到 9 直接选择武器，鼠标滚轮依次切换（瞄准镜外）。触屏：点击圆形生命值表选择下一把武器，在其上向左滑动为下一把，向右为上一把。仅十字键、仅滑动、十字键和滑动：选择由哪一种切换武器（滑动：在生命值表上点击和滑动）；设置的按键、键盘和鼠标滚轮只要不是“关”就始终可以切换。 手雷也参与切换：手雷也包括在内。</string>
+    <string name="ingame_quick_weapon_help">快速切换武器：无需打开手提箱即可切换武器，按手提箱中的顺序（从左上到右下）；小刀保留自己的按键。手柄：十字键左右（瞄准时除外；摇杆仍可行走和转身），或你为“下一把武器”和“上一把武器”设置的按键。键盘：1 到 9 直接选择武器，鼠标滚轮依次切换（瞄准镜外）。触屏：点击圆形生命值表选择下一把武器，在其上向左滑动为下一把，向右为上一把。仅十字键、仅滑动、十字键和滑动：选择由哪一种切换武器（滑动：在生命值表上点击和滑动）；设置的按键、键盘和鼠标滚轮只要不是“关”就始终可以切换。 手雷：“关”不包括手雷；“参与切换”把手雷放在武器之间；“十字键上/下”：上和下依次切换手雷、燃烧手雷、闪光手雷和地雷发射器（每种一次，仅限手提箱中的），左和右切换其他武器。你为“下一个手雷”和“上一个手雷”设置的按键在任何设置下都会切换这个列表。</string>
     <string name="ingame_act_next_weapon">下一把武器</string>
     <string name="ingame_act_prev_weapon">上一把武器</string>
+    <string name="ingame_act_minimap">小地图开/关</string>
+    <string name="ingame_act_next_grenade">下一个手雷</string>
+    <string name="ingame_act_prev_grenade">上一个手雷</string>
+    <string name="ingame_minimap_on">小地图：开</string>
+    <string name="ingame_minimap_off">小地图：关</string>
+    <string name="ingame_quick_grenades">手雷</string>
+    <string name="ingame_grenades_cycle">参与切换</string>
+    <string name="ingame_grenades_up_down">十字键上/下</string>
 </resources>

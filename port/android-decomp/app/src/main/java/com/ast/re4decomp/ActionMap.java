@@ -30,20 +30,23 @@ public final class ActionMap {
       // each tilts it fully that way; up zooms the scope and the binoculars in, down out, as on the GameCube
       C_UP = 16, C_DOWN = 17, C_LEFT = 18, C_RIGHT = 19,
       // "Quick weapon switch" (1.1.7): the case's next / previous weapon (the app's, no GameCube button; unset)
-      NEXT_WEAPON = 20, PREV_WEAPON = 21, ACTIONS = 22;
+      NEXT_WEAPON = 20, PREV_WEAPON = 21,
+      // (1.2.8, decisions of the project owner, 06.12.2026) the minimap on or off (the menu's "Minimap", kept), and the
+      // next / previous of the grenades and the Mine Thrower (the quick weapon switch's second list): the app's, unset
+      MINIMAP = 22, NEXT_GRENADE = 23, PREV_GRENADE = 24, ACTIONS = 25;
   /** The actions in the order of the page: the C stick after the moves. */
   public static final int[] PAGE = {MOVE_FORWARD, MOVE_BACK, MOVE_LEFT, MOVE_RIGHT, C_UP, C_DOWN, C_LEFT, C_RIGHT,
-      ACTION, RUN, AIM, FIRE, RELOAD, KNIFE, SLASH, ASHLEY, INVENTORY, MAP, OPTIONS, APP_MENU, NEXT_WEAPON,
-      PREV_WEAPON};
+      ACTION, RUN, AIM, FIRE, RELOAD, KNIFE, SLASH, ASHLEY, INVENTORY, MAP, MINIMAP, OPTIONS, APP_MENU, NEXT_WEAPON,
+      PREV_WEAPON, NEXT_GRENADE, PREV_GRENADE};
   public static final int KIND_CONTROLLER = 0, KIND_KEYBOARD = 1;
 
   /** The GameCube button of each action (the moves: the stick; the app's menu: none). */
   static final int[] OUT = {0, 0, 0, 0, CoreInput.GC_A, CoreInput.GC_B, CoreInput.GC_R, CoreInput.GC_A,
       CoreInput.GC_B, CoreInput.GC_L, CoreInput.GC_A, CoreInput.GC_X, CoreInput.GC_Y, CoreInput.GC_Z,
-      CoreInput.GC_START, 0, 0, 0, 0, 0, 0, 0};
+      CoreInput.GC_START, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
   /** The action a combination holds with its first key; -1: a single key. */
   static final int[] HOLD = {-1, -1, -1, -1, -1, -1, -1, AIM, AIM, -1, KNIFE, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
-      -1};
+      -1, -1, -1, -1};
 
   // android.view.KeyEvent key codes
   static final int KEY_I = 37, KEY_J = 38, KEY_K = 39, KEY_L = 40;
@@ -303,7 +306,7 @@ public final class ActionMap {
 
   static final String[] NAMES = {"forward", "back", "left", "right", "action", "run", "aim", "fire", "reload",
       "knife", "slash", "Ashley", "inventory", "map", "options", "app menu", "C up", "C down", "C left", "C right",
-      "next weapon", "previous weapon"};
+      "next weapon", "previous weapon", "minimap", "next grenade", "previous grenade"};
 
   /** For the log: "action = A, run = B, …, fire = R2+A" with the keys' names. */
   public String describe(java.util.function.IntFunction<String> keyName) {

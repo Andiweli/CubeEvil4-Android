@@ -715,11 +715,18 @@
     <string name="ingame_lang_bad_zip">Le fichier ZIP est illisible (endommagé, chiffré ou compressé autrement). Décompresse-le sur un PC et importe le dossier.</string>
     <string name="ingame_lang_read_failed">Le pack n’a pas pu être lu : %1$s</string>
     <string name="ingame_quick_weapon">Changement d\'arme rapide</string>
-    <string name="ingame_quick_weapon_grenades">Grenades dans le cycle</string>
     <string name="ingame_quick_dpad">Croix seulement</string>
     <string name="ingame_quick_swipe">Glisser seulement</string>
     <string name="ingame_quick_both">Croix et glisser</string>
-    <string name="ingame_quick_weapon_help">Changement d\'arme rapide : changer d\'arme sans ouvrir la mallette, dans l\'ordre de la mallette (d\'en haut à gauche à en bas à droite) ; le couteau garde son propre bouton. Manette : croix gauche et droite (pas en visant ; le stick continue de marcher et de tourner) ou les touches attribuées à « Arme suivante » et « Arme précédente ». Clavier : 1 à 9 choisissent une arme, la molette de la souris les fait défiler (hors de la lunette). Tactile : toucher la jauge de vie ronde choisit l\'arme suivante ; glisser dessus vers la gauche la suivante, vers la droite la précédente. Croix seulement, Glisser seulement, Croix et glisser : lequel des deux change d\'arme (glisser : toucher et glisser sur la jauge de vie) ; les touches attribuées, le clavier et la molette de la souris changent toujours, sauf sur Désactivé. Grenades dans le cycle : les grenades aussi.</string>
+    <string name="ingame_quick_weapon_help">Changement d\'arme rapide : changer d\'arme sans ouvrir la mallette, dans l\'ordre de la mallette (d\'en haut à gauche à en bas à droite) ; le couteau garde son propre bouton. Manette : croix gauche et droite (pas en visant ; le stick continue de marcher et de tourner) ou les touches attribuées à « Arme suivante » et « Arme précédente ». Clavier : 1 à 9 choisissent une arme, la molette de la souris les fait défiler (hors de la lunette). Tactile : toucher la jauge de vie ronde choisit l\'arme suivante ; glisser dessus vers la gauche la suivante, vers la droite la précédente. Croix seulement, Glisser seulement, Croix et glisser : lequel des deux change d\'arme (glisser : toucher et glisser sur la jauge de vie) ; les touches attribuées, le clavier et la molette de la souris changent toujours, sauf sur Désactivé. Grenades : Désactivé les laisse de côté ; Dans le cycle les place entre les armes ; Croix haut/bas : haut et bas parcourent la grenade, la grenade incendiaire, la grenade aveuglante et le lance-mines (chaque type une fois, seulement ce qui est dans la mallette), gauche et droite les autres armes. Les touches attribuées à \"Grenade suivante\" et \"Grenade précédente\" parcourent cette liste quel que soit le réglage.</string>
     <string name="ingame_act_next_weapon">Arme suivante</string>
     <string name="ingame_act_prev_weapon">Arme précédente</string>
+    <string name="ingame_act_minimap">Afficher/masquer la mini-carte</string>
+    <string name="ingame_act_next_grenade">Grenade suivante</string>
+    <string name="ingame_act_prev_grenade">Grenade précédente</string>
+    <string name="ingame_minimap_on">Mini-carte affichée</string>
+    <string name="ingame_minimap_off">Mini-carte masquée</string>
+    <string name="ingame_quick_grenades">Grenades</string>
+    <string name="ingame_grenades_cycle">Dans le cycle</string>
+    <string name="ingame_grenades_up_down">Croix haut/bas</string>
 </resources>
