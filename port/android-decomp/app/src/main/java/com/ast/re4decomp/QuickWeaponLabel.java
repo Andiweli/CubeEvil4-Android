@@ -16,7 +16,8 @@ import android.widget.TextView;
  * game's English item name, like every text in the picture. CoreActivity asks the core every 100 ms while the switch
  * is on (CoreBridge.quickWeaponState) and hands the state over (update); a new count of switches shows the label.
  * (1.2.8) A switch in the grenades' list (the D-pad's up and down, "Next grenade" / "Previous grenade") shows "▲  Hand
- * Grenade  ▼   1/3", its place among the grenades and the Mine Thrower in the case.
+ * Grenade  ▼   1/3", its place among the grenades and the Mine Thrower in the case; the up and down marks are the
+ * weapons' "‹" and "›" turned a quarter (TurnedMark).
  */
 final class QuickWeaponLabel {
   static final long SHOW_MS = 1500, POLL_MS = 100;
@@ -28,6 +29,8 @@ final class QuickWeaponLabel {
   static final int NAME = 0xFF969688, PLACE = 0xFF7A7A6E, PLATE = 0x99101010, SHADOW = 0xE6000000;
   /** The text's size and the gap to the gauge, of the picture's height (the gauge's own words: "Leon" ~3 %). */
   static final float SIZE = 0.042f, GAP = 0.015f;
+  /** The letters' shadow, of the text's size: its blur and its offset to the right and down. */
+  static final float SHADOW_BLUR = 0.12f, SHADOW_DX = 0.04f, SHADOW_DY = 0.05f;
 
   final TextView view;
   private int seen = -1;
@@ -56,14 +59,69 @@ final class QuickWeaponLabel {
   /** The label's text: "‹  name  ›   place/count" (the place only with a count). */
   static CharSequence text(String name, int place, int count) { return text(name, place, count, false); }
 
-  /** The label's text; `grenades`: a switch in the grenades' list (1.2.8), "▲  name  ▼   place/count". */
+  /**
+   * The label's text; `grenades`: a switch in the grenades' list (1.2.8), "▲  name  ▼   place/count", its up and down
+   * marks the weapons' "‹" and "›" turned a quarter clockwise (TurnedMark; the project owner, 06.12.2026: the grenades'
+   * arrows looked other than the weapons').
+   */
   static CharSequence text(String name, int place, int count, boolean grenades) {
     String s = (grenades ? "▲  " : "‹  ") + name + (grenades ? "  ▼" : "  ›");
-    if (count <= 0 || place <= 0) return s;
-    android.text.SpannableString t = new android.text.SpannableString(s + "   " + place + "/" + count);
-    t.setSpan(new android.text.style.ForegroundColorSpan(PLACE), s.length(), t.length(), 0);
-    t.setSpan(new android.text.style.RelativeSizeSpan(0.75f), s.length(), t.length(), 0);
+    if ((count <= 0 || place <= 0) && !grenades) return s;
+    android.text.SpannableString t = new android.text.SpannableString(
+        count <= 0 || place <= 0 ? s : s + "   " + place + "/" + count);
+    if (grenades) {
+      t.setSpan(new TurnedMark("‹"), 0, 1, 0);
+      t.setSpan(new TurnedMark("›"), s.length() - 1, s.length(), 0);
+    }
+    if (t.length() > s.length()) {
+      t.setSpan(new android.text.style.ForegroundColorSpan(PLACE), s.length(), t.length(), 0);
+      t.setSpan(new android.text.style.RelativeSizeSpan(0.75f), s.length(), t.length(), 0);
+    }
     return t;
+  }
+
+  /**
+   * (1.2.8) The grenades' up and down marks: the weapons' mark ("‹" up, "›" down) in the label's own font, size,
+   * colour and shadow, turned a quarter clockwise about the middle of its ink. Its place is as wide as the turned ink
+   * plus the mark's own space on its left and right, its ink's middle as high as the weapons' marks'; so the gaps to
+   * the name are the weapons' gaps. The shadow keeps the letters' direction (down right): the turned canvas would
+   * turn it too, so its offset is turned back.
+   */
+  static final class TurnedMark extends android.text.style.ReplacementSpan {
+    final String mark;
+
+    TurnedMark(String mark) { this.mark = mark; }
+
+    /** The mark's ink, relative to its origin on the baseline (unturned). */
+    private android.graphics.RectF ink(android.graphics.Paint p) {
+      android.graphics.Path path = new android.graphics.Path();
+      p.getTextPath(mark, 0, mark.length(), 0f, 0f, path);
+      android.graphics.RectF b = new android.graphics.RectF();
+      path.computeBounds(b, true);
+      if (b.isEmpty()) b.set(0f, -p.getTextSize() * 0.5f, p.getTextSize() * 0.3f, 0f);
+      return b;
+    }
+
+    @Override public int getSize(android.graphics.Paint p, CharSequence text, int start, int end,
+        android.graphics.Paint.FontMetricsInt fm) {
+      if (fm != null) p.getFontMetricsInt(fm);
+      android.graphics.RectF b = ink(p);
+      return Math.round(b.left + b.height() + p.measureText(mark) - b.right);
+    }
+
+    @Override public void draw(android.graphics.Canvas c, CharSequence text, int start, int end, float x, int top,
+        int y, int bottom, android.graphics.Paint p) {
+      android.graphics.RectF b = ink(p);
+      final float size = p.getTextSize();
+      c.save();
+      c.translate(x + b.left + b.height() / 2f, y + b.centerY());
+      c.rotate(90f);
+      // the label's shadow (show) with its offset turned back: (dx, dy) on the screen is (dy, -dx) on the turned canvas
+      p.setShadowLayer(size * SHADOW_BLUR, size * SHADOW_DY, -size * SHADOW_DX, SHADOW);
+      c.drawText(mark, -b.centerX(), -b.centerY(), p);
+      p.setShadowLayer(size * SHADOW_BLUR, size * SHADOW_DX, size * SHADOW_DY, SHADOW);
+      c.restore();
+    }
   }
 
   /**
@@ -105,7 +163,7 @@ final class QuickWeaponLabel {
       float gaugeBottom) {
     final float size = Math.max(10f, h * SIZE), gap = h * GAP;
     view.setTextSize(TypedValue.COMPLEX_UNIT_PX, size);
-    view.setShadowLayer(size * 0.12f, size * 0.04f, size * 0.05f, SHADOW);
+    view.setShadowLayer(size * SHADOW_BLUR, size * SHADOW_DX, size * SHADOW_DY, SHADOW);
     plate.setCornerRadius(size * 0.3f);
     view.setPadding(Math.round(size * 0.45f), Math.round(size * 0.12f), Math.round(size * 0.45f),
         Math.round(size * 0.16f));

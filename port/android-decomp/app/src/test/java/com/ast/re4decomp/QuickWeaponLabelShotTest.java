@@ -38,6 +38,20 @@ public class QuickWeaponLabelShotTest {
     // (1.2.8) a switch in the grenades' list (the D-pad's up and down): up and down marks
     assertEquals("▲  Hand Grenade  ▼   1/3", QuickWeaponLabel.text("Hand Grenade", 1, 3, true).toString());
     assertEquals("‹  Red9  ›   2/5", QuickWeaponLabel.text("Red9", 2, 5, false).toString());
+    // (1.2.8, owner 06.12.2026) the up and down marks are the weapons' "‹" and "›", turned (not the font's ▲ ▼)
+    for (CharSequence g : new CharSequence[] {QuickWeaponLabel.text("Hand Grenade", 1, 3, true),
+        QuickWeaponLabel.text("Hand Grenade", 0, 0, true)}) {
+      android.text.Spanned sp = (android.text.Spanned) g;
+      QuickWeaponLabel.TurnedMark[] marks = sp.getSpans(0, sp.length(), QuickWeaponLabel.TurnedMark.class);
+      assertEquals(2, marks.length);
+      java.util.Arrays.sort(marks, (a, b) -> sp.getSpanStart(a) - sp.getSpanStart(b));
+      assertEquals("‹", marks[0].mark);
+      assertEquals(0, sp.getSpanStart(marks[0]));
+      assertEquals("›", marks[1].mark);
+      assertEquals('▼', sp.charAt(sp.getSpanStart(marks[1])));
+    }
+    assertEquals(0, ((android.text.Spanned) QuickWeaponLabel.text("Red9", 2, 5, false)).getSpans(0, 3,
+        QuickWeaponLabel.TurnedMark.class).length);
     try (var controller = Robolectric.buildActivity(Activity.class).create()) {
       QuickWeaponLabel label = new QuickWeaponLabel(controller.get());
       new FrameLayout(controller.get()).addView(label.view, new FrameLayout.LayoutParams(

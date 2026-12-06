@@ -1141,7 +1141,7 @@ App: aus dem Schalter „Grenades in the cycle“ wird die Auswahl „Grenades: 
 aus = Off; Standard Off; `CoreActivity.quickWeaponGrenades`), Hilfetext ergänzt. Das Wort an den Kern bekommt Bit 16 („On
 D-pad up/down“; Bit 2 bleibt „In the cycle“). Neue Aktionen „Next Grenade“ / „Previous Grenade“ (`ActionMap` 23/24, ohne
 Taste, nach den Waffen-Aktionen), Anfragen +2 / -2; sie gehen bei jeder Einstellung von „Grenades“, solange der Schnellwechsel
-an ist. Die Anzeige links der Lebensanzeige zeigt einen Wechsel in dieser Liste als „▲ Hand Grenade ▼ 1/4“ (der Kern meldet die
+an ist. Die Anzeige links der Lebensanzeige zeigt einen Wechsel in dieser Liste als „▲ Hand Grenade ▼ 1/4“ (Pfeile hoch/runter, siehe 7.; der Kern meldet die
 Liste als Bit 0x10000 der Anzahl; IPC-Form unverändert).
 Kern (`runtime/quick_weapon.cpp`): eine zweite Liste aus Hand-, Brand-, Blendgranate und Minenwerfer (`Weapon::grenade` 1–4)
 in dieser festen Reihenfolge, jede Art einmal (die zwei Nummern des Minenwerfers 0x36/0xAB eine Art), nur was im Koffer liegt;
@@ -1158,7 +1158,7 @@ hoch zurück auf den Minenwerfer, rechts/links nur Handgun ↔ Rocket Launcher (
 wechseln trotzdem in der Granatenliste; Koffer offen: hoch/runter beim Spiel („a menu“), danach im Spiel wieder Wechsel; im
 Titelmenü beim Spiel; ohne Granaten „no grenade and no Mine Thrower in the case“. 0 Abstürze. Kern-Build i686 mit Laufzeit-
 und Kerntests 0 Fehler; `CoreMenuLayoutTest` (Auswahl, drei Schritte, Übernahme des alten Schalters, Kernwort mit Bit 16),
-`QuickWeaponLabelShotTest` (▲ ▼; Bild nach einem Wechsel über dem echten Spielbild: Leon mit Handgranate, Ring „02“).
+`QuickWeaponLabelShotTest` (Pfeile hoch/runter; Bild nach einem Wechsel über dem echten Spielbild: Leon mit Handgranate, Ring „02“).
 Nicht auf einem Gerät. Windows: derselbe Kern, die Granatenliste kommt dort ohne Menüzeile
 und ohne Bit 16 nie zum Zug (ruht). OUYA: nicht gewünscht.
 
@@ -1186,6 +1186,26 @@ wieder da. Log: im Zielfernrohr jetzt „dof: … none“ statt „event far …
 Kerntests 0 Fehler, 0 Abstürze. Bilder `builds/workthread-1.2.8/pictures/scope` (außerhalb des Repositorys). Nicht auf
 einem Gerät; der Schießstand (gleiche Zielfernrohr-Kamera) nicht eigens geprüft. Windows: gleicher Kern (ruht). OUYA:
 siehe `ouya-machbarkeit.md` 1.2.8-OUYA.
+
+### 7. Granaten-Anzeige: Pfeile wie bei den Waffen (Projektinhaber 06.12.2026)
+
+Wunsch des Projektinhabers: „Der auf/ab Pfeil beim Granaten-Umschalter unterscheidet sich von den links/rechts Pfeilen der
+Waffenumschaltung. Bitte passe die Granaten-Pfeile an.“ Bisher standen in der Anzeige nach einem Wechsel in der
+Granatenliste (5.) die Schriftzeichen ▲ ▼ (gefüllte Dreiecke), bei den Waffen die Winkel ‹ ›. Jetzt zeichnet
+`QuickWeaponLabel.TurnedMark` (ein ReplacementSpan auf ▲ und ▼) genau die Winkel der Waffen in derselben Schrift, Größe,
+Farbe, mit demselben Schatten, eine Vierteldrehung im Uhrzeigersinn um die Mitte ihrer Farbe: ‹ wird der Pfeil hoch,
+› der Pfeil runter. Breite = gedrehte Farbe plus der eigene Rand des Zeichens links und rechts, Mitte auf der Höhe der
+Waffenwinkel; so sind die Abstände zum Namen die der Waffen. Der Schatten bleibt rechts unten wie bei den Buchstaben (sein
+Versatz wird auf der gedrehten Fläche zurückgedreht). Kein Zeichen aus der Schrift des Geräts (▲ ▼ oder ˄ ˅ sähen je nach
+Schrift anders aus). Der Text bleibt „▲  Hand Grenade  ▼   1/4“ (Bedienungshilfen). Die Waffenanzeige ist unverändert
+(bildpunktgleich). Sonst kommen die Pfeile nirgends vor (Menü und Hilfetext nennen sie nicht).
+Geprüft (Robolectric, echter App-Code über dem PC-Spielbild 1920 × 1080; auf einfarbigem Grund gemessen): Waffenwinkel
+11 × 18 und 12 × 18 Bildpunkte, Granatenpfeile 18 × 11 und 18 × 12, je 82 bzw. 83 Bildpunkte Farbe; die Waffenwinkel
+gedreht gegen die Granatenpfeile mittlere Abweichung 0,17 bzw. 0,10 von 195 Helligkeitsstufen; Abstand Pfeil–Name 25/26
+(Waffe) und 25/25 Bildpunkte (Granate). `QuickWeaponLabelShotTest` prüft die zwei gedrehten Winkel an ▲ und ▼ und keine an
+der Waffenanzeige. Bilder `builds/workthread-1.2.8/pictures/arrows` (Waffen- und Granatenanzeige untereinander, vorher und
+nachher, Originalgröße, 3- und 8-fach; mit Touch-Tasten). Nicht auf einem Gerät. OUYA: nicht betroffen (keine
+Granatenliste). Windows: ruht.
 
 ## 1.2.7 (ab 04.12.2026, Branch `workthread-127` auf 1.2.6 = 2a81671f)
 
