@@ -611,6 +611,86 @@ public class CoreMenuShotTest {
     decor.draw(canvas);
     try (FileOutputStream out = new FileOutputStream(file)) { picture.compress(Bitmap.CompressFormat.PNG, 100, out); }
   }
+  /**
+   * (1.2.8) RE4_MENU_SHOTS_128=folder: the Controls page's quick weapon row with "Grenades" at each step
+   * (<lang>-grenades-0/1/2.png, the row with the switch "D-pad and swipe", and the whole page at step 2) and the
+   * controller's button mapping with the keys of the player's report (next weapon R1, previous L1) and the minimap on
+   * L3, as <lang>-mapping.png (the whole page) and <lang>-mapping-rows.png (Map to Previous Grenade); English and
+   * German.
+   */
+  @Test public void grenadesAndMinimapKeyAsPictures() throws Exception {
+    String folder = System.getenv("RE4_MENU_SHOTS_128");
+    Assume.assumeTrue(folder != null && !folder.isEmpty());
+    new File(folder).mkdirs();
+    final ActionMap mine = ActionMap.defaults(ActionMap.KIND_CONTROLLER)
+        .assign(ActionMap.NEXT_WEAPON, new int[] {CoreInput.KEYCODE_BUTTON_R1})
+        .assign(ActionMap.PREV_WEAPON, new int[] {CoreInput.KEYCODE_BUTTON_L1})
+        .assign(ActionMap.MINIMAP, new int[] {CoreInput.KEYCODE_BUTTON_THUMBL});
+    CoreMenu.Host host = (CoreMenu.Host) Proxy.newProxyInstance(CoreMenu.Host.class.getClassLoader(),
+        new Class<?>[] {CoreMenu.Host.class},
+        (proxy, method, args) -> method.getName().equals("mapping") ? (args[0].equals(ActionMap.KIND_CONTROLLER) ? mine
+            : ActionMap.defaults(ActionMap.KIND_KEYBOARD))
+            : method.getReturnType() == boolean.class ? Boolean.TRUE
+            : method.getReturnType() == float.class ? (Object) 1f : method.getReturnType() == int.class ? (Object) 0
+            : method.getReturnType() == double.class ? (Object) 60.0 : null);
+    Method show = CoreMenu.class.getDeclaredMethod("showPage", int.class, boolean.class); show.setAccessible(true);
+    for (String language : new String[] {"en", "de"}) {
+      try (var controller = Robolectric.buildActivity(Activity.class).create()) {
+        Activity activity = controller.get();
+        Configuration config = new Configuration(activity.getResources().getConfiguration());
+        config.setLocale(Locale.forLanguageTag(language));
+        activity.getResources().updateConfiguration(config, activity.getResources().getDisplayMetrics());
+        CoreMenuLayoutTest.setVersion(activity, "1.2.8");
+        android.content.SharedPreferences inputPrefs = activity.getSharedPreferences(CoreActivity.INPUT_PREFS,
+            android.content.Context.MODE_PRIVATE);
+        inputPrefs.edit().clear().putInt(CoreActivity.QUICK_WEAPON_MODE, 3).commit();
+        CoreMenu menu = new CoreMenu(activity, host, false, 1920, 1080);
+        Field bodyField = CoreMenu.class.getDeclaredField("body"); bodyField.setAccessible(true);
+        View body = (View) bodyField.get(menu);
+        final int width = 900;
+        for (int mode = 0; mode <= 2; mode++) {
+          inputPrefs.edit().putInt(CoreActivity.QUICK_WEAPON_GRENADE_MODE, mode).commit();
+          show.invoke(menu, 3, false);
+          body.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+              View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+          body.layout(0, 0, width, body.getMeasuredHeight());
+          ArrowSelector grenades = findSelector(body, activity.getString(R.string.ingame_quick_grenades));
+          View row = (View) grenades.getParent();
+          while (row.getParent() != body && row.getWidth() < width * 0.8f) row = (View) row.getParent();
+          int top = 0;
+          for (View v = row; v != body; v = (View) v.getParent()) top += v.getTop();
+          Bitmap picture = Bitmap.createBitmap(width, row.getHeight() + 40, Bitmap.Config.ARGB_8888);
+          Canvas canvas = new Canvas(picture);
+          canvas.drawColor(0xff191f1c);
+          canvas.translate(0, -top + 20);
+          body.draw(canvas);
+          try (FileOutputStream out = new FileOutputStream(new File(folder, language + "-grenades-" + mode + ".png"))) {
+            picture.compress(Bitmap.CompressFormat.PNG, 100, out);
+          }
+          if (mode == 2) picture(body, width, new File(folder, language + "-controls-grenades-2.png"));
+        }
+        Field kind = CoreMenu.class.getDeclaredField("mapKind"); kind.setAccessible(true);
+        kind.setInt(menu, ActionMap.KIND_CONTROLLER);
+        show.invoke(menu, 7, false);
+        picture(body, width, new File(folder, language + "-mapping.png"));
+        View from = withText(body, activity.getString(R.string.ingame_act_map));
+        View to = withText(body, activity.getString(R.string.ingame_act_prev_grenade));
+        int top = 0, bottom = 0;
+        for (View v = (View) from.getParent(); v != body; v = (View) v.getParent()) top += v.getTop();
+        for (View v = (View) to.getParent(); v != body; v = (View) v.getParent()) bottom += v.getTop();
+        bottom += ((View) to.getParent()).getHeight();
+        Bitmap rows = Bitmap.createBitmap(width, bottom - top + 24, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(rows);
+        canvas.drawColor(0xff191f1c);
+        canvas.translate(0, -top + 12);
+        body.draw(canvas);
+        try (FileOutputStream out = new FileOutputStream(new File(folder, language + "-mapping-rows.png"))) {
+          rows.compress(Bitmap.CompressFormat.PNG, 100, out);
+        }
+      }
+    }
+  }
+
   private static void picture(View body, int width, File file) throws Exception {
     body.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
         View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));

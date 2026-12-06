@@ -1034,8 +1034,10 @@ setzt der Projektinhaber). Arbeitsthread wie 1.2.7 (Worktree RE4-wt116, WSL `~/r
 RE4-Fixed master per Fast-Forward, Push und Tags nur auf Wort des Projektinhabers über den Koordinator. Nächster freier
 Patch 0276 (0275 hier vergeben). Drei Nutzerberichte (Koordinator, 06.12.2026): Ashley hängt in 3-3, Tastenbelegung (vorherige
 Waffe, Karte schließen) und S10e 60 FPS nach „Gleichmäßige Bildausgabe“. Die Wünsche aus dem Tastenbericht (Kartentaste als
-Minikarte ein/aus; Granaten und Minenwerfer auf Steuerkreuz hoch/runter) nur als Vorschlag mit Bildern an den Koordinator
-(`builds/workthread-1.2.8/proposals`, außerhalb des Repositorys), nicht eingebaut.
+Minikarte ein/aus; Granaten und Minenwerfer auf Steuerkreuz hoch/runter) zuerst nur als Vorschlag mit Bildern an den
+Koordinator (`builds/workthread-1.2.8/proposals`, außerhalb des Repositorys); am 06.12.2026 entschied der Projektinhaber:
+beide bauen (Vorschlag A für die Minikarte, Granaten als Auswahl mit „Next/Previous grenade“), unten 4. und 5. Für die OUYA
+nur die Reparaturen 1 und 2 (ohne die Wünsche), Windows ruht.
 
 ### 1. Ashley hängt in 3-3 fest (Nutzerbericht 05.12.2026, OPPO CPH2591, App 1.2.5, Vulkan; Patch 0275)
 
@@ -1115,6 +1117,50 @@ voller GLES-/Vulkan-Lauf) 0 Fehler, NDK-Build beider ABIs ohne Fehler. Die Andro
 nicht auf einem Gerät. Windows: nicht betroffen (keine Darstellungszeiten, `core_mode.cpp` nicht im Desktop-Build). OUYA: die
 OUYA selbst (Android 4.1) hat keine Darstellungszeiten; der OUYA-Build (Stand 1.2.4, ohne ruhige 30) setzt Zeiten nur auf
 schnelleren Bildschirmen, dort wäre derselbe Fehler möglich, nicht geändert.
+
+### 4. Minikarte per Taste ein/aus (Wunsch aus dem Tastenbericht, Entscheidung des Projektinhabers 06.12.2026, Vorschlag A)
+
+Neue Aktion „Minimap On/Off“ (`ActionMap.MINIMAP` = 22, am Ende der Nummern: gespeicherte Belegungen bleiben gültig, die neue
+Aktion bleibt dort ohne Taste) auf der Seite gleich nach „Map“, für Controller und Tastatur (auch Maustasten), ohne Taste als
+Standard, kein GameCube-Knopf. Im Spiel (nicht im App-Menü, nicht in den Menüs des Spiels, wo die Standardbelegung gilt) schaltet
+ein Druck die vorhandene Einstellung „Minimap“ (GRAPHICS_PREFS `minimap`, dieselbe wie Anzeige → Minimap, bleibt gespeichert) um
+und zeigt oben in der Mitte 1,5 s „Minimap on“ / „Minimap off“ (neue Klasse `ScreenNote`, in der Sprache des App-Menüs).
+`CoreInput.APP_MINIMAP`, `CoreActivity.appAction` (Tasten und Maustasten gemeinsam, auch für die Waffen- und Granatenaktionen),
+`minimapToggle`. 11 Sprachen. Geprüft: `tests/ActionMapTests.java` (142 Prüfungen: Nummern 22–24, ohne Taste, kein Knopf, Platz
+auf der Seite, Zuweisen/Tauschen, Speichern/Lesen, die Belegung des Nutzers von vor 1.2.8 bleibt gleich, die neuen Aktionen ohne
+Taste), `tests/CoreInputTests.java` (1955 Prüfungen: im Spiel App-Funktion ohne Knopf, im Menü nicht; Tastatur und Maustaste),
+`ScreenNoteTest` (zeigt, verschwindet nach 1,5 s), Bild über einem echten Spielbild (`builds/workthread-1.2.8/pictures`,
+außerhalb des Repositorys; `ScreenNoteTest` mit RE4_NOTE_SHOTS, Menübilder `CoreMenuShotTest` mit RE4_MENU_SHOTS_128).
+Nicht auf einem Gerät.
+Windows: eigene Belegung (`port/desktop`), nicht geändert (ruht). OUYA: nicht gewünscht.
+
+### 5. Granaten und Minenwerfer auf Steuerkreuz hoch/runter (Wunsch aus dem Tastenbericht, Entscheidung 06.12.2026)
+
+App: aus dem Schalter „Grenades in the cycle“ wird die Auswahl „Grenades: Off / In the cycle / On D-pad up/down“
+(INPUT_PREFS `quickWeaponGrenadeMode` 0/1/2; ohne sie gilt der alte Schalter `quickWeaponGrenades`: an = In the cycle,
+aus = Off; Standard Off; `CoreActivity.quickWeaponGrenades`), Hilfetext ergänzt. Das Wort an den Kern bekommt Bit 16 („On
+D-pad up/down“; Bit 2 bleibt „In the cycle“). Neue Aktionen „Next Grenade“ / „Previous Grenade“ (`ActionMap` 23/24, ohne
+Taste, nach den Waffen-Aktionen), Anfragen +2 / -2; sie gehen bei jeder Einstellung von „Grenades“, solange der Schnellwechsel
+an ist. Die Anzeige links der Lebensanzeige zeigt einen Wechsel in dieser Liste als „▲ Hand Grenade ▼ 1/4“ (der Kern meldet die
+Liste als Bit 0x10000 der Anzahl; IPC-Form unverändert).
+Kern (`runtime/quick_weapon.cpp`): eine zweite Liste aus Hand-, Brand-, Blendgranate und Minenwerfer (`Weapon::grenade` 1–4)
+in dieser festen Reihenfolge, jede Art einmal (die zwei Nummern des Minenwerfers 0x36/0xAB eine Art), nur was im Koffer liegt;
+mit „On D-pad up/down“ ohne Granaten und Minenwerfer in der Waffenliste (der Raketenwerfer bleibt dort), mit „In the cycle“
+wie bisher alles in einer Liste, mit „Off“ ohne Granaten, mit Minenwerfer. Steuerkreuz hoch/runter (GC-Bits 8/4; runter =
+nächste, hoch = vorige, über das Ende hinaus) nimmt der Filter dem Spiel nur mit „On D-pad up/down“ und nur, wo auch
+links/rechts wechseln dürfen (`allowed`: im Spiel, nicht in Menüs, Koffer, Speicherkarte, Ereignissen, beim Zielen …), auch
+bei „Swipe only“. Das Spiel selbst nutzt hoch/runter nur in seinen Menüs. PC-Schalter: `RE4_QUICK_WEAPON=1,2` (hoch/runter),
+`RE4_TEST_QUICK_WEAPON` mit `g+1`/`g-1`; `RE4_TRACE_QUICK_DPAD=1` schreibt jetzt auch hoch/runter.
+Geprüft am PC (i686, Debug-Start r101, in den Koffer zwei Handgranaten-Stapel, Brand-, Blendgranate, Minenwerfer,
+Raketenwerfer; Steuerkreuz per Pad-Skript): „On D-pad up/down“: runter Hand → Brand → Blend → Minenwerfer → Hand (1–4 of 4),
+hoch zurück auf den Minenwerfer, rechts/links nur Handgun ↔ Rocket Launcher (2 of 2); „In the cycle“: rechts durch alle
+6 (die zwei Stapel ein Halt), hoch/runter bleiben beim Spiel; „Off“: Handgun, Mine Thrower, Rocket Launcher, `g+1`/`g-1`
+wechseln trotzdem in der Granatenliste; Koffer offen: hoch/runter beim Spiel („a menu“), danach im Spiel wieder Wechsel; im
+Titelmenü beim Spiel; ohne Granaten „no grenade and no Mine Thrower in the case“. 0 Abstürze. Kern-Build i686 mit Laufzeit-
+und Kerntests 0 Fehler; `CoreMenuLayoutTest` (Auswahl, drei Schritte, Übernahme des alten Schalters, Kernwort mit Bit 16),
+`QuickWeaponLabelShotTest` (▲ ▼; Bild nach einem Wechsel über dem echten Spielbild: Leon mit Handgranate, Ring „02“).
+Nicht auf einem Gerät. Windows: derselbe Kern, die Granatenliste kommt dort ohne Menüzeile
+und ohne Bit 16 nie zum Zug (ruht). OUYA: nicht gewünscht.
 
 ## 1.2.7 (ab 04.12.2026, Branch `workthread-127` auf 1.2.6 = 2a81671f)
 
