@@ -967,3 +967,29 @@ Changelog 1.2.7-OUYA (English, for testers; changes since 1.2.5-OUYA):
 
 - Quick weapon switch: in the boat on the lake and while crouching through low passages, switching weapons no longer makes Leon stand up and leave the boat (he could not get back on); the switch is simply not available there.
 - Aim sight "Crosshair": smaller and more subtle, with an open centre and a small dot, slightly see-through (still in the laser's colour).
+
+### 1.2.8-OUYA (06.12.2026)
+
+versionName 1.2.8-OUYA wie die Haupt-App 1.2.8, versionCode 8. Entscheidung des Projektinhabers (06.12.2026, über den
+Koordinator): die Fixes aus der ersten Runde der Haupt-App 1.2.8 auch für die OUYA, die neuen Funktionen (Minikarte per
+Taste, Granaten auf dem Steuerkreuz hoch/runter) nicht; wie immer kein Berserker, kein move-aim, keine Sprachpakete.
+
+**Cheat „Unsichtbarkeit“ und Wegbefehle, Patch 0275** (aus der Haupt-App b73aecab, die Patch-Datei unverändert; die
+OUYA hat dieselben Patches 0001–0274 und den Cheat aus Patch 0204). Mit dem Cheat blieb in 3-3 (r206) der Anführer der
+zweiten Welle stehen, die Kamerafahrt, die auf ihn wartet, endete nie, Ashley stand am Tor (Nutzerbericht 05.12.2026,
+Haupt-App 1.2.5). Jetzt geht ein Ganado mit Wegbefehl auch mit dem Cheat zu seinem Punkt; Entdecken und Angreifen
+bleiben aus. Beschreibung und Prüfung in der Status-Datei der Haupt-App (Abschnitt 1.2.8, Punkt 1).
+
+**Waffen-Schnellwechsel: eine Granatenart je Halt** (aus der Haupt-App 3f3723f0, nur
+`port/whole/runtime/quick_weapon.cpp`; die Datei der OUYA war bis auf die Zeilenenden gleich der der Haupt-App vor dem
+Fix). Mit „Grenades in the cycle“ war jede Granate (jeder Stapel) ein eigener Halt, ein Wechsel konnte auf dieselbe Art
+gehen; jetzt hält jede Art einmal, an der Stelle ihrer ersten Zelle (oder der Zelle in der Hand). Der zweite Teil des
+Fixes (die Anfrage -1 „Previous weapon“ wurde für die Schalter des Menüs gehalten) betrifft nur belegte Tasten der
+Haupt-App; die OUYA schickt -1 nicht (Steuerkreuz im Kern, Zifferntasten 101–109), die geänderte Reihenfolge schadet ihr
+nicht.
+
+**Spielmenü schließt mit seiner Taste** (Haupt-App fcef0d89): keine Änderung nötig. Die Haupt-App nimmt in den Menüs des
+Spiels die Standardbelegung statt der Belegung des Spielers, darum schloss die Karte auf L3 dort nicht mit L3. Die OUYA
+hat keine Tastenbelegung: Controller (R1 = Z Karte, Y Koffer, START/Systemknopf Optionen) und Tastatur (M = Z, Tab = Y,
+Esc = START, `OuyaKeyboard.buttons`) geben überall dieselben GameCube-Tasten, im Spiel wie in seinen Menüs; L3/SELECT und
+F1 öffnen und schließen das App-Menü.

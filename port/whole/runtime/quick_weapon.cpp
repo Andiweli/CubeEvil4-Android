@@ -46,6 +46,7 @@ extern "C" long re4_trace_free_at(void);                               // runtim
 extern "C" int re4_hud_corner_rows(int* top, int* bottom);             // runtime/picture.cpp (1.1.7)
 extern "C" int re4_hud_gauge_box(int* left_e4, int* bottom_e1);       // runtime/picture.cpp (1.1.7)
 extern "C" void re4_quick_weapon_touch(int phase, float u, float v);   // below
+extern "C" int re4_core_quick_weapon(int how, char* name, int size, int* info);  // below
 extern "C" int re4_picture_still(void);                                 // runtime/picture.cpp (menu screens)
 extern "C" int re4_qte_prompt(void);                                    // runtime/qte_touch.cpp (1.2.0)
 extern "C" int re4_photo_mode_on(void);                                 // runtime/photo_mode.cpp
@@ -189,10 +190,15 @@ struct Slot {
     int key;
 };
 
-// The case's weapons in its reading order; returns how many
+// The case's weapons in its reading order, one stop for each kind; returns how many. (1.2.8) Several cells of one kind
+// (the grenades in two or more stacks, likelier with the cheat "Stack items") were a stop each until 1.2.7, so a switch
+// could go from a stack of hand grenades to the next stack of hand grenades and change nothing (a player's report,
+// 05.12.2026: "it switches by stack instead of by kind"). Now the kind keeps the place of its first cell in the order,
+// with the cell in hand when that is one of them, else its first cell.
 int caseWeapons(Slot* out, int max)
 {
     const int chr = pG->pl_type == 1;
+    cItem* const cur = ItemMgr.weapon();
     int n = 0;
     for (int i = 0; i < ItemMgr.m_array_num && n < max; i++) {
         cItem* p = ItemMgr.at(i);
@@ -216,7 +222,19 @@ int caseWeapons(Slot* out, int max)
         }
         out[j + 1] = s;
     }
-    return n;
+    int kinds = 0;
+    for (int i = 0; i < n; i++) {
+        int k = 0;
+        while (k < kinds && out[k].p->id != out[i].p->id) {
+            k++;
+        }
+        if (k == kinds) {
+            out[kinds++] = out[i];
+        } else if (out[i].p == cur) {
+            out[k].p = cur;  // (the place stays the kind's first)
+        }
+    }
+    return kinds;
 }
 
 } // namespace
@@ -346,7 +364,7 @@ void hook(unsigned frame)
             if (w >= 1000) {
                 touchGesture(w - 1000);
             } else {
-                gWant = w;
+                re4_core_quick_weapon(w, 0, 0, 0);  // (1.2.8) the app's way, as its mapped keys and 1..9 ask
             }
         }
     }
@@ -468,7 +486,15 @@ extern "C" {
 // row of the game's 448 x 10; -1 without the app's layout). `info` holds 4. Any thread.
 int re4_core_quick_weapon(int how, char* name, int size, int* info)
 {
-    if (how & 0x40000000) {
+    // (1.2.8) The requests first: -1, the mapped "Previous weapon", has every bit set, bit 30 too, and until 1.2.7 it was
+    // taken for the menu's switches (grenades on, neither the D-pad nor the gauge) and switched nothing (a player's
+    // report, 05.12.2026: "prev weapon won't function no matter which button i map it to"); the switches are positive
+    if (how == 1 || how == -1 || (how >= 101 && how <= 109)) {
+        if (gOn) {
+            ensureHook();
+            gWant = how;
+        }
+    } else if (how > 0 && (how & 0x40000000)) {
         const int on = how & 1, grenades = (how >> 1) & 1, noDpad = (how >> 2) & 1, noTouch = (how >> 3) & 1;
         if (on != gOn || grenades != gGrenades || noDpad != gNoDpad || noTouch != gNoTouch) {
             re4_log("quick weapon: %s%s%s (the menu)", on ? "on" : "off",
@@ -482,11 +508,6 @@ int re4_core_quick_weapon(int how, char* name, int size, int* info)
         gNoTouch = noTouch;
         if (on) {
             ensureHook();
-        }
-    } else if (how == 1 || how == -1 || (how >= 101 && how <= 109)) {
-        if (gOn) {
-            ensureHook();
-            gWant = how;
         }
     }
     pthread_mutex_lock(&gLock);

@@ -1,0 +1,93 @@
+# Port patch, a bug of our cheat "Invisibility" (patch 0204; not of the prototype; a player's report, 05.12.2026, app
+# 1.2.5: "Ashley stuck in 3-3"). The cheat sets DBG_EM_NO_ATK, the debug bit that holds the Ganados' attacks, and the
+# Ganados' routines Wait, Keeper, Stay, R320Gatling and the branch checks of Walk, Dash and the chainsaw walk ask that
+# bit before em10GotoCk, so a room's goto order (cEmWrap::setGoto) never started. In r206 (chapter 3-3, Leon on the
+# balcony) the leader of the second wave (em 0x11/8, a keeper) is sent to his first point under the camera cut
+# CamCtrl.CutCall(4) and the room script waits until he is there: he stood still and the cut never ended (the game
+# stood in the event; PC: debug start of r206 with the locks shot and the first wave killed, he stays in Keeper with
+# the cheat and runs to (9498 0 -11899) without it). With the cheat a Ganado with a goto order (Goto_mode) now goes
+# into the Goto routine as in the game; finding and attacking the player stay off (em10FindCk, setFindPL,
+# em10AtkRtnCk keeps the bit). Off, or the debug menu's bit without the cheat: as the game.
+--- a/src/em10/em10.cpp	2026-12-06 13:42:48.158482990 +0100
++++ b/src/em10/em10.cpp	2026-12-06 13:42:48.197087598 +0100
+@@ -3465,6 +3465,17 @@
+ {
+ }
+ 
++/* port (patch 0275): the debug bit "the Ganados do not attack" (DBG_EM_NO_ATK), which the cheat "Invisibility"
++   sets (patch 0204), also held a room's goto order (setGoto) where the routines below ask it first: in r206
++   (chapter 3-3) the leader of the second wave never ran to his first point, and the camera cut waiting for him
++   (CamCtrl.CutCall(4)) never ended, Ashley standing at the gate (a player's report, 05.12.2026, 1.2.5). With
++   the cheat a goto order now starts as in the game; finding and attacking the player stay off (em10FindCk,
++   setFindPL, em10AtkRtnCk). Without the cheat (also the debug menu's bit alone): as the game. */
++static inline int em10NoAtk(cEm10* em)
++{
++    return DbgFlagChk(pG, DBG_EM_NO_ATK) && !(re4_invisible() && EM10_WK(em)->Goto_mode != 0);
++}
++
+ // Branch check of R1 == 0 (Wait): nothing, the wait routine tests itself.
+ static void em10_R1_br_Wait(cEm10* em)
+ {
+@@ -3496,7 +3507,7 @@
+         }
+         MotionMove(em, 0);
+         int one = 1;
+-        if (DbgFlagChk(pG, DBG_EM_NO_ATK)) {
++        if (em10NoAtk(em)) {
+             break;
+         }
+         ret = em10GotoCk(em);
+@@ -3581,7 +3592,7 @@
+             em->atari.m_flag |= 0x300;
+             em->invisible_factor = 1.0f;
+             MotionMove(em, 0);
+-            if (DbgFlagChk(pG, DBG_EM_NO_ATK)) {
++            if (em10NoAtk(em)) {
+                 break;
+             }
+             if (em10GotoCk(em)) {
+@@ -5989,7 +6000,7 @@
+         em->ang.y += Muku(&em->pos, &pPL->pos, em->ang.y, PI);
+         em->ang.y = LIMIT_ANGLE(em->ang.y);
+         MotionMove(em, 0);
+-        if (!DbgFlagChk(pG, DBG_EM_NO_ATK) && !em10GotoCk(em)) {
++        if (!em10NoAtk(em) && !em10GotoCk(em)) {
+             if (em->type == 6) {
+                 em->setFindPL();
+                 w->Be_flg |= 0x40000;
+@@ -6444,7 +6455,7 @@
+ 
+     if (em->hp > 0) {
+         int one = 1; // kept in a callee-saved reg across the calls (docs/matching.md)
+-        if (DbgFlagChk(pG, DBG_EM_NO_ATK)) {
++        if (em10NoAtk(em)) {
+             em->setRno(one, 0, 0, 0);
+         } else if (!em10GotoCk(em) && !em10DoorOpenCk(em, 0) && !em10RackBreakCk(em) && !em10LadderClimbCk(em) && !em10VLadderClimbCk(em) && !em10LadderResetCk(em) && !em10JumpDownCk(em) && !em10JumpCk(em)) {
+             em10ReturnStartPosCk(em);
+@@ -6591,7 +6602,7 @@
+ 
+     if (em->hp > 0) {
+         int one = 1; // kept in a callee-saved reg across the calls (docs/matching.md)
+-        if (DbgFlagChk(pG, DBG_EM_NO_ATK)) {
++        if (em10NoAtk(em)) {
+             em->setRno(one, 0, 0, 0);
+         } else if (!em10GotoCk(em) && !em10DoorOpenCk(em, 0) && !em10RackBreakCk(em) && !em10LadderClimbCk(em) && !em10VLadderClimbCk(em) && !em10LadderResetCk(em) && !em10JumpDownCk(em) && !em10JumpCk(em)) {
+             em10ReturnStartPosCk(em);
+@@ -7549,7 +7560,7 @@
+             break;
+         }
+         one = 1;  // shared SImode constant: the routine kind below and the xFE reset of the wait re-entry
+-        if (DbgFlagChk(pG, DBG_EM_NO_ATK)) {
++        if (em10NoAtk(em)) {
+             em->setRno(one, 0, 0, 0);
+             return;
+         }
+@@ -10855,7 +10866,7 @@
+ 
+     if (em->hp > 0) {
+         int one = 1; // kept in a callee-saved reg across the calls (docs/matching.md)
+-        if (DbgFlagChk(pG, DBG_EM_NO_ATK)) {
++        if (em10NoAtk(em)) {
+             em->setRno(one, 0, 0, 0);
+         } else if (!em10GotoCk(em) && !em10DoorOpenCk(em, 0) && !em10RackBreakCk(em) && !em10LadderClimbCk(em) && !em10VLadderClimbCk(em) && !em10LadderResetCk(em) && !em10JumpDownCk(em) && !em10JumpCk(em)) {
+             em10ReturnStartPosCk(em);
