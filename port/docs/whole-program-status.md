@@ -1032,7 +1032,7 @@ versionName 1.2.8, versionCode 141, Releasetext `port/android-decomp/docs/releas
 06.12.2026 auf GitHub (origin/master = 96d3881a mit der Vorlagen-Zusammenführung des Projektinhabers; Tag und Release
 setzt der Projektinhaber). Arbeitsthread wie 1.2.7 (Worktree RE4-wt116, WSL `~/re4-wt116`, Tests `~/p128`), nur lokal;
 RE4-Fixed master per Fast-Forward, Push und Tags nur auf Wort des Projektinhabers über den Koordinator. Nächster freier
-Patch 0276 (0275 hier vergeben). Drei Nutzerberichte (Koordinator, 06.12.2026): Ashley hängt in 3-3, Tastenbelegung (vorherige
+Patch 0277 (0275 und 0276 hier vergeben). Drei Nutzerberichte (Koordinator, 06.12.2026): Ashley hängt in 3-3, Tastenbelegung (vorherige
 Waffe, Karte schließen) und S10e 60 FPS nach „Gleichmäßige Bildausgabe“. Die Wünsche aus dem Tastenbericht (Kartentaste als
 Minikarte ein/aus; Granaten und Minenwerfer auf Steuerkreuz hoch/runter) zuerst nur als Vorschlag mit Bildern an den
 Koordinator (`builds/workthread-1.2.8/proposals`, außerhalb des Repositorys); am 06.12.2026 entschied der Projektinhaber:
@@ -1161,6 +1161,31 @@ und Kerntests 0 Fehler; `CoreMenuLayoutTest` (Auswahl, drei Schritte, Übernahme
 `QuickWeaponLabelShotTest` (▲ ▼; Bild nach einem Wechsel über dem echten Spielbild: Leon mit Handgranate, Ring „02“).
 Nicht auf einem Gerät. Windows: derselbe Kern, die Granatenliste kommt dort ohne Menüzeile
 und ohne Bit 16 nie zum Zug (ruht). OUYA: nicht gewünscht.
+
+### 6. Zielfernrohr und Fernglas mit Tiefenschärfe scharf (Projektinhaber 06.12.2026, Patch 0276)
+
+Bericht des Projektinhabers: „Mit aktivem DoF Static wird im Zielfernrohr alles weichgezeichnet. Im Zielfernrohr sollte
+weiterhin alles scharf zu sehen sein.“ Befund am PC: „Static“ selbst wirkt im Zielfernrohr gar nicht (Bilder mit Static
+und Dynamic dort bildpunktgleich). Zielfernrohr (Gewehre, Raketenwerfer) und Fernglas haben eine eigene
+Fokus-Animation (`src/game/cam_extra.cpp` FocusAnimation::move), die Filter01 jedes Bild um eine ferne Unschärfe bittet
+(Typ 1, Fokus z 100): bis Stufe 7 beim Zoomen, Stufe 0, wenn der Zoom steht. Stufe 0 verschiebt nichts, aber
+Filter01Render legt das Bild in halber Größe kopiert viermal über alles: Mit der Tiefenschärfe der App an (Patch 0065;
+Light oder Strong, beide Fokus-Arten) war der ganze Blick verwaschen, mit ihr aus scharf. Dazu verdrängt die Anfrage die
+App-Tiefenschärfe (die Marke von Patch 0065 kommt nur ohne Anfrage des Spiels). Reparatur Patch 0276 (`filter01.cpp`
+Filter01Trans, `runtime/dof.cpp` re4_dof_look_through_sharp): beim Blick durch Zielfernrohr oder Fernglas
+(STA_LOOK_THROUGH, STA_SCOPE_CAMERA, STA_BINOCULAR) fällt eine ferne Anfrage unter Stufe 1 weg, und weder der Lichtschnitt-Fokus
+des Raums noch die Autofokus-Marke der App treten an ihre Stelle; die Unschärfe beim Zoomen (Stufe 1–7) bleibt. Nach dem
+Absetzen alles wie bisher. Prüfschalter `RE4_DOF_SCOPE_OLD=1` (wie bis 1.2.7). Kein Renderer-Code geändert, die App-Seite
+(GL, Vulkan, „Static“) ist unverändert.
+Geprüft am PC (i686, Debug-Start r101, Bilder des GLES-Renderers als 1920 × 1080, je Static an und aus, neuer Kern gegen
+denselben mit `RE4_DOF_SCOPE_OLD=1`; dieser ist bildpunktgleich mit dem alten Kern): Gewehr (9), halbautomatisches
+Gewehr (10), Raketenwerfer (13) je rund 940 000 Bildpunkte anders (vorher verwaschen, jetzt scharf), Fernglas (r101,
+Dorfblick über Auslösebereich 7) 1,18 Mio.; beim Zoomen (`RE4_TEST_WHEEL`, Bild bei Stufe ≥ 1) vorher und nachher gleich;
+ohne Zielfernrohr bildpunktgleich mit dem alten Kern, Static weiter hinten weich; nach dem Absetzen „dof: autofocus (app)“
+wieder da. Log: im Zielfernrohr jetzt „dof: … none“ statt „event far … level 0“. Kern-Build i686 mit Laufzeit- und
+Kerntests 0 Fehler, 0 Abstürze. Bilder `builds/workthread-1.2.8/pictures/scope` (außerhalb des Repositorys). Nicht auf
+einem Gerät; der Schießstand (gleiche Zielfernrohr-Kamera) nicht eigens geprüft. Windows: gleicher Kern (ruht). OUYA:
+siehe `ouya-machbarkeit.md` 1.2.8-OUYA.
 
 ## 1.2.7 (ab 04.12.2026, Branch `workthread-127` auf 1.2.6 = 2a81671f)
 
