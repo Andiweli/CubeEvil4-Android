@@ -1032,8 +1032,10 @@ versionName 1.2.8, versionCode 141, Releasetext `port/android-decomp/docs/releas
 06.12.2026 auf GitHub (origin/master = 96d3881a mit der Vorlagen-Zusammenführung des Projektinhabers; Tag und Release
 setzt der Projektinhaber). Arbeitsthread wie 1.2.7 (Worktree RE4-wt116, WSL `~/re4-wt116`, Tests `~/p128`), nur lokal;
 RE4-Fixed master per Fast-Forward, Push und Tags nur auf Wort des Projektinhabers über den Koordinator. Nächster freier
-Patch 0275. Drei Nutzerberichte (Koordinator, 06.12.2026): Ashley hängt in 3-3, Tastenbelegung (vorherige Waffe, Karte
-schließen) und S10e 60 FPS nach „Gleichmäßige Bildausgabe“.
+Patch 0276 (0275 hier vergeben). Drei Nutzerberichte (Koordinator, 06.12.2026): Ashley hängt in 3-3, Tastenbelegung (vorherige
+Waffe, Karte schließen) und S10e 60 FPS nach „Gleichmäßige Bildausgabe“. Die Wünsche aus dem Tastenbericht (Kartentaste als
+Minikarte ein/aus; Granaten und Minenwerfer auf Steuerkreuz hoch/runter) nur als Vorschlag mit Bildern an den Koordinator
+(`builds/workthread-1.2.8/proposals`, außerhalb des Repositorys), nicht eingebaut.
 
 ### 1. Ashley hängt in 3-3 fest (Nutzerbericht 05.12.2026, OPPO CPH2591, App 1.2.5, Vulkan; Patch 0275)
 
