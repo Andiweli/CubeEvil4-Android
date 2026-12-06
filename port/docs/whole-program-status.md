@@ -1035,6 +1035,26 @@ RE4-Fixed master per Fast-Forward, Push und Tags nur auf Wort des Projektinhaber
 Patch 0275. Drei Nutzerberichte (Koordinator, 06.12.2026): Ashley hängt in 3-3, Tastenbelegung (vorherige Waffe, Karte
 schließen) und S10e 60 FPS nach „Gleichmäßige Bildausgabe“.
 
+### 1. Ashley hängt in 3-3 fest (Nutzerbericht 05.12.2026, OPPO CPH2591, App 1.2.5, Vulkan; Patch 0275)
+
+Befund aus dem Log (`builds/workthread-1.2.8/user-reports/2026-12-05-ashley-stuck-3-3-125`): Spielstand in r206 geladen,
+die drei Schlösser mit der Schrotflinte, erste Welle (s14–s16) erledigt, Ereignis CutCall(3) um 18:38:48, die zweite Welle
+mit dem Anführer (s20, em 0x11/8) um 18:38:54; danach kein „hud: shown“ mehr, Tasten ohne Wirkung, Bericht. Cheats an:
+Gesundheit, Munition, Ein-Treffer, QTE, **Unsichtbarkeit** (512), Ruhiges Zielen, Stapeln 500, Bloody, Händler.
+Ursache: Das Raumskript (`src/st2/r206.cpp` r206_snipe) schickt den Anführer unter CamCtrl.CutCall(4) mit setGoto zu
+`r206_readerPos[0]` und wartet, bis er dort ist. Unser Cheat setzt DBG_EM_NO_ATK (Patch 0204), und die Routinen der Ganados
+(Wait, Keeper, Stay, R320Gatling, die Abzweig-Prüfungen von Walk, Dash, Kettensägen-Gang) fragen dieses Bit **vor**
+em10GotoCk: Der Anführer (ein Keeper) blieb stehen, die Kamerafahrt endete nie. Nicht Ashley-Halten (d087500f), nicht
+move-aim, nicht die Kamera 0186. In 1.2.7 genauso (Patch 0204 und die Keeper-Routine unverändert).
+Reparatur Patch 0275 (`em10NoAtk`): mit dem Cheat und einem Weg-Befehl (Goto_mode) geht der Ganado wie im Spiel in die
+Goto-Routine; Entdecken und Angreifen bleiben aus (em10FindCk, setFindPL, em10AtkRtnCk behält das Bit). Ohne Cheat (auch das
+Bit des Debug-Menüs allein): wie das Spiel.
+Geprüft (PC, i686, Debug-Start r206 mit Raumflags 1,2,3,5 = Schlösser getroffen und Luis' Tod gesehen, erste Welle per
+RE4_TEST_EM_KILL): vorher mit Cheat Anführer in Keeper (R1 1) bis Bild 2600 an (14400 0 -11744), ohne Cheat läuft er bei
+Bild 1680 an (9837 0 -11857); mit 0275 und Cheat wie ohne Cheat, danach die Wegpunkte, und mit allen Wellen getötet geht
+das Spiel weiter nach r20d (Ashleys Teil). Kern-Build i686 mit Laufzeit- und Kerntests 0 Fehler. Nicht auf dem Gerät.
+Windows: gleicher Kern, betroffen, Reparatur kommt mit dem Kern. OUYA: hat den Cheat (Patch 0204) auch, betroffen.
+
 ## 1.2.7 (ab 04.12.2026, Branch `workthread-127` auf 1.2.6 = 2a81671f)
 
 versionName 1.2.7, versionCode 140, Releasetext `port/android-decomp/docs/releases/v1.2.7.md`. 1.2.6 ist seit
