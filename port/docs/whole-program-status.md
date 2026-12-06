@@ -1073,6 +1073,18 @@ Geprüft (PC, i686, Debug-Start r101, Schalter mit Granaten, 3 Hand- und 2 Brand
 „3 of 3“ (Handgun, Hand Grenade, Incendiary Grenade), +1 und -1 über den Einstieg der App laufen vor und zurück (auch über das
 Ende). Kern-Build mit Laufzeit- und Kerntests 0 Fehler. Windows: derselbe Kern, „Previous weapon“ dort genauso betroffen,
 behoben mit dem Kern. OUYA: derselbe Einstieg (`quick_weapon.cpp`, Stand 1.2.4), betroffen.
+b) Karte schließt nur mit R1: in den Menüs des Spiels gilt seit jeher die Standardbelegung des Geräts (`CoreInput.mapping` gibt dort
+null, damit A, B und die Schultertasten dort tun, was das Spiel erwartet). Die Karte, mit der eigenen Belegung auf L3 geöffnet, war
+ein Menü: L3 gab dort nichts, geschlossen hat nur das Z der Standardbelegung (R1). Jetzt gibt in einem Menü die Taste, die ein
+Spieler dem Koffer, der Karte oder den Optionen gegeben hat, auch deren Knopf (Y, Z, START), wenn die Standardbelegung die Taste
+nicht selbst braucht und sie kein Steuerkreuz ist (`menuOpenerKey`/`menuOpeners`, Controller und Tastatur; nicht mit der
+alternativen Steuerung). So schließt jedes Menü mit der Taste, die es geöffnet hat; Tasten mit Bedeutung im Menü behalten sie.
+`appFunctionOf` gibt für so eine Taste im Menü keine App-Funktion (keine Aufnahme o. Ä.). Geprüft: `tests/CoreInputTests.java`
+mit der Belegung des Nutzers (R1 nächste, L1 vorherige Waffe, L3 Karte; im Menü L3 = Z, R1 = Z, L1 nichts), Koffer auf R3
+(Y, keine App-Funktion), Karte auf X (bleibt X), alternative Steuerung (kein Z), Tastatur Karte auf N und M; 1947 Prüfungen
+bestanden, ActionMapTests 99. Nicht auf einem Gerät. Windows: eigene Eingabe mit derselben Regel (Branch `windows`,
+`port/desktop/src/input.cpp`: in Menüs `padDefault_`/`keyboardDefault_`), also betroffen; hier nicht geändert. OUYA: dieselbe
+Menüregel in `CoreInput.java` (Stand 1.2.4), betroffen.
 
 ## 1.2.7 (ab 04.12.2026, Branch `workthread-127` auf 1.2.6 = 2a81671f)
 
