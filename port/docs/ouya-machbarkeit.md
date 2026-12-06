@@ -993,3 +993,19 @@ Spiels die Standardbelegung statt der Belegung des Spielers, darum schloss die K
 hat keine Tastenbelegung: Controller (R1 = Z Karte, Y Koffer, START/Systemknopf Optionen) und Tastatur (M = Z, Tab = Y,
 Esc = START, `OuyaKeyboard.buttons`) geben überall dieselben GameCube-Tasten, im Spiel wie in seinen Menüs; L3/SELECT und
 F1 öffnen und schließen das App-Menü.
+
+- **Geprüft (06.12.2026, PC, Stand 70f3229d):** Kern für Android 4.1 ohne Fehler (47 Stubs + 1 Daten-Stub wie
+  erwartet); i686 `-O2` mit `whole_build.sh`: `--runtime-test` und `--core-test` 0 Fehler (auch GP-Thread), Fern-,
+  Format- und Filmtests bestanden; `check.sh` alle Szenen bestanden, der Renderer übersetzt für Android 4.1;
+  `compare_frames.sh` r100 und r101 je 0 abweichende Bilder (direct, exact, tegra3). r206 (Debug-Start mit den drei
+  Schlössern getroffen und Luis' Tod gesehen, Cheats des Nutzers mit Unsichtbarkeit, die Wellen per `RE4_TEST_EM_KILL`):
+  der Anführer (em 0x11/8) läuft bei Bild 1680 von (14402 0 -11744) los nach (9837 0 -11857), wie in der Haupt-App ohne
+  Cheat; die Szene endet, das Spiel geht bei Bild 2301 weiter nach r20d; 0 Abstürze. Schnellwechsel (r101, drei
+  Handgranaten und zwei Brandgranaten einzeln in den Koffer, „Grenades in the cycle“): drei Halte, vorwärts Handgranate →
+  Brandgranate → Handgun → Handgranate, rückwärts Handgun → Brandgranate → Handgranate. App-Code unverändert (nur
+  versionCode und versionName). Nicht geprüft: auf der OUYA.
+
+Changelog 1.2.8-OUYA (English, for testers; changes since 1.2.7-OUYA):
+
+- Cheat "Invisibility": in chapter 3-3 (the hall where Leon covers Ashley from the balcony) the game no longer gets stuck in the camera scene after the second wave of enemies appears, with Ashley waiting at the gate. Their leader now walks to his place as he does without the cheat; other enemies that a story scene sends somewhere move with the cheat on as well. They still do not notice or attack Leon.
+- Quick weapon switch with "Grenades in the cycle": every kind of grenade is one stop now, however many you carry. Before, every grenade (or stack) was a stop of its own, so a switch could land on the same kind of grenade again.
