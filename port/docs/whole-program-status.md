@@ -1047,9 +1047,9 @@ Tastatur, Mausrad, Wischen) nach dem ersten Ladenbesuch bis zur nächsten Tür o
 steht seit 1.2.0 (124433a0, „nicht im Laden“), nicht erst seit 1.2.8; mit den Granaten auf hoch/runter ist sie nur
 mehr aufgefallen. Behebung: `STA_INTO_SHOP` fällt aus der Prüfung; der Laden selbst ist ein Unterbildschirm
 (`STA_SUB_SCRN`, stehendes Bild) und bleibt gesperrt. 1.2.8-OUYA hat dieselbe `quick_weapon.cpp` und denselben Fehler
-(OUYA nicht geändert, der Projektinhaber entscheidet). Nebenbefund, nicht geändert: der Schnellspeicherplatz
-(`instant_game.cpp unsafePlace`) prüft dasselbe Flag, ist nach einem Ladenbesuch also auch bis zum nächsten Raum
-verweigert.
+(OUYA nicht geändert, der Projektinhaber entscheidet). Nebenbefund: der Schnellspeicherplatz
+(`instant_game.cpp unsafePlace`) prüfte dasselbe Flag, war nach einem Ladenbesuch also auch bis zum nächsten Raum
+verweigert; behoben unter 5.
 
 - **Geprüft (WSL, i686 `-O2`):** `--runtime-test`, `--core-test` 0 Fehler. Debug-Start r10f (Händler an der Gondel),
   Koffer mit Hand-, Brand-, Blendgranate, Minenwerfer, Raketenwerfer, `RE4_TEST_SHOP_OPEN` (Laden auf, mit B wieder
@@ -1114,6 +1114,23 @@ Auflösung Dynamic 1,5×, Bildschirm 89,4 Hz.
   Projektinhabers: (a) Vulkan auf einem 90-Hz-Bildschirm bei 30 FPS nur neue Bilder zeigen lassen (jeder dritte
   Bildwechsel, 300 statt 900 Präsentationen je 10 s; der ruhige 30er-Weg gilt bisher nur auf dem 60-Hz-Raster);
   (b) die dynamische Auflösung auch auf Takt-Fehler reagieren lassen. Nicht geprüft: auf Geräten.
+
+### 5. Schnellspeichern nach dem Händler (Entscheidung des Koordinators, 07.12.2026)
+
+Derselbe Fehler wie unter 1: `unsafePlace()` in `runtime/instant_game.cpp` verweigerte das Schnellspeichern bei
+`STA_INTO_SHOP`, also nach dem Gruß des Händlers bis zur nächsten Tür oder zum Checkpoint. Die Prüfung steht seit
+26.10.2026 (cde1d64a, die erste Liste unsicherer Orte), also schon vor 1.0. Behebung: das Flag fällt aus der Liste; der
+Laden selbst ist ein Unterbildschirm und bleibt über `pauseReady()` (`SubScreenWk.open_flag`) gesperrt. Schnellladen
+prüft nur `pauseReady()` und war nicht betroffen. 1.2.8-OUYA hat dieselbe Prüfung (nicht geändert, der Projektinhaber
+entscheidet).
+
+- **Geprüft (WSL, i686 `-O2`):** Debug-Start r10f, `RE4_TEST_SHOP_OPEN` (Laden auf, mit B wieder zu),
+  `RE4_TEST_INSTANT`. Alter Kern: Speichern im offenen Laden abgelehnt (why 0x808: Unterbildschirm und Flag), nach
+  dem Ladenbesuch abgelehnt (why 0x800); einen vorher gesicherten Platz nach dem Händler zu laden ging schon. Neuer
+  Kern: im offenen Laden weiter abgelehnt (why 0x8: nur der Unterbildschirm), nach dem Ladenbesuch gespeichert (0,
+  why 0x0) und 100 Bilder später geladen: r10f läuft wieder, Leon an derselben Stelle, 22 Gegner; `--runtime-test`,
+  `--core-test` 0 Fehler, 0 Abstürze.
+  Nicht geprüft: auf Geräten.
 
 ## 1.2.8 (ab 06.12.2026, Branch `workthread-128` auf 1.2.7 = 96d3881a)
 
