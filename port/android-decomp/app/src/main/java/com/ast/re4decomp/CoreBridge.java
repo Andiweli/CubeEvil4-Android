@@ -167,7 +167,7 @@ public final class CoreBridge {
   public static native void quickReload();
   /** "Quick weapon switch" (1.1.7, runtime/quick_weapon.cpp): `how` 0x40000000 | on | grenades << 1 the menu's
    *  switches, +1 / -1 the next / previous weapon of the case, 101..109 its 1st..9th (the keyboard's 1..9), +2 / -2 the
-   *  next / previous of the grenades and the Mine Thrower (1.2.8). */
+   *  next / previous of the grenades (1.2.8; with the Mine Thrower until 1.2.8). */
   public static native void quickWeapon(int how);
   /** The quick weapon switch's state (QuickWeaponLabel): out[0] the switches done, out[1] the last one's place, out[2]
    *  the count of its list (| 0x10000: the grenades', 1.2.8), out[3..6] the picture's box on the surface (x, y, width, height in its buffer's pixels),

@@ -1036,6 +1036,43 @@ Vier Punkte des Projektinhabers (07.12.2026): Schnellwechsel tot nach dem Händl
 „On D-pad up/down“ zu den Waffen, Vorschlag „Aufnahmemodus“ (erst Bilder), Bericht „King's Chalice“ FPS (Samsung A24).
 Windows weiter angehalten; OUYA nur berichten.
 
+### 1. Schnellwechsel tot nach dem Händler (Nutzerbericht über den Projektinhaber, 07.12.2026)
+
+„since the 1.2.8 update weapon switching both grenades and weapons disables after interacting with merchant. the bug
+gets fixed once you enter a new room or restart from checkpoint.“ Ursache: `allowed()` in `runtime/quick_weapon.cpp`
+verweigerte bei `STA_INTO_SHOP`. Das Flag heißt nicht „im Laden“: der Gruß des Händlers setzt es (`ss_shop.cpp`
+`getGreetMsg`, er grüßt einmal je Raum), gelöscht wird es nur beim nächsten Raumstart (`game.cpp` setzt
+`Status_flg[0..2]` auf 0) oder nach der zehnten Medaille (`stage.cpp`). Also blieb jeder Wechsel (D-pad, Tasten,
+Tastatur, Mausrad, Wischen) nach dem ersten Ladenbesuch bis zur nächsten Tür oder zum Checkpoint gesperrt. Die Sperre
+steht seit 1.2.0 (124433a0, „nicht im Laden“), nicht erst seit 1.2.8; mit den Granaten auf hoch/runter ist sie nur
+mehr aufgefallen. Behebung: `STA_INTO_SHOP` fällt aus der Prüfung; der Laden selbst ist ein Unterbildschirm
+(`STA_SUB_SCRN`, stehendes Bild) und bleibt gesperrt. 1.2.8-OUYA hat dieselbe `quick_weapon.cpp` und denselben Fehler
+(OUYA nicht geändert, der Projektinhaber entscheidet). Nebenbefund, nicht geändert: der Schnellspeicherplatz
+(`instant_game.cpp unsafePlace`) prüft dasselbe Flag, ist nach einem Ladenbesuch also auch bis zum nächsten Raum
+verweigert.
+
+- **Geprüft (WSL, i686 `-O2`):** `--runtime-test`, `--core-test` 0 Fehler. Debug-Start r10f (Händler an der Gondel),
+  Koffer mit Hand-, Brand-, Blendgranate, Minenwerfer, Raketenwerfer, `RE4_TEST_SHOP_OPEN` (Laden auf, mit B wieder
+  zu), danach Anfragen +1 und g+1 und Steuerkreuz rechts/runter/rechts: mit dem alten Kern (1.2.8; auch der
+  OUYA-Baum 55dab7da) in allen drei Einstellungen „not now (… the shop …)“ und das Steuerkreuz beim Spiel, mit dem
+  neuen in allen drei Wechsel wie vor dem Laden; 0 Abstürze. Nicht geprüft: auf Geräten.
+
+### 2. Minenwerfer bei „On D-pad up/down“ zu den Waffen (Wunsch des Projektinhabers, 07.12.2026)
+
+Bei „Grenades: On D-pad up/down“ gehen links/rechts jetzt durch alle Waffen, auch Minenwerfer und Raketenwerfer;
+hoch/runter und „Next Grenade“ / „Previous Grenade“ nur durch Hand-, Brand- und Blendgranate. „In the cycle“ und
+„Off“ wie bisher. Kern: in `kWeapons` hat der Minenwerfer (0x36, 0xAB) keinen Granatenplatz mehr (4 → 0), damit ist
+er in jeder Einstellung eine Waffe; `inList` nimmt Granaten nur noch „In the cycle“ in die Waffenliste; Meldung
+„no grenade in the case“. App: Hilfetext `ingame_quick_weapon_help` in allen 11 Sprachen (Satz zu „On D-pad
+up/down“), Kommentare und eine Logzeile; `check_translations.py` ok. Die Anzeige-Pfeile bleiben.
+
+- **Geprüft (WSL, i686 `-O2`):** Debug-Start r101, Koffer mit zwei Handgranaten-Stapeln, Brand-, Blendgranate,
+  Minenwerfer, Raketenwerfer: „On D-pad up/down“ runter Hand 1/3 → Brand 2/3 → Blend 3/3 → Hand, hoch → Blend, rechts
+  Handgun 1/3 → Minenwerfer 2/3 → Raketenwerfer 3/3, links → Minenwerfer; „In the cycle“ rechts durch alle 6;
+  „Off“ rechts Minenwerfer 2/3 → Raketenwerfer 3/3 → Handgun 1/3, g+1 Hand → Brand → Blend (of 3); nur Minenwerfer
+  und Raketenwerfer im Koffer: hoch/runter „not now (no grenade in the case)“, rechts/links durch beide; 0 Abstürze.
+  Nicht geprüft: auf Geräten. 1.2.8-OUYA behält den Minenwerfer in der Granatenliste (nicht geändert).
+
 ## 1.2.8 (ab 06.12.2026, Branch `workthread-128` auf 1.2.7 = 96d3881a)
 
 versionName 1.2.8, versionCode 141, Releasetext `port/android-decomp/docs/releases/v1.2.8.md`. 1.2.7 ist seit

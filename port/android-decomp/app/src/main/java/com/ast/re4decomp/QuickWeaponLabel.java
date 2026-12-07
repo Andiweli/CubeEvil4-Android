@@ -16,7 +16,7 @@ import android.widget.TextView;
  * game's English item name, like every text in the picture. CoreActivity asks the core every 100 ms while the switch
  * is on (CoreBridge.quickWeaponState) and hands the state over (update); a new count of switches shows the label.
  * (1.2.8) A switch in the grenades' list (the D-pad's up and down, "Next grenade" / "Previous grenade") shows "▲  Hand
- * Grenade  ▼   1/3", its place among the grenades and the Mine Thrower in the case; the up and down marks are the
+ * Grenade  ▼   1/3", its place among the grenades in the case (until 1.2.8 with the Mine Thrower); the up and down marks are the
  * weapons' "‹" and "›" turned a quarter (TurnedMark).
  */
 final class QuickWeaponLabel {

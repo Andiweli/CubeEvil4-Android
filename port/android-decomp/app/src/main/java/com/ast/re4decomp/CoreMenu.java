@@ -1558,7 +1558,8 @@ final class CoreMenu extends Dialog {
         R.string.ingame_quick_swipe, R.string.ingame_quick_both}), CoreActivity.quickWeaponMode(input), 0,
         next -> host.quickWeaponModeChanged(next));
     // (1.2.8, the project owner, 06.12.2026) "Grenades in the cycle" became a selector: Off › In the cycle › On D-pad
-    // up/down (the grenades and the Mine Thrower a list of their own on up and down); "On" of before is "In the cycle"
+    // up/down (the grenades a list of their own on up and down, until 1.2.8 with the Mine Thrower); "On" of before is
+    // "In the cycle"
     selector(quickRow, R.string.ingame_quick_grenades, texts(new int[] {R.string.ingame_off,
         R.string.ingame_grenades_cycle, R.string.ingame_grenades_up_down}), CoreActivity.quickWeaponGrenades(input), 0,
         next -> host.quickWeaponGrenadesChanged(next));

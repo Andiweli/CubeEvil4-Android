@@ -212,7 +212,8 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
   }
   /** "Grenades" of the quick weapon switch since 1.2.8 (the project owner, 06.12.2026; until 1.2.7 the switch
    *  QUICK_WEAPON_GRENADES "Grenades in the cycle"): GRENADES_OFF, GRENADES_CYCLE (with the weapons, as that switch on)
-   *  or GRENADES_UP_DOWN (the grenades and the Mine Thrower on the D-pad's up and down, a list of their own). */
+   *  or GRENADES_UP_DOWN (the grenades on the D-pad's up and down, a list of their own; since 1.2.9 without the Mine
+   *  Thrower, which stays with the weapons on left and right). */
   static final String QUICK_WEAPON_GRENADE_MODE = "quickWeaponGrenadeMode";
   static final int GRENADES_OFF = 0, GRENADES_CYCLE = 1, GRENADES_UP_DOWN = 2;
   /** The saved "Grenades": QUICK_WEAPON_GRENADE_MODE, or the switch of before (on: "In the cycle", off: "Off"). */
@@ -1611,7 +1612,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
           .remove(QUICK_WEAPON_GRENADES).apply();
       quickWeaponSend();
       Log.i(TAG, "quick weapon switch: grenades " + (mode == GRENADES_CYCLE ? "in the cycle"
-          : mode == GRENADES_UP_DOWN ? "and the Mine Thrower on the D-pad's up and down" : "left out"));
+          : mode == GRENADES_UP_DOWN ? "on the D-pad's up and down" : "left out"));
     }
 
     @Override public void rapidFireChanged(int mode) {

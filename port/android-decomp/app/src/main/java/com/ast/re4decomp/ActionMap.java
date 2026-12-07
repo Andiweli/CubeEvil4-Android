@@ -32,7 +32,8 @@ public final class ActionMap {
       // "Quick weapon switch" (1.1.7): the case's next / previous weapon (the app's, no GameCube button; unset)
       NEXT_WEAPON = 20, PREV_WEAPON = 21,
       // (1.2.8, decisions of the project owner, 06.12.2026) the minimap on or off (the menu's "Minimap", kept), and the
-      // next / previous of the grenades and the Mine Thrower (the quick weapon switch's second list): the app's, unset
+      // next / previous of the grenades (the quick weapon switch's second list; with the Mine Thrower until 1.2.8): the
+      // app's, unset
       MINIMAP = 22, NEXT_GRENADE = 23, PREV_GRENADE = 24, ACTIONS = 25;
   /** The actions in the order of the page: the C stick after the moves. */
   public static final int[] PAGE = {MOVE_FORWARD, MOVE_BACK, MOVE_LEFT, MOVE_RIGHT, C_UP, C_DOWN, C_LEFT, C_RIGHT,
