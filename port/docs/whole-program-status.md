@@ -1073,6 +1073,48 @@ up/down“), Kommentare und eine Logzeile; `check_translations.py` ok. Die Anzei
   und Raketenwerfer im Koffer: hoch/runter „not now (no grenade in the case)“, rechts/links durch beide; 0 Abstürze.
   Nicht geprüft: auf Geräten. 1.2.8-OUYA behält den Minenwerfer in der Granatenliste (nicht geändert).
 
+### 3. Vorschlag „Aufnahmemodus“ (Wunsch des Projektinhabers, 07.12.2026; noch nicht eingebaut)
+
+Ein Schalter unter ANZEIGE → Optional neben „Fotomodus“, der alle Anzeigen abschaltet. Erst Bilder und ein
+Vorschlag an den Koordinator (07.12.2026), eingebaut wird nach der Wahl des Projektinhabers. Bilder:
+`builds\workthread-1.2.9\pictures\recording` (Menüzeile de/en, Spielbild r101 vorher/nachher, `bilder.md`). Die
+Menüzeile war ein Probe-Einbau nur für das Bild, danach wieder herausgenommen. Empfehlung: aus Lebensanzeige und
+Munition des Spiels, Aktions-Hinweise, Info-Zeile, Schnellwechsel-Anzeige, Minikarte, Gegner-Lebensbalken, kurze
+Meldungen; Touch-Knöpfe unsichtbar, aber bedienbar; es bleiben Fadenkreuz/Laser, QTE-Tasten, Untertitel, die Menüs des
+Spiels und der App; ein-/ausschalten im Menü und als Aktion in der Tastenbelegung (ohne Vorbelegung); nach einem
+Neustart aus. Technisch: der Fotomodus blendet die Spielanzeige über `Disp_flg` aus (`DPF_COCKPIT`, `DPF_ID_SYSTEM`,
+`DPF_MESSAGE`, `DPF_ACTBTN`, `runtime/photo_mode.cpp`); der Aufnahmemodus bräuchte davon nur einen Teil (Untertitel
+bleiben), ob die QTE-Tasten getrennt von den Aktions-Hinweisen bleiben können, ist beim Einbau zu prüfen.
+
+### 4. Nutzerbericht „King's Chalice“ (Samsung A24, 06.12.2026; nur Analyse, nichts geändert)
+
+„every time I go to take the King's Chalice and enter the room, the FPS drops drastically.“ Bericht entpackt
+(`builds\workthread-1.2.9\user-reports\2026-12-06-chalice-fps`), nichts daraus ausgeführt. Samsung A24 SM-A245M
+(Helio G99, Mali-G57 MC2), Android 16, 1.2.8-sideload, Vulkan, US-Discs, HD-Texturen, 60 FPS aus, Frame skip 1,
+Auflösung Dynamic 1,5×, Bildschirm 89,4 Hz.
+
+- **Raum:** r216, der Rittersaal mit den Rüstungen. Der „King's Chalice“ heißt im Spiel „King's Grail“ und steht dort auf
+  dem Sockel; wer ihn nimmt, schließt das Gitter und weckt die Armaduras (`src/st2/r216.cpp` wartet auf die
+  Gegenstandsfläche 0x80; im Log der Gegenstandsbildschirm bei Bild 7309, danach Treffer auf die Rüstungen s4 und s8;
+  öffentliche Lösungswege nennen denselben Raum). Die beiden Kelche (0x6E/0x6F) gehören in die Statuen von r211.
+  Der Bericht entstand 50 s nach dem Betreten von r216.
+- **Spiel:** hält in r216 30 Bilder/s: je Spielbild 12–14 ms Arbeit und 19–22 ms Warten, längstes Bild 35,6 ms, 0
+  ausgelassen; GPU 12,4–13,7 ms je Bild (r201 13,0, r211 13,3, r219 13,8), 82–104 Tsd. Eckpunkte (r211 88 Tsd.).
+  Wärme: Spielraum 0,75, keine Drosselung. Die dynamische Auflösung blieb bei 1,5× (sie reagiert auf fehlende
+  Spielbilder, und es fehlte keins).
+- **Ursache des Eindrucks:** der Takt auf dem Bildschirm. Das A24 bietet Apps nur 90 Hz an („no 60 Hz mode“) und
+  hielt sich nicht an die Bitte um 60 Bilder/s. Bei 30 FPS steht jedes Bild 3 Bildwechsel lang; in den ersten 20 s in
+  r216 standen 15–16 % der Bilder 2 oder 4 Bildwechsel (22 bzw. 45 ms statt 33), danach 2 %. Dazu beim Betreten ein
+  Stocken von 44 ms (74 Texturen und 17 Shaderprogramme für die Rüstungen, 17,7 ms Laden) und zwei von 28 ms. Das
+  wirkt wie ein FPS-Einbruch, obwohl die FPS-Anzeige 30 zeigt.
+- **Vergleich:** am schwersten im Log ist r222 (Drachensaal über Lava, voriger Lauf): GPU 18 ms (bis 21,3), 112 Tsd.
+  Eckpunkte, nur 788–832 statt etwa 894 Bildwechsel je 10 s gezeigt, 16–21 % der Bilder aus dem Takt.
+- **Vorschlag (nichts geändert):** für den Nutzer den Bildschirm auf 60 Hz stellen (Einstellungen → Anzeige →
+  Bewegungsglättung → Standard), sonst Auflösung 1× oder HD-Texturen aus. Mögliche App-Änderungen, Entscheidung des
+  Projektinhabers: (a) Vulkan auf einem 90-Hz-Bildschirm bei 30 FPS nur neue Bilder zeigen lassen (jeder dritte
+  Bildwechsel, 300 statt 900 Präsentationen je 10 s; der ruhige 30er-Weg gilt bisher nur auf dem 60-Hz-Raster);
+  (b) die dynamische Auflösung auch auf Takt-Fehler reagieren lassen. Nicht geprüft: auf Geräten.
+
 ## 1.2.8 (ab 06.12.2026, Branch `workthread-128` auf 1.2.7 = 96d3881a)
 
 versionName 1.2.8, versionCode 141, Releasetext `port/android-decomp/docs/releases/v1.2.8.md`. 1.2.7 ist seit
