@@ -1069,3 +1069,32 @@ New:
 Changed:
 
 - Quick weapon switch: the switch "Grenades in the cycle" is now a choice "Grenades: Off / In the cycle / On D-pad up/down". Your setting is kept (on is "In the cycle", off is "Off"), Off stays the default.
+
+### 1.2.9-OUYA (08.12.2026)
+
+versionName 1.2.9-OUYA wie die Haupt-App 1.2.9, versionCode 9. Auftrag des Projektinhabers über den Koordinator
+(08.12.2026, „Ja, OUYA auch“): die beiden Händler-Fixes und der Minenwerfer aus der Haupt-App 1.2.9, nur lokal; nicht
+der Aufnahmemodus, keine Tastenbelegung, kein Berserker, kein move-aim, keine Sprachpakete.
+
+- **Schnellwechsel nach dem Händler und Minenwerfer** (Haupt-App 0073f4ab): `runtime/quick_weapon.cpp` byte-gleich mit
+  der Haupt-App (Blob 1645b562; vorher gleich 04de9335). `allowed()` sperrte bei `STA_INTO_SHOP`, das der Gruß des
+  Händlers setzt und erst der nächste Raum löscht; nach jedem Händlerbesuch ging also kein Wechsel bis zur nächsten Tür
+  (auch 1.2.8-OUYA). Der Laden selbst ist ein Unterbildschirm und bleibt gesperrt. Bei „On D-pad up/down“ ist der
+  Minenwerfer jetzt eine Waffe (links/rechts), hoch/runter nur Hand-, Brand- und Blendgranate. `re4_core.h` nur der
+  Kommentar aus 0073f4ab. Hilfetext `ouya_quick_weapon_help` in allen 11 Sprachen: der Satz zu „On D-pad up/down“ aus
+  der Haupt-App (`menu_strings_management.json`, `menu_strings.py` erzeugt die Dateien).
+- **Schnellspeichern nach dem Händler** (Haupt-App 33a1571c): `unsafePlace()` in `runtime/instant_game.cpp` ohne
+  `STA_INTO_SHOP`; im offenen Laden sperrt weiter `pauseReady()`, Schnellladen war nie betroffen.
+
+- **Geprüft (08.12.2026, PC, Stand 2f8045c0):** i686 `-O2`: `--runtime-test` und `--core-test` 0 Fehler; `check.sh`
+  alle Szenen bestanden, der Renderer übersetzt für Android 4.1; `compare_frames.sh` r100 und r101 je 0 abweichende
+  Bilder (direct, exact, tegra3); App mit Gradle gebaut, Lint ohne Fehler (nur der bekannte Hinweis zu targetSdk 16) und
+  ohne `NewApi`; Menütexte in 10 Sprachen ohne Befund. Händler-Test (`port/build/shop129.sh`, nicht im Repository):
+  Debug-Start r10f, Hand-, Brand-, Blendgranate, Minenwerfer und Raketenwerfer in den Koffer, `RE4_TEST_SHOP_OPEN`
+  (Laden auf, mit B zu bei Bild 1071), danach Anfragen +1 / g+1 und Steuerkreuz rechts/runter/hoch: in allen drei
+  Einstellungen Wechsel wie vor dem Laden (bis 1.2.8-OUYA „not now (… the shop …)“, Befund der Haupt-App am OUYA-Baum
+  55dab7da). „Off“: rechts Handgun → Minenwerfer → Raketenwerfer (3 Waffen); „In the cycle“: 6 Halte mit den Granaten;
+  „On D-pad up/down“: rechts Handgun 1/3 → Minenwerfer 2/3, runter Handgranate 1/3, hoch Blendgranate 3/3 (Granatenliste
+  mit 3, ohne Minenwerfer). Schnellspeichern im offenen Laden abgelehnt (why 0x8), nach dem Laden gespeichert (0, why
+  0x0) und 100 Bilder später geladen: r10f läuft wieder, Leon an derselben Stelle, 22 Gegner; 0 Abstürze.
+  Nicht geprüft: auf der OUYA und dem Retroid.
