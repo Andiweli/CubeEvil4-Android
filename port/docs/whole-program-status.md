@@ -1026,6 +1026,16 @@ Sprachpaket von rechts nach links, Regeln und Format in `sprachpakete.md` („Ar
   pixelgleich wie vorher. Die Speicherkarten-Frage beim Start bleibt englisch (wie beim Russischen). Nicht
   geprüft: Gerät, Disc 2, Ada/Söldner-Texte, Android-Import der ZIP.
 
+## 1.2.9 (ab 07.12.2026, Branch `workthread-129` auf 1.2.8 = 04de9335)
+
+versionName 1.2.9, versionCode 142, Releasetext `port/android-decomp/docs/releases/v1.2.9.md`. 1.2.8 ist seit
+06.12.2026 veröffentlicht (Tag 1.2.8 = origin/master = 04de9335, Android- und OUYA-APK; origin/ouya-potatomode =
+55dab7da). Arbeitsthread wie 1.2.8 (Worktree RE4-wt116, WSL `~/re4-wt116`, Tests `~/p129`), nur lokal; RE4-Fixed master
+per Fast-Forward, Push und Tags nur auf Wort des Projektinhabers über den Koordinator. Nächster freier Patch 0277.
+Vier Punkte des Projektinhabers (07.12.2026): Schnellwechsel tot nach dem Händler (Nutzer, seit 1.2.8), Minenwerfer bei
+„On D-pad up/down“ zu den Waffen, Vorschlag „Aufnahmemodus“ (erst Bilder), Bericht „King's Chalice“ FPS (Samsung A24).
+Windows weiter angehalten; OUYA nur berichten.
+
 ## 1.2.8 (ab 06.12.2026, Branch `workthread-128` auf 1.2.7 = 96d3881a)
 
 versionName 1.2.8, versionCode 141, Releasetext `port/android-decomp/docs/releases/v1.2.8.md`. 1.2.7 ist seit
