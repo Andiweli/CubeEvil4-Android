@@ -152,7 +152,7 @@ public final class ActionMapTests {
     // mappings keep theirs), without keys by default, no GameCube button; the page has the minimap after the map and the
     // grenades after the weapons; a key on one is its single action (CoreInput.appFunctionOf)
     check(ActionMap.MINIMAP == 22 && ActionMap.NEXT_GRENADE == 23 && ActionMap.PREV_GRENADE == 24
-        && ActionMap.ACTIONS == 25 && ActionMap.NAMES.length == ActionMap.ACTIONS
+        && ActionMap.ACTIONS == 26 && ActionMap.NAMES.length == ActionMap.ACTIONS
         && ActionMap.OUT.length == ActionMap.ACTIONS && ActionMap.HOLD.length == ActionMap.ACTIONS);
     for (int kind : new int[] {ActionMap.KIND_CONTROLLER, ActionMap.KIND_KEYBOARD}) {
       ActionMap d = ActionMap.defaults(kind);
@@ -208,6 +208,43 @@ public final class ActionMapTests {
       // ... and the minimap then put on L3: the map takes the minimap's old key, none
       ActionMap moved = back.assign(ActionMap.MINIMAP, new int[] {CoreInput.KEYCODE_BUTTON_THUMBL});
       check(moved.singleOn(CoreInput.KEYCODE_BUTTON_THUMBL) == ActionMap.MINIMAP && moved.keys(ActionMap.MAP).length == 0);
+    }
+    // (1.2.9) "Recording mode": for both kinds, at the end of the numbers, without keys by default, no GameCube button,
+    // on the page right after the minimap; a key on it is its single action (CoreInput.appFunctionOf); a mapping saved
+    // before 1.2.9 keeps its keys and leaves the new action without one
+    {
+      check(ActionMap.RECORDING_MODE == 25 && ActionMap.NAMES[ActionMap.RECORDING_MODE].equals("recording mode"));
+      for (int kind : new int[] {ActionMap.KIND_CONTROLLER, ActionMap.KIND_KEYBOARD}) {
+        ActionMap d = ActionMap.defaults(kind);
+        check(ActionMap.available(kind, ActionMap.RECORDING_MODE) && d.keys(ActionMap.RECORDING_MODE).length == 0
+            && !ActionMap.combination(ActionMap.RECORDING_MODE) && ActionMap.OUT[ActionMap.RECORDING_MODE] == 0
+            && ActionMap.HOLD[ActionMap.RECORDING_MODE] == -1);
+      }
+      int mini = -1, rec = -1;
+      for (int i = 0; i < ActionMap.PAGE.length; i++) {
+        if (ActionMap.PAGE[i] == ActionMap.MINIMAP) mini = i;
+        if (ActionMap.PAGE[i] == ActionMap.RECORDING_MODE) rec = i;
+      }
+      check(mini >= 0 && rec == mini + 1);
+      ActionMap rm = ActionMap.defaults(ActionMap.KIND_CONTROLLER)
+          .assign(ActionMap.RECORDING_MODE, new int[] {CoreInput.KEYCODE_BUTTON_THUMBL});
+      check(rm.singleOn(CoreInput.KEYCODE_BUTTON_THUMBL) == ActionMap.RECORDING_MODE
+          && press(rm, CoreInput.KEYCODE_BUTTON_THUMBL) == 0);
+      check(rm.encode().contains("25=106") && ActionMap.decode(ActionMap.KIND_CONTROLLER, rm.encode()).equals(rm));
+      CoreInput in = new CoreInput();
+      in.setControllerMap(rm);
+      check(in.appFunctionOf(CoreInput.KEYCODE_BUTTON_THUMBL, false) == CoreInput.APP_RECORDING_MODE);
+      ActionMap was = ActionMap.defaults(ActionMap.KIND_CONTROLLER)
+          .assign(ActionMap.MINIMAP, new int[] {CoreInput.KEYCODE_BUTTON_THUMBL});
+      StringBuilder saved = new StringBuilder();
+      for (String part : was.encode().split(";")) {
+        if (Integer.parseInt(part.substring(0, part.indexOf('='))) < ActionMap.RECORDING_MODE) {
+          saved.append(saved.length() == 0 ? "" : ";").append(part);
+        }
+      }
+      ActionMap back = ActionMap.decode(ActionMap.KIND_CONTROLLER, saved.toString());
+      check(back.equals(was) && back.keys(ActionMap.RECORDING_MODE).length == 0
+          && back.singleOn(CoreInput.KEYCODE_BUTTON_THUMBL) == ActionMap.MINIMAP);
     }
     // a mapping saved before 0.99.15 (no C stick in it): the C stick takes its default keys where they are free
     String old = "0=51;1=47;2=29;3=32;4=33;5=59;6=65538;7=65538+65537;8=65538+46;9=31;10=31+65537;11=45;12=61;13=41;"

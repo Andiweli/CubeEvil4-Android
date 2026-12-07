@@ -86,6 +86,8 @@
     <string name="ingame_skip_intro_help">&#x200F;تخطي المقدمة: عند البدء تنتقل اللعبة مباشرةً إلى قائمة العنوان، دون الشعارات وتحذير الصحة (من التشغيل التالي).</string>
     <string name="ingame_photo_mode">&#x200F;وضع التصوير</string>
     <string name="ingame_photo_mode_help">&#x200F;وضع التصوير: الزر L3 (الضغط على العصا اليسرى) في وحدة التحكم أو P على لوحة المفاتيح أو زر \"وضع التصوير\" أعلى هذه القائمة يجمّد اللعبة ويحرّر الكاميرا؛ تتحرك في الغرفة كلها وتتوقف عند الجدران. يمكن إخفاء الواجهة وليون وآشلي والأعداء كلٌّ على حدة، ويبدّل L وR مؤثرات الكاميرا. في وضع التصوير يفتح SELECT هذه القائمة للمرشحات والمؤثرات. عند تفعيل هذا يصبح L3 وP لوضع التصوير. غير متاح في المشاهد السينمائية والأفلام والقوائم وأثناء الحفظ. التقط الصورة بلقطة الشاشة في جهازك.</string>
+    <string name="ingame_recording_mode">&#x200F;وضع التسجيل</string>
+    <string name="ingame_recording_mode_help">&#x200F;وضع التسجيل: يخفي HUD لتسجيلات نظيفة بينما تواصل اللعب: مقياس الصحة مع الذخيرة، وتلميحات الأفعال (فتح، تحدث، تسلق …)، وHUD المعلومات، وعلامة تبديل السلاح السريع، والخريطة المصغرة، وأشرطة صحة الأعداء، والرسائل القصيرة. تصبح أزرار اللمس غير مرئية لكنها تبقى تعمل في أماكنها. يبقى التصويب والليزر وتلميحات QTE والترجمة وكل القوائم. لا يتغير أي إعداد. يعود إلى الإيقاف عند كل تشغيل؛ في تعيين الأزرار يوجد «تشغيل/إيقاف وضع التسجيل» لزر. سجّل بتسجيل الشاشة في جهازك.</string>
     <string name="ingame_photo_title">&#x200F;وضع التصوير</string>
     <string name="ingame_photo_hud">&#x200F;الواجهة</string>
     <string name="ingame_photo_leon">&#x200F;ليون</string>
@@ -736,6 +738,7 @@
     <string name="ingame_act_minimap">تشغيل/إيقاف الخريطة المصغرة</string>
     <string name="ingame_act_next_grenade">القنبلة التالية</string>
     <string name="ingame_act_prev_grenade">القنبلة السابقة</string>
+    <string name="ingame_act_recording_mode">تشغيل/إيقاف وضع التسجيل</string>
     <string name="ingame_minimap_on">تم تشغيل الخريطة المصغرة</string>
     <string name="ingame_minimap_off">تم إيقاف الخريطة المصغرة</string>
     <string name="ingame_quick_grenades">القنابل</string>

@@ -731,6 +731,50 @@ public class CoreMenuLayoutTest {
     }
   }
 
+  // (1.2.9) "Recording mode" beside "Photo mode" (Display, Optional features): it shows the host's state (never kept,
+  // nothing in the preferences), tells the host on each press, and has its help; the button mapping lists its action
+  @Test public void recordingModeSwitchBesidePhotoMode() throws Exception {
+    final java.util.List<Boolean> told = new java.util.ArrayList<>();
+    final boolean[] on = {false};
+    CoreMenu.Host host = (CoreMenu.Host) Proxy.newProxyInstance(CoreMenu.Host.class.getClassLoader(),
+        new Class<?>[] {CoreMenu.Host.class}, (proxy, method, args) -> {
+          if (method.getName().equals("recordingModeChanged")) told.add((Boolean) args[0]);
+          if (method.getName().equals("recordingMode")) return on[0];
+          return method.getReturnType() == boolean.class ? Boolean.FALSE : method.getReturnType() == int.class ? 0
+              : method.getReturnType() == float.class ? (Object) 1f : method.getReturnType() == double.class ? (Object) 60.0 : null;
+        });
+    try (var controller = Robolectric.buildActivity(Activity.class).create()) {
+      Activity activity = controller.get();
+      android.content.SharedPreferences g = activity.getSharedPreferences(CoreActivity.GRAPHICS_PREFS, 0);
+      g.edit().clear().commit();
+      CoreMenu menu = new CoreMenu(activity, host, false, 1920, 1080);
+      Method show = CoreMenu.class.getDeclaredMethod("showPage", int.class, boolean.class); show.setAccessible(true);
+      show.invoke(menu, 1, false);  // DISPLAY
+      ViewGroup body = (ViewGroup) field(menu, "body");
+      Button rec = findButton(body, activity.getString(R.string.ingame_recording_mode));
+      Button photo = findButton(body, activity.getString(R.string.ingame_photo_mode));
+      assertNotNull(rec);
+      assertSame("beside Photo mode", photo.getParent(), rec.getParent());
+      assertFalse("off at the start", rec.isSelected());
+      assertNotNull("its help", findText(body, activity.getString(R.string.ingame_recording_mode_help)));
+      rec.performClick();
+      rec.performClick();
+      assertEquals(java.util.Arrays.asList(true, false), told);
+      assertTrue("nothing kept", g.getAll().keySet().stream().noneMatch(k -> k.toLowerCase().contains("record")));
+      // the host says on (switched by its key): the menu shows it lit
+      on[0] = true;
+      show.invoke(menu, 1, false);
+      body = (ViewGroup) field(menu, "body");
+      assertTrue(findButton(body, activity.getString(R.string.ingame_recording_mode)).isSelected());
+      // the button mapping's page has the action, right after "Minimap On/Off"
+      show.invoke(menu, 7, false);
+      body = (ViewGroup) field(menu, "body");
+      assertNotNull(findText(body, activity.getString(R.string.ingame_act_recording_mode)));
+      Button[] keys = (Button[]) field(menu, "bindingButtons");
+      assertNotNull(keys[ActionMap.RECORDING_MODE]);
+    }
+  }
+
   @Test public void cheatsPageSwitchesSendTheirBits() throws Exception {
     final int[] sent = {-1};
     final java.util.List<Integer> actions = java.util.Collections.synchronizedList(new java.util.ArrayList<>());

@@ -143,6 +143,11 @@ final class CoreMenu extends Dialog {
      *  the cycle, 2 on the D-pad's up and down; until 1.2.7 the switch "Grenades in the cycle"). */
     default void quickWeaponModeChanged(int mode) { }
     default void quickWeaponGrenadesChanged(int mode) { }
+    /** "Recording mode" (1.2.9, Display, Optional features, beside "Photo mode"): on now (never kept: off at every
+     *  start). */
+    default boolean recordingMode() { return false; }
+    /** "Recording mode" switched (the host hides or shows the HUD's parts and tells the core). */
+    default void recordingModeChanged(boolean on) { }
     /** The cheat "Costumes · Leon's jacket" (1.0): Leon keeps his brown jacket (CoreBridge.setLeonJacket). */
     void leonJacketChanged(boolean on);
     /** The European discs are imported: the home page offers "Game language". */
@@ -1364,8 +1369,14 @@ final class CoreMenu extends Dialog {
     pickups[0].setEnabled(graphics.getBoolean("minimap", false));
     // "Photo mode" (1.1.0, wish of the project owner, 19.11.2026): L3, the keyboard's P or this menu's button freeze the
     // game and free the camera (PhotoMode); since 1.1.6 the wide button under the minimap's row
-    toggle(buttonsRow(features), R.string.ingame_photo_mode,
+    MenuLayout.Buttons photoRow = buttonsRow(features);
+    toggle(photoRow, R.string.ingame_photo_mode,
         graphics.getBoolean(CoreActivity.PHOTO_MODE, false), on -> graphics.edit().putBoolean(CoreActivity.PHOTO_MODE, on).apply());
+    // "Recording mode" (1.2.9, the project owner 07.12.2026, "Wie empfohlen"): beside photo mode; the HUD's parts away
+    // for clean recordings while the game goes on (CoreActivity.setRecording); not kept, off at every start
+    toggle(photoRow, R.string.ingame_recording_mode, host != null && host.recordingMode(), on -> {
+      if (host != null) host.recordingModeChanged(on);
+    });
     // the Information HUD (0.99.11, wish of the project owner, 12.11.2026; before the FPS display, here since
     // 04.11.2026): each press moves it on (wish of the project owner, 05.11.2026: it covered the minimap): off, bottom
     // left, bottom centre, top left, top centre, off again; while it is on, check boxes under it choose what it shows
@@ -1403,6 +1414,7 @@ final class CoreMenu extends Dialog {
     help(R.string.ingame_minimap_pickups_help);
     help(R.string.ingame_skip_intro_help);
     help(R.string.ingame_photo_mode_help);
+    help(R.string.ingame_recording_mode_help);
   }
   /** One of the Information HUD's check boxes (InfoHud): on until cleared (the temperature and the battery off until
    *  ticked), the HUD takes it at once. */
@@ -1735,7 +1747,7 @@ final class CoreMenu extends Dialog {
       R.string.ingame_act_options, R.string.ingame_act_menu, R.string.ingame_act_c_up, R.string.ingame_act_c_down,
       R.string.ingame_act_c_left, R.string.ingame_act_c_right, R.string.ingame_act_next_weapon,
       R.string.ingame_act_prev_weapon, R.string.ingame_act_minimap, R.string.ingame_act_next_grenade,
-      R.string.ingame_act_prev_grenade};
+      R.string.ingame_act_prev_grenade, R.string.ingame_act_recording_mode};
 
   /** An action's name; the app menu's says "held: debug menu" only with the debug build's discs (the retail discs
    *  have none, 06.11.2026). */

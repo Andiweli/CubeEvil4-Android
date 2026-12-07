@@ -82,6 +82,8 @@
     <string name="ingame_skip_intro_help">Salta l’intro: all’avvio il gioco va subito al menu del titolo, senza i loghi e l’avviso sulla salute (dal prossimo avvio).</string>
     <string name="ingame_photo_mode">Modalità foto</string>
     <string name="ingame_photo_mode_help">Modalità foto: L3 (premere lo stick sinistro) sul controller, P sulla tastiera o il pulsante «Modalità foto» in alto in questo menu blocca il gioco e libera la telecamera; si muove per tutta la stanza e si ferma ai muri. HUD, Leon, Ashley e i nemici si possono nascondere uno per uno, L e R cambiano gli effetti della telecamera. In modalità foto SELECT apre questo menu per filtri ed effetti. Con questa opzione attiva, L3 e P appartengono alla modalità foto. Non durante scene, filmati, menu o salvataggi. Scatta la foto con lo screenshot del tuo dispositivo.</string>
+    <string name="ingame_recording_mode">Modalità registrazione</string>
+    <string name="ingame_recording_mode_help">Modalità registrazione: nasconde l\'HUD per registrazioni pulite mentre continui a giocare: l\'indicatore della vita con le munizioni, i suggerimenti di azione (apri, parla, arrampicati …), l\'HUD informazioni, l\'indicazione del cambio rapido dell\'arma, la minimappa, le barre della vita dei nemici e i messaggi brevi. I comandi touch diventano invisibili ma continuano a funzionare al loro posto. Il mirino, il laser, i suggerimenti dei QTE, i sottotitoli e tutti i menu restano. Nessuna impostazione cambia. Di nuovo disattivata a ogni avvio; nell\'assegnazione tasti c\'è «Attiva/disattiva modalità registrazione» per un tasto. Registra con la registrazione dello schermo del tuo dispositivo.</string>
     <string name="ingame_photo_title">Modalità foto</string>
     <string name="ingame_photo_hud">HUD</string>
     <string name="ingame_photo_leon">Leon</string>
@@ -722,6 +724,7 @@
     <string name="ingame_act_minimap">Mostra/nascondi minimappa</string>
     <string name="ingame_act_next_grenade">Granata successiva</string>
     <string name="ingame_act_prev_grenade">Granata precedente</string>
+    <string name="ingame_act_recording_mode">Attiva/disattiva modalità registrazione</string>
     <string name="ingame_minimap_on">Minimappa attiva</string>
     <string name="ingame_minimap_off">Minimappa disattivata</string>
     <string name="ingame_quick_grenades">Granate</string>

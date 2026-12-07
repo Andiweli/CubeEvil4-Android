@@ -82,6 +82,8 @@
     <string name="ingame_skip_intro_help">Intro überspringen: Beim Start geht das Spiel sofort ins Titelmenü, ohne Logos und Gesundheitshinweis (ab dem nächsten Start).</string>
     <string name="ingame_photo_mode">Fotomodus</string>
     <string name="ingame_photo_mode_help">Fotomodus: L3 (linken Stick drücken) am Controller, P auf der Tastatur oder der Knopf „Fotomodus“ oben in diesem Menü friert das Spiel ein und gibt die Kamera frei; sie fährt durch den ganzen Raum und hält an Wänden. HUD, Leon, Ashley und die Gegner lassen sich einzeln ausblenden, L und R schalten Kameraeffekte um. Im Fotomodus öffnet SELECT dieses Menü für Filter und Effekte. Ist dies an, gehören L3 und P dem Fotomodus. Nicht in Zwischensequenzen, Filmen, Menüs oder beim Speichern. Das Bild machst du mit dem Screenshot deines Geräts.</string>
+    <string name="ingame_recording_mode">Aufnahmemodus</string>
+    <string name="ingame_recording_mode_help">Aufnahmemodus: blendet das HUD für saubere Aufnahmen aus, während du weiterspielst: Lebensanzeige mit Munition, Aktions-Hinweise (Öffnen, Reden, Klettern …), Information HUD, die Anzeige des Waffen-Schnellwechsels, Minikarte, Lebensbalken bei Gegnern und kurze Meldungen. Die Touch-Knöpfe werden unsichtbar, funktionieren aber an ihrer Stelle weiter. Fadenkreuz, Laser, QTE-Hinweise, Untertitel und alle Menüs bleiben. Keine Einstellung ändert sich. Bei jedem Start wieder aus; in der Tastenbelegung gibt es „Aufnahmemodus an/aus“ für eine Taste. Aufnehmen kannst du mit der Bildschirmaufnahme deines Geräts.</string>
     <string name="ingame_photo_title">Fotomodus</string>
     <string name="ingame_photo_hud">HUD</string>
     <string name="ingame_photo_leon">Leon</string>
@@ -719,6 +721,7 @@
     <string name="ingame_act_minimap">Minikarte an/aus</string>
     <string name="ingame_act_next_grenade">Nächste Granate</string>
     <string name="ingame_act_prev_grenade">Vorige Granate</string>
+    <string name="ingame_act_recording_mode">Aufnahmemodus an/aus</string>
     <string name="ingame_minimap_on">Minikarte an</string>
     <string name="ingame_minimap_off">Minikarte aus</string>
     <string name="ingame_quick_grenades">Granaten</string>

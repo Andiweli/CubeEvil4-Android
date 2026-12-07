@@ -450,6 +450,9 @@ public final class CoreBridge {
    *  Ganado with HUNK's neck break from The Mercenaries (always fatal); with a parasite out, kneeling or from behind his
    *  own kick and suplex. */
   public static native void setNeckBreak(boolean on);
+  /** "Recording mode" (1.2.9; runtime/photo_mode.cpp, patch 0277): the core leaves out the life gauge with the ammo,
+   *  the plain action prompts and the enemies' health bars; the quick-time prompts and the subtitles stay. */
+  public static native void setRecordingMode(boolean on);
   /**
    * A tap on the picture at (x, y) pixels of the surface (CoreActivity): the core uses it in the
    * game's sub screens (runtime/menu_touch.cpp: tabs, the attache case, its command menu); cores

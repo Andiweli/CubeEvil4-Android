@@ -131,6 +131,7 @@ struct CoreApi {
   void (*setGentleQte)(int){};    // optional (cores since 14.11.2026, 0.99.15): "Gentler QTEs"
   void (*setLeonJacket)(int){};   // optional (cores since 17.11.2026, 1.0): the cheat "Leon's jacket"
   void (*setNeckBreak)(int){};    // optional (cores since 1.2.2): the cheat "HUNK's neck break"
+  void (*setRecordingMode)(int){};  // optional (cores since 1.2.9): "Recording mode"
   void (*mouseMenu)(float, float, int){};  // optional (cores since 1.1.0): the mouse in the game's menus
   void (*quickReload)(void){};    // optional (cores since 1.1.0): one reload without the aim
   int (*quickWeapon)(int, char *, int, int *){};  // optional (cores since 1.1.7): "Quick weapon switch"
@@ -497,6 +498,7 @@ void loadCore(JNIEnv *env) {
   api.setGentleQte = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_gentle_qte"));
   api.setLeonJacket = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_leon_jacket"));
   api.setNeckBreak = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_neck_break"));
+  api.setRecordingMode = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_recording_mode"));
   api.mouseMenu = reinterpret_cast<void (*)(float, float, int)>(dlsym(api.main, "re4_core_mouse_menu"));
   api.quickReload = reinterpret_cast<void (*)(void)>(dlsym(api.main, "re4_core_quick_reload"));
   api.quickWeapon = reinterpret_cast<int (*)(int, char *, int, int *)>(dlsym(api.main, "re4_core_quick_weapon"));
@@ -748,6 +750,8 @@ std::atomic<int> optUpscaler{0};  // the menu's upscaler (CoreBridge.setUpscaler
 std::atomic<int> optSharperText{1};  // "Sharper menu text" (CoreBridge.setSharperText; on by default)
 std::atomic<int> optLaserColour{0};  // the menu's laser sight colour (CoreBridge.setLaserColour), sent at the start
 std::atomic<int> optMinimap{0};   // the menu's minimap (CoreBridge.setMinimap)
+// (1.2.9) "Recording mode" (CoreBridge.setRecordingMode, off at every start): the minimap stays out while it is on
+std::atomic<int> optRecording{0};
 // 1.1.6: the minimap's "Treasures and items" (CoreBridge.setMinimapPickups): 0 off, 1 shown, 2 hidden ones too
 std::atomic<int> optMinimapPickups{0};
 std::atomic<int> optFlares{0};    // the menu's lens flares: 0 off, 1 lens flares, 2 halos + lens flares (CoreBridge.setFlares; or RE4_GX_FLARES=1)
@@ -1942,7 +1946,8 @@ bool minimapProgram() {
 // The minimap of this picture: its vertices and its place (false: none now); minimapDraw draws it with GLES, the
 // Vulkan renderer over its picture (GxRenderer::SetOverlay)
 bool minimapBuild(int format, unsigned xh, bool wide, re4gx::GxOverlay *out) {
-  if (!optMinimap.load() || minimap.failed || !api.roomOutline || !frame.valid || frame.step[0] != 3 ||
+  if (!optMinimap.load() || optRecording.load() || minimap.failed || !api.roomOutline || !frame.valid ||
+      frame.step[0] != 3 ||
       (frame.screen & (RE4_CORE_SCREEN_SUB | RE4_CORE_SCREEN_EVENT | RE4_CORE_SCREEN_NOHUD)))
     return false;
   // photo mode (1.1.0, the owner's device test of 19.11.2026): the minimap belongs to the HUD and goes with its switch;
@@ -3826,6 +3831,7 @@ void useCoreProcess(const std::string &why) {
   api.setGentleQte = re4ipc_set_gentle_qte;
   api.setLeonJacket = re4ipc_set_leon_jacket;
   api.setNeckBreak = re4ipc_set_neck_break;
+  api.setRecordingMode = re4ipc_set_recording_mode;
   api.mouseMenu = re4ipc_mouse_menu;
   api.quickReload = re4ipc_quick_reload;
   api.quickWeapon = re4ipc_quick_weapon;
@@ -4840,6 +4846,14 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setLeonJacke
 // The cheat "HUNK's neck break" (1.2.2, GitHub issue 401; runtime/cheats.cpp, patch 0271): older cores leave it out
 extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setNeckBreak(JNIEnv *, jclass, jboolean on) {
   if (api.setNeckBreak) api.setNeckBreak(on ? 1 : 0);
+}
+
+// "Recording mode" (1.2.9; runtime/photo_mode.cpp, patch 0277): the core leaves out its HUD parts (older cores keep
+// them), the app's minimap goes here
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setRecordingMode(JNIEnv *, jclass, jboolean on) {
+  const int want = on ? 1 : 0;
+  if (optRecording.exchange(want) != want) LOG("recording mode: %s", want ? "on" : "off");
+  if (api.setRecordingMode) api.setRecordingMode(want);
 }
 
 extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setGentleQte(JNIEnv *, jclass, jboolean on) {

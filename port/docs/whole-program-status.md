@@ -1031,7 +1031,7 @@ Sprachpaket von rechts nach links, Regeln und Format in `sprachpakete.md` („Ar
 versionName 1.2.9, versionCode 142, Releasetext `port/android-decomp/docs/releases/v1.2.9.md`. 1.2.8 ist seit
 06.12.2026 veröffentlicht (Tag 1.2.8 = origin/master = 04de9335, Android- und OUYA-APK; origin/ouya-potatomode =
 55dab7da). Arbeitsthread wie 1.2.8 (Worktree RE4-wt116, WSL `~/re4-wt116`, Tests `~/p129`), nur lokal; RE4-Fixed master
-per Fast-Forward, Push und Tags nur auf Wort des Projektinhabers über den Koordinator. Nächster freier Patch 0277.
+per Fast-Forward, Push und Tags nur auf Wort des Projektinhabers über den Koordinator. Nächster freier Patch 0278 (0277: Aufnahmemodus, unter 6).
 Vier Punkte des Projektinhabers (07.12.2026): Schnellwechsel tot nach dem Händler (Nutzer, seit 1.2.8), Minenwerfer bei
 „On D-pad up/down“ zu den Waffen, Vorschlag „Aufnahmemodus“ (erst Bilder), Bericht „King's Chalice“ FPS (Samsung A24).
 Windows weiter angehalten; OUYA nur berichten.
@@ -1073,7 +1073,7 @@ up/down“), Kommentare und eine Logzeile; `check_translations.py` ok. Die Anzei
   und Raketenwerfer im Koffer: hoch/runter „not now (no grenade in the case)“, rechts/links durch beide; 0 Abstürze.
   Nicht geprüft: auf Geräten. 1.2.8-OUYA behält den Minenwerfer in der Granatenliste (nicht geändert).
 
-### 3. Vorschlag „Aufnahmemodus“ (Wunsch des Projektinhabers, 07.12.2026; noch nicht eingebaut)
+### 3. Vorschlag „Aufnahmemodus“ (Wunsch des Projektinhabers, 07.12.2026; eingebaut unter 6)
 
 Ein Schalter unter ANZEIGE → Optional neben „Fotomodus“, der alle Anzeigen abschaltet. Erst Bilder und ein
 Vorschlag an den Koordinator (07.12.2026), eingebaut wird nach der Wahl des Projektinhabers. Bilder:
@@ -1131,6 +1131,46 @@ entscheidet).
   why 0x0) und 100 Bilder später geladen: r10f läuft wieder, Leon an derselben Stelle, 22 Gegner; `--runtime-test`,
   `--core-test` 0 Fehler, 0 Abstürze.
   Nicht geprüft: auf Geräten.
+
+### 6. Aufnahmemodus (Entscheidung des Projektinhabers 07.12.2026: „Wie empfohlen“; Patch 0277)
+
+Ein Schalter „Recording mode“ / „Aufnahmemodus“ unter ANZEIGE → Optional → Features rechts neben „Fotomodus“ und die
+Aktion „Recording Mode On/Off“ der Tastenbelegung (Nummer 25 am Ende, auf der Seite gleich nach „Minimap On/Off“, ab
+Werk ohne Taste). Er blendet für saubere Aufnahmen aus, während das Spiel weiterläuft: Lebensanzeige mit Munition (und
+Ashleys Ring darunter), die einfachen Aktions-Hinweise (Öffnen, Reden, Treten, Klettern …), das Information HUD, die
+Anzeige des Waffen-Schnellwechsels, die Minikarte, die Lebensbalken der Gegner und kurze Meldungen der App. Die
+Touch-Knöpfe werden unsichtbar (Alpha 0, sie bekommen ihre Berührungen weiter; im RetroTouch-Editor sichtbar). Es
+bleiben Fadenkreuz und Laser, die QTE-Hinweise (Tastenpaare, einzelne Tasten, Hämmern, Stick-Hinweise), Untertitel und
+Funk-/Story-Texte, Zielfernrohr, Fernglas, alle Menüs des Spiels, Filme und das App-Menü. Nicht gespeichert: bei jedem
+Start aus (die App schickt beim Start „aus“, auch an einen weiterlaufenden Kern). Einstellungen ändern sich nicht.
+
+- **Kern:** `runtime/photo_mode.cpp` `re4_recording_mode` / `re4_core_set_recording_mode` (Prüfschalter
+  `RE4_RECORDING_MODE=1`: an ab dem Start), über IPC `kRecordingMode = 58` (`re4_core_ipc.h`, `core_ipc_client.cpp`,
+  `host/coreproc.cpp`). Patch 0277 (`id_sys.cpp`, `act_btn.cpp`; Port-Funktion, kein Fehler des Prototyps): das
+  `IdSys` des Hauptbildes lässt bei an die Einheiten der Klassen `IDC_LIFE_METER` und `IDC_BLLT_ICON` aus (nicht alle
+  otType 0x13: dazu gehören auch Zielfernrohr, Fernglas, Nachrichtenfenster, Todesbild, Optionen und Titel), `ActBtn`
+  ruft `disp` für `DISP_A_NORMAL` nicht (die Taste wirkt weiter; QTE-Arten und Stick-Hinweise bleiben, die App liest
+  sie weiter über `re4_core_qte_buttons`). `Disp_flg` wäre ungeeignet: das Spiel schreibt es bei Raumstart,
+  Übergängen, Speicherkarte und Mercenaries im Ganzen neu. `runtime/health_bars.cpp` zeichnet bei an keine Balken.
+- **App:** `core_mode.cpp` lässt die Minikarte weg (`optRecording`), `CoreActivity.setRecording` blendet Info-HUD,
+  Schnellwechsel-Anzeige (der Stand wird weiter gelesen, damit nichts nachträglich erscheint), `ScreenNote` und die
+  Toasts über dem laufenden Spiel aus und setzt die Touch-Knöpfe auf Alpha 0; `CoreMenu` (Schalter, Hilfetext),
+  `ActionMap.RECORDING_MODE`, `CoreInput.APP_RECORDING_MODE`. Texte in allen 11 Sprachen (Name, Hilfe, Aktion);
+  `check_translations.py` ok.
+
+- **Geprüft (WSL, i686 `-O2`, Debug-Discs):** Kern gebaut, `--runtime-test`, `--core-test` 0 Fehler. r101 (Debug-Start,
+  Bild frei+150): aus Pixel für Pixel wie der Kern von 1.2.8 (0 Pixel Unterschied zum Bild des Vorschlags), an ohne
+  Lebensanzeige, Munition und „Leon“-Schild, sonst gleich. r104 (Eingang, QTE A+B „DODGE“ ab Bild 5300, ohne
+  automatische QTE): an und aus an vier Zeitpunkten (5251, 5311, 5341, 5401) je Pixel für Pixel gleich, die QTE-Tasten
+  bleiben; Menü-Trace an und aus gleich (Hinweis 4, qte 0x300, Bild 5300 bis 5358). 0 Abstürze. App: Unit-Tests 281,
+  0 Fehler (neu `recordingModeSwitchBesidePhotoMode`: neben „Fotomodus“, aus beim Start, nichts gespeichert, Host bei
+  jedem Druck, Zeile der Tastenbelegung), Lint 0 Fehler (keine Warnung an geänderten Zeilen), `ActionMapTests` 151 und
+  `CoreInputTests` 1955 Prüfungen bestanden, `check_translations.py` ok. Bilder:
+  `builds\workthread-1.2.9\pictures\recording\final` (Menü de/en, Tastenbelegung de/en, r101 vorher/nachher, r104 QTE
+  aus/an, `bilder.md`). Nicht geprüft: auf Geräten; ein einfacher Aktions-Hinweis (Tür, Leiter) im Bild (am PC keine
+  Stelle mit Hinweis ohne Laufweg gefunden; die Prüfung liegt im Patch: nur `DISP_A_NORMAL`); das Ausblenden der
+  App-Teile (Minikarte, Info-HUD, Schnellwechsel-Anzeige, Meldungen, Touch-Knöpfe) nur im Code und mit den App-Tests.
+  1.2.8-OUYA nicht geändert.
 
 ## 1.2.8 (ab 06.12.2026, Branch `workthread-128` auf 1.2.7 = 96d3881a)
 

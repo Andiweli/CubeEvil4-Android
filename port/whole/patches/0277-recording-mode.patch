@@ -1,0 +1,52 @@
+# Port patch (1.2.9; the project owner, 07.12.2026: a "Recording mode" beside "Photo mode" that hides the HUD for clean
+# recordings, his choices "Wie empfohlen"; a port feature, not a bug of the prototype). While the app's recording mode
+# is on (runtime/photo_mode.cpp re4_recording_mode; off at every start), the main screen's IdSys leaves out the life
+# gauge with the ammo (classes IDC_LIFE_METER and IDC_BLLT_ICON, with Ashley's ring and the ammo digits under them), and
+# ActBtn's move leaves out the plain action prompt (DISP_A_NORMAL: open, talk, kick, climb ...; its button still works).
+# The quick-time prompts (button pairs, single buttons, mashes), the stick prompts, X, the subtitles and the message
+# window, the scope, the binoculars, the count-down, the game's menus and the films stay. Off: all as before.
+--- a/src/game/act_btn.cpp	2026-12-08 00:15:37.220436487 +0100
++++ b/src/game/act_btn.cpp	2026-12-08 00:15:37.259436454 +0100
+@@ -14,6 +14,8 @@
+ #include "sce_sys.h"
+ #include "sce_at.h"
+ 
++extern "C" int re4_recording_hides_prompt(int btn); /* patch 0277: runtime/photo_mode.cpp */
++
+ cActionButton ActBtn;
+ 
+ typedef void (*ActBtnFunc)(void* arg, int d);
+@@ -62,7 +64,9 @@
+             continue;
+         }
+         setActive(1);
+-        if (!DpfFlagChk(pG, DPF_ACTBTN) && !(w->flags & ACTCTR_NO_DISP)) {
++        /* port (patch 0277): the app's recording mode leaves out the plain action prompt (A: open, talk,
++           kick, climb ...); its button still works below. The quick-time prompts stay (re4_recording_hides_prompt) */
++        if (!DpfFlagChk(pG, DPF_ACTBTN) && !(w->flags & ACTCTR_NO_DISP) && !re4_recording_hides_prompt(w->btn)) {
+             disp(w);
+         }
+         if (checkButton(w) == 1 && w->func != 0) {
+--- a/src/game/id_sys.cpp	2026-12-08 00:15:37.224769815 +0100
++++ b/src/game/id_sys.cpp	2026-12-08 00:15:37.259436454 +0100
+@@ -14,6 +14,8 @@
+ #include <stdlib.h>
+ #include <dolphin/os.h>
+ #include "path.h"
++
++extern "C" int re4_recording_hides_unit(int classNo); /* patch 0277: runtime/photo_mode.cpp */
+ #include "trans.h"
+ 
+ 
+@@ -1011,6 +1013,11 @@
+         if (DpfFlagChk(pG, DPF_COCKPIT) && u->otType == 0x13) {
+             continue;
+         }
++        /* port (patch 0277): the app's recording mode leaves out the life gauge with the ammo (the main
++           screen's IdSys only: the sub screens' IdSub numbers its classes its own way) */
++        if (this == &IdSys && re4_recording_hides_unit(u->classNo)) {
++            continue;
++        }
+         if (FlagChkVar(m_disp_off, (u32) u->classNo)) {
+             continue;
+         }

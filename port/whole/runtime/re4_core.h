@@ -414,6 +414,9 @@ void re4_core_set_leon_jacket(int on);
 /* (1.2.2, GitHub issue 401) the cheat "HUNK's neck break": Leon finishes a staggered Ganado with HUNK's neck break
    (runtime/cheats.cpp, patch 0271); any thread */
 void re4_core_set_neck_break(int on);
+/* (1.2.9, runtime/photo_mode.cpp, patch 0277) "Recording mode": 1 leaves out the life gauge with the ammo, the plain
+   action prompts and the enemies' health bars (the quick-time prompts and the subtitles stay); any thread */
+void re4_core_set_recording_mode(int on);
 /* The mouse wheel (cores since 12.11.2026, 0.99.12; runtime/wheel_zoom.cpp): `notches` up (positive, zooms in) or
  * down, an eighth of the zoom each, handed to the game as a short push of the C stick while the scope or the
  * binoculars are up; dropped anywhere else. Any thread. */

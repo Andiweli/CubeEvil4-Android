@@ -82,6 +82,8 @@
     <string name="ingame_skip_intro_help">इंट्रो छोड़ें: शुरू होते ही गेम सीधे टाइटल मेनू पर जाता है, लोगो और स्वास्थ्य चेतावनी के बिना (अगली शुरुआत से)।</string>
     <string name="ingame_photo_mode">फ़ोटो मोड</string>
     <string name="ingame_photo_mode_help">फ़ोटो मोड: कंट्रोलर पर L3 (बायाँ स्टिक दबाएँ), कीबोर्ड पर P या इस मेन्यू में ऊपर \"फ़ोटो मोड\" बटन खेल को रोक देता है और कैमरा आज़ाद कर देता है; कैमरा पूरे कमरे में चलता है और दीवारों पर रुकता है। HUD, लियोन, Ashley और दुश्मनों को अलग-अलग छिपाया जा सकता है, L और R कैमरा इफ़ेक्ट बदलते हैं। फ़ोटो मोड में SELECT फ़िल्टर और इफ़ेक्ट के लिए यह मेन्यू खोलता है। यह चालू होने पर L3 और P फ़ोटो मोड के लिए हैं। कटसीन, फ़िल्म, मेन्यू और सेव करते समय नहीं। तस्वीर अपने डिवाइस के स्क्रीनशॉट से लें।</string>
+    <string name="ingame_recording_mode">रिकॉर्डिंग मोड</string>
+    <string name="ingame_recording_mode_help">रिकॉर्डिंग मोड: खेलते रहने के दौरान साफ़ रिकॉर्डिंग के लिए HUD छिपाता है: गोलियों के साथ हेल्थ गेज, एक्शन संकेत (खोलें, बात करें, चढ़ें …), जानकारी HUD, तेज़ हथियार बदलने का लेबल, मिनी-मैप, दुश्मनों की हेल्थ बार और छोटे संदेश। टच बटन अदृश्य हो जाते हैं, पर अपनी जगह पर काम करते रहते हैं। क्रॉसहेयर, लेज़र, QTE संकेत, सबटाइटल और सभी मेन्यू बने रहते हैं। कोई सेटिंग नहीं बदलती। हर शुरुआत पर फिर से बंद; बटन मैपिंग में एक कुंजी के लिए \"रिकॉर्डिंग मोड चालू/बंद\" है। अपने डिवाइस की स्क्रीन रिकॉर्डिंग से रिकॉर्ड करें।</string>
     <string name="ingame_photo_title">फ़ोटो मोड</string>
     <string name="ingame_photo_hud">HUD</string>
     <string name="ingame_photo_leon">लियोन</string>
@@ -719,6 +721,7 @@
     <string name="ingame_act_minimap">मिनी-मैप चालू/बंद</string>
     <string name="ingame_act_next_grenade">अगला ग्रेनेड</string>
     <string name="ingame_act_prev_grenade">पिछला ग्रेनेड</string>
+    <string name="ingame_act_recording_mode">रिकॉर्डिंग मोड चालू/बंद</string>
     <string name="ingame_minimap_on">मिनी-मैप चालू</string>
     <string name="ingame_minimap_off">मिनी-मैप बंद</string>
     <string name="ingame_quick_grenades">ग्रेनेड</string>

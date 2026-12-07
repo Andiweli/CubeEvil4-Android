@@ -47,6 +47,8 @@
 #include "snd.h"
 #include "vec.h"
 #include "math_sub_decl.h"
+#include "id_sys.h"
+#include "act_btn.h"
 
 #include <atomic>
 #include <math.h>
@@ -600,4 +602,62 @@ int re4_photo_frame()
 extern "C" int re4_photo_mode_on(void)
 {
     return gActive ? 1 : 0;
+}
+
+// Recording mode (1.2.9, the project owner, 07.12.2026: "Aufnahmemodus" for clean recordings; his choices "Wie
+// empfohlen"): the app menu's Display, Optional features, beside "Photo mode", and the button mapping's action
+// "Recording mode"; off at every start (the app does not keep it). The game plays on as always; only the display of a
+// few things is left out, none of the game's state changes:
+//  - the life gauge with the ammo (the main screen's IdSys classes IDC_LIFE_METER and IDC_BLLT_ICON: Ashley's ring and
+//    the ammo digits hang on them; patch 0277, IDSystem::trans);
+//  - the plain action prompt (DISP_A_NORMAL: open, talk, kick, climb ...; patch 0277, ActBtn's move leaves out its disp,
+//    the button still works). The quick-time prompts (button pairs, single buttons, mashes), the stick prompts and X
+//    (Ashley, which the app's button mapping reads), the subtitles and the message window, the scope and the binoculars,
+//    the count-down, the game's menus and the films stay;
+//  - the enemies' health bars (runtime/health_bars.cpp).
+// The app leaves out its own: the minimap, the quick weapon label, the Information HUD, its short messages, and the
+// touch controls (invisible, still working). RE4_RECORDING_MODE=1 (PC checks): on from the start.
+namespace {
+std::atomic<int> gRecording(-1);  // -1: RE4_RECORDING_MODE not read yet
+}
+
+extern "C" int re4_recording_mode(void)
+{
+    int on = gRecording.load(std::memory_order_relaxed);
+    if (on < 0) {
+        const char* v = getenv("RE4_RECORDING_MODE");
+        const int want = v && *v == '1' ? 1 : 0;
+        int expected = -1;
+        if (gRecording.compare_exchange_strong(expected, want)) {
+            if (want) {
+                re4_log("recording mode: on (RE4_RECORDING_MODE)");
+            }
+            on = want;
+        } else {
+            on = expected;
+        }
+    }
+    return on > 0 ? 1 : 0;
+}
+
+// The app (CoreBridge.setRecordingMode, any thread): on or off; the next frame draws accordingly
+extern "C" void re4_core_set_recording_mode(int on)
+{
+    const int want = on ? 1 : 0;
+    const int was = gRecording.exchange(want);
+    if (was != want && !(was < 0 && !want)) {
+        re4_log("recording mode: %s (the app)", want ? "on" : "off");
+    }
+}
+
+// Patch 0277 (id_sys.cpp IDSystem::trans, the main screen's IdSys): a unit of this class is left out now
+extern "C" int re4_recording_hides_unit(int classNo)
+{
+    return re4_recording_mode() && (classNo == IDC_LIFE_METER || classNo == IDC_BLLT_ICON) ? 1 : 0;
+}
+
+// Patch 0277 (act_btn.cpp, ActBtn's move): the prompt `btn` (DISP_*) is not shown now
+extern "C" int re4_recording_hides_prompt(int btn)
+{
+    return re4_recording_mode() && btn == DISP_A_NORMAL ? 1 : 0;
 }

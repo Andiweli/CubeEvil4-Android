@@ -47,9 +47,12 @@ public class CoreMenuShotTest {
     String only = System.getenv("RE4_MENU_SHOTS_LANGUAGES");
     String[] languages = only != null && !only.isEmpty() ? only.split(",")
         : new String[] {"en", "de", "es", "fr", "it", "pt", "ru", "ar", "zh", "hi", "in"};
+    // RE4_MENU_SHOTS_RECORDING=1 (1.2.9): "Recording mode" shown on (off otherwise, as at every start)
+    final boolean recording = "1".equals(System.getenv("RE4_MENU_SHOTS_RECORDING"));
     CoreMenu.Host host = (CoreMenu.Host) Proxy.newProxyInstance(CoreMenu.Host.class.getClassLoader(),
         new Class<?>[] {CoreMenu.Host.class},
-        (proxy, method, args) -> method.getReturnType() == boolean.class ? Boolean.TRUE
+        (proxy, method, args) -> method.getName().equals("recordingMode") ? (Object) recording
+            : method.getReturnType() == boolean.class ? Boolean.TRUE
             : method.getReturnType() == float.class ? (Object) 1f : method.getReturnType() == int.class ? (Object) 0
             : method.getReturnType() == double.class ? (Object) 60.0 : null);
     new File(folder).mkdirs();

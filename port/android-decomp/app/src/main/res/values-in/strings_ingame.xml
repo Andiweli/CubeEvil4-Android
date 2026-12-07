@@ -83,6 +83,8 @@
     <string name="ingame_skip_intro_help">Lewati intro: saat mulai, game langsung ke menu judul tanpa logo dan peringatan kesehatan (mulai saat berikutnya dijalankan).</string>
     <string name="ingame_photo_mode">Mode foto</string>
     <string name="ingame_photo_mode_help">Mode foto: L3 (tekan stik kiri) di kontroler, P di keyboard, atau tombol \"Mode foto\" di atas menu ini membekukan permainan dan membebaskan kamera; kamera bisa bergerak ke seluruh ruangan dan berhenti di dinding. HUD, Leon, Ashley, dan musuh bisa disembunyikan satu per satu, L dan R mengganti efek kamera. Dalam mode foto, SELECT membuka menu ini untuk filter dan efek. Jika ini aktif, L3 dan P dipakai mode foto. Tidak tersedia saat adegan, film, menu, atau menyimpan. Ambil gambar dengan tangkapan layar perangkatmu.</string>
+    <string name="ingame_recording_mode">Mode rekam</string>
+    <string name="ingame_recording_mode_help">Mode rekam: menyembunyikan HUD untuk rekaman bersih sementara kamu terus bermain: pengukur nyawa dengan amunisi, petunjuk aksi (buka, bicara, panjat …), HUD informasi, label ganti senjata cepat, peta mini, bar nyawa musuh, dan pesan singkat. Kontrol sentuh menjadi tak terlihat tetapi tetap berfungsi di tempatnya. Bidikan, laser, petunjuk QTE, subtitle, dan semua menu tetap ada. Tidak ada pengaturan yang berubah. Mati lagi di setiap awal; Pemetaan Tombol punya \"Mode rekam aktif/nonaktif\" untuk satu tombol. Rekam dengan perekam layar perangkatmu.</string>
     <string name="ingame_photo_title">Mode foto</string>
     <string name="ingame_photo_hud">HUD</string>
     <string name="ingame_photo_leon">Leon</string>
@@ -715,6 +717,7 @@
     <string name="ingame_act_minimap">Peta mini aktif/nonaktif</string>
     <string name="ingame_act_next_grenade">Granat berikutnya</string>
     <string name="ingame_act_prev_grenade">Granat sebelumnya</string>
+    <string name="ingame_act_recording_mode">Mode rekam aktif/nonaktif</string>
     <string name="ingame_minimap_on">Peta mini aktif</string>
     <string name="ingame_minimap_off">Peta mini nonaktif</string>
     <string name="ingame_quick_grenades">Granat</string>

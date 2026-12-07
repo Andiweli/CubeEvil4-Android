@@ -64,6 +64,7 @@ extern GLOBAL_WK* pG;
 
 extern "C" void re4_log(const char* fmt, ...);
 extern "C" int re4_movie_playing(void);  // runtime/movie_status.cpp
+extern "C" int re4_recording_mode(void);  // runtime/photo_mode.cpp (1.2.9)
 
 namespace {
 
@@ -765,7 +766,8 @@ extern "C" int re4_hud_off_now(void)
 // Patch 0238 (game.cpp, after Cckpt.move): the bars of this frame
 void re4_health_bars(void)
 {
-    if (!gOn.load(std::memory_order_relaxed) || !pPL || re4_hud_off_now()) {
+    // (1.2.9) not in the app's recording mode (runtime/photo_mode.cpp)
+    if (!gOn.load(std::memory_order_relaxed) || !pPL || re4_hud_off_now() || re4_recording_mode()) {
         return;
     }
     testHp();

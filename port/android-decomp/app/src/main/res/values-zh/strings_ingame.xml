@@ -83,6 +83,8 @@
     <string name="ingame_skip_intro_help">跳过开场：启动时游戏直接进入标题菜单，不显示标志和健康警告（下次启动起生效）。</string>
     <string name="ingame_photo_mode">拍照模式</string>
     <string name="ingame_photo_mode_help">拍照模式：按下手柄的 L3（按压左摇杆）、键盘的 P 或本菜单顶部的“拍照模式”按钮即可冻结游戏并自由移动镜头；镜头可在整个房间内移动，遇墙停下。HUD、里昂、阿什莉和敌人可分别隐藏，L 和 R 切换镜头效果。拍照模式中按 SELECT 打开本菜单调整滤镜和效果。开启此项后，L3 和 P 归拍照模式使用。过场动画、影片、菜单和存档时不可用。请用设备自带的截图功能拍照。</string>
+    <string name="ingame_recording_mode">录制模式</string>
+    <string name="ingame_recording_mode_help">录制模式：在继续游戏的同时隐藏 HUD，便于干净地录制：带弹药的生命槽、动作提示（开门、对话、攀爬……）、信息 HUD、快速切换武器的提示、小地图、敌人血条和简短消息。触屏按钮会隐藏，但仍在原位置照常使用。准星、激光、QTE 提示、字幕和所有菜单保留。不会更改任何设置。每次启动时重新关闭；按键映射中有“录制模式开/关”可设一个按键。请用设备自带的录屏功能录制。</string>
     <string name="ingame_photo_title">拍照模式</string>
     <string name="ingame_photo_hud">HUD</string>
     <string name="ingame_photo_leon">里昂</string>
@@ -717,6 +719,7 @@
     <string name="ingame_act_minimap">小地图开/关</string>
     <string name="ingame_act_next_grenade">下一个手雷</string>
     <string name="ingame_act_prev_grenade">上一个手雷</string>
+    <string name="ingame_act_recording_mode">录制模式开/关</string>
     <string name="ingame_minimap_on">小地图：开</string>
     <string name="ingame_minimap_off">小地图：关</string>
     <string name="ingame_quick_grenades">手雷</string>

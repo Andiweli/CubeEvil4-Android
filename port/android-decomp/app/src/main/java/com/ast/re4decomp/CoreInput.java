@@ -57,7 +57,9 @@ public final class CoreInput {
       // "Quick weapon switch" (1.1.7): the mapping's "Next weapon" / "Previous weapon"
       APP_NEXT_WEAPON = 3, APP_PREV_WEAPON = 4,
       // (1.2.8) the mapping's "Minimap on/off" and "Next grenade" / "Previous grenade"
-      APP_MINIMAP = 5, APP_NEXT_GRENADE = 6, APP_PREV_GRENADE = 7;
+      APP_MINIMAP = 5, APP_NEXT_GRENADE = 6, APP_PREV_GRENADE = 7,
+      // (1.2.9) the mapping's "Recording mode"
+      APP_RECORDING_MODE = 8;
   // android.view.KeyEvent key codes
   static final int KEYCODE_DPAD_UP = 19, KEYCODE_DPAD_DOWN = 20, KEYCODE_DPAD_LEFT = 21,
       KEYCODE_DPAD_RIGHT = 22, KEYCODE_BUTTON_A = 96, KEYCODE_BUTTON_B = 97,
@@ -564,6 +566,7 @@ public final class CoreInput {
     if (single == ActionMap.MINIMAP) return APP_MINIMAP;
     if (single == ActionMap.NEXT_GRENADE) return APP_NEXT_GRENADE;
     if (single == ActionMap.PREV_GRENADE) return APP_PREV_GRENADE;
+    if (single == ActionMap.RECORDING_MODE) return APP_RECORDING_MODE;
     return !keyboard && keyCode == KEYCODE_BUTTON_THUMBR && !m.uses(keyCode) ? APP_GX_DUMP : APP_NONE;
   }
 

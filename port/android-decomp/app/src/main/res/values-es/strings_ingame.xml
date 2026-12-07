@@ -82,6 +82,8 @@
     <string name="ingame_skip_intro_help">Saltar la intro: al iniciar, el juego va directamente a su menú principal, sin los logotipos ni el aviso de salud (desde el próximo inicio).</string>
     <string name="ingame_photo_mode">Modo foto</string>
     <string name="ingame_photo_mode_help">Modo foto: L3 (pulsar el stick izquierdo) en el mando, P en el teclado o el botón «Modo foto» arriba en este menú congela el juego y libera la cámara; recorre toda la sala y se detiene en las paredes. El HUD, Leon, Ashley y los enemigos se pueden ocultar uno a uno; L y R cambian los efectos de cámara. En el modo foto, SELECT abre este menú para filtros y efectos. Con esto activado, L3 y P son del modo foto. No en escenas, películas, menús ni al guardar. Haz la foto con la captura de pantalla de tu dispositivo.</string>
+    <string name="ingame_recording_mode">Modo grabación</string>
+    <string name="ingame_recording_mode_help">Modo grabación: oculta el HUD para grabaciones limpias mientras sigues jugando: el indicador de vida con la munición, los avisos de acción (abrir, hablar, trepar …), el HUD de información, el indicador del cambio rápido de arma, el minimapa, las barras de vida de enemigos y los avisos breves. Los controles táctiles se vuelven invisibles pero siguen funcionando en su sitio. La mira, el láser, los avisos de QTE, los subtítulos y todos los menús se quedan. No cambia ningún ajuste. Vuelve a estar desactivado en cada inicio; en la asignación de botones está «Activar/desactivar modo grabación» para una tecla. Graba con la grabación de pantalla de tu dispositivo.</string>
     <string name="ingame_photo_title">Modo foto</string>
     <string name="ingame_photo_hud">HUD</string>
     <string name="ingame_photo_leon">Leon</string>
@@ -722,6 +724,7 @@
     <string name="ingame_act_minimap">Mostrar/ocultar minimapa</string>
     <string name="ingame_act_next_grenade">Granada siguiente</string>
     <string name="ingame_act_prev_grenade">Granada anterior</string>
+    <string name="ingame_act_recording_mode">Activar/desactivar modo grabación</string>
     <string name="ingame_minimap_on">Minimapa activado</string>
     <string name="ingame_minimap_off">Minimapa desactivado</string>
     <string name="ingame_quick_grenades">Granadas</string>

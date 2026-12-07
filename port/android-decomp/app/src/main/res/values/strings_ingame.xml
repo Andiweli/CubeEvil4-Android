@@ -91,6 +91,8 @@
     <string name="ingame_skip_intro_help">Skip intro: at the start the game goes straight to its title menu, without the logos and the health warning (from the next start).</string>
     <string name="ingame_photo_mode">Photo mode</string>
     <string name="ingame_photo_mode_help">Photo mode: L3 (press the left stick) on a controller, P on a keyboard, or the \"Photo mode\" button at the top of this menu freezes the game and frees the camera; it moves through the whole room and stops at walls. The HUD, Leon, Ashley and the enemies can be hidden one by one, L and R switch camera effects. In photo mode SELECT opens this menu for filters and effects. With this on, L3 and P belong to photo mode. Not in cutscenes, films, menus or while saving. Take the picture with your device\'s screenshot.</string>
+    <string name="ingame_recording_mode">Recording mode</string>
+    <string name="ingame_recording_mode_help">Recording mode: hides the HUD for clean recordings while you play on: the life gauge with the ammo, the action prompts (open, talk, climb …), the Information HUD, the quick weapon switch\'s label, the minimap, the enemy health bars and short notes. The touch controls turn invisible but keep working in their places. The crosshair, the laser, the QTE prompts, the subtitles and all menus stay. No setting changes. Off again at every start; the Button Mapping has \"Recording Mode On/Off\" for a key. Record with your device\'s screen recording.</string>
     <string name="ingame_photo_title">Photo mode</string>
     <string name="ingame_photo_hud">HUD</string>
     <string name="ingame_photo_leon">Leon</string>
@@ -737,6 +739,7 @@
     <string name="ingame_act_minimap">Minimap On/Off</string>
     <string name="ingame_act_next_grenade">Next Grenade</string>
     <string name="ingame_act_prev_grenade">Previous Grenade</string>
+    <string name="ingame_act_recording_mode">Recording Mode On/Off</string>
     <string name="ingame_minimap_on">Minimap on</string>
     <string name="ingame_minimap_off">Minimap off</string>
     <string name="ingame_quick_grenades">Grenades</string>
