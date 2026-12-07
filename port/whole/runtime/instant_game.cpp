@@ -169,10 +169,14 @@ bool unsafePlace()
     // itself is STA_RIDE_GONDOLA below (the project owner's report 03.11.2026: no instant save at the merchant)
     if (sequenceRunning())
         return true;
+    // (1.2.9) Not STA_INTO_SHOP: the merchant's greeting sets it (ss_shop.cpp getGreetMsg: he greets once per room) and
+    // only the next room clears it (game.cpp, the room's start clears Status_flg), so from 26.10.2026 (cde1d64a) to
+    // 1.2.8 the instant save was refused after the merchant until a door or a checkpoint (the same cause as the quick
+    // weapon switch's, quick_weapon.cpp). The shop itself is a sub screen: pauseReady refuses it (SubScreenWk).
     return StaFlagChk(pG, STA_PL_BOAT) || StaFlagChk(pG, STA_PL_SWIM) || StaFlagChk(pG, STA_PL_LADDER) ||
            StaFlagChk(pG, STA_SUB_LADDER) || StaFlagChk(pG, STA_RIDE_GONDOLA) || StaFlagChk(pG, STA_PL_CATCHED) ||
            StaFlagChk(pG, STA_PL_CATCHHOLD) || StaFlagChk(pG, STA_SUB_CATCHED) || StaFlagChk(pG, STA_CRITICAL) ||
-           StaFlagChk(pG, STA_PL_EM_ACTION) || StaFlagChk(pG, STA_INTO_SHOP) || StaFlagChk(pG, STA_SCOPE_CAMERA) ||
+           StaFlagChk(pG, STA_PL_EM_ACTION) || StaFlagChk(pG, STA_SCOPE_CAMERA) ||
            StaFlagChk(pG, STA_BINOCULAR) || StaFlagChk(pG, STA_SUB_BULLDOZER) || StaFlagChk(pG, STA_WATER_CAMERA);
 }
 

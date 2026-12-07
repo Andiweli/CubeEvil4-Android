@@ -250,7 +250,7 @@
     <string name="ouya_controls_summary">Comfort controls, assists &amp; touch</string>
     <string name="ouya_cheats_summary">Player, weapons, unlocks &amp; merchant</string>
     <string name="ouya_management_summary">Memory card, player data &amp; discs</string>
-    <string name="ouya_quick_weapon_help">Quick weapon switch: change the weapon without opening the case, in the case’s order (top left to bottom right); the knife keeps its own button. Controller: D-pad left and right (not while aiming). Keyboard: 1 to 9 pick a weapon, the mouse wheel goes through them (outside the scope). Grenades: Off leaves them out; In the cycle puts them between the weapons; On D-pad up/down: up and down go through the hand, incendiary and flash grenades and the Mine Thrower (each kind once, only those in the case), left and right through the other weapons.</string>
+    <string name="ouya_quick_weapon_help">Quick weapon switch: change the weapon without opening the case, in the case’s order (top left to bottom right); the knife keeps its own button. Controller: D-pad left and right (not while aiming). Keyboard: 1 to 9 pick a weapon, the mouse wheel goes through them (outside the scope). Grenades: Off leaves them out; In the cycle puts them between the weapons; On D-pad up/down: up and down go through the hand, incendiary and flash grenades (each kind once, only those in the case), left and right through all the weapons, the Mine Thrower too.</string>
     <string name="ingame_quick_grenades">Grenades</string>
     <string name="ingame_grenades_cycle">In the cycle</string>
     <string name="ingame_grenades_up_down">On D-pad up/down</string>

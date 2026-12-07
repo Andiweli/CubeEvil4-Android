@@ -17,7 +17,7 @@
     "ouya_controls_summary": "Comfort controls, assists & touch",
     "ouya_cheats_summary": "Player, weapons, unlocks & merchant",
     "ouya_management_summary": "Memory card, player data & discs",
-    "ouya_quick_weapon_help": "Quick weapon switch: change the weapon without opening the case, in the case’s order (top left to bottom right); the knife keeps its own button. Controller: D-pad left and right (not while aiming). Keyboard: 1 to 9 pick a weapon, the mouse wheel goes through them (outside the scope). Grenades: Off leaves them out; In the cycle puts them between the weapons; On D-pad up/down: up and down go through the hand, incendiary and flash grenades and the Mine Thrower (each kind once, only those in the case), left and right through the other weapons.",
+    "ouya_quick_weapon_help": "Quick weapon switch: change the weapon without opening the case, in the case’s order (top left to bottom right); the knife keeps its own button. Controller: D-pad left and right (not while aiming). Keyboard: 1 to 9 pick a weapon, the mouse wheel goes through them (outside the scope). Grenades: Off leaves them out; In the cycle puts them between the weapons; On D-pad up/down: up and down go through the hand, incendiary and flash grenades (each kind once, only those in the case), left and right through all the weapons, the Mine Thrower too.",
     "ingame_quick_grenades": "Grenades",
     "ingame_grenades_cycle": "In the cycle",
     "ingame_grenades_up_down": "On D-pad up/down"
@@ -39,7 +39,7 @@
     "ouya_controls_summary": "Komfortsteuerung, Erleichterungen & Touch",
     "ouya_cheats_summary": "Spieler, Waffen, Freischaltungen & Händler",
     "ouya_management_summary": "Speicherkarte, Spieldaten & Discs",
-    "ouya_quick_weapon_help": "Waffen-Schnellwechsel: die Waffe wechseln, ohne den Koffer zu öffnen, in der Reihenfolge des Koffers (von oben links nach unten rechts); das Messer behält seine eigene Taste. Controller: Steuerkreuz links und rechts (nicht beim Zielen). Tastatur: 1 bis 9 wählen eine Waffe, das Mausrad schaltet durch (außerhalb des Zielfernrohrs). Granaten: Aus lässt sie weg; Mit durchschalten nimmt sie zwischen die Waffen; Steuerkreuz hoch/runter: hoch und runter gehen durch Hand-, Brand- und Blendgranate und den Minenwerfer (jede Art einmal, nur was im Koffer ist), links und rechts durch die übrigen Waffen.",
+    "ouya_quick_weapon_help": "Waffen-Schnellwechsel: die Waffe wechseln, ohne den Koffer zu öffnen, in der Reihenfolge des Koffers (von oben links nach unten rechts); das Messer behält seine eigene Taste. Controller: Steuerkreuz links und rechts (nicht beim Zielen). Tastatur: 1 bis 9 wählen eine Waffe, das Mausrad schaltet durch (außerhalb des Zielfernrohrs). Granaten: Aus lässt sie weg; Mit durchschalten nimmt sie zwischen die Waffen; Steuerkreuz hoch/runter: hoch und runter gehen durch Hand-, Brand- und Blendgranate (jede Art einmal, nur was im Koffer ist), links und rechts durch alle Waffen, auch den Minenwerfer.",
     "ingame_quick_grenades": "Granaten",
     "ingame_grenades_cycle": "Mit durchschalten",
     "ingame_grenades_up_down": "Steuerkreuz hoch/runter"
@@ -61,7 +61,7 @@
     "ouya_controls_summary": "Commandes de confort, aides et tactile",
     "ouya_cheats_summary": "Joueur, armes, déblocages et marchand",
     "ouya_management_summary": "Carte mémoire, données de jeu et disques",
-    "ouya_quick_weapon_help": "Changement d’arme rapide : changer d’arme sans ouvrir la mallette, dans l’ordre de la mallette (d’en haut à gauche à en bas à droite) ; le couteau garde son propre bouton. Manette : croix directionnelle à gauche et à droite (pas en visant). Clavier : 1 à 9 choisissent une arme, la molette les fait défiler (hors de la lunette). Grenades : Désactivé les laisse de côté ; Dans le cycle les place entre les armes ; Croix haut/bas : haut et bas parcourent la grenade, la grenade incendiaire, la grenade aveuglante et le lance-mines (chaque type une fois, seulement ce qui est dans la mallette), gauche et droite les autres armes.",
+    "ouya_quick_weapon_help": "Changement d’arme rapide : changer d’arme sans ouvrir la mallette, dans l’ordre de la mallette (d’en haut à gauche à en bas à droite) ; le couteau garde son propre bouton. Manette : croix directionnelle à gauche et à droite (pas en visant). Clavier : 1 à 9 choisissent une arme, la molette les fait défiler (hors de la lunette). Grenades : Désactivé les laisse de côté ; Dans le cycle les place entre les armes ; Croix haut/bas : haut et bas parcourent la grenade, la grenade incendiaire et la grenade aveuglante (chaque type une fois, seulement ce qui est dans la mallette), gauche et droite toutes les armes, le lance-mines aussi.",
     "ingame_quick_grenades": "Grenades",
     "ingame_grenades_cycle": "Dans le cycle",
     "ingame_grenades_up_down": "Croix haut/bas"
@@ -83,7 +83,7 @@
     "ouya_controls_summary": "Controles de comodidad, ayudas y táctil",
     "ouya_cheats_summary": "Jugador, armas, desbloqueos y comerciante",
     "ouya_management_summary": "Tarjeta de memoria, datos del juego y discos",
-    "ouya_quick_weapon_help": "Cambio rápido de arma: cambia de arma sin abrir el maletín, en el orden del maletín (de arriba a la izquierda a abajo a la derecha); el cuchillo mantiene su propio botón. Mando: cruceta a la izquierda y a la derecha (no mientras apuntas). Teclado: del 1 al 9 eligen un arma, la rueda del ratón las recorre (fuera de la mira). Granadas: Desactivado las deja fuera; En el ciclo las pone entre las armas; Cruceta arriba/abajo: arriba y abajo recorren la granada de mano, la incendiaria, la cegadora y el lanzaminas (cada tipo una vez, solo lo que hay en el maletín), izquierda y derecha las demás armas.",
+    "ouya_quick_weapon_help": "Cambio rápido de arma: cambia de arma sin abrir el maletín, en el orden del maletín (de arriba a la izquierda a abajo a la derecha); el cuchillo mantiene su propio botón. Mando: cruceta a la izquierda y a la derecha (no mientras apuntas). Teclado: del 1 al 9 eligen un arma, la rueda del ratón las recorre (fuera de la mira). Granadas: Desactivado las deja fuera; En el ciclo las pone entre las armas; Cruceta arriba/abajo: arriba y abajo recorren la granada de mano, la incendiaria y la cegadora (cada tipo una vez, solo lo que hay en el maletín), izquierda y derecha todas las armas, también el lanzaminas.",
     "ingame_quick_grenades": "Granadas",
     "ingame_grenades_cycle": "En el ciclo",
     "ingame_grenades_up_down": "Cruceta arriba/abajo"
@@ -105,7 +105,7 @@
     "ouya_controls_summary": "Comandi comfort, aiuti e touch",
     "ouya_cheats_summary": "Giocatore, armi, sblocchi e mercante",
     "ouya_management_summary": "Memory Card, dati di gioco e dischi",
-    "ouya_quick_weapon_help": "Cambio rapido dell’arma: cambia arma senza aprire la valigetta, nell’ordine della valigetta (da in alto a sinistra a in basso a destra); il coltello mantiene il suo tasto. Controller: croce direzionale a sinistra e a destra (non mentre miri). Tastiera: da 1 a 9 scelgono un’arma, la rotellina le scorre (fuori dal mirino). Granate: Disattivato le lascia fuori; Nel ciclo le mette tra le armi; Croce su/giù: su e giù scorrono la granata a mano, quella incendiaria, quella accecante e il lanciamine (ogni tipo una volta, solo ciò che è nella valigetta), sinistra e destra le altre armi.",
+    "ouya_quick_weapon_help": "Cambio rapido dell’arma: cambia arma senza aprire la valigetta, nell’ordine della valigetta (da in alto a sinistra a in basso a destra); il coltello mantiene il suo tasto. Controller: croce direzionale a sinistra e a destra (non mentre miri). Tastiera: da 1 a 9 scelgono un’arma, la rotellina le scorre (fuori dal mirino). Granate: Disattivato le lascia fuori; Nel ciclo le mette tra le armi; Croce su/giù: su e giù scorrono la granata a mano, quella incendiaria e quella accecante (ogni tipo una volta, solo ciò che è nella valigetta), sinistra e destra tutte le armi, anche il lanciamine.",
     "ingame_quick_grenades": "Granate",
     "ingame_grenades_cycle": "Nel ciclo",
     "ingame_grenades_up_down": "Croce su/giù"
@@ -127,7 +127,7 @@
     "ouya_controls_summary": "Controles de conforto, assistências e toque",
     "ouya_cheats_summary": "Jogador, armas, desbloqueios e mercador",
     "ouya_management_summary": "Cartão de memória, dados do jogo e discos",
-    "ouya_quick_weapon_help": "Troca rápida de arma: troca a arma sem abrir a maleta, na ordem da maleta (de cima à esquerda para baixo à direita); a faca mantém o seu próprio botão. Controle: direcional para a esquerda e para a direita (não enquanto mira). Teclado: 1 a 9 escolhem uma arma, a roda do mouse passa por elas (fora da mira). Granadas: Desligado as deixa de fora; No ciclo as põe entre as armas; Direcional cima/baixo: cima e baixo percorrem a granada de mão, a incendiária, a de luz e o lança-minas (cada tipo uma vez, só o que está na maleta), esquerda e direita as outras armas.",
+    "ouya_quick_weapon_help": "Troca rápida de arma: troca a arma sem abrir a maleta, na ordem da maleta (de cima à esquerda para baixo à direita); a faca mantém o seu próprio botão. Controle: direcional para a esquerda e para a direita (não enquanto mira). Teclado: 1 a 9 escolhem uma arma, a roda do mouse passa por elas (fora da mira). Granadas: Desligado as deixa de fora; No ciclo as põe entre as armas; Direcional cima/baixo: cima e baixo percorrem a granada de mão, a incendiária e a de luz (cada tipo uma vez, só o que está na maleta), esquerda e direita todas as armas, também o lança-minas.",
     "ingame_quick_grenades": "Granadas",
     "ingame_grenades_cycle": "No ciclo",
     "ingame_grenades_up_down": "Direcional cima/baixo"
@@ -149,7 +149,7 @@
     "ouya_controls_summary": "Удобное управление, помощь и сенсор",
     "ouya_cheats_summary": "Игрок, оружие, открытия и торговец",
     "ouya_management_summary": "Карта памяти, игровые данные и диски",
-    "ouya_quick_weapon_help": "Быстрая смена оружия: оружие меняется без открытия кейса, в порядке кейса (от левого верхнего угла к правому нижнему); у ножа остаётся своя кнопка. Контроллер: крестовина влево и вправо (не во время прицеливания). Клавиатура: клавиши 1–9 выбирают оружие, колесо мыши перебирает его (вне прицела). Гранаты: «Выкл.» оставляет их в стороне; «В цикле» ставит их между оружием; «Крестовина вверх/вниз»: вверх и вниз перебирают ручную, зажигательную и световую гранаты и миномёт (каждый вид один раз, только то, что есть в кейсе), влево и вправо — остальное оружие.",
+    "ouya_quick_weapon_help": "Быстрая смена оружия: оружие меняется без открытия кейса, в порядке кейса (от левого верхнего угла к правому нижнему); у ножа остаётся своя кнопка. Контроллер: крестовина влево и вправо (не во время прицеливания). Клавиатура: клавиши 1–9 выбирают оружие, колесо мыши перебирает его (вне прицела). Гранаты: «Выкл.» оставляет их в стороне; «В цикле» ставит их между оружием; «Крестовина вверх/вниз»: вверх и вниз перебирают ручную, зажигательную и световую гранаты (каждый вид один раз, только то, что есть в кейсе), влево и вправо — всё оружие, включая миномёт.",
     "ingame_quick_grenades": "Гранаты",
     "ingame_grenades_cycle": "В цикле",
     "ingame_grenades_up_down": "Крестовина вверх/вниз"
@@ -171,7 +171,7 @@
     "ouya_controls_summary": "‏التحكم المريح والمساعدات واللمس",
     "ouya_cheats_summary": "‏اللاعب والأسلحة وفتح المحتوى والتاجر",
     "ouya_management_summary": "‏بطاقة الذاكرة وبيانات اللعبة والأقراص",
-    "ouya_quick_weapon_help": "تبديل السلاح السريع: غيّر السلاح دون فتح الحقيبة، بترتيب الحقيبة (من أعلى اليسار إلى أسفل اليمين)؛ ويبقى للسكين زره الخاص. وحدة التحكم: لوحة الاتجاهات يسارًا ويمينًا (ليس أثناء التصويب). لوحة المفاتيح: المفاتيح من 1 إلى 9 تختار سلاحًا، وعجلة الفأرة تتنقل بينها (خارج المنظار). القنابل: «إيقاف» يتركها خارج التبديل؛ «ضمن التبديل» يضعها بين الأسلحة؛ «أسهم الاتجاه أعلى/أسفل»: أعلى وأسفل يمران على القنبلة اليدوية والحارقة والضوئية وقاذف الألغام (كل نوع مرة واحدة، فقط ما في الحقيبة)، ويمين ويسار على باقي الأسلحة.",
+    "ouya_quick_weapon_help": "تبديل السلاح السريع: غيّر السلاح دون فتح الحقيبة، بترتيب الحقيبة (من أعلى اليسار إلى أسفل اليمين)؛ ويبقى للسكين زره الخاص. وحدة التحكم: لوحة الاتجاهات يسارًا ويمينًا (ليس أثناء التصويب). لوحة المفاتيح: المفاتيح من 1 إلى 9 تختار سلاحًا، وعجلة الفأرة تتنقل بينها (خارج المنظار). القنابل: «إيقاف» يتركها خارج التبديل؛ «ضمن التبديل» يضعها بين الأسلحة؛ «أسهم الاتجاه أعلى/أسفل»: أعلى وأسفل يمران على القنبلة اليدوية والحارقة والضوئية (كل نوع مرة واحدة، فقط ما في الحقيبة)، ويمين ويسار على كل الأسلحة، ومنها قاذف الألغام.",
     "ingame_quick_grenades": "القنابل",
     "ingame_grenades_cycle": "ضمن التبديل",
     "ingame_grenades_up_down": "أسهم الاتجاه أعلى/أسفل"
@@ -193,7 +193,7 @@
     "ouya_controls_summary": "आसान नियंत्रण, सहायता और टच",
     "ouya_cheats_summary": "खिलाड़ी, हथियार, अनलॉक और व्यापारी",
     "ouya_management_summary": "मेमोरी कार्ड, गेम डेटा और डिस्क",
-    "ouya_quick_weapon_help": "तेज़ हथियार बदलना: ब्रीफ़केस खोले बिना हथियार बदलें, ब्रीफ़केस के क्रम में (ऊपर बाएँ से नीचे दाएँ); चाकू का अपना बटन बना रहता है। कंट्रोलर: डी-पैड बाएँ और दाएँ (निशाना लगाते समय नहीं)। कीबोर्ड: 1 से 9 एक हथियार चुनते हैं, माउस व्हील उनके बीच बदलता है (स्कोप के बाहर)। ग्रेनेड: बंद उन्हें छोड़ देता है; चक्र में उन्हें हथियारों के बीच रखता है; डी-पैड ऊपर/नीचे: ऊपर और नीचे हैंड ग्रेनेड, आग वाले ग्रेनेड, फ़्लैश ग्रेनेड और माइन थ्रोअर से गुज़रते हैं (हर प्रकार एक बार, केवल जो ब्रीफ़केस में है), बाएँ और दाएँ बाकी हथियारों से।",
+    "ouya_quick_weapon_help": "तेज़ हथियार बदलना: ब्रीफ़केस खोले बिना हथियार बदलें, ब्रीफ़केस के क्रम में (ऊपर बाएँ से नीचे दाएँ); चाकू का अपना बटन बना रहता है। कंट्रोलर: डी-पैड बाएँ और दाएँ (निशाना लगाते समय नहीं)। कीबोर्ड: 1 से 9 एक हथियार चुनते हैं, माउस व्हील उनके बीच बदलता है (स्कोप के बाहर)। ग्रेनेड: बंद उन्हें छोड़ देता है; चक्र में उन्हें हथियारों के बीच रखता है; डी-पैड ऊपर/नीचे: ऊपर और नीचे हैंड ग्रेनेड, आग वाले ग्रेनेड और फ़्लैश ग्रेनेड से गुज़रते हैं (हर प्रकार एक बार, केवल जो ब्रीफ़केस में है), बाएँ और दाएँ सभी हथियारों से, माइन थ्रोअर भी।",
     "ingame_quick_grenades": "ग्रेनेड",
     "ingame_grenades_cycle": "चक्र में",
     "ingame_grenades_up_down": "डी-पैड ऊपर/नीचे"
@@ -215,7 +215,7 @@
     "ouya_controls_summary": "Kontrol nyaman, bantuan & sentuh",
     "ouya_cheats_summary": "Pemain, senjata, buka kunci & pedagang",
     "ouya_management_summary": "Kartu memori, data game & disk",
-    "ouya_quick_weapon_help": "Ganti senjata cepat: ganti senjata tanpa membuka koper, sesuai urutan koper (dari kiri atas ke kanan bawah); pisau tetap punya tombolnya sendiri. Controller: D-pad kiri dan kanan (tidak saat membidik). Keyboard: 1 sampai 9 memilih senjata, roda mouse berpindah di antaranya (di luar teropong). Granat: Nonaktif membiarkannya di luar; Ikut diputar menaruhnya di antara senjata; D-pad atas/bawah: atas dan bawah melewati granat tangan, granat pembakar, granat kilat, dan Mine Thrower (tiap jenis sekali, hanya yang ada di koper), kiri dan kanan melewati senjata lainnya.",
+    "ouya_quick_weapon_help": "Ganti senjata cepat: ganti senjata tanpa membuka koper, sesuai urutan koper (dari kiri atas ke kanan bawah); pisau tetap punya tombolnya sendiri. Controller: D-pad kiri dan kanan (tidak saat membidik). Keyboard: 1 sampai 9 memilih senjata, roda mouse berpindah di antaranya (di luar teropong). Granat: Nonaktif membiarkannya di luar; Ikut diputar menaruhnya di antara senjata; D-pad atas/bawah: atas dan bawah melewati granat tangan, granat pembakar, dan granat kilat (tiap jenis sekali, hanya yang ada di koper), kiri dan kanan melewati semua senjata, termasuk Mine Thrower.",
     "ingame_quick_grenades": "Granat",
     "ingame_grenades_cycle": "Ikut diputar",
     "ingame_grenades_up_down": "D-pad atas/bawah"
@@ -237,7 +237,7 @@
     "ouya_controls_summary": "便捷操作、辅助与触屏",
     "ouya_cheats_summary": "玩家、武器、解锁与商人",
     "ouya_management_summary": "记忆卡、游戏数据与光盘",
-    "ouya_quick_weapon_help": "快速切换武器：无需打开手提箱即可切换武器，按手提箱中的顺序（从左上到右下）；小刀保留自己的按键。手柄：方向键左右（瞄准时除外）。键盘：1 到 9 选择一把武器，鼠标滚轮依次切换（瞄准镜外）。手雷：“关”不包括手雷；“参与切换”把手雷放在武器之间；“十字键上/下”：上和下依次切换手雷、燃烧手雷、闪光手雷和地雷发射器（每种一次，仅限手提箱中的），左和右切换其他武器。",
+    "ouya_quick_weapon_help": "快速切换武器：无需打开手提箱即可切换武器，按手提箱中的顺序（从左上到右下）；小刀保留自己的按键。手柄：方向键左右（瞄准时除外）。键盘：1 到 9 选择一把武器，鼠标滚轮依次切换（瞄准镜外）。手雷：“关”不包括手雷；“参与切换”把手雷放在武器之间；“十字键上/下”：上和下依次切换手雷、燃烧手雷和闪光手雷（每种一次，仅限手提箱中的），左和右切换所有武器，包括地雷发射器。",
     "ingame_quick_grenades": "手雷",
     "ingame_grenades_cycle": "参与切换",
     "ingame_grenades_up_down": "十字键上/下"

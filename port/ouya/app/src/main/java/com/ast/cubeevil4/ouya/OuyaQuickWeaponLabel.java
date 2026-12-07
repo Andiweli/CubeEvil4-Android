@@ -16,7 +16,7 @@ import android.widget.TextView;
  * a new count of switches shows the label. No touch controls to keep clear of here (the OUYA has none; a phone's sit
  * at the screen's sides, the label beside the gauge).
  * (1.2.8-OUYA) A switch in the grenades' list (the D-pad's up and down) shows "▲  Hand Grenade  ▼   1/3", its place among
- * the grenades and the Mine Thrower in the case; the up and down marks are the weapons' "‹" and "›" turned a quarter
+ * the hand, incendiary and flash grenades in the case (1.2.9-OUYA: the Mine Thrower is a weapon now); the up and down marks are the weapons' "‹" and "›" turned a quarter
  * (TurnedMark, as the main app's 1.2.8).
  */
 final class OuyaQuickWeaponLabel {

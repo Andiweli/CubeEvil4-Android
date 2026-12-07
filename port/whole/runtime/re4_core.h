@@ -343,7 +343,7 @@ int re4_core_room_pickups(float* out, int max, unsigned* info);
 /* "Quick weapon switch" (cores since 1.1.7, runtime/quick_weapon.cpp): how 0x40000000 | on | grenades << 1 the menu's
  * switches (| 4 without the D-pad, | 8 without the life gauge, 1.2.1; | 16 the grenades on the D-pad's up and down,
  * 1.2.8); +1 / -1 the next / previous weapon of the case, 101..109 its 1st..9th, +2 / -2 the next / previous of the
- * grenades and the Mine Thrower (1.2.8); 0 asks only. Returns the switches done so far; the last one's English weapon
+ * grenades (1.2.8; until 1.2.8 with the Mine Thrower); 0 asks only. Returns the switches done so far; the last one's English weapon
  * name into `name` (`size` bytes) and info[0] its place, info[1] the count of its list (| 0x10000: the grenades' list,
  * 1.2.8), info[2] / info[3] the life gauge's left end across the picture x 10000 / lowest row of the 448
  * x 10 (-1 without the app's layout; the label goes to its left); `info` holds 4. The D-pad, the wheel and a finger on the life gauge go in the core. Any thread. */

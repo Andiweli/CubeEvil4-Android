@@ -249,7 +249,7 @@
     <string name="ouya_controls_summary">便捷操作、辅助与触屏</string>
     <string name="ouya_cheats_summary">玩家、武器、解锁与商人</string>
     <string name="ouya_management_summary">记忆卡、游戏数据与光盘</string>
-    <string name="ouya_quick_weapon_help">快速切换武器：无需打开手提箱即可切换武器，按手提箱中的顺序（从左上到右下）；小刀保留自己的按键。手柄：方向键左右（瞄准时除外）。键盘：1 到 9 选择一把武器，鼠标滚轮依次切换（瞄准镜外）。手雷：“关”不包括手雷；“参与切换”把手雷放在武器之间；“十字键上/下”：上和下依次切换手雷、燃烧手雷、闪光手雷和地雷发射器（每种一次，仅限手提箱中的），左和右切换其他武器。</string>
+    <string name="ouya_quick_weapon_help">快速切换武器：无需打开手提箱即可切换武器，按手提箱中的顺序（从左上到右下）；小刀保留自己的按键。手柄：方向键左右（瞄准时除外）。键盘：1 到 9 选择一把武器，鼠标滚轮依次切换（瞄准镜外）。手雷：“关”不包括手雷；“参与切换”把手雷放在武器之间；“十字键上/下”：上和下依次切换手雷、燃烧手雷和闪光手雷（每种一次，仅限手提箱中的），左和右切换所有武器，包括地雷发射器。</string>
     <string name="ingame_quick_grenades">手雷</string>
     <string name="ingame_grenades_cycle">参与切换</string>
     <string name="ingame_grenades_up_down">十字键上/下</string>

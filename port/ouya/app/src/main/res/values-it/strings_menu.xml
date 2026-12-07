@@ -251,7 +251,7 @@
     <string name="ouya_controls_summary">Comandi comfort, aiuti e touch</string>
     <string name="ouya_cheats_summary">Giocatore, armi, sblocchi e mercante</string>
     <string name="ouya_management_summary">Memory Card, dati di gioco e dischi</string>
-    <string name="ouya_quick_weapon_help">Cambio rapido dell’arma: cambia arma senza aprire la valigetta, nell’ordine della valigetta (da in alto a sinistra a in basso a destra); il coltello mantiene il suo tasto. Controller: croce direzionale a sinistra e a destra (non mentre miri). Tastiera: da 1 a 9 scelgono un’arma, la rotellina le scorre (fuori dal mirino). Granate: Disattivato le lascia fuori; Nel ciclo le mette tra le armi; Croce su/giù: su e giù scorrono la granata a mano, quella incendiaria, quella accecante e il lanciamine (ogni tipo una volta, solo ciò che è nella valigetta), sinistra e destra le altre armi.</string>
+    <string name="ouya_quick_weapon_help">Cambio rapido dell’arma: cambia arma senza aprire la valigetta, nell’ordine della valigetta (da in alto a sinistra a in basso a destra); il coltello mantiene il suo tasto. Controller: croce direzionale a sinistra e a destra (non mentre miri). Tastiera: da 1 a 9 scelgono un’arma, la rotellina le scorre (fuori dal mirino). Granate: Disattivato le lascia fuori; Nel ciclo le mette tra le armi; Croce su/giù: su e giù scorrono la granata a mano, quella incendiaria e quella accecante (ogni tipo una volta, solo ciò che è nella valigetta), sinistra e destra tutte le armi, anche il lanciamine.</string>
     <string name="ingame_quick_grenades">Granate</string>
     <string name="ingame_grenades_cycle">Nel ciclo</string>
     <string name="ingame_grenades_up_down">Croce su/giù</string>

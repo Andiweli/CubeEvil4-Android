@@ -18,8 +18,8 @@
 // change), the bullet type, weaponInit, the player's routine back to its start. Only where the game would open the
 // case (SubScreenCall: the player and Ashley alive, the sub screen enabled and no request, cPlayer::subScrCheck), in
 // play (no event, no sub screen; since 1.2.0 also no memory card screen, menu, result table, scene stop, message,
-// ladder, shop, item taken, quick-time prompt or photo mode; since 1.2.6 not in the boat or crouched in a low passage:
-// allowed), not as Ashley, not while he aims or holds the knife, and one at a time; the D-pad's left and right stay
+// ladder, item taken, quick-time prompt or photo mode; since 1.2.6 not in the boat or crouched in a low passage:
+// allowed; the shop is a sub screen), not as Ashley, not while he aims or holds the knife, and one at a time; the D-pad's left and right stay
 // the game's wherever it may not switch. The new weapon's English name and its place in the order for the app's
 // label (re4_core_quick_weapon's reply).
 //
@@ -30,6 +30,9 @@
 // game's) and the mapped "Next grenade" / "Previous grenade" (requests +2 / -2, with every setting of "Grenades"); left
 // and right then go through the other weapons, the Rocket Launcher stays with them. The game uses up and down only in
 // its menus (the memory card screens, the options, the title). The label shows such a switch with up and down marks.
+// (1.2.9, the project owner's wish of 07.12.2026) The Mine Thrower left the grenades' list: with "On D-pad up/down" left
+// and right go through all the weapons, the Mine Thrower and the Rocket Launcher too, up and down (and "Next grenade" /
+// "Previous grenade") only through the hand, incendiary and flash grenades. "In the cycle" and "Off" are unchanged.
 #include "types.h"
 #include "global.h"
 #include "item.h"
@@ -64,8 +67,8 @@ namespace {
 struct Weapon {
     u16 id;
     const char* name;
-    int grenade;  // (1.2.8) its place in the grenades' list: 1 hand, 2 incendiary, 3 flash grenade (thrown: with the
-                  // weapons only "In the cycle"), 4 the Mine Thrower (with the weapons unless "On D-pad up/down"); 0 none
+    int grenade;  // (1.2.8) its place in the grenades' list: 1 hand, 2 incendiary, 3 flash grenade (with the weapons
+                  // only "In the cycle"); 0 none, a weapon (since 1.2.9 the Mine Thrower too, 4 until 1.2.8)
 };
 // the game's weapon table (item.cpp wep_info) without the knife (0x38), the empty hands (0x800), the eggs (0x08..0x0A)
 // and 0x52's twin entries; the names as the game's English item names
@@ -77,8 +80,8 @@ const Weapon kWeapons[] = {
     {0x94, "Riot Gun", 0}, {0x2D, "Striker", 0}, {0x2E, "Rifle", 0}, {0x6B, "Rifle", 0},
     {0x99, "Rifle", 0}, {0x2F, "Rifle (semi-auto)", 0}, {0x6C, "Rifle (semi-auto)", 0},
     {0x51, "Rifle (semi-auto)", 0}, {0x30, "TMP", 0}, {0x31, "TMP", 0}, {0x32, "TMP", 0},
-    {0x33, "TMP", 0}, {0x3E, "TMP", 0}, {0x34, "Chicago Typewriter", 0}, {0x36, "Mine Thrower", 4},
-    {0xAB, "Mine Thrower", 4}, {0x35, "Rocket Launcher", 0}, {0x17, "Rocket Launcher", 0},
+    {0x33, "TMP", 0}, {0x3E, "TMP", 0}, {0x34, "Chicago Typewriter", 0}, {0x36, "Mine Thrower", 0},
+    {0xAB, "Mine Thrower", 0}, {0x35, "Rocket Launcher", 0}, {0x17, "Rocket Launcher", 0},
     {0x6D, "Infinite Launcher", 0}, {0x52, "Bow", 0}, {0x01, "Hand Grenade", 1},
     {0x02, "Incendiary Grenade", 2}, {0x0E, "Flash Grenade", 3},
 };
@@ -151,9 +154,13 @@ bool allowed(const char** why)
         *why = "the game holds the keys or the player";
         return false;
     }
-    if (StaFlagChk(g, STA_DIEDEMO) || StaFlagChk(g, STA_ITEM_GET) || StaFlagChk(g, STA_INTO_SHOP) ||
-        StaFlagChk(g, STA_PL_LADDER) || re4_qte_prompt()) {
-        *why = "dying, an item taken, the shop, a ladder or a quick-time prompt";
+    // (1.2.9) Not STA_INTO_SHOP: the merchant's greeting sets it (ss_shop.cpp getGreetMsg: he greets once per room)
+    // and only the next room clears it (game.cpp, the room's start clears Status_flg), so from 1.2.0 to 1.2.8 nothing
+    // switched after the merchant until a door or a checkpoint (a user's report through the project owner, 07.12.2026:
+    // "weapon switching both grenades and weapons disables after interacting with merchant"). The shop itself is a
+    // sub screen (STA_SUB_SCRN below, and a still picture above).
+    if (StaFlagChk(g, STA_DIEDEMO) || StaFlagChk(g, STA_ITEM_GET) || StaFlagChk(g, STA_PL_LADDER) || re4_qte_prompt()) {
+        *why = "dying, an item taken, a ladder or a quick-time prompt";
         return false;
     }
     if (g->pl_type == 1) {
@@ -205,8 +212,8 @@ struct Slot {
 // could go from a stack of hand grenades to the next stack of hand grenades and change nothing (a player's report,
 // 05.12.2026: "it switches by stack instead of by kind"). Now the kind keeps the place of its first cell in the order,
 // with the cell in hand when that is one of them, else its first cell.
-// `grenades` (1.2.8): the grenades' list instead, the grenades and the Mine Thrower in their own order (Weapon::grenade),
-// each kind once (the Mine Thrower's two ids one kind).
+// `grenades` (1.2.8): the grenades' list instead, the grenades in their own order (Weapon::grenade), each kind once
+// (until 1.2.8 with the Mine Thrower, its two ids one kind).
 bool inList(const Weapon* w, bool grenades)
 {
     if (grenades) {
@@ -215,7 +222,7 @@ bool inList(const Weapon* w, bool grenades)
     if (w->grenade == 0) {
         return true;
     }
-    return !gUpDown && (w->grenade == 4 || gGrenades);  // (thrown ones "In the cycle" only)
+    return !gUpDown && gGrenades;  // (thrown ones "In the cycle" only)
 }
 
 int caseWeapons(Slot* out, int max, bool grenades = false)
@@ -341,7 +348,7 @@ void serve(int want)
             to = want - 101;
         }
         if (n == 0) {
-            why = grenades ? "no grenade and no Mine Thrower in the case" : "no weapon in the case";
+            why = grenades ? "no grenade in the case" : "no weapon in the case";
         } else if (to < 0) {
             why = "no such place in the order";
         } else if (to == at) {
@@ -488,7 +495,7 @@ struct Init {
             gNoTouch = !(mode & 2);
             ensureHook();
             re4_log("quick weapon: %s%s%s (RE4_QUICK_WEAPON)", gOn ? "on" : "off", gGrenades ? ", grenades too"
-                    : gUpDown ? ", the grenades and the Mine Thrower on the D-pad's up and down" : "",
+                    : gUpDown ? ", the grenades on the D-pad's up and down" : "",
                     !gOn ? "" : gNoDpad ? ", Swipe only" : gNoTouch ? ", D-pad only" : "");
         }
         for (int k = 0; k < 2; k++) {
@@ -554,7 +561,7 @@ int re4_core_quick_weapon(int how, char* name, int size, int* info)
                     !on ? "" : noDpad && noTouch ? ", neither the D-pad nor the life gauge" : noDpad
                     ? ", a finger on the life gauge (Swipe only)" : noTouch ? ", the D-pad (D-pad only)"
                     : ", the D-pad and the life gauge", !on ? "" : upDown
-                    ? ", the grenades and the Mine Thrower on the D-pad's up and down" : grenades ? ", grenades too" : "");
+                    ? ", the grenades on the D-pad's up and down" : grenades ? ", grenades too" : "");
         }
         gOn = on;
         gGrenades = grenades;
