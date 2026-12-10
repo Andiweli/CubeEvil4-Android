@@ -1098,3 +1098,35 @@ der Aufnahmemodus, keine Tastenbelegung, kein Berserker, kein move-aim, keine Sp
   mit 3, ohne Minenwerfer). Schnellspeichern im offenen Laden abgelehnt (why 0x8), nach dem Laden gespeichert (0, why
   0x0) und 100 Bilder später geladen: r10f läuft wieder, Leon an derselben Stelle, 22 Gegner; 0 Abstürze.
   Nicht geprüft: auf der OUYA und dem Retroid.
+
+### 1.2.10-OUYA (10.12.2026)
+
+versionName 1.2.10-OUYA wie die Haupt-App 1.2.10, versionCode 10. Auftrag des Projektinhabers über den Koordinator
+(10.12.2026, „Ja, OUYA auch“): die beiden Punkte der Haupt-App 1.2.10, nur lokal.
+
+- **Einfache USB-Pads mit nummerierten Tasten** (Anlass: Haupt-App 50cd4b9f, ein PS2-Pad „ USB Gamepad “ 0810:0001
+  schickt nur `KEYCODE_BUTTON_1..16`). Die OUYA-App hat anders als die Haupt-App keine eigene Tastenbelegung
+  (`OuyaActivity.buttonOf`: die Tasten des OUYA-Controllers), so ein Pad tat auf der OUYA also überall nichts, nicht nur
+  in den Menüs. Vorschlag an den Koordinator, Entscheidung des Projektinhabers („So einbauen“, 10.12.2026): eine feste
+  Zuordnung nach den Plätzen eines PS2-Pads (die Belegung aus dem Bericht), `OuyaNumberedPad`: 3 Kreuz = O (GameCube
+  A), 4 Quadrat = A (B), 2 Kreis = U (X), 1 Dreieck = Y, 8 R1 = R1 (Z), 5 L2 = L2 (L), 6 R2 = R2 (R), 10 Start = START,
+  9 Select und 11 L3 = App-Menü; 7 L1, 12 R3 und 13..16 ohne Funktion. Die Taste wird am Eingang übersetzt
+  (`OuyaActivity.dispatchKeyEvent`, `OuyaMenu.dispatchKeyEvent`, die Dialoge des Menüs), gilt also im Spiel, in seinen
+  Menüs, im App-Menü (3 wählt, 4 zurück) und im Installer. Der OUYA-Controller und Pads mit A/B schicken diese Tasten
+  nicht; für sie ändert sich nichts. Stick und Steuerkreuz (Achsen, Hut) gingen schon vorher.
+- **Helligkeitsregler des Spiels** (Haupt-App 81cf3f91): die Option des Spiels (`Bg_brightness_set`, Summe des
+  Kopierfilters 34..114, Mitte 64) vervielfachte jede Farbe der Bildschirmkopie und schnitt bei Weiß ab, wie eine
+  Belichtung. `gx_gl2.cpp EfbCopy`: eine Bildschirmkopie abseits von 64 gibt dem Kopier-Shader eine negative Verstärkung,
+  der rechnet 1 - (1 - c)^g (`CopyProgramFor`, Schlüssel-Bit 128); pow(0, g) bleibt außen vor (`step`), damit Weiß auch
+  auf GPUs weiß bleibt, deren pow exp2(g · log2 x) ist. 64 nimmt den alten Weg, Texturkopien behalten die Verstärkung
+  des GameCube. `gx_gl2_render`: `RE4_GX_TEST_BRIGHTNESS=N` wie `gx_chunk_render` der Haupt-App.
+
+- **Geprüft (10.12.2026, PC):** `port/ouya/tests/OuyaNumberedPadTests.java` (Host-Java gegen android.jar): 39 Prüfungen
+  bestanden (die 16 nummerierten Tasten, die Tasten des OUYA-Controllers, Steuerkreuz und Tastatur unverändert).
+  Helligkeit mit dem GLES-2-Renderer der OUYA (`gx_gl2_render`, Tegra-3-Weg, Mesa) gegen 1.2.9-OUYA (734287e7 mit
+  demselben Testschalter), r101, r100 und der dunkle r207 (Debug-Start, kompakte Vertices), Werte -30/0/+25/+50
+  (Summe 34/64/89/114): bei 0 in allen 5 Bildern 0 Pixel anders; bei +50 bisher 3 457–5 903 rein weiße Pixel je
+  Bild, jetzt 0–6; bei -30 die dunklen Teile wie bisher (Mittel 23,1 → 24,8 in r101). Bilder
+  `builds\workthread-1.2.10\pictures\brightness\ouya` (r100/r101/r207-ouya.png, oben alt, unten neu).
+  Nicht geprüft: auf der OUYA, dem Retroid und mit einem echten PS2-Pad.
+

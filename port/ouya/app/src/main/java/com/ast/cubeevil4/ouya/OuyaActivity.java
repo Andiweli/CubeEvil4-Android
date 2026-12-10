@@ -586,6 +586,8 @@ public class OuyaActivity extends Activity implements OuyaMenu.Host, OuyaInstall
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
+        // (1.2.10-OUYA) a numbered button of a simple USB pad as the OUYA controller's key it stands for
+        event = OuyaNumberedPad.translate(event);
         if (installer != null) {
             // the installer: D-pad between its buttons, O chooses
             if (event.getKeyCode() == KeyEvent.KEYCODE_BUTTON_A)

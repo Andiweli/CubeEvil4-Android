@@ -1653,6 +1653,7 @@ final class OuyaMenu extends Dialog {
         dialog.setOnKeyListener(new android.content.DialogInterface.OnKeyListener() {
             @Override
             public boolean onKey(android.content.DialogInterface d, int key, KeyEvent event) {
+                key = OuyaNumberedPad.code(key);  // (1.2.10-OUYA) a numbered button: 3 chooses, 4 cancels
                 if (key == KeyEvent.KEYCODE_BUTTON_A)
                     return dialog.getWindow().superDispatchKeyEvent(new KeyEvent(event.getDownTime(),
                             event.getEventTime(), event.getAction(), KeyEvent.KEYCODE_DPAD_CENTER,
@@ -1874,6 +1875,8 @@ final class OuyaMenu extends Dialog {
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
+        // (1.2.10-OUYA) a numbered button of a simple USB pad as the OUYA controller's key (3 chooses, 4 goes back)
+        event = OuyaNumberedPad.translate(event);
         final int key = event.getKeyCode();
         if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0)
             logInput("key " + KeyEvent.keyCodeToString(key) + " source 0x" + Integer.toHexString(event.getSource()));
