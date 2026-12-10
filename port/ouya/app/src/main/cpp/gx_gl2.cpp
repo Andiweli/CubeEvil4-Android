@@ -1886,8 +1886,16 @@ struct GxRenderer::Impl {
     }
     // render the EFB region into the target (each target keeps a framebuffer of its own: a new
     // attachment makes the driver check the framebuffer again)
-    const float gain = depth ? 1.0f : CopyFilterGain();
-    const CopyProgram *program = CopyProgramFor(toXfb ? 0 : mode, half, gain != 1.0f);
+    float gain = depth ? 1.0f : CopyFilterGain();
+    // (1.2.10-OUYA, the main app's 1.2.10 81cf3f91) The game's brightness option (main_sub.cpp Bg_brightness_set: the
+    // display copy's copy filter sums to 34..114, 64 the middle) works on the GameCube as a gain, each colour times
+    // 0.53..1.78 clipped at white: the bright parts burnt out from about +10 on, like a camera's exposure. A display
+    // copy away from the middle takes it as brightness (CopyProgramFor, a negative gain): 1 - (1 - c)^g, the dark
+    // parts as bright as before, white stays white. The middle (64) stays the same, pixel for pixel; texture copies
+    // (the game's effects read them) keep the GameCube's gain.
+    if (toXfb && !depth && gain != 1.0f)
+      gain = -gain;
+    const CopyProgram *program = CopyProgramFor(toXfb ? 0 : mode, half, gain);
     if (!program) {
       glBindFramebuffer(GL_FRAMEBUFFER, efbFbo);
       ClearAfterCopy(control, x, y, w, h);
@@ -1910,7 +1918,7 @@ struct GxRenderer::Impl {
     if (program->texel >= 0)
       glUniform2f(program->texel, (soft ? 1.0f : 0.5f) / fw, (soft ? 1.0f : 0.5f) / fh);
     if (program->gain >= 0)
-      glUniform1f(program->gain, gain);
+      glUniform1f(program->gain, gain < 0.0f ? -gain : gain);
     DrawQuad();
     glBindFramebuffer(GL_FRAMEBUFFER, efbFbo);
     ClearAfterCopy(control, x, y, w, h);
@@ -1954,8 +1962,11 @@ struct GxRenderer::Impl {
   };
   std::unordered_map<unsigned, CopyProgram> copyPrograms;
 
-  const CopyProgram *CopyProgramFor(int mode, bool half, bool gain) {
-    const unsigned key = static_cast<unsigned>(mode) | (half ? 1u : 0u) << 5 | (gain && mode < 12 ? 1u : 0u) << 6;
+  // `gain`: 1 none; above 0 the GameCube's (the colour times it, clipped at white); below 0 (1.2.10-OUYA) a display
+  // copy's brightness, -gain as 1 - (1 - c)^g (EfbCopy).
+  const CopyProgram *CopyProgramFor(int mode, bool half, float gain) {
+    const unsigned key = static_cast<unsigned>(mode) | (half ? 1u : 0u) << 5 |
+                         (gain != 1.0f && mode < 12 ? 1u : 0u) << 6 | (gain < 0.0f && mode < 12 ? 1u : 0u) << 7;
     auto it = copyPrograms.find(key);
     if (it != copyPrograms.end())
       return it->second.id ? &it->second : nullptr;
@@ -1970,7 +1981,11 @@ struct GxRenderer::Impl {
     fs += half ? "  vec4 c = 0.25 * (texture2D(src, vUv - texel) + texture2D(src, vUv + vec2(texel.x, -texel.y)) + "
                  "texture2D(src, vUv + vec2(-texel.x, texel.y)) + texture2D(src, vUv + texel));\n"
                : "  vec4 c = texture2D(src, vUv);\n";
-    if (key & 64)
+    // the brightness (key 128): pow(0, g) left out (a GPU's exp2(g * log2(0)) need not give 0), so white stays white
+    if (key & 128)
+      fs += "  vec3 d = max(1.0 - c.rgb, vec3(0.0));\n"
+            "  c.rgb = 1.0 - step(vec3(1.0 / 65536.0), d) * pow(max(d, vec3(1.0 / 65536.0)), vec3(gain));\n";
+    else if (key & 64)
       fs += "  c.rgb = min(c.rgb * gain, vec3(1.0));\n";
     if (mode == 3 || mode == 4)
       fs += "  float y = clamp(0.257 * c.r + 0.504 * c.g + 0.098 * c.b + 16.0 / 255.0, 0.0, 1.0);\n";
@@ -2039,7 +2054,7 @@ struct GxRenderer::Impl {
                                   "void main() { gl_FragColor = vec4(texture2D(src, vec2(vUv.x, rows.x + (1.0 - vUv.y) * "
                                   "rows.y)).rgb, 1.0); }\n";
     std::string log;
-    if (!CopyProgramFor(0, false, false)) {
+    if (!CopyProgramFor(0, false, 1.0f)) {
       *error = "copy shader";
       return false;
     }
