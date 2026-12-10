@@ -140,11 +140,24 @@ public final class CoreInput {
   private static final ActionMap CONTROLLER_DEFAULT = ActionMap.defaults(ActionMap.KIND_CONTROLLER);
   /**
    * (1.2.8) The actions that open a game menu (the case, the map, the options): in the menus (the devices' defaults) the
-   * key a player gave one of them gives its button too, where the default has no use for that key (menuOpeners). Until
+   * key a player gave one of them gives its button too, where the default has no use for that key (menuButtons). Until
    * 1.2.7 the map opened by its mapped key (L3) closed only with the default's R1 (a player's report, 05.12.2026: "when
    * closing i have to always tap r1 to close the map").
    */
   private static final int[] MENU_OPENERS = {ActionMap.INVENTORY, ActionMap.MAP, ActionMap.OPTIONS};
+  /**
+   * (1.2.10) Android's numbered gamepad buttons (KEYCODE_BUTTON_1 .. KEYCODE_BUTTON_16). A simple USB pad (a PS2-style
+   * pad on an adapter, " USB Gamepad " 0810:0001 of a player's report, 10.12.2026: "keys: none") sends only these, no A,
+   * B, X or Y: the default layout knows none of them, so in the game's menus (the default there) its mapped keys did
+   * nothing, and no key confirmed Yes/No at the typewriter or the pick-up of pesetas and ammo. Such a key keeps its
+   * mapped button in the menus (menuKeyAction); a controller with A and B keeps the default there as ever.
+   */
+  static final int KEYCODE_BUTTON_1 = 188, KEYCODE_BUTTON_16 = 203;
+
+  /** (1.2.10) One of Android's numbered gamepad buttons (see KEYCODE_BUTTON_1). */
+  static boolean numberedButton(int keyCode) {
+    return keyCode >= KEYCODE_BUTTON_1 && keyCode <= KEYCODE_BUTTON_16;
+  }
 
   /** The controller's mapping; null or the default: the layout above. */
   public void setControllerMap(ActionMap map) {
@@ -481,7 +494,9 @@ public final class CoreInput {
   public int gcButton(int keyCode) {
     ActionMap m = mapping(false);
     if (m != null) return m.buttons(code -> code == faceLabel(keyCode)) | dpad(keyCode);
-    return layoutButton(keyCode);
+    // (1.2.10) a game menu: a key that keeps its mapped button there (menuKeyAction; the log said "GC -" for it)
+    final int kept = menuKeyAction(false, faceLabel(keyCode));
+    return layoutButton(keyCode) | (kept >= 0 ? ActionMap.OUT[kept] : 0);
   }
 
   /** The GameCube button of a key of a keyboard now (alone; for the log). */
@@ -547,7 +562,7 @@ public final class CoreInput {
     ActionMap m = mapping(keyboard);
     if (m == null) {
       // (1.2.8) a game menu: a menu opener's mapped key (R3 on the map, say) gives its button, not the graphics capture
-      if (!keyboard && menuOpenerKey(false, faceLabel(keyCode)) >= 0) return APP_NONE;
+      if (!keyboard && menuKeyAction(false, faceLabel(keyCode)) >= 0) return APP_NONE;
       // (1.2.5) a game menu with the controller's own mapping: its "App menu" key opens the app's menu there too, unless
       // the default gives that key a button of the game (A confirms and B goes back there as ever)
       if (!keyboard && menu && !alternate && controllerMap != null
@@ -604,7 +619,7 @@ public final class CoreInput {
     int label = faceLabel(keyCode);
     if (down) d.held.add(label); else d.held.remove(label);
     ActionMap own = mapping(false);
-    if (own != null && (own.uses(label) || dpad(label) != 0) || menuOpenerKey(false, label) >= 0) {
+    if (own != null && (own.uses(label) || dpad(label) != 0) || menuKeyAction(false, label) >= 0) {
       // the layout above keeps its own record too (for the game's menus and the alternate controls)
       keyLayout(d, keyCode, down);
       return true;
@@ -613,17 +628,23 @@ public final class CoreInput {
   }
 
   /**
-   * (1.2.8) In a game menu: the menu opener (MENU_OPENERS) whose mapped key `code` is (a controller's label, a key of the
-   * keyboard or a mouse button), where the device's default has no use for that key; -1 otherwise (no menu, no own
-   * mapping, the alternate controls, a key the default uses: its default meaning stays, as in every menu).
+   * In a game menu, the action of the own mapping a key keeps there, where the device's default has no use for that key:
+   * (1.2.8) a menu opener's (MENU_OPENERS) key (a controller's label, a key of the keyboard or a mouse button); (1.2.10)
+   * a numbered button of a controller (numberedButton): any single action with a button of the game (A confirms, B goes
+   * back). -1 otherwise (no menu, no own mapping, the alternate controls, a key the default uses: its default meaning
+   * stays, as in every menu).
    */
-  private int menuOpenerKey(boolean keyboard, int code) {
+  private int menuKeyAction(boolean keyboard, int code) {
     if (!menu) return -1;
     ActionMap own = keyboard ? keyboardMap : alternate ? null : controllerMap;
     ActionMap def = keyboard ? KEYBOARD_DEFAULT : CONTROLLER_DEFAULT;
     if (own == null || own == def || def.uses(code)
         || (keyboard ? ActionMap.fixedKeyboardButton(code) : dpad(code)) != 0) {
       return -1;
+    }
+    if (!keyboard && numberedButton(code)) {
+      int a = own.singleOn(code);
+      return a >= 0 && ActionMap.OUT[a] != 0 ? a : -1;
     }
     for (int a : MENU_OPENERS) {
       int[] k = own.keys(a);
@@ -632,12 +653,12 @@ public final class CoreInput {
     return -1;
   }
 
-  /** (1.2.8) The buttons of the menu openers whose mapped keys `d` holds in a game menu (menuOpenerKey). */
-  private int menuOpeners(Device d) {
+  /** The buttons the keys `d` holds keep in a game menu (menuKeyAction). */
+  private int menuButtons(Device d) {
     if (!menu) return 0;
     int out = 0;
     for (int code : d.held) {
-      int a = menuOpenerKey(d.keyboard, code);
+      int a = menuKeyAction(d.keyboard, code);
       if (a >= 0) out |= ActionMap.OUT[a];
     }
     return out;
@@ -902,6 +923,11 @@ public final class CoreInput {
       padL = Math.max(padL, alternate ? (d.l1Key ? 1f : 0f) : l2);
       padR = Math.max(padR, alternate ? l2 : r2);
       padB |= (d.buttons & GC_B) != 0;
+      // (1.2.10) a game menu: the mapped L, R and B of a numbered button (menuKeyAction) as the mapping's above
+      final int kept = menuButtons(d);
+      if ((kept & GC_L) != 0) padL = 1f;
+      if ((kept & GC_R) != 0) padR = 1f;
+      padB |= (kept & GC_B) != 0;
     }
     if (latchLR) {
       boolean downL = padL >= (pressedL ? LATCH_RELEASE : LATCH_PRESS);
@@ -920,7 +946,7 @@ public final class CoreInput {
       if (e.getKey() == TOUCH || d.mapped < 0) continue;
       int bits = mappedButtons(d, mapping(d.keyboard), latchLR && latchedR, latchLR && latchedL);
       for (int code : d.held) bits |= d.keyboard ? ActionMap.fixedKeyboardButton(code) : dpad(code);
-      bits |= menuOpeners(d);  // (1.2.8) the keyboard's map, case and options keys in a game menu
+      bits |= menuButtons(d);  // (1.2.8) the keyboard's map, case and options keys in a game menu
       if (!d.keyboard) bits |= d.hats;
       d.mapped = bits;
       padB |= (bits & GC_B) != 0;
@@ -1009,7 +1035,9 @@ public final class CoreInput {
       }
       if (!touch && d.keyboard) continue;
       buttons |= (touch ? d.buttons : d.buttons & ~GC_B) | d.hats;
-      if (!touch) buttons |= menuOpeners(d);  // (1.2.8) a mapped controller's map, case and options keys in a game menu
+      // (1.2.8) a mapped controller's map, case and options keys in a game menu; (1.2.10) a numbered button's mapped
+      // button there (L, R and B in the loop at the top: the latching, the triggers' click)
+      if (!touch) buttons |= menuButtons(d) & ~(GC_L | GC_R | GC_B);
       float mainX = d.lx, mainY = d.ly, cX = d.rx, cY = d.ry;
       if (touch && !weaponReady) {
         float[] walk = touchWalk(mainX, mainY);

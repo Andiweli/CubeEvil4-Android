@@ -1036,6 +1036,33 @@ Nutzer-Issue (PS2-USB-Pad bestätigt keine Ja/Nein-Abfragen) und der Helligkeits
 („dürfte mehr Exposure statt Brightness erzeugen“, Projektinhaber). Windows weiter angehalten; OUYA-Arbeit macht der
 OUYA-Chat des Projektinhabers, hier nur berichten.
 
+### 1. PS2-USB-Pad bestätigt keine Ja/Nein-Abfragen (Nutzer-Issue, 10.12.2026)
+
+Bericht `builds\workthread-1.2.10\user-reports\2026-12-10-ps2-pad-yesno` (Infinix Hot 60 Pro, Android 15, 1.2.9-sideload,
+GLES): „ USB Gamepad “ 0810:0001 an USB-OTG, `controllers.txt` „keys: none“; alles im Spiel geht, aber keine Taste
+bestätigt die Schreibmaschine oder das Aufheben von Peseten/Munition, das Antippen am Bildschirm schon. Befund im
+`log.txt`: das Pad schickt nur Androids nummerierte Tasten (`KEYCODE_BUTTON_1` … `_10`, 188–197; eine generische
+HID-Belegung, kein A/B/X/Y). Der Spieler hat sie selbst belegt (BUTTON_3 → A, BUTTON_4 → B, BUTTON_6 → R, BUTTON_5 → L,
+BUTTON_10 → START …), im Spiel geht deshalb alles; auch das Aufheben, denn die Taste-Anzeige („game button prompt“)
+behält die eigene Belegung. Ja/Nein-Fenster sind aber Spielmenüs (Menü-Bit des Kerns, „game menu shown (the app's
+button mapping: the default)“), und dort gilt seit 29.10.2026 die Standardbelegung des Geräts. Die kennt keine
+nummerierten Tasten: im Menü „KEYCODE_BUTTON_4 … -> no function, not passed on“, nur die 1.2.8-Ausnahme der
+Menü-Öffner gab BUTTON_1 (Koffer, Y) und BUTTON_8 (Karte, Z) weiter (Log „GC -“, Pad 0x0800/0x0010). „Swap A/B“ ändert
+nur A/B/X/Y, die alternative Steuerung hat gar keine eigene Belegung. Behebung (App, `CoreInput`): in einem Spielmenü
+behält eine nummerierte Taste (`numberedButton`, 188–203) die Taste ihrer eigenen Einzel-Aktion (`menuKeyAction`, Nachfolger
+von `menuOpenerKey`: Aktion A, Rennen B, Zielen R, Messer L, Ashley X, Koffer Y, Karte Z, Optionen START); L, R und B
+laufen wie die der Belegung über Rasten und Trigger-Klick. Controller mit A/B, Tastatur und alternative Steuerung
+bleiben unverändert (L1 = Rennen gibt im Menü weiter nichts). Das Log nennt die behaltene Taste (`gcButton`).
+Hinweis auf der Tastenbelegungs-Seite (`ingame_map_controller_menus`) in 11 Sprachen um einen Satz ergänzt. OUYA
+(1.2.9-OUYA 734287e7) hat dieselbe Menü-Regel (`CoreInput.mapping`, ohne die 1.2.8-Ausnahme): mit so einem Pad an der
+OUYA derselbe Fehler, der OUYA-eigene Controller schickt A/B (nicht geändert, Sache des OUYA-Chats).
+
+- **Geprüft:** `CoreInputTests` (Host-Java) neuer Block mit der Belegung aus dem Log: im Spiel A/B/Feuer wie vorher, im
+  Menü BUTTON_3 → A, BUTTON_4 → B (auch mit „Latch B“), BUTTON_6/5 → R/L (255), BUTTON_2/1/8/10 → X/Y/Z/START, die
+  Weiter-Waffe-Taste nichts, Hut = Steuerkreuz, über den Wechsel gehaltene Taste ohne zweiten Druck; mit dem alten
+  `CoreInput` scheitert der Block an der ersten Menü-Prüfung (Fehler nachgestellt), mit dem neuen 1980 Prüfungen PASS;
+  `ActionMapTests` PASS; `check_translations.py` ok. **Nicht geprüft:** auf einem Gerät, mit einem echten PS2-Pad.
+
 ## 1.2.9 (ab 07.12.2026, Branch `workthread-129` auf 1.2.8 = 04de9335)
 
 versionName 1.2.9, versionCode 142, Releasetext `port/android-decomp/docs/releases/v1.2.9.md`. 1.2.8 ist seit

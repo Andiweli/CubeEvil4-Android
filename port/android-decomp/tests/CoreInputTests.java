@@ -1022,9 +1022,111 @@ public final class CoreInputTests {
       check(k.appFunctionOf(ActionMap.MOUSE_BACK, true) == CoreInput.APP_PREV_GRENADE);
       check(k.appFunctionOf(41, true) == CoreInput.APP_NONE);  // M, the map's key, stays the map's
     }
+    // (1.2.10) a player's report, 10.12.2026: a PS2-style USB pad (" USB Gamepad " 0810:0001) sends only Android's
+    // numbered buttons (KEYCODE_BUTTON_1 ..); mapped by hand everything worked in play, but in the game's menus (the
+    // default there) no key confirmed Yes/No at the typewriter or the pick-up of pesetas and ammo. Its log: BUTTON_3 ->
+    // GC A in play, "no function, not passed on" in the menu. A numbered button keeps its mapped button in the menus now
+    {
+      final int b1 = 188, b2 = 189, b3 = 190, b4 = 191, b5 = 192, b6 = 193, b7 = 194, b8 = 195, b10 = 197;
+      ActionMap pad = ActionMap.defaults(ActionMap.KIND_CONTROLLER)
+          .assign(ActionMap.ACTION, new int[] {b3}).assign(ActionMap.RUN, new int[] {b4})
+          .assign(ActionMap.AIM, new int[] {b6}).assign(ActionMap.FIRE, new int[] {b6, b3})
+          .assign(ActionMap.RELOAD, new int[] {b6, b4}).assign(ActionMap.KNIFE, new int[] {b5})
+          .assign(ActionMap.SLASH, new int[] {b5, b3}).assign(ActionMap.ASHLEY, new int[] {b2})
+          .assign(ActionMap.INVENTORY, new int[] {b1}).assign(ActionMap.MAP, new int[] {b8})
+          .assign(ActionMap.OPTIONS, new int[] {b10}).assign(ActionMap.NEXT_WEAPON, new int[] {b7});
+      CoreInput usb = new CoreInput();
+      usb.setControllerMap(pad);
+      // in play: as the player mapped them (and as before)
+      check(usb.key(1, b3, true) && usb.pad()[0] == CoreInput.GC_A && usb.gcButton(b3) == CoreInput.GC_A);
+      // the action at a pick-up opens the game's window with the key still held: no second press from the switch
+      usb.setMenu(true);
+      check(usb.pad()[0] == CoreInput.GC_A);
+      usb.key(1, b3, false);
+      check(usb.pad()[0] == 0);
+      // pressed again: A confirms (until 1.2.9 nothing), the log names it
+      check(usb.key(1, b3, true));
+      check(usb.pad()[0] == CoreInput.GC_A && usb.gcButton(b3) == CoreInput.GC_A);
+      usb.key(1, b3, false);
+      check(usb.pad()[0] == 0);
+      // B goes back, as Run's key in play
+      check(usb.key(1, b4, true) && usb.pad()[0] == CoreInput.GC_B);
+      usb.key(1, b4, false);
+      // R and L as the triggers' end stop (the click and the full analog value)
+      usb.key(1, b6, true);
+      int[] r = usb.pad();
+      check(r[0] == CoreInput.GC_R && r[6] == 255 && r[5] == 0);
+      usb.key(1, b6, false);
+      usb.key(1, b5, true);
+      r = usb.pad();
+      check(r[0] == CoreInput.GC_L && r[5] == 255 && r[6] == 0);
+      usb.key(1, b5, false);
+      // Ashley's X, the case's Y, the map's Z, the options' START
+      usb.key(1, b2, true);
+      check(usb.pad()[0] == CoreInput.GC_X);
+      usb.key(1, b2, false);
+      usb.key(1, b1, true);
+      check(usb.pad()[0] == CoreInput.GC_Y && usb.gcButton(b1) == CoreInput.GC_Y);
+      usb.key(1, b1, false);
+      usb.key(1, b8, true);
+      check(usb.pad()[0] == CoreInput.GC_Z);
+      usb.key(1, b8, false);
+      usb.key(1, b10, true);
+      check(usb.pad()[0] == CoreInput.GC_START);
+      usb.key(1, b10, false);
+      // a key of the app (next weapon) does nothing in a menu
+      check(!usb.key(1, b7, true) && usb.pad()[0] == 0 && usb.appFunctionOf(b7, false) == CoreInput.APP_NONE);
+      usb.key(1, b7, false);
+      // the hat stays the D-pad
+      usb.motion(1, 0, 0, 0, 0, 0, 0, 0, -1f);
+      check(usb.pad()[0] == CoreInput.GC_UP);
+      usb.motion(1, 0, 0, 0, 0, 0, 0, 0, 0);
+      // "Latch B": the kept B latches as the default's B does
+      usb.setLatch(false, true);
+      usb.key(1, b4, true);
+      check(usb.pad()[0] == CoreInput.GC_B);
+      usb.key(1, b4, false);
+      check(usb.pad()[0] == CoreInput.GC_B);
+      usb.key(1, b4, true);
+      check(usb.pad()[0] == 0);
+      usb.key(1, b4, false);
+      usb.setLatch(false, false);
+      check(usb.pad()[0] == 0);
+      // back in play: the mapping
+      usb.setMenu(false);
+      usb.key(1, b6, true);
+      usb.key(1, b3, true);
+      r = usb.pad();
+      check((r[0] & (CoreInput.GC_R | CoreInput.GC_A)) == (CoreInput.GC_R | CoreInput.GC_A));  // fire
+      usb.key(1, b3, false);
+      usb.key(1, b6, false);
+      check(usb.pad()[0] == 0);
+      // the alternate controls: their own layout, no mapping, in the menus as in play
+      CoreInput usbAlt = new CoreInput();
+      usbAlt.setControllerMap(pad);
+      usbAlt.setAlternate(true);
+      usbAlt.setMenu(true);
+      check(!usbAlt.key(1, b3, true) && usbAlt.pad()[0] == 0);
+      usbAlt.key(1, b3, false);
+      // without a mapping of its own: nothing (the pad needs one in play as well)
+      CoreInput none = new CoreInput();
+      none.setMenu(true);
+      check(!none.key(1, b3, true) && none.pad()[0] == 0);
+      // a controller with A and B: unchanged, its keys without a default meaning keep nothing in the menus (L1 runs)
+      CoreInput std = new CoreInput();
+      std.setControllerMap(ActionMap.defaults(ActionMap.KIND_CONTROLLER).assign(ActionMap.RUN, new int[] {L1}));
+      std.setMenu(true);
+      std.key(1, L1, true);
+      check(std.pad()[0] == 0);
+      std.key(1, L1, false);
+      std.key(1, B, true);
+      check(std.pad()[0] == CoreInput.GC_B);
+      std.key(1, B, false);
+    }
     System.out.println("Core controller: layout, swap, alternate controls, free keys, sticks and triggers through "
         + "PADClamp, devices, button mapping, keyboard, stick dead zone and range, controller aim and move and aim, "
         + "every key free with A and B in the menus and the quick-time prompts (1.2.5), the mapped map, case and options "
-        + "keys in the menus, the minimap's and the grenades' keys (1.2.8): " + checks + " checks PASS");
+        + "keys in the menus, the minimap's and the grenades' keys (1.2.8), a numbered USB pad's keys in the menus "
+        + "(1.2.10): " + checks + " checks PASS");
   }
 }

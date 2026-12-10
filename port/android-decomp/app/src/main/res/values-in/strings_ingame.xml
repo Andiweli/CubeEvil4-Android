@@ -521,7 +521,7 @@
     <string name="ingame_map_no_code">Android tidak memberi tombol ini kode tombol: tombol ini tidak bisa ditetapkan.</string>
     <string name="ingame_map_fixed_keyboard">Tetap: tombol panah adalah D-pad, Enter untuk konfirmasi, Backspace untuk kembali.</string>
     <string name="ingame_map_fixed_controller">Tetap: stik kiri untuk bergerak, stik kanan untuk melihat, D-pad tetap D-pad.</string>
-    <string name="ingame_map_controller_menus">Di menu dan pesan game, A selalu mengonfirmasi dan B kembali. Saat QTE, tombol yang ditampilkan dan tombolmu sendiri sama-sama berfungsi.</string>
+    <string name="ingame_map_controller_menus">Di menu dan pesan game, A selalu mengonfirmasi dan B kembali; pad USB sederhana yang tombolnya hanya bernomor memakai pengaturanmu di sana. Saat QTE, tombol yang ditampilkan dan tombolmu sendiri sama-sama berfungsi.</string>
     <string name="ingame_map_fixed_dpad">D-pad tidak bisa diubah.</string>
     <string name="ingame_map_default">Bawaan: %1$s</string>
     <string name="ingame_map_second">%1$s + tombol kedua …</string>

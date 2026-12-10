@@ -542,7 +542,7 @@
     <string name="ingame_map_no_code">لا يعطي أندرويد هذا الزر رمز مفتاح: لا يمكن تعيينه.</string>
     <string name="ingame_map_fixed_keyboard">ثابت: الأسهم هي لوحة الاتجاهات، وEnter للتأكيد، وBackspace للرجوع.</string>
     <string name="ingame_map_fixed_controller">ثابت: العصا اليسرى للحركة، واليمنى للنظر، ولوحة الاتجاهات تبقى كما هي.</string>
-    <string name="ingame_map_controller_menus">في قوائم اللعبة ورسائلها يؤكد الزر A دائمًا ويعود الزر B. في أحداث QTE تعمل الأزرار المعروضة وأزرارك أيضًا.</string>
+    <string name="ingame_map_controller_menus">في قوائم اللعبة ورسائلها يؤكد الزر A دائمًا ويعود الزر B؛ أما يد التحكم USB البسيطة ذات الأزرار المرقّمة فقط فتستخدم هناك تعييناتك. في أحداث QTE تعمل الأزرار المعروضة وأزرارك أيضًا.</string>
     <string name="ingame_map_fixed_dpad">لوحة الاتجاهات ثابتة.</string>
     <string name="ingame_map_default">&#x200F;الافتراضي: %1$s</string>
     <string name="ingame_map_second">&#x200F;%1$s + الزر الثاني …</string>

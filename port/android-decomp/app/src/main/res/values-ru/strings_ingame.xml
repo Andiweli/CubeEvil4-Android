@@ -531,7 +531,7 @@
     <string name="ingame_map_no_code">Android не даёт этой кнопке кода клавиши: её нельзя назначить.</string>
     <string name="ingame_map_fixed_keyboard">Неизменно: стрелки — крестовина, Enter подтверждает, Backspace — назад.</string>
     <string name="ingame_map_fixed_controller">Неизменно: левый стик — движение, правый — обзор, крестовина остаётся крестовиной.</string>
-    <string name="ingame_map_controller_menus">В меню и сообщениях игры A всегда подтверждает, а B возвращает назад. В QTE работают показанные кнопки и ваши собственные.</string>
+    <string name="ingame_map_controller_menus">В меню и сообщениях игры A всегда подтверждает, а B возвращает назад; простой USB-геймпад с кнопками только под номерами использует там ваше назначение. В QTE работают показанные кнопки и ваши собственные.</string>
     <string name="ingame_map_fixed_dpad">Крестовина неизменна.</string>
     <string name="ingame_map_default">Стандарт: %1$s</string>
     <string name="ingame_map_second">%1$s + вторая кнопка …</string>
