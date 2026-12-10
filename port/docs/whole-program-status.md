@@ -1026,6 +1026,16 @@ Sprachpaket von rechts nach links, Regeln und Format in `sprachpakete.md` („Ar
   pixelgleich wie vorher. Die Speicherkarten-Frage beim Start bleibt englisch (wie beim Russischen). Nicht
   geprüft: Gerät, Disc 2, Ada/Söldner-Texte, Android-Import der ZIP.
 
+## 1.2.10 (ab 10.12.2026, Branch `workthread-1210` auf 1.2.9 = 8646b025)
+
+versionName 1.2.10, versionCode 143, Releasetext `port/android-decomp/docs/releases/v1.2.10.md`. 1.2.9 ist seit
+08.12.2026 veröffentlicht (Tag 1.2.9 = origin/master = 8646b025, Android- und OUYA-APK). Arbeitsthread wie 1.2.9
+(Worktree RE4-wt116, WSL `~/re4-wt116`, Tests `~/p1210`), nur lokal; RE4-Fixed master per Fast-Forward, Push und Tags
+nur auf Wort des Projektinhabers über den Koordinator. Nächster freier Patch 0278. Zwei Punkte (10.12.2026): ein
+Nutzer-Issue (PS2-USB-Pad bestätigt keine Ja/Nein-Abfragen) und der Helligkeitsregler im Optionsmenü des Spiels
+(„dürfte mehr Exposure statt Brightness erzeugen“, Projektinhaber). Windows weiter angehalten; OUYA-Arbeit macht der
+OUYA-Chat des Projektinhabers, hier nur berichten.
+
 ## 1.2.9 (ab 07.12.2026, Branch `workthread-129` auf 1.2.8 = 04de9335)
 
 versionName 1.2.9, versionCode 142, Releasetext `port/android-decomp/docs/releases/v1.2.9.md`. 1.2.8 ist seit
