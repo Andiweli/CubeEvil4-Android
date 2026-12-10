@@ -1063,6 +1063,38 @@ OUYA derselbe Fehler, der OUYA-eigene Controller schickt A/B (nicht geändert, S
   `CoreInput` scheitert der Block an der ersten Menü-Prüfung (Fehler nachgestellt), mit dem neuen 1980 Prüfungen PASS;
   `ActionMapTests` PASS; `check_translations.py` ok. **Nicht geprüft:** auf einem Gerät, mit einem echten PS2-Pad.
 
+### 2. Helligkeitsregler des Spiels wirkt wie Belichtung (Projektinhaber, 10.12.2026)
+
+„Der Helligkeit Regler im Spieleigenen Menü dürfte mehr Exposure statt Brightness erzeugen.“ Befund: das Optionsmenü
+des Spiels (`option.cpp brightness_menu`, `pSys->brightness` 34..114, angezeigt −30..+50, Mitte 64) ändert keine
+Grafik, sondern den Kopierfilter der Bildkopie: `main_sub.cpp Bg_brightness_set` skaliert die sieben Abgriffe
+{8, 8, 10, 12, 10, 8, 8} mit Helligkeit/64 (Summe 34..114), `Render_done` setzt sie vor `GXCopyDisp`,
+`Render_before` setzt für die Kopien im Bild wieder 64. Die GameCube rechnet je Farbkanal Summe × Wert / 64 und
+schneidet bei 255 ab (Verstärkung 0,53..1,78 mit Abschneiden, also Belichtung: ab etwa +10 brennen Himmel, Lampen und
+helle Wände weiß aus, nach unten wird Weiß grau). Dolphin macht dasselbe (`TextureConverterShaderGen.cpp`: Abgriffe ×
+Werte, `>> 6`, `min(…, 255)`; mit „Disable Copy Filter“, ab Werk an, nur die senkrechte Unschärfe weg, die Summe bleibt).
+Unser Port (`GxCore::CopyFilterGain`, `kCopyFs` `min(c * gain, 1)`, GLES und Vulkan derselbe Shader) machte es bis
+1.2.9 genauso, also originalgetreu. Behebung (App-Renderer, kein Kern): eine Bildkopie zum Bildschirm mit Summe ≠ 64
+gibt die Verstärkung negativ an den Kopier-Shader (`GxCore::EfbCopy`), der rechnet dann Helligkeit statt Belichtung:
+1 − (1 − c)^g. Dunkle Stellen werden so hell wie auf der GameCube (Steigung g bei Schwarz), Weiß bleibt Weiß, helle
+Stellen behalten ihre Zeichnung; nach unten dunkelt es ab, ohne Weiß grau zu machen. Der TV-Filter mischt seine
+Zeilen vorher (Abgriffe durch die Summe). Die Mitte (64) bleibt bitgleich (der Shader nimmt den alten Weg),
+Texturkopien (Effekte des Spiels) behalten die Verstärkung der GameCube. Prüfwerkzeug: `gx_chunk_render`
+`RE4_GX_TEST_BRIGHTNESS=N` setzt vor jede Bildschirmkopie den Filter von `Bg_brightness_set(N)`.
+- **Ab Werk unverändert:** `pSys->brightness` beginnt bei 0x40 (`main.cpp`, auch `base_brightness` der Systemdaten),
+  die Mitte ist also die Standardstellung. Wer im Spiel einen anderen Wert gespeichert hat, sieht das neue Verhalten.
+- **Andere Bildschirmkopien:** `GXCopyDisp` nur in `main_sub.cpp` (Start und `Render_done`), `main.cpp` (Start) und
+  `dvd.cpp` (Disc-Meldung), alle mit dem Filter von `Bg_brightness_set`; die Filter der Effekte (`filter01.cpp` …,
+  `examine.cpp`) gehen nur in Texturkopien und behalten die Verstärkung.
+- **OUYA:** Ihr Renderer (RE4-OUYA, `gx_fixed_shaders.h`) hat dieselbe Verstärkung mit Abschneiden, also dasselbe
+  Verhalten wie bis 1.2.9; nicht geändert (OUYA-Arbeit macht der OUYA-Chat des Inhabers).
+- **Prüfung (PC, 10.12.2026):** Kern-Mitschnitte r100, r101, r207 (`~/p1210/gx`), gezeichnet mit dem alten und dem
+  neuen Renderer, GLES und Vulkan (lavapipe), 1920×1080, Helligkeit −30/0/+25/+50: die Mitte in allen 6 Fällen
+  bitgleich (`compare -metric AE` 0 Pixel); oben behalten Himmel und Weg ihre Zeichnung, unten bleibt Weiß hell, die
+  dunklen Stellen wie bisher. Bilder: `builds\workthread-1.2.10\pictures\brightness` (je Raum und API ein Blatt,
+  `raw\` die Einzelbilder, `alternatives\` die verworfenen Kurven Gamma und weiche Schulter, simuliert).
+  Gradle `testCoreDebugUnitTest` + `lintCoreDebug` grün. **Nicht geprüft:** auf einem Gerät.
+
 ## 1.2.9 (ab 07.12.2026, Branch `workthread-129` auf 1.2.8 = 04de9335)
 
 versionName 1.2.9, versionCode 142, Releasetext `port/android-decomp/docs/releases/v1.2.9.md`. 1.2.8 ist seit

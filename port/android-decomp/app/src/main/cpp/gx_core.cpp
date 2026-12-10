@@ -3617,6 +3617,14 @@ void GxCore::EfbCopy(std::uint32_t control) {
   p.tw = toXfb ? w : ow;
   p.th = toXfb ? h : oh;
   p.gain = depth ? 1.0f : CopyFilterGain();
+  // (1.2.10) The game's brightness option (main_sub.cpp Bg_brightness_set: the copy filter's sum 34..114 for the
+  // display copy, 64 the middle) works on the GameCube (and in Dolphin) as a gain: each colour times 0.53..1.78,
+  // clipped at white, so the bright parts burnt out from about +10 on, like a camera's exposure (the project
+  // owner, 10.12.2026). A display copy away from the middle takes it as brightness now (kCopyFs, a negative gain):
+  // the dark parts as bright as before, white stays white. The middle (64) stays the same, pixel for pixel; texture
+  // copies (the game's effects read them) keep the GameCube's gain.
+  if (toXfb && !depth && p.gain != 1.0f)
+    p.gain = -p.gain;
   // the TV filter: a display copy blends the lines above and below with the copy filter's taps (they
   // hold the gain as well), one original line (the scale) apart
   if (toXfb && !depth && tvFilter) {

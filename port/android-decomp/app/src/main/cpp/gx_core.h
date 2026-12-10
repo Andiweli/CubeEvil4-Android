@@ -135,7 +135,7 @@ struct CopyParams {
   bool toXfb = false, depth = false, half = false;
   int mode = 0;
   int x = 0, y = 0, w = 0, h = 0, tw = 0, th = 0;
-  float gain = 1.0f;
+  float gain = 1.0f;  // (1.2.10) below 0: a display copy's brightness (kCopyFs, the game's option; EfbCopy)
   float taps[3] = {0.0f, -1.0f, 0.0f};
   float step = 0.0f;
   float box = 0.0f;  // a half copy's box: EFB texels from its centre (0: the 2x2 texels; kCopyFs)
@@ -588,7 +588,8 @@ struct GxCore {
   // The copy filter (BP 0x53/0x54, GXSetCopyFilter): seven vertical taps in
   // 1/64 that the GameCube applies to EFB copies. Their sum scales the colour:
   // the game's brightness option (main_sub.cpp Bg_brightness_set) raises or
-  // lowers it around 64. The vertical blur of the taps (the deflicker filter
+  // lowers it around 64 (since 1.2.10 the display copy takes it as brightness,
+  // not as the GameCube's gain: EfbCopy). The vertical blur of the taps (the deflicker filter
   // for the TV picture) is left out: the picture stays sharp.
   float CopyFilterGain() const;
   // The copy filter's taps as the line above (taps 0, 1), the line (2, 3, 4) and the line below (5, 6), in 1/64.

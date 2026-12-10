@@ -46,6 +46,10 @@
 // RE4_GX_WORK=1: the GL work of each picture and the render thread's time by kind; with RE4_GX_MERGE=1
 // draws in a row that differ only in their matrices are merged into one draw call (GxRenderer::SetMerge):
 // the pictures must stay the same.
+//
+// RE4_GX_TEST_BRIGHTNESS=N (1.2.10, the PC check of the game's own brightness option, 34..114, 64 the middle): each
+// display copy (BP 0x52 to the XFB) with the copy filter main_sub.cpp Bg_brightness_set(N) gives, the filter before
+// it again after it (the core's dumps of the middle have no write of it: the game writes 64 over 64).
 #include "gx_gl.h"
 #include "minimap_view.h"
 #include "re4_gx_frame_io.h"
@@ -189,6 +193,63 @@ int main(int argc, char **argv) {
       loaded.ops.swap(kept);
       loaded.chunk.ops = loaded.ops.data();
       loaded.chunk.opWords = static_cast<uint32_t>(loaded.ops.size());
+    }
+    static const int testBrightness =
+        std::getenv("RE4_GX_TEST_BRIGHTNESS") ? std::atoi(std::getenv("RE4_GX_TEST_BRIGHTNESS")) : 0;
+    if (testBrightness > 0) {
+      // main_sub.cpp Bg_brightness_set: the 7 taps {8, 8, 10, 12, 10, 8, 8} times N / 64, the rest one by one in
+      // the order {5, 1, 3, 0, 4, 2, 6}; BP 0x53 taps 0..3, 0x54 taps 4..6, 6 bits each (GXSetCopyFilter)
+      static const unsigned char vf[7] = {8, 8, 10, 12, 10, 8, 8}, order[7] = {5, 1, 3, 0, 4, 2, 6};
+      unsigned t[8] = {};
+      float bright = static_cast<float>(testBrightness);
+      const float rate = bright * (1.0f / 64.0f);
+      for (int i = 0; i < 7; i++) {
+        t[i] = static_cast<unsigned char>(static_cast<float>(vf[i]) * rate);
+        bright -= static_cast<float>(t[i]);
+      }
+      for (int i = 0; bright >= 1.0f;) {
+        int j = 0;
+        while (j < 7 && order[j] != i)
+          j++;
+        t[j]++;
+        bright -= 1.0f;
+        if (i++ > 6)
+          i = 0;
+      }
+      const uint32_t want53 = 0x53000000u | (t[0] & 63) | (t[1] & 63) << 6 | (t[2] & 63) << 12 | (t[3] & 63) << 18;
+      const uint32_t want54 = 0x54000000u | (t[4] & 63) | (t[5] & 63) << 6 | (t[6] & 63) << 12;
+      // the filter now: the middle's (64) until the stream says otherwise
+      uint32_t now53 = 0x53000000u | 8 | 8 << 6 | 10 << 12 | 12 << 18, now54 = 0x54000000u | 10 | 8 << 6 | 8 << 12;
+      std::vector<uint32_t> out;
+      unsigned copies = 0;
+      const uint32_t bpHeader = RE4_GX_OP_BP | 1u << 8;
+      for (std::size_t at = 0; at < loaded.ops.size();) {
+        const uint32_t n = 1 + (loaded.ops[at] >> 8), op = loaded.ops[at] & 0xFF;
+        const std::size_t end = std::min(loaded.ops.size(), at + n);
+        if (op == RE4_GX_OP_BP_STATE && n > 1 + 0x54) {
+          now53 = 0x53000000u | (loaded.ops[at + 1 + 0x53] & 0xFFFFFFu);
+          now54 = 0x54000000u | (loaded.ops[at + 1 + 0x54] & 0xFFFFFFu);
+        }
+        const uint32_t w = op == RE4_GX_OP_BP && n == 2 ? loaded.ops[at + 1] : 0;
+        if (op == RE4_GX_OP_BP && n == 2 && (w >> 24) == 0x53)
+          now53 = w;
+        if (op == RE4_GX_OP_BP && n == 2 && (w >> 24) == 0x54)
+          now54 = w;
+        const bool display = op == RE4_GX_OP_BP && n == 2 && (w >> 24) == 0x52 && (w & (1u << 14));
+        if (display)
+          out.insert(out.end(), {bpHeader, want53, bpHeader, want54});
+        out.insert(out.end(), loaded.ops.begin() + at, loaded.ops.begin() + end);
+        if (display) {
+          out.insert(out.end(), {bpHeader, now53, bpHeader, now54});
+          copies++;
+        }
+        at += n;
+      }
+      loaded.ops.swap(out);
+      loaded.chunk.ops = loaded.ops.data();
+      loaded.chunk.opWords = static_cast<uint32_t>(loaded.ops.size());
+      std::printf("%s: brightness %d (copy filter %u %u %u %u %u %u %u) on %u display copies\n", Stem(path).c_str(),
+                  testBrightness, t[0], t[1], t[2], t[3], t[4], t[5], t[6], copies);
     }
     Re4GxChunk chunk = loaded.chunk;
     // RE4_GX_SERIES=1 (09.11.2026): the core's dumps a few frames apart (RE4_GX_DUMP_AT with consecutive frame numbers:

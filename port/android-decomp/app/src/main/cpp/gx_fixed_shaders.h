@@ -19,12 +19,18 @@ constexpr char kQuadVs[] = "#version 300 es\n"
 // pixel at the scale: the 2x2 box of the GameCube's own pixels, 16 linear taps),
 // and the line above / below of the copy filter (taps) is such a box as well
 // (the game's depth of field, GxCore::EfbCopy). 0 or 0.5: the 2x2 texels.
+// `gain` (1.2.10): above 0 the copy filter's sum as the GameCube applies it, the colour times the gain, clipped at
+// white; below 0 a display copy with the game's brightness option away from its middle (GxCore::EfbCopy): -gain as
+// brightness, 1 - (1 - c)^g: the dark parts as bright as the GameCube's gain makes them, white stays white and the
+// bright parts keep their drawing instead of burning out (the project owner, 10.12.2026: "mehr Exposure statt
+// Brightness"); the TV filter's taps (they hold the gain) blend first, divided by it.
 constexpr char kCopyFs[] =
     "#version 300 es\nprecision highp float;\nprecision highp int;\n"
     "uniform sampler2D src;\nuniform int mode;\nuniform vec4 rect;\nuniform vec2 size;\nuniform int halfScale;\n"
     "uniform float gain;\nuniform vec2 limitY;\nuniform vec3 taps;\nuniform float lineStep;\nuniform float box;\n"
     "in vec2 vUv;\nout vec4 o;\n"
     "vec4 fetch(vec2 p) { return texture(src, p / size); }\n"
+    "vec3 bright(vec3 c, float g) { return 1.0 - pow(max(1.0 - c, vec3(0.0)), vec3(g)); }\n"
     "vec4 row(vec2 p, float y, float d) {\n"
     "  return fetch(p + vec2(-3.0 * d, y)) + fetch(p + vec2(-d, y)) + fetch(p + vec2(d, y)) + fetch(p + vec2(3.0 * d, "
     "y));\n"
@@ -42,9 +48,9 @@ constexpr char kCopyFs[] =
     "  vec4 c = boxed(p);\n"
     "  if (taps.y >= 0.0) {\n"
     "    float ya = max(p.y - lineStep, limitY.x + 1.0), yb = min(p.y + lineStep, limitY.y - 1.0);\n"
-    "    c.rgb = min(taps.x * boxed(vec2(p.x, ya)).rgb + taps.y * c.rgb + taps.z * boxed(vec2(p.x, yb)).rgb, "
-    "vec3(1.0));\n"
-    "  } else if (mode < 12) c.rgb = min(c.rgb * gain, vec3(1.0));\n"
+    "    vec3 t = taps.x * boxed(vec2(p.x, ya)).rgb + taps.y * c.rgb + taps.z * boxed(vec2(p.x, yb)).rgb;\n"
+    "    c.rgb = gain < 0.0 ? bright(t / -gain, -gain) : min(t, vec3(1.0));\n"
+    "  } else if (mode < 12) c.rgb = gain < 0.0 ? bright(c.rgb, -gain) : min(c.rgb * gain, vec3(1.0));\n"
     "  float y = clamp(0.257 * c.r + 0.504 * c.g + 0.098 * c.b + 16.0 / 255.0, 0.0, 1.0);\n"
     "  uint z = uint(c.r * 16777215.0);\n"
     "  float zh = float((z >> 16) & 255u) / 255.0, zm = float((z >> 8) & 255u) / 255.0, zl = float(z & 255u) / "
