@@ -1126,6 +1126,15 @@ OUYA-Arbeit macht der OUYA-Chat des Projektinhabers, hier nur berichten.
   Vulkan) 0 Fehler: „copy filter“ auf 120 / 79 / 216, die Bloom-Prüfung bei +50 jetzt über einem schwarzen Raum
   (genau, ±3: 100 gegen 100) und dem grauen (±10: 149 gegen 142, ohne Ausgleich 199). Gerät ungeprüft. OUYA
   unverändert (dort bräuchte es dieselbe Zeile im Kopier-Shader von `gx_gl2.cpp`, ohne Bloom-Teil).
+- **Mittelweg nur auf der hellen Seite** (Entscheidung des Projektinhabers, 11.12.2026: „Nur Helle Seite.“): Summe
+  über 64 der Mittelweg wie oben, unter 64 wieder genau die Kurve von 1.2.10 (Weiß bleibt weiß; der Mittelweg in beide
+  Richtungen hätte es bei Summe 34 auf 195 gesetzt), 64 unverändert. `kBloomAddFs`: dunkel wieder die genaue
+  Umkehrung aus 9b3caa57, hell die Newton-Variante. Geprüft am PC: r201, walk111a, walk201a, r101, GLES und Vulkan,
+  Bloom aus: Summe 34 und 49 0 Pixel anders als 9b3caa57, 64/89/114 0 Pixel anders als dec3739b; Bloom bei −30
+  (Summe 34) in dunkler Umgebung gegen die Mitte −0,4 bis +0,1 % (walk201a, r201, walk111a, r204). `gx_gl_check`
+  (Vulkan-Build, GL und Vulkan) 0 Fehler: „copy filter“ jetzt auch Summe 114 (Grau 100 → 164, Weiß 255) und 34
+  (Grau → 59, Weiß 255), 49 wieder 81; die Bloom-Prüfung bei +50 und bei −30 über schwarzem und grauem Raum (−30
+  genau: 100 gegen 100, 114 gegen 113). Gerät ungeprüft; OUYA unverändert.
 
 ## 1.2.10 (ab 10.12.2026, Branch `workthread-1210` auf 1.2.9 = 8646b025)
 

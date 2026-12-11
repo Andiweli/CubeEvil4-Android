@@ -26,7 +26,9 @@ constexpr char kQuadVs[] = "#version 300 es\n"
 // Brightness"); the TV filter's taps (they hold the gain) blend first, divided by it. Since 1.2.11 the middle way
 // (a tester on 1.2.10: "it's making a bit blurry look"; the project owner after the pictures: "Beides einbauen",
 // 11.12.2026): half that curve, half the GameCube's gain clipped at white, min(c g, 1): more contrast in the middle
-// and bright tones than 1.2.10, the bright parts burn out far less than until 1.2.10. The middle (64) unchanged.
+// and bright tones than 1.2.10, the bright parts burn out far less than until 1.2.10. Only on the bright side (g > 1;
+// the project owner: "Nur Helle Seite.", 11.12.2026): the darker settings keep 1.2.10's curve, white stays white. The
+// middle (64) unchanged.
 constexpr char kCopyFs[] =
     "#version 300 es\nprecision highp float;\nprecision highp int;\n"
     "uniform sampler2D src;\nuniform int mode;\nuniform vec4 rect;\nuniform vec2 size;\nuniform int halfScale;\n"
@@ -34,7 +36,8 @@ constexpr char kCopyFs[] =
     "in vec2 vUv;\nout vec4 o;\n"
     "vec4 fetch(vec2 p) { return texture(src, p / size); }\n"
     "vec3 bright(vec3 c, float g) {\n"
-    "  return 0.5 * (1.0 - pow(max(1.0 - c, vec3(0.0)), vec3(g))) + 0.5 * min(c * g, vec3(1.0));\n"
+    "  vec3 p = 1.0 - pow(max(1.0 - c, vec3(0.0)), vec3(g));\n"
+    "  return g > 1.0 ? 0.5 * p + 0.5 * min(c * g, vec3(1.0)) : p;\n"
     "}\n"
     "vec4 row(vec2 p, float y, float d) {\n"
     "  return fetch(p + vec2(-3.0 * d, y)) + fetch(p + vec2(-d, y)) + fetch(p + vec2(d, y)) + fetch(p + vec2(3.0 * d, "
@@ -743,13 +746,14 @@ constexpr char kBloomBlurFs[] =
 // size.w and, since 0.99.14, the narrow one (`core`, after the first blur: near a small light it is still bright)
 // times core.x; size.xy the bloom picture's texels, size.z the EFB texels a bloom texel spans. glow.y (1.2.11): the
 // game's brightness of the display copy (GxCore::xfbBrightness, g; 1 the middle). The display copy makes the EFB's
-// colour c into f(c) (kCopyFs; 1.2.11 the middle way, 0.5 (1 - (1 - c)^g) + 0.5 min(c g, 1)), the glow with it; laid
-// on as f's inverse of the glow instead, the glow comes out after the copy as strong as at the middle: exactly over
-// black (dark surroundings), over a lit part a little stronger (the middle way's half min(c g, 1) is no curve a screen
-// passes through unchanged; at +50 over a dark grey 40 about 5 of 255 more, without the inverse 50 more). The inverse:
-// x = 1 - (1 - glow)^(1 / g), the inverse of the first half (1.2.10's, a screen passes through it unchanged), and one
-// Newton step to f(x) = glow (f's slope 0.5 g ((1 - x)^(g - 1) + [g x < 1]), (1 - x)^(g - 1) = (1 - glow) / (1 - x):
-// no second pow); within 0.2 of 255 of the exact inverse for glows up to 0.6.
+// colour c into f(c) (kCopyFs), the glow with it; laid on as f's inverse of the glow instead, the glow comes out after
+// the copy as strong as at the middle. The darker settings (g < 1): f = 1 - (1 - c)^g (1.2.10), its inverse
+// 1 - (1 - glow)^(1 / g), and a screen passes through it unchanged: exactly as at the middle, everywhere. The brighter
+// ones (g > 1, 1.2.11 the middle way, 0.5 (1 - (1 - c)^g) + 0.5 min(c g, 1)): exactly over black (dark surroundings),
+// over a lit part a little stronger (the half min(c g, 1) is no curve a screen passes through unchanged; at +50 over a
+// dark grey 40 about 7 of 255 more, without the inverse 57 more). Its inverse: x = 1 - (1 - glow)^(1 / g) as for the
+// darker ones and one Newton step to f(x) = glow (f's slope 0.5 g ((1 - x)^(g - 1) + [g x < 1]),
+// (1 - x)^(g - 1) = (1 - glow) / (1 - x): no second pow); within 0.2 of 255 of the exact inverse for glows up to 0.6.
 // glow.z, glow.w (1.2.11, BloomLook::damp, dampPower): on the light itself (the core's alpha, kBloomPickFs) the glow
 // times 1 - z * light^w: a near flame keeps its own colours, the glow lies around it (a tester: "it makes fire too
 // much milky when nearer").
@@ -766,7 +770,8 @@ constexpr char kBloomAddFs[] =
     "  vec4 n = texture(core, t);\n"
     "  vec3 c = texture(bloom, t).rgb * size.w + n.rgb * glow.x;\n"
     "  if (glow.z > 0.0) c *= 1.0 - glow.z * pow(n.a, glow.w);\n"
-    "  if (glow.y != 1.0) {\n"
+    "  if (glow.y < 1.0) c = 1.0 - pow(max(1.0 - c, vec3(0.0)), vec3(1.0 / glow.y));\n"
+    "  else if (glow.y > 1.0) {\n"
     "    c = clamp(c, 0.0, 1.0);\n"
     "    vec3 x = 1.0 - pow(1.0 - c, vec3(1.0 / glow.y));\n"
     "    vec3 slope = glow.y * ((1.0 - c) / max(1.0 - x, vec3(0.0001)) + step(glow.y * x, vec3(1.0)));\n"
