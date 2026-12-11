@@ -1035,7 +1035,7 @@ er 1.3.0, der versionCode bleibt 144. Die Bilderordner `builds\workthread-1.2.11
 (Worktree RE4-wt116, WSL `~/re4-wt116`, Tests `~/p1211`), nur lokal; RE4-Fixed master per Fast-Forward, Push und Tags
 nur auf Wort des Projektinhabers über den Koordinator. Nächster freier Patch 0278. Prüfrunde vom 11.12.2026 (fünf
 Punkte); Entscheidung des Projektinhabers (11.12.2026): Minimap mit 3 festen Positionen und 3 Größen; roter Filter neu
-als blutroter Nebel (erst Bilder); Gecko-Codes, RetroAchievements und Fadenkreuz entfallen. Windows weiter angehalten;
+als blutroter Nebel (erst Bilder); Gecko-Codes, RetroAchievements und Fadenkreuz entfallen; eigene Erfolge (unten). Windows weiter angehalten;
 OUYA-Arbeit macht der OUYA-Chat des Projektinhabers, hier nur berichten.
 
 - **Minimap: Position und Größe** (Entscheidung des Projektinhabers, 11.12.2026: „wir nehmen die 3 festen Positionen
@@ -1152,6 +1152,74 @@ OUYA-Arbeit macht der OUYA-Chat des Projektinhabers, hier nur berichten.
   EU gegen US); EU und US lesen weiter `idm06d`. Bilder `builds\workthread-1.2.11\infinite-launcher`. Kern-Build nötig.
   Gerät ungeprüft; OUYA (gleicher Kern, Prototyp-Disc) ebenfalls betroffen, dort nichts geändert. Nächster freier
   Patch 0279.
+- **Eigene Erfolge** (Entscheidung des Projektinhabers, 11.12.2026, zum Vorschlag
+  `builds\workthread-1.2.12-proposals\PROPOSAL-1.2.12.md`: die 20 Erfolge, Einblendung Stil B „Spiel-Stil“, Erfolgsseite
+  als Liste, seine Regeln, „Steady Aim soll Erfolge nicht sperren, Einmal-Cheats schon“, Schrotflinte bleibt, kein
+  dynamisches Fadenkreuz; dafür heißt dieser Stand 1.3.0). Nur die Android-App; OUYA und Windows unverändert.
+  - Kern: `runtime/achievements.cpp` (Regeln, Zählen, Datei, Schnittstelle) und `runtime/achievements_state.h` (Zustand,
+    Ziele, JSON ohne `std::string`, weil die Spielflags-Dateien `-std=gnu++11` ohne libc++-Teile bauen; Host-Test
+    `re4_achievements_test`, 28 Prüfungen, läuft in `whole_build.sh`). Die Liste liegt als `achievements.json` im
+    Datenordner (pro Gerät, nie im Spielstand: Weiterspielen, Laden oder Instant-Laden nimmt nichts zurück), atomar über
+    `.tmp` geschrieben, eine unlesbare Datei wird zu `.bad` und die Liste beginnt leer. Format 1:
+    `{"format":1,"unlocked":[[id,unixSec],…],"pending":[ids],"counters":{kills,heads,knife,suplex,treasures,spent,medals}}`.
+  - Patch 0279 (13 Stellen in 12 Dateien, je ein Aufruf `re4_achv_event(art, wert, zeiger)`): `EmSetDieCnt` (jeder Tod,
+    den der Ergebnisbildschirm zählt), `SceChapterEnd` (Kapitel 1-3 und 4-4, Trefferquote vor dem Löschen der Zähler,
+    Berserker), r333 Spielende (`g_continue_cnt`), `em10FSAction` Suplex, `stage.cpp` blaue Medaillen, beide
+    Schatz-Klang-Stellen in `sce_at.cpp`, `merchant.cpp` und `ss_shop.cpp` (Kauf, Tuning), r22c Kronkorken-Satz, em21
+    Hund aus der Falle, r20d Ende von Ashleys Teil; in `game.cpp` `gameInit` und die Spielschleife (`re4_achv_frame`)
+    auf bestehenden Zeilen, weil die Byte-View-Stelle `game.cpp:1029` sonst aus dem ±40-Zeilen-Fenster rutscht.
+  - Regeln: nur Leons Geschichte (keine Extra-Spiele, kein Titel, keine Debug-Testräume). Solange ein Cheat an ist, der
+    das Spiel verändert, zählt und öffnet nichts: unendliche Gesundheit/Munition, One-Hit-Kills, Auto-QTE, Unsichtbar,
+    Zufallsgegenstände, andere Spielfigur, Stack items, Händler „alles“, Genickbruch (`kBlockingCheats`,
+    `re4_stack_items`, `re4_merchant_all`, `re4_neck_break_leon`); Steady Aim (Bit 31), Kostüm, Zufallsgegner, Mehr
+    Gegner und Berserker sperren nicht. Einmal-Knöpfe der Cheat-Seite (Geld, Koffer, Waffen und Gegenstände in den
+    Koffer, Extras, Munition auffüllen), das Debug-Menü und ein Debug-Start markieren das Spiel dauerhaft (Merker 0xC4
+    in `pG->pad_82ED[0]`, Art in `[1]`, wird mit dem Spielstand gespeichert): es bringt keine Erfolge mehr, ein neues
+    Spiel wieder. Kopfschuss = Ganado (em10 0x10–0x20 außer 0x18), Trefferzone 5, Kugelwaffe; Messer = `m_Wep` 0x10.
+  - Einblendung: die App fragt alle 250 ms (`kAchievements` = 59 über IPC, `re4_core_achievements` op 0 bis 4): Bit 0
+    „spielt“ = seit ≥1 s die HUD-Regel frei (`re4_hud_off_now`: kein Ereignis, Film, Unterbildschirm, Aufheben,
+    Schreibmaschine, Tod, Tür, Optionen, Titel, Laden), nicht r120 (die Eröffnungsfahrt hat keinen eigenen Merker), kein
+    Fotomodus (den Aufnahmemodus prüft die App, siehe OUYA unten); Bit 1 Cheat sperrt, Bit 2 markiert, die Wartenden ab Bit 8. op 1 nimmt den nächsten (mit
+    Klang: der Schatz-Klang des Spiels, `SndCall(0, 0x13)`, kein neuer Ton in Repo oder APK), op 2 der Zustand als JSON
+    mit `paused`/`marked`, op 3 zurücksetzen, op 4 neu lesen (nach dem Import).
+  - App: `Achievements` (Namen, Texte, Gruppen, Ziele, Lesen, Zusammenführen beim Import: freigeschaltet aus beiden mit
+    dem früheren Datum, jeder Zähler der größere), `AchievementOverlay` (Stil B: dunkles Band oben in der Mitte, zu den
+    Seiten auslaufend, goldene Linien, Serifen kursiv; Größe nach der Bildhöhe, 0,35 s herein, 8 s, 0,35 s hinaus,
+    nacheinander; Arabisch, Chinesisch, Hindi, Russisch in der Schrift des Geräts, Arabisch gespiegelt),
+    `AchievementIcon` (der Kelch aus der Disc des Spielers: `ss/<Sprache>/ss_item.dat`, Eintrag 1, Textur 110, Bilder
+    24 blau / 25 rot, C8 66 × 48, nur im Speicher; sonst ein selbst gezeichneter Kelch), `AchievementViews`; `CoreMenu`:
+    Abschnitt „Achievements“ auf der Hauptseite zwischen Instant save und Performance profile, Listen-Seite (Übersicht,
+    Schalter Pop-ups/Sound, „Reset…“ rot mit Rückfrage, Gruppen, Fortschritt, Datum, gesperrte grau, geheime „???“ mit
+    Schloss), Zeile „Cheats on – achievements paused“ oben auf der Cheat-Seite (Steady Aim allein zeigt sie nicht);
+    Export Player Data (.zip) nimmt `achievements.json` mit, der Import führt zusammen, Delete All Data löscht sie.
+    Neue Einstellungen `achievementPopups`, `achievementSound` (GAME_PREFS, Standard an). 11 Sprachen
+    (`check_translations.py` ohne Fehler).
+  - Test-Schalter: `RE4_ACHV_LOG=1` (jede Zählung, jeder Wechsel „spielt“/„wartet“ mit den Status-Wörtern),
+    `RE4_ACHV_TEST=1` (spielt die Einblendung im Log nach: die erste nach 30 freien Bildern, dann alle 261; zählt auch im
+    Debug-Start), in `state_trace.cpp` `RE4_TEST_EM_KILL_KIND` (Waffe des Test-Treffers, hex) und
+    `RE4_TEST_EM_KILL_PART` (Trefferzone, −1 die erste).
+  - Am PC geklärt (Debug-Disc, r101, Ganado em10 0x15): `m_Wep` und die Trefferzone stehen bei `EmSetDieCnt` noch auf
+    dem tötenden Treffer (Pistole 0x01, Schrotflinte 0x03, Gewehr 0x09, Messer 0x10, Explosion 0x13, Tritt 0x14 gezählt;
+    Kopf nur mit Zone 5 und Kugelwaffe). Andere Gegnerarten nur im Code gelesen (`cDmgInfo::clear/move` behalten
+    `m_Wep`); ein Tod ohne neuen Treffer behält die Art des letzten Treffers. `EmSetDieCnt` zählt jeden Tod, den der
+    Ergebnisbildschirm zählt (Explosionen auch durch Fässer/Dynamit, Tritte, Stürze über den Schadensweg), nicht das
+    gescriptete Verschwinden (`Die_Lost` direkt, em10 4693/7012), em10 Typ 6 und Tiere: „Hunting Season“ zählt wie
+    „Gegner besiegt“. Szenarien: 100. Kill und 50. Kopfschuss im selben Bild, zwei Einblendungen nacheinander (Bild
+    1236 und 1497); Cheat sperrt; Steady Aim sperrt nicht; ein Einmal-Knopf markiert, spätere Kills zählen nicht;
+    Debug-Start markiert; Eröffnungsfahrt r120 und Anfangsszene r100: die Einblendung wartet bis Leon frei ist.
+    Nicht im laufenden Spiel ausgelöst (nur gebaut): Kapitelende, Spielende, Bosse, Suplex, Medaillen, Schätze, Händler,
+    Kronkorken, Hund, Ashley. Gerät ungeprüft. Kern-Build nötig. Nächster freier Patch 0280.
+  - OUYA (Wunsch des Projektinhabers über den Koordinator, 11.12.2026: Erfolge später auch auf die OUYA): der Kern-Teil
+    (`achievements.cpp`, `achievements_state.h`, Patch 0279, Test) braucht nur, was beide Kerne haben; die OUYA-Kette hat
+    0001–0278 ohne 0277, und 0279 berührt deren Dateien nicht. Am PC auf einer Wegwerf-Kopie von RE4-OUYA b3e94992
+    geprüft (RE4-OUYA selbst unverändert): alles passt, nur drei Zeilen in `re4_core.h`, `re4_core_client.h`,
+    `re4_core_ipc.h` gehören dort hinter die Genickbruch-Zeilen (der Nachbar hier ist der Aufnahmemodus). „Rot sehen“
+    (Berserker) ist auf der OUYA nicht zu holen (dort kein Berserker). Übergabe-Notiz im Notizordner des Koordinators
+    (`achievements-ouya-port.md`).
+  - Bilder (nur lokal, enthalten Spielgrafik): `builds\workthread-1.3.0\pictures` (`game` r101 aus dem PC-Kern,
+    16:9 und Native 20:9 mit `RE4_VIEW_ASPECT=1.6667`; `overlay` die echte Einblendung der App darüber, en/de/ar/ru/zh;
+    `menu` Hauptseite, Liste, Cheat-Zeile in en/de/ar). Erzeugt von `AchievementsTest` mit `RE4_ACHV_SHOTS`,
+    `RE4_ACHV_MENU_SHOTS` und `RE4_ACHV_DISC` (Pfad zur `ss_item.dat`).
 
 ## 1.2.10 (ab 10.12.2026, Branch `workthread-1210` auf 1.2.9 = 8646b025)
 

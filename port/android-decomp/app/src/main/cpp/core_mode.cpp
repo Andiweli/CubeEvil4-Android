@@ -135,6 +135,7 @@ struct CoreApi {
   void (*mouseMenu)(float, float, int){};  // optional (cores since 1.1.0): the mouse in the game's menus
   void (*quickReload)(void){};    // optional (cores since 1.1.0): one reload without the aim
   int (*quickWeapon)(int, char *, int, int *){};  // optional (cores since 1.1.7): "Quick weapon switch"
+  int (*achievements)(int, int, char *, int){};  // optional (cores since 1.3.0): the own achievements
   void (*photoMode)(int, int){};  // optional (cores since 1.1.0): photo mode
   void (*photoInput)(int, int, int){};
   int (*rtShadows)(void){};       // optional (cores since 16.11.2026): the real-time shadows the core knows
@@ -502,6 +503,7 @@ void loadCore(JNIEnv *env) {
   api.mouseMenu = reinterpret_cast<void (*)(float, float, int)>(dlsym(api.main, "re4_core_mouse_menu"));
   api.quickReload = reinterpret_cast<void (*)(void)>(dlsym(api.main, "re4_core_quick_reload"));
   api.quickWeapon = reinterpret_cast<int (*)(int, char *, int, int *)>(dlsym(api.main, "re4_core_quick_weapon"));
+  api.achievements = reinterpret_cast<int (*)(int, int, char *, int)>(dlsym(api.main, "re4_core_achievements"));
   api.photoMode = reinterpret_cast<void (*)(int, int)>(dlsym(api.main, "re4_core_photo_mode"));
   api.photoInput = reinterpret_cast<void (*)(int, int, int)>(dlsym(api.main, "re4_core_photo_input"));
   api.rtShadows = reinterpret_cast<int (*)(void)>(dlsym(api.main, "re4_core_rt_shadows"));
@@ -3852,6 +3854,7 @@ void useCoreProcess(const std::string &why) {
   api.mouseMenu = re4ipc_mouse_menu;
   api.quickReload = re4ipc_quick_reload;
   api.quickWeapon = re4ipc_quick_weapon;
+  api.achievements = re4ipc_achievements;
   api.photoMode = re4ipc_photo_mode;
   api.photoInput = re4ipc_photo_input;
   api.rtShadows = re4ipc_rt_shadows;
@@ -4420,6 +4423,34 @@ extern "C" JNIEXPORT jstring JNICALL Java_com_ast_re4decomp_CoreBridge_quickWeap
   const jint state[9] = {serial, info[0], info[1], x, y, w, h, gaugeLeft, gaugeBottom};
   env->SetIntArrayRegion(out, 0, 9, state);
   return env->NewStringUTF(name);
+}
+
+// (1.3.0) The game's last picture on the surface (drawGx: left, top, width, height in buffer pixels, y down): where the
+// achievements' overlay goes; false before the first picture
+extern "C" JNIEXPORT jboolean JNICALL Java_com_ast_re4decomp_CoreBridge_pictureBox(JNIEnv *env, jclass, jintArray out) {
+  if (!out || env->GetArrayLength(out) < 4) return JNI_FALSE;
+  const jint box[4] = {picX.load(), picY.load(), picW.load(), picH.load()};
+  if (box[2] <= 0 || box[3] <= 0) return JNI_FALSE;
+  env->SetIntArrayRegion(out, 0, 4, box);
+  return JNI_TRUE;
+}
+
+// The own achievements (1.3.0, runtime/achievements.cpp, re4_core_achievements): op 0 the state for the overlay (bit 0
+// the player plays, bit 1 a cheat blocks, bit 2 the game is marked, bits 8..15 how many wait), 1 the next one to show
+// (arg 1: with the game's chime), 3 reset, 4 the file read again; -1 with a core without them
+extern "C" JNIEXPORT jint JNICALL Java_com_ast_re4decomp_CoreBridge_achievements(JNIEnv *, jclass, jint op, jint arg) {
+  if (!api.achievements || op == 2) return -1;
+  return api.achievements(op, arg, nullptr, 0);
+}
+
+// The achievements' state for the list page: achievements.json's text with "paused" and "marked"; null with a core
+// without them
+extern "C" JNIEXPORT jstring JNICALL Java_com_ast_re4decomp_CoreBridge_achievementsState(JNIEnv *env, jclass) {
+  if (!api.achievements) return nullptr;
+  std::vector<char> text(16384, 0);
+  const int n = api.achievements(2, 0, text.data(), static_cast<int>(text.size()));
+  if (n <= 0 || n >= static_cast<int>(text.size())) return nullptr;
+  return env->NewStringUTF(text.data());
 }
 
 // Photo mode (1.1.0, runtime/photo_mode.cpp): op 1 on with the mask, 0 off, 2 the mask; false: a core without it.

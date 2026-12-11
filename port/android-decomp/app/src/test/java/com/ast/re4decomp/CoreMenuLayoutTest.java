@@ -50,6 +50,14 @@ public class CoreMenuLayoutTest {
     @Implementation public static void setDofStatic(boolean on) { dofStatic = on; }
     static boolean holdClocks;  // the last "Hold higher clocks" the menu sent (setHoldClocks, 1.2.4)
     @Implementation public static void setHoldClocks(boolean on) { holdClocks = on; }
+    // (1.3.0) the achievements: the core's state for the menu (null: none), its poll bits (op 0), the last op asked
+    static String achievementsJson = null;
+    static int achievementsPoll = 0, achievementsLastOp = -1;
+    @Implementation public static String achievementsState() { return achievementsJson; }
+    @Implementation public static int achievements(int op, int arg) {
+      achievementsLastOp = op;
+      return op == 0 ? achievementsPoll : 0;
+    }
   }
 
   /** An endless animation in this SDK 28 sandbox's main thread kept Robolectric's idle() busy for good (full runs hung
@@ -803,7 +811,9 @@ public class CoreMenuLayoutTest {
       // 16.11.2026: PLAYER (health, ammo, invisibility; one-hit kill, steady aim, special costumes), WEAPONS
       // (Handcannon, Killer7, Matilda; Chicago Typewriter, Mine Thrower, rocket launcher), GENERAL & INVENTORY (QTEs,
       // extra games; random items and enemies; case, money)
-      assertEquals(0, heading(body, activity, R.string.ingame_cheat_section_player));
+      // (1.3.0) above it the achievements' line "Cheats on - achievements paused", hidden while no cheat pauses them
+      assertEquals(View.GONE, body.getChildAt(0).getVisibility());
+      assertEquals(1, heading(body, activity, R.string.ingame_cheat_section_player));
       // (1.1.0, the project owner's fourth menu round, 21.11.2026) always two a row, beside side labels: Options (health |
       // ammo, invisibility | one-hit kill, steady aim | costumes); (1.2.3, the project owner's items 6 and 7) Into the
       // case: Weapon | Special weapon, Upgrade | Grenade (four selectors instead of the six weapon buttons)

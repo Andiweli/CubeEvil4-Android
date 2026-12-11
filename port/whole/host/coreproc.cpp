@@ -118,6 +118,7 @@ struct Core {
     int (*roomOutline)(float*, int, unsigned*);
     int (*roomPickups)(float*, int, unsigned*);
     int (*quickWeapon)(int, char*, int, int*);  // 1.1.7
+    int (*achievements)(int, int, char*, int);  // 1.3.0
     void (*setLaserColour)(int);
     void (*setViewDistance)(int);
     void (*setCpuSkip)(int);
@@ -809,6 +810,7 @@ bool loadCore(std::string& problem)
     bind(core.roomOutline, "re4_core_room_outline", false);
     bind(core.roomPickups, "re4_core_room_pickups", false);
     bind(core.quickWeapon, "re4_core_quick_weapon", false);
+    bind(core.achievements, "re4_core_achievements", false);
     bind(core.setLaserColour, "re4_core_set_laser_colour", false);
     bind(core.setViewDistance, "re4_core_set_view_distance", false);
     bind(core.setCpuSkip, "re4_core_set_cpu_skip", false);
@@ -996,6 +998,13 @@ void serve()
             unsigned char data[56] = {};  // 4 ints (re4_core_quick_weapon's info) + the name
             const int n = core.quickWeapon ? core.quickWeapon((int) h.a, (char*) data + 16, 40, (int*) data) : 0;
             reply(h.id, n, "", data, sizeof(data));
+            break;
+        }
+        case kAchievements: {
+            std::vector<char> text((size_t) (h.c > 0 && h.c < 65536 ? h.c : 1), 0);
+            const int r = core.achievements ? core.achievements(h.a, h.b, text.data(), (int) text.size()) : 0;
+            text.back() = 0;
+            reply(h.id, r, text.data());
             break;
         }
         case kSwipe:

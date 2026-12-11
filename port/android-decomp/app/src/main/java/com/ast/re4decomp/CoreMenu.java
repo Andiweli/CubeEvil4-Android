@@ -232,7 +232,7 @@ final class CoreMenu extends Dialog {
   private interface Changed<T> { void accept(T value); }
   // the pages, the main menu's buttons in this order (wish of the project owner, 30.10.2026)
   private static final int HOME = 0, DISPLAY = 1, AUDIO = 2, CONTROLS = 3, PERFORMANCE = 4, CHEATS = 5,
-      MANAGEMENT = 6, CONTROLLER = 7;
+      MANAGEMENT = 6, CONTROLLER = 7, ACHIEVEMENTS = 8;
   private static final long CHEAT_FLASH_MS = 1500;
   /** The story's player character in the cheat switches: its player type << 5 (runtime/cheats.cpp). */
   static final int CHARACTER_SHIFT = 5, CHARACTER_BITS = 7 << CHARACTER_SHIFT;
@@ -266,8 +266,8 @@ final class CoreMenu extends Dialog {
   // the Benchmark button: the green of "Up to date", quieter (wish of the project owner, 06.11.2026)
   private static final int BENCH_GREEN = 0xff223a27, BENCH_GREEN_EDGE = 0xff3b6343, BENCH_TEXT = 0xffc3d6c5;
   private final Handler main = new Handler(Looper.getMainLooper());
-  private final int[] scrollY = new int[8];
-  private final Button[] navigation = new Button[7];
+  private final int[] scrollY = new int[9];
+  private final Button[] navigation = new Button[9];
   // the button mapping: the button of each action, the device shown, the action whose keys are being
   // pressed (-1: none) with a combination's first key (0 before it), what the last change did
   private Button[] bindingButtons;
@@ -281,6 +281,9 @@ final class CoreMenu extends Dialog {
   private int page, requestSerial;
   private boolean working, slotPresent;
   private TextView graphicsLine, cardLine, slotDetails, slotDate, slotStatus, cheatStatus;
+  // (1.3.0) on the cheat page: "Cheats on – achievements paused" (or the game's mark), kept current while it shows
+  private TextView achvCheatLine;
+  private final Runnable achvCheatWatch = this::refreshAchvCheatLine;
   // (1.2.2) under the resolution line: a fixed level with 60 FPS above the benchmark's 60 FPS level (showGraphics)
   private TextView above60Hint;
   // Cheats & Mods, HD textures (mods()): the pack's line, the import button (Cancel while it runs)
@@ -937,13 +940,14 @@ final class CoreMenu extends Dialog {
     if (working) return;
     scrollY[page] = scroll.getScrollY(); page = next; ++requestSerial;
     body.removeAllViews(); graphicsLine = null; above60Hint = null; cardLine = null; exportAll = null; cheatStatus = null;
+    achvCheatLine = null; main.removeCallbacks(achvCheatWatch);
     hdStatus = null; hdImport = null;
     bindingButtons = null; controllerButton = null; mapStatus = null;
     if (next != CONTROLLER) { captureAction = -1; main.removeCallbacks(captureTimeout); }
     back.setVisibility(page == HOME ? View.GONE : View.VISIBLE);
     int[] titles = {R.string.ingame_title, R.string.ingame_display, R.string.ingame_audio,
         R.string.ingame_controls_page, R.string.ingame_performance, R.string.ingame_cheats,
-        R.string.ingame_management, R.string.ingame_controller_config};
+        R.string.ingame_management, R.string.ingame_controller_config, R.string.ingame_achievements};
     // only the page's name; the installed version is left of the update button since 0.99.18 (versionLabel); the main
     // page with the app's icon before "CubeEvil4 Options" (1.1.0, the project owner, 21.11.2026: "App Icon und 'CubeEvil4
     // Optionen' nur auf der Hauptseite, bei den Subseiten bleiben die bestehenden Titel")
@@ -961,6 +965,7 @@ final class CoreMenu extends Dialog {
     if (page == HOME) home(); else if (page == DISPLAY) display(); else if (page == AUDIO) audio();
     else if (page == CONTROLS) controls(); else if (page == PERFORMANCE) performance();
     else if (page == CHEATS) cheats(); else if (page == CONTROLLER) controller();
+    else if (page == ACHIEVEMENTS) achievements();
     else management();
     separator(body);
     TextView footer = text(s(R.string.ingame_navigation), 14, false);
@@ -1018,6 +1023,8 @@ final class CoreMenu extends Dialog {
     slotStatus = text(s(R.string.ingame_instant_checking), 15, false);
     slotStatus.setPadding(dp(MenuLayout.GAP), dp(6), dp(MenuLayout.GAP), dp(6));
     slotStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE); body.addView(slotStatus);
+    // (1.3.0, the project owner's decision of 11.12.2026) ACHIEVEMENTS between the instant save and the profile
+    achievementsSection();
     profileRow();
     heading(R.string.ingame_settings);
     MenuLayout.Buttons first = buttonsRow(body), second = buttonsRow(body), third = buttonsRow(body);
@@ -1037,6 +1044,193 @@ final class CoreMenu extends Dialog {
       updateAsked = true;
       main.post(this::askMeasureAfterUpdate);
     }
+  }
+
+  // --- ACHIEVEMENTS (1.3.0, the project owner's decision of 11.12.2026: the main page's section between the instant save
+  // and the performance profile, a list page; Achievements) -------------------------------------------------------
+
+  /** The core's achievements now; none unlocked without them (the tests, no core). */
+  private Achievements.State achievementState() {
+    Achievements.State st = Achievements.fromCore();
+    return st != null ? st : new Achievements.State();
+  }
+
+  private android.graphics.drawable.BitmapDrawable iconDrawable(android.graphics.Bitmap b, int widthDp, int heightDp) {
+    android.graphics.drawable.BitmapDrawable d = new android.graphics.drawable.BitmapDrawable(getContext().getResources(), b);
+    d.setFilterBitmap(true);
+    d.setBounds(0, 0, dp(widthDp), dp(heightDp));
+    return d;
+  }
+
+  /** "7 / 20 unlocked · Last: Hunting Season" (only the count before the first one). */
+  private String achievementLine(Achievements.State st) {
+    String count = getContext().getString(R.string.ingame_achv_summary, st.unlocked(), Achievements.COUNT);
+    int last = st.last();
+    return last == 0 ? count : count + "  ·  " + getContext().getString(R.string.ingame_achv_last, s(Achievements.def(last).name));
+  }
+
+  /** The main page's section: one button over the whole width with the chalice, "Achievements ›", the count with the
+   *  last one, and the bar inside it; it opens the list page. */
+  private void achievementsSection() {
+    heading(R.string.ingame_achievements);
+    Achievements.State st = achievementState();
+    MenuLayout.Buttons row = new MenuLayout.Buttons(getContext(), 1);
+    body.addView(row, new LinearLayout.LayoutParams(-1, -2));
+    AchievementViews.Entry entry = new AchievementViews.Entry(getContext());
+    style(entry);
+    SpannableStringBuilder label = new SpannableStringBuilder(s(R.string.ingame_achievements) + "   ›\n");
+    int from = label.length();
+    label.append(achievementLine(st));
+    label.setSpan(new StyleSpan(Typeface.BOLD), 0, from, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+    label.setSpan(new RelativeSizeSpan(15f / 19f), from, label.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+    entry.setTypeface(Typeface.DEFAULT, Typeface.NORMAL); entry.setTextSize(19);
+    entry.setText(label); entry.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+    entry.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+    entry.setCompoundDrawablesRelative(iconDrawable(AchievementIcon.chalice(false), 44, 32), null, null, null);
+    entry.setCompoundDrawablePadding(dp(14));
+    entry.setPaddingRelative(dp(14), dp(10), dp(14), entry.barRoom());
+    entry.setMinHeight(dp(84)); entry.setMinimumHeight(dp(84));
+    entry.set((float) st.unlocked() / Achievements.COUNT);
+    entry.setContentDescription(s(R.string.ingame_achievements) + ". " + achievementLine(st));
+    entry.setOnClickListener(v -> showPage(ACHIEVEMENTS, true));
+    row.addButton(entry);
+    navigation[ACHIEVEMENTS] = entry;
+  }
+
+  /**
+   * The list page (the project owner: "Erfolgsseite als Liste"): the summary with its bar; the switches "Pop-ups" and
+   * "Sound" and "Reset…" in the quiet red (it asks first); what blocks them now; the help; then the 20 in their groups,
+   * each with the chalice (grey while locked, a lock for a secret one), its name ("???" while a secret one is locked),
+   * its text, the progress of a counted one and the date it was unlocked.
+   */
+  private void achievements() {
+    final Achievements.State st = achievementState();
+    final Locale locale = Locale.getDefault();
+    LinearLayout card = row();
+    card.setBackground(shape(0xff202720, BORDER, 6));
+    card.setPaddingRelative(dp(14), dp(12), dp(16), dp(12));
+    android.widget.ImageView cup = new android.widget.ImageView(getContext());
+    cup.setImageBitmap(AchievementIcon.chalice(false)); cup.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+    cup.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+    card.addView(cup, new LinearLayout.LayoutParams(dp(66), dp(48)));
+    LinearLayout words = column(); words.setPaddingRelative(dp(14), 0, 0, 0);
+    words.addView(text(getContext().getString(R.string.ingame_achv_summary, st.unlocked(), Achievements.COUNT), 20, true));
+    int last = st.last();
+    words.addView(text(last == 0 ? s(R.string.ingame_achv_none_yet)
+        : getContext().getString(R.string.ingame_achv_last, s(Achievements.def(last).name)) + "  ·  "
+            + Achievements.date(st.when[last], locale), 15, false));
+    AchievementViews.Bar bar = new AchievementViews.Bar(getContext());
+    bar.set((float) st.unlocked() / Achievements.COUNT);
+    LinearLayout.LayoutParams barPlace = new LinearLayout.LayoutParams(-1, dp(6)); barPlace.topMargin = dp(10);
+    words.addView(bar, barPlace);
+    card.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
+    card.setFocusable(true);
+    LinearLayout.LayoutParams frame = new LinearLayout.LayoutParams(-1, -2);
+    frame.setMargins(dp(MenuLayout.GAP), dp(MenuLayout.GAP + 4), dp(MenuLayout.GAP), dp(MenuLayout.GAP));
+    body.addView(card, frame);
+    MenuLayout.Buttons switches = buttonsRow(body);
+    toggle(switches, R.string.ingame_achv_popups, Achievements.popups(getContext()),
+        on -> Achievements.set(getContext(), Achievements.POPUPS, on));
+    toggle(switches, R.string.ingame_achv_sound, Achievements.sound(getContext()),
+        on -> Achievements.set(getContext(), Achievements.SOUND, on));
+    MenuLayout.Buttons resetRow = buttonsRow(body);
+    quietRed(cellAction(resetRow, s(R.string.ingame_achv_reset), v -> askResetAchievements()));
+    resetRow.addGap();
+    if (st.paused || st.marked) {
+      TextView why = text(s(st.marked ? R.string.ingame_achv_marked : R.string.ingame_achv_paused), 15, true);
+      why.setTextColor(GOLD); why.setPadding(dp(MenuLayout.GAP), dp(6), dp(MenuLayout.GAP), dp(2));
+      body.addView(why);
+    }
+    help(R.string.ingame_achv_help);
+    for (int group = 0; group < Achievements.GROUP_NAMES.length; group++) {
+      heading(Achievements.GROUP_NAMES[group]);
+      for (Achievements.Def d : Achievements.ALL) if (d.group == group) achievementRow(d, st, locale);
+    }
+  }
+
+  /** One of the list: focusable (the controller scrolls through them), not pressable. */
+  private void achievementRow(Achievements.Def d, Achievements.State st, Locale locale) {
+    final boolean open = st.when[d.id] != 0, hidden = d.secret && !open;
+    LinearLayout row = row();
+    StateListDrawable look = new StateListDrawable();
+    look.addState(new int[] {android.R.attr.state_focused}, focused());
+    look.addState(new int[0], shape(open ? SURFACE : 0xff1c221e, open ? 0xff5a5640 : BORDER, 6));
+    row.setBackground(look);
+    row.setFocusable(true);
+    row.setPaddingRelative(dp(12), dp(10), dp(16), dp(10));
+    android.widget.ImageView icon = new android.widget.ImageView(getContext());
+    icon.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+    icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+    if (hidden) {
+      icon.setImageBitmap(AchievementIcon.lock());
+    } else {
+      icon.setImageBitmap(AchievementIcon.chalice(d.hard));
+      if (!open) { icon.setColorFilter(AchievementIcon.lockedFilter()); icon.setImageAlpha(150); }
+    }
+    LinearLayout.LayoutParams iconPlace = new LinearLayout.LayoutParams(dp(55), dp(40));
+    iconPlace.gravity = Gravity.CENTER_VERTICAL;
+    row.addView(icon, iconPlace);
+    LinearLayout words = column(); words.setPaddingRelative(dp(14), 0, 0, 0);
+    String nameText = hidden ? "???" : s(d.name), whatText = hidden ? s(R.string.ingame_achv_secret_text) : s(d.text);
+    TextView name = text(nameText, 17, true);
+    if (!open) name.setTextColor(0xffc9ccc2);
+    words.addView(name);
+    TextView what = text(whatText, 15, false);
+    if (!open) what.setTextColor(0xff8d968b);
+    words.addView(what);
+    StringBuilder said = new StringBuilder(nameText).append(". ").append(whatText);
+    if (d.goal > 0 && !hidden) {
+      LinearLayout progress = row();
+      AchievementViews.Bar bar = new AchievementViews.Bar(getContext());
+      bar.set(Achievements.fraction(d, st));
+      LinearLayout.LayoutParams barPlace = new LinearLayout.LayoutParams(0, dp(6), 1);
+      barPlace.gravity = Gravity.CENTER_VERTICAL; barPlace.setMarginEnd(dp(12));
+      progress.addView(bar, barPlace);
+      String counted = Achievements.progress(d, st, locale);
+      TextView number = text(counted, 14, false);
+      number.setTextColor(open ? GOLD : MUTED);
+      progress.addView(number);
+      LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(-1, -2); place.topMargin = dp(6);
+      words.addView(progress, place);
+      said.append(". ").append(counted);
+    }
+    if (open) {
+      String on = getContext().getString(R.string.ingame_achv_unlocked_on, Achievements.date(st.when[d.id], locale));
+      TextView date = text(on, 14, false); date.setTextColor(GOLD);
+      date.setPadding(0, dp(4), 0, 0);
+      words.addView(date);
+      said.append(". ").append(on);
+    }
+    row.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
+    row.setContentDescription(said);
+    LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(-1, -2);
+    place.setMargins(dp(MenuLayout.GAP), dp(MenuLayout.GAP / 2 + 1), dp(MenuLayout.GAP), dp(MenuLayout.GAP / 2 + 1));
+    body.addView(row, place);
+  }
+
+  /** "Reset…": asks first (red, as "Delete All Data"), then all 20 and their counters go (the core, op 3). */
+  private void askResetAchievements() {
+    redQuestion(s(R.string.ingame_achv_reset_title), s(R.string.ingame_achv_reset_text), s(R.string.ingame_achv_reset_yes),
+        () -> {
+          int r;
+          try { r = CoreBridge.achievements(3, 0); } catch (UnsatisfiedLinkError e) { r = -1; }
+          android.util.Log.i("RE4", "achievements reset in the menu (" + r + ")");
+          if (isShowing() && page == ACHIEVEMENTS) showPage(ACHIEVEMENTS, true);
+        });
+  }
+
+  /** The cheat page's line: "Cheats on – achievements paused" while a game-changing cheat is on, the game's mark when
+   *  it has one; nothing else (Steady aim alone says nothing). Asked of the core twice a second while the page shows. */
+  private void refreshAchvCheatLine() {
+    if (achvCheatLine == null || page != CHEATS) return;
+    int state;
+    try { state = CoreBridge.achievements(0, 0); } catch (RuntimeException | UnsatisfiedLinkError e) { state = -1; }
+    int line = state < 0 ? 0 : (state & 4) != 0 ? R.string.ingame_achv_marked
+        : (state & 2) != 0 ? R.string.ingame_achv_paused : 0;
+    achvCheatLine.setText(line == 0 ? "" : s(line));
+    achvCheatLine.setVisibility(line == 0 ? View.GONE : View.VISIBLE);
+    main.removeCallbacks(achvCheatWatch);
+    if (isShowing()) main.postDelayed(achvCheatWatch, 500);
   }
 
   /** "Performance profile" between the instant save and the settings (wish of the project owner, 11.11.2026;
@@ -2363,12 +2557,22 @@ final class CoreMenu extends Dialog {
    * "Delete" closes the menu, and the game restarts without the memory card's data (Host.wipePlayerData).
    */
   private void askWipe() {
+    redQuestion(s(R.string.ingame_wipe), s(R.string.ingame_wipe_text), s(R.string.ingame_wipe_yes), () -> {
+      close();
+      if (host != null) host.wipePlayerData();
+    });
+  }
+
+  /** The red question of askWipe: `title`, `text`, "Cancel" and `yes` in red (the focus on "Cancel"); `confirmed` runs
+   *  after the dialog has gone. The last one asked, for the tests. */
+  AlertDialog lastRedQuestion;
+  private void redQuestion(String titleText, String text, String yes, Runnable confirmed) {
     LinearLayout box = column();
     box.setPadding(dp(24), dp(20), dp(24), dp(18));
-    TextView title = text(s(R.string.ingame_wipe), 20, true);
+    TextView title = text(titleText, 20, true);
     title.setGravity(Gravity.CENTER); title.setTextAlignment(View.TEXT_ALIGNMENT_GRAVITY);
     box.addView(title, new LinearLayout.LayoutParams(-1, -2));
-    TextView message = text(s(R.string.ingame_wipe_text), 16, false);
+    TextView message = text(text, 16, false);
     message.setTextColor(INK); message.setLineSpacing(0, 1.1f);
     message.setGravity(Gravity.CENTER_HORIZONTAL); message.setTextAlignment(View.TEXT_ALIGNMENT_GRAVITY);
     ScrollView scroller = new ScrollView(getContext());
@@ -2378,9 +2582,9 @@ final class CoreMenu extends Dialog {
     box.addView(scroller, between);
     final AlertDialog[] shown = new AlertDialog[1];
     Button cancel = button(s(R.string.ingame_wipe_cancel), v -> shown[0].cancel());
-    Button delete = button(s(R.string.ingame_wipe_yes), v -> {
-      shown[0].dismiss(); close();
-      if (host != null) host.wipePlayerData();
+    Button delete = button(yes, v -> {
+      shown[0].dismiss();
+      confirmed.run();
     });
     StateListDrawable look = new StateListDrawable();
     look.addState(new int[] {android.R.attr.state_focused}, focused());
@@ -2413,6 +2617,7 @@ final class CoreMenu extends Dialog {
       return true;
     });
     dialog.setOnShowListener(d -> cancel.requestFocus());
+    lastRedQuestion = dialog;
     Immersive.show(dialog);
   }
 
@@ -2495,6 +2700,12 @@ final class CoreMenu extends Dialog {
    *  character and the mods. */
   private void cheats() {
     cheatBits = getContext().getSharedPreferences(CoreActivity.GAME_PREFS, Context.MODE_PRIVATE).getInt(CoreActivity.CHEATS, 0);
+    // (1.3.0) at the top, while a game-changing cheat is on (Steady aim is none) or the game is marked
+    achvCheatLine = text("", 15, true); achvCheatLine.setTextColor(GOLD);
+    achvCheatLine.setPadding(dp(MenuLayout.GAP), dp(10), dp(MenuLayout.GAP), 0);
+    achvCheatLine.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+    body.addView(achvCheatLine);
+    refreshAchvCheatLine();
     heading(R.string.ingame_cheat_section_player);
     // (1.1.0, the project owner's fourth menu round, 21.11.2026) two columns and side labels: "Options"; "Basic
     // weapons" and "Explosives"; "Unlocks" and "Stacking"; "Randomizer" and "Advanced"
@@ -3347,6 +3558,7 @@ final class CoreMenu extends Dialog {
   }
   @Override protected void onStop() {
     if (hostDecor != null) hostDecor.removeOnLayoutChangeListener(windowLayout);
+    main.removeCallbacks(achvCheatWatch);
     super.onStop();
   }
   @Override public boolean dispatchKeyEvent(KeyEvent event) {

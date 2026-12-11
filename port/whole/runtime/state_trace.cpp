@@ -210,6 +210,9 @@
 //                          Ganado, 0x10..0x20 without the trader, the "Random enemies" check);
 //                          "F:ID:head[/E/K]" leaves the first live one with life 1 and hits its
 //                          head with a handgun bullet (the head burst, patch 0212)
+//   RE4_TEST_EM_KILL_KIND=K, RE4_TEST_EM_KILL_PART=P  (1.3.0, the achievements' PC check) "head": the hit's
+//                          kind K (hex, cDmgInfo::m_Wep: 1 the handgun, 0x10 the knife, 0x13 a blast,
+//                          0x14 a kick ...) on the hit box of parts P (5 the head; -1 the model's first box)
 //   RE4_TEST_EM_SET="F:NO[,NO...]"  at game frame F the room's enemy list entries NO (hex) are set as a
 //                          room script sets them (cEmWrap::setEm, sent towards the player: r404_setEm)
 //   RE4_TEST_DOORS=1       a "door:" line whenever a door (id 0x41) changes: life, routine, broken
@@ -2180,6 +2183,11 @@ void frame(unsigned n)
         // "em: sN head lost"). Again every E frames, K times in all (the next live one each time).
         cEm* hit = 0;
         YARARE_INFO* head = 0;
+        // (1.3.0) RE4_TEST_EM_KILL_KIND / _PART: another kind of hit, another hit box
+        static const char* kindText = getenv("RE4_TEST_EM_KILL_KIND");
+        static const char* partText = getenv("RE4_TEST_EM_KILL_PART");
+        static const u8 kind = kindText ? (u8) strtoul(kindText, 0, 16) : 1;
+        static const int part = partText ? atoi(partText) : 5;
         for (u32 i = 0; i < EmMgr.getArrayNum() && !hit; i++) {
             cEm* e = EmMgr.fastAt(i);
             if (live(e) && e->isAlive() && e->id == g_killId && e->hp > 0 && !(e->dmg.m_Flag & 1)) {
@@ -2187,13 +2195,13 @@ void frame(unsigned n)
             }
         }
         for (YARARE_INFO* p = hit ? &hit->hitInfo : 0; p && !head; p = p->pList) {
-            if (p->parts_no == 5) {
+            if (part < 0 || p->parts_no == part) {
                 head = p;
             }
         }
         if (head) {
             hit->hp = 1;
-            hit->dmg.set(0, 10, 1, &pPL->pos, head->len, head);
+            hit->dmg.set(0, 10, kind, &pPL->pos, head->len, head);
         }
         re4_log("run: enemy 0x%02x %s at frame %u (RE4_TEST_EM_KILL head), at (%.0f %.0f %.0f)", g_killId,
                 !hit ? "not found" : head ? "shot in the head" : "has no head hit box", n,

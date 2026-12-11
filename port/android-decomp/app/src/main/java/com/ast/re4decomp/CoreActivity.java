@@ -380,7 +380,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
   private byte[] pendingTouch;
   // the parts of the app's own ZIP (PlayerBackup, 0.99.15) after the touch layout: the instant save, the settings file
   // with the ZIP's manifest (where it was made); whether the import put settings in place (then a restart is offered)
-  private byte[] pendingInstant, pendingSettings, pendingManifest;
+  private byte[] pendingInstant, pendingSettings, pendingManifest, pendingAchievements;
   private boolean importedSettings;
   // (read by the picture's beat on its own thread too)
   private volatile boolean resumed;
@@ -625,6 +625,9 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     quickLabel = new QuickWeaponLabel(this);
     root.addView(quickLabel.view, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT,
         FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.LEFT));
+    // (1.3.0) the overlay of an unlocked achievement over the picture's top middle (AchievementOverlay, style B)
+    achvOverlay = new AchievementOverlay(this);
+    root.addView(achvOverlay, new FrameLayout.LayoutParams(1, 1, Gravity.TOP | Gravity.LEFT));
     // (1.2.8) a short note at the top ("Minimap on" after the mapped key of "Minimap on/off")
     screenNote = new ScreenNote(this);
     root.addView(screenNote.view, ScreenNote.place(this));
@@ -753,6 +756,10 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       if (parry) Log.i(TAG, "knife parry on");
       CoreBridge.setKnifeParry(parry);
       quickWeaponSend();
+      // (1.3.0) the achievements: the disc's chalice read once, the watch for the overlay
+      final File achvRoot = ((Re4Application) getApplication()).imports.root;
+      rooms.execute(() -> AchievementIcon.prepare(achvRoot));
+      main.postDelayed(achvWatch, AchievementOverlay.POLL_MS);
       // the cheat switches kept from the last run (a test script's RE4_CHEATS wins)
       int cheats = getSharedPreferences(GAME_PREFS, MODE_PRIVATE).getInt(CHEATS, 0);
       if (!settings.contains("RE4_CHEATS=")) {
@@ -2004,7 +2011,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
         importLanguage(data.getData(), request == REQUEST_LANGUAGE_FOLDER);
       } else if (request == REQUEST_IMPORT) {
         pendingImports.clear();
-        pendingTouch = pendingInstant = pendingSettings = pendingManifest = null;
+        pendingTouch = pendingInstant = pendingSettings = pendingManifest = pendingAchievements = null;
         importedSettings = false;
         if (data.getClipData() != null) {
           for (int i = 0; i < data.getClipData().getItemCount(); i++) readImport(data.getClipData().getItemAt(i).getUri());
@@ -2242,6 +2249,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
         if (!parts.touch.isEmpty()) pendingTouch = parts.touch.get(parts.touch.size() - 1);
         // the app's own ZIP (PlayerBackup): its instant save and its settings with its manifest
         if (parts.instant != null) pendingInstant = parts.instant;
+        if (parts.achievements != null) pendingAchievements = parts.achievements;
         if (parts.settings != null) {
           pendingSettings = parts.settings;
           pendingManifest = parts.manifest;
@@ -2282,6 +2290,11 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       }
       if (pendingInstant != null) {
         importInstant(report);
+        return;
+      }
+      if (pendingAchievements != null) {
+        importAchievements(report);
+        importNext(report);
         return;
       }
       if (pendingSettings != null) {
@@ -2409,6 +2422,34 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     importNext(report);
   }
 
+  /** (1.3.0) The ZIP's achievements joined with this device's (Achievements.merge: nothing taken away), written to the
+   *  data folder and read again by the core. */
+  private void importAchievements(StringBuilder report) {
+    byte[] file = pendingAchievements;
+    pendingAchievements = null;
+    ImportManager imports = ((Re4Application) getApplication()).imports;
+    try {
+      if (imports.root == null) throw new IOException("no data folder");
+      String now = CoreBridge.achievementsState();
+      if (now == null) {
+        File here = new File(imports.root, Achievements.FILE);
+        if (here.isFile()) now = new String(PlayerBackup.read(here, 65536), java.nio.charset.StandardCharsets.UTF_8);
+      }
+      String joined = Achievements.merge(now, new String(file, java.nio.charset.StandardCharsets.UTF_8));
+      if (joined == null) throw new IOException("not the achievements' file");
+      PlayerBackup.writeAtomically(new File(imports.root, Achievements.FILE),
+          (joined + "\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+      CoreBridge.achievements(4, 0);
+      Achievements.State st = Achievements.parse(joined);
+      int n = st == null ? 0 : st.unlocked();
+      Log.i(TAG, "import: achievements joined, " + n + " of " + Achievements.COUNT + " unlocked");
+      report.append(getString(R.string.ingame_backup_achievements_imported, n, Achievements.COUNT)).append('\n');
+    } catch (IOException | RuntimeException e) {
+      Log.w(TAG, "import: achievements: " + e);
+      report.append(getString(R.string.ingame_backup_achievements_bad, String.valueOf(e.getMessage()))).append('\n');
+    }
+  }
+
   private void writeInstant(File slot, byte[] file, StringBuilder report) {
     try {
       PlayerBackup.writeAtomically(slot, file);
@@ -2524,6 +2565,11 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       String problem = instant == null ? null : PlayerBackup.instantProblem(instant);
       if (problem == null) c.instant = instant;
       else Log.i(TAG, "export: the instant save left out (" + problem + ")");
+      // (1.3.0) the achievements: the core writes its counters first (op 0), then the file as it is
+      CoreBridge.achievements(0, 0);
+      File achievements = new File(imports.root, Achievements.FILE);
+      byte[] a = achievements.isFile() ? PlayerBackup.read(achievements, 65536) : null;
+      if (a != null && Achievements.isFile(a)) c.achievements = a;
     }
     java.util.Map<String, java.util.Map<String, ?>> groups = new java.util.LinkedHashMap<>();
     for (String group : PlayerBackup.GROUPS) groups.put(group, getSharedPreferences(group, MODE_PRIVATE).getAll());
@@ -2539,10 +2585,12 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     }
     String file = displayName(uri);
     Log.i(TAG, "export: ZIP " + file + ": " + c.cardFiles.size() + " card files, touch layout " + (c.touch != null)
-        + ", instant save " + (c.instant != null) + ", settings " + c.settings.length() + " characters");
+        + ", instant save " + (c.instant != null) + ", achievements " + (c.achievements != null) + ", settings "
+        + c.settings.length() + " characters");
     StringBuilder text = new StringBuilder(String.format(java.util.Locale.ROOT,
         getResources().getQuantityString(R.plurals.ingame_backup_saved, c.cardFiles.size()), c.cardFiles.size(), file));
     if (c.instant != null) text.append('\n').append(getString(R.string.ingame_backup_with_instant));
+    if (c.achievements != null) text.append('\n').append(getString(R.string.ingame_backup_with_achievements));
     if (c.touch != null) text.append('\n').append(getString(R.string.ingame_backup_with_touch));
     text.append('\n').append(getString(R.string.ingame_backup_with_settings));
     message(text.toString() + problems);
@@ -3661,6 +3709,8 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     recording = on;
     CoreBridge.setRecordingMode(on);
     applyRecording();
+    // (1.3.0) no achievement's overlay in a recording: one on the screen goes at once (it stays unlocked)
+    if (on && achvOverlay != null) achvOverlay.reset();
     Log.i(TAG, "recording mode " + (on ? "on" : "off") + " (" + how + ")");
   }
 
@@ -3697,6 +3747,58 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
   }
 
   // "Quick weapon switch" (1.1.7, wish of the project owner, 28.11.2026; runtime/quick_weapon.cpp)
+  // (1.3.0) the own achievements (Achievements; the project owner's decision of 11.12.2026): the overlay of an unlocked
+  // one, the picture's box for it, a core without them (the watch stops)
+  private AchievementOverlay achvOverlay;
+  private final int[] achvPicture = new int[4];
+  private boolean achvNone;
+
+  /**
+   * Every 250 ms while the core runs: the next waiting achievement is shown once the player plays (the core: a second of
+   * play without an event, film, sub screen, the opening's drive ...), the app's menu is closed and neither the photo
+   * nor the recording mode is on; one after the other (the overlay rolled out first). With "Pop-ups" off it is taken off
+   * the list unseen (it stays unlocked, the list page has it).
+   */
+  private final Runnable achvWatch = new Runnable() {
+    @Override public void run() {
+      if (destroyed || achvNone) return;
+      main.postDelayed(this, AchievementOverlay.POLL_MS);
+      // the photo mode keeps the picture clean: one on the screen goes at once
+      if (achvOverlay != null && achvOverlay.busy() && photo != null && photo.active()) achvOverlay.reset();
+      if (achvOverlay == null || achvOverlay.busy()) return;
+      int state = CoreBridge.achievements(0, 0);
+      if (state < 0) {
+        achvNone = true;
+        Log.i(TAG, "achievements: the core has none");
+        return;
+      }
+      if (((state >> 8) & 0xFF) == 0) return;
+      if (!Achievements.popups(CoreActivity.this)) {
+        int id = CoreBridge.achievements(1, 0);
+        if (id > 0) Log.i(TAG, "achievement " + id + " unlocked (pop-ups off: not shown)");
+        return;
+      }
+      if (!achievementMayShow((state & 1) != 0, resumed, menu != null, recording, photo != null && photo.active())
+          || surface == null || surface.getWidth() <= 0 || !CoreBridge.pictureBox(achvPicture)) {
+        return;
+      }
+      int id = CoreBridge.achievements(1, Achievements.sound(CoreActivity.this) ? 1 : 0);
+      if (id <= 0) return;
+      surface.getLocationInWindow(surfaceAt);
+      float sx = outputW > 0 ? (float) surface.getWidth() / outputW : 1f;
+      float sy = outputH > 0 ? (float) surface.getHeight() / outputH : 1f;
+      Log.i(TAG, "achievement " + id + " shown");
+      achvOverlay.show(id, surfaceAt[0] + achvPicture[0] * sx, surfaceAt[1] + achvPicture[1] * sy,
+          achvPicture[2] * sx, achvPicture[3] * sy, java.util.Locale.getDefault(), null);
+    }
+  };
+
+  /** Whether the overlay may show one now: the core says the player plays, the activity is in front, the app's menu
+   *  is closed, neither the recording nor the photo mode is on. */
+  static boolean achievementMayShow(boolean plays, boolean resumed, boolean menuOpen, boolean recording, boolean photo) {
+    return plays && resumed && !menuOpen && !recording && !photo;
+  }
+
   private boolean quickWeapon;
   private QuickWeaponLabel quickLabel;
   private final int[] quickState = new int[9];

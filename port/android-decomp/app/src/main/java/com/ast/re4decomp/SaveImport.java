@@ -25,12 +25,13 @@ final class SaveImport {
   static final class Found {
     final List<byte[]> gci = new ArrayList<>();
     final List<byte[]> touch = new ArrayList<>();
-    /** PlayerBackup's manifest, settings file and instant save (the last of each kind; null when none). */
-    byte[] manifest, settings, instant;
+    /** PlayerBackup's manifest, settings file, instant save and (1.3.0) achievements (the last of each kind; null
+     *  when none). */
+    byte[] manifest, settings, instant, achievements;
 
     /** Anything besides saves, a touch layout counted when `withTouch`. */
     boolean extras(boolean withTouch) {
-      return (withTouch && !touch.isEmpty()) || settings != null || instant != null;
+      return (withTouch && !touch.isEmpty()) || settings != null || instant != null || achievements != null;
     }
   }
 
@@ -72,6 +73,11 @@ final class SaveImport {
       log.append("instant save");
       return found;
     }
+    if (extras && Achievements.isFile(data)) {
+      found.achievements = data;
+      log.append("achievements");
+      return found;
+    }
     if (isZip(data)) {
       int skipped = 0, cards = 0;
       long total = 0;
@@ -96,6 +102,8 @@ final class SaveImport {
             found.settings = file;
           } else if (extras && PlayerBackup.isInstant(file)) {
             found.instant = file;
+          } else if (extras && base.equals(Achievements.FILE) && Achievements.isFile(file)) {
+            found.achievements = file;
           } else {
             skipped++;
           }
@@ -107,6 +115,7 @@ final class SaveImport {
           .append(" memory cards in it), ").append(found.touch.size()).append(" touch layouts, ")
           .append(found.instant != null ? "an instant save, " : "")
           .append(found.settings != null ? "the settings, " : "")
+          .append(found.achievements != null ? "the achievements, " : "")
           .append(found.manifest != null ? "a CubeEvil4 manifest, " : "")
           .append(skipped).append(" other files left out");
       if (found.gci.isEmpty() && !found.extras(true)) {

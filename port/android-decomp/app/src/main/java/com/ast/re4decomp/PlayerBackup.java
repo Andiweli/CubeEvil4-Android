@@ -41,6 +41,8 @@ import org.json.JSONObject;
  *   instant/slot-0.ce4save             the instant save (runtime/instant_store.cpp), when there is one
  *   CubeEvil4-settings.json            the app's settings (SETTINGS_MARK): controls with the touch switches, game,
  *                                      graphics and sound, the error log's switch, RetroTouch's button style
+ *   achievements.json                  (1.3.0) the own achievements (Achievements.FILE), when there are any; the
+ *                                      import joins them with this device's (Achievements.merge)
  * </pre>
  * Left out: the discs and HD texture packs (game data, large), the shader cache, the logs, and the app's bookkeeping
  * of the device (the Vulkan start guard, the learned sound buffer). An app of 0.99.14 or older imports the .gci files
@@ -101,7 +103,7 @@ final class PlayerBackup {
   static final class Contents {
     final List<String> cardNames = new ArrayList<>();
     final List<byte[]> cardFiles = new ArrayList<>();
-    byte[] touch, instant;
+    byte[] touch, instant, achievements;
     String settings;
 
     void card(String name, byte[] gci) { cardNames.add(name); cardFiles.add(gci); }
@@ -115,6 +117,7 @@ final class PlayerBackup {
       if (c.touch != null) entry(zip, TouchLayoutFile.NAME, c.touch);
       if (c.instant != null) entry(zip, INSTANT, c.instant);
       if (c.settings != null) entry(zip, SETTINGS, c.settings.getBytes(StandardCharsets.UTF_8));
+      if (c.achievements != null) entry(zip, Achievements.FILE, c.achievements);
     }
   }
 
@@ -138,6 +141,7 @@ final class PlayerBackup {
       m.put("touchLayout", c.touch != null);
       m.put("instantSave", c.instant != null);
       m.put("settings", c.settings != null);
+      m.put("achievements", c.achievements != null);
       return m.toString(1) + "\n";
     } catch (JSONException e) {
       throw new IllegalStateException(e);

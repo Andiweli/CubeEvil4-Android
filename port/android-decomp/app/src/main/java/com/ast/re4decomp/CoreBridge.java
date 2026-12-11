@@ -461,6 +461,17 @@ public final class CoreBridge {
   /** "Recording mode" (1.2.9; runtime/photo_mode.cpp, patch 0277): the core leaves out the life gauge with the ammo,
    *  the plain action prompts and the enemies' health bars; the quick-time prompts and the subtitles stay. */
   public static native void setRecordingMode(boolean on);
+  /** The own achievements (1.3.0; runtime/achievements.cpp, patch 0279; Achievements, AchievementOverlay): op 0 the
+   *  state for the overlay (bit 0 the player plays, bit 1 a cheat blocks them, bit 2 the game is marked, bits 8..15
+   *  how many wait to be shown), 1 the next one to show (its number 1..20, 0 none; arg 1 with the game's treasure
+   *  chime), 3 reset all, 4 the file read again (after an import); -1 with a core without them. */
+  public static native int achievements(int op, int arg);
+  /** The achievements' state for the list page: the text of achievements.json with "paused" and "marked"; null with a
+   *  core without them. */
+  public static native String achievementsState();
+  /** (1.3.0) The game's last picture on the surface: left, top, width, height in buffer pixels (y down); false before
+   *  the first picture. */
+  public static native boolean pictureBox(int[] out);
   /**
    * A tap on the picture at (x, y) pixels of the surface (CoreActivity): the core uses it in the
    * game's sub screens (runtime/menu_touch.cpp: tabs, the attache case, its command menu); cores

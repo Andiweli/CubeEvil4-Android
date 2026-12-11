@@ -1,0 +1,96 @@
+// The achievements' state without the game (1.3.0, runtime/achievements_state.h): the counters' goals, the list the
+// overlay shows (in order, each once), the file's text both ways and what a damaged or foreign file gives.
+// port/tools/whole_build.sh runs it with the host tests.
+#include "achievements_state.h"
+
+#include <stdio.h>
+#include <string.h>
+
+#include <string>
+
+using namespace re4achv;
+
+static int gFailed, gChecks;
+
+static void check(bool ok, const char* what)
+{
+    gChecks++;
+    if (!ok) {
+        gFailed++;
+        printf("achievements-test: FAILED: %s\n", what);
+    }
+}
+
+int main()
+{
+    // a counter reaches its goal once
+    {
+        State s;
+        int ids[kCount];
+        check(s.add(kKills, 99, 1000, ids) == 0 && !s.unlocked(kHuntingSeason), "99 kills unlock nothing");
+        check(s.add(kKills, 1, 1001, ids) == 1 && ids[0] == kHuntingSeason, "the 100th kill unlocks Hunting Season");
+        check(s.when[kHuntingSeason] == 1001, "with its time");
+        check(s.add(kKills, 5, 1002, ids) == 0 && s.when[kHuntingSeason] == 1001, "later kills keep the first time");
+        check(s.add(kSpent, 499999, 1003) == 0 && s.add(kSpent, 1, 1004) == 1, "500 000 pesetas spent");
+        check(s.best(kMedals, 14, 1005) == 0 && s.best(kMedals, 3, 1006) == 0 && s.counter[kMedals] == 14,
+              "the medallions keep their best count");
+        check(s.best(kMedals, 15, 1007) == 1 && s.unlocked(kFeelingBlue), "15 medallions");
+        check(s.add(kTreasures, 4000000000u, 1008) == 1 && s.add(kTreasures, 4000000000u, 1009) == 0 &&
+                  s.counter[kTreasures] == 4000000000u, "a counter stops at 4 000 000 000");
+    }
+    // the overlay's list: in order, each once
+    {
+        State s;
+        check(s.unlock(kBiggerBoat, 10) && s.unlock(kOutOfTheWoods, 11) && !s.unlock(kBiggerBoat, 12),
+              "an unlocked one does not unlock again");
+        check(!s.unlock(0, 1) && !s.unlock(21, 1), "ids outside 1..20");
+        check(s.pendingCount == 2 && s.take() == kBiggerBoat && s.take() == kOutOfTheWoods && s.take() == 0,
+              "two at once are shown one after the other");
+        check(s.unlockedCount() == 2, "taken off the list, still unlocked");
+        check(s.unlock(kHerTurnNow, 0) && s.when[kHerTurnNow] == 1, "a time of 0 is kept as 1 (unlocked)");
+    }
+    // the file both ways
+    {
+        State s;
+        s.unlock(kMagpie, 1765400000);
+        s.unlock(kSeeingRed, 1765400100);
+        s.take();
+        s.counter[kKills] = 42;
+        s.counter[kSpent] = 123456;
+        char buf[1024];
+        const int len = toJson(s, buf, sizeof(buf), ",\"paused\":1");
+        const std::string t(buf);
+        check(len == (int) t.size(), "the length");
+        char small[20];
+        check(toJson(s, small, sizeof(small)) == len - 11 && strlen(small) == sizeof(small) - 1, "cut, closed, length");
+        check(t == "{\"format\":1,\"unlocked\":[[16,1765400000],[20,1765400100]],\"pending\":[20],\"counters\":{"
+                   "\"kills\":42,\"heads\":0,\"knife\":0,\"suplex\":0,\"treasures\":0,\"spent\":123456,\"medals\":0},"
+                   "\"paused\":1}",
+              "the file's text");
+        State r;
+        check(fromJson(t.data(), t.size(), &r), "read back");
+        check(r.when[kMagpie] == 1765400000 && r.when[kSeeingRed] == 1765400100 && r.unlockedCount() == 2,
+              "the unlocked with their times");
+        check(r.pendingCount == 1 && r.pending[0] == kSeeingRed, "the list to show");
+        check(r.counter[kKills] == 42 && r.counter[kSpent] == 123456 && r.counter[kMedals] == 0, "the counters");
+    }
+    // other files
+    {
+        State r;
+        const char* spaced = " { \"counters\" : { \"knife\" : 7 } , \"format\" : 1 ,\n \"unlocked\" : [ [ 11 , 5 ] ,"
+                             " [ 99 , 5 ], [ 3 , 0 ] ] , \"pending\" : [ 11 , 11 , 4 ] , \"other\" : \"x\" } ";
+        check(fromJson(spaced, strlen(spaced), &r), "spaces, another order, unknown keys");
+        check(r.unlocked(kCleanCut) && r.unlockedCount() == 1, "ids outside 1..20 and times of 0 dropped");
+        check(r.pendingCount == 1 && r.pending[0] == kCleanCut, "repeated and locked ones left off the list");
+        check(r.counter[kKnife] == 7, "a counter");
+        const char* other = "{\"format\":2,\"unlocked\":[[1,5]]}";
+        const char* cut = "{\"format\":1,\"unlocked\":[[1,5]";
+        check(!fromJson(other, strlen(other), &r) && r.unlockedCount() == 0, "another format");
+        check(!fromJson(cut, strlen(cut), &r) && r.unlockedCount() == 0, "a cut file");
+        check(!fromJson("", 0, &r) && !fromJson("garbage", 7, &r), "not this file at all");
+        const char* big = "{\"format\":1,\"counters\":{\"kills\":99999999999999999}}";
+        check(fromJson(big, strlen(big), &r) && r.counter[kKills] == 4000000000u, "a huge counter");
+    }
+    printf("achievements-test: %d checks, %d failed\n", gChecks, gFailed);
+    return gFailed ? 1 : 0;
+}

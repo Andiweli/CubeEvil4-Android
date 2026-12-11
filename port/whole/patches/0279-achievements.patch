@@ -1,0 +1,153 @@
+# Port patch (1.3.0; the project owner's decision of 11.12.2026: own achievements, 20 of them, with an overlay and a list
+# in the app menu; a port feature, not a bug of the prototype). The game's own places tell runtime/achievements.cpp what
+# happened (re4_achv_event; it counts, unlocks and keeps them in the app's files, never in a save): a chapter's end
+# (SceChapterEnd, before it clears the chapter's counters), the story's end (r333, after the results), every enemy death
+# the game counts (EmSetDieCnt: the enemy with its last hit), Leon's suplex (em10FSAction), the save's count of shot blue
+# medallions when it changes (stage.cpp), a treasure picked up (sceAtGetItem, the treasure chime's item types 5 and 0xC),
+# the pesetas paid to the merchant (Merchant::sell, a tune-up), a set of bottle caps complete (r22c getBonus), the dog
+# freed (em21), the end of Ashley's part (r20d) and gameInit's end (a new game or a load). gameMainLoop calls
+# re4_achv_frame once a frame (the cheats seen, whether the player plays for the overlay, the game's chime for it).
+# Nothing of the game's own behaviour changes.
+--- a/src/game/em_set.cpp
++++ b/src/game/em_set.cpp
+@@ -372,10 +372,12 @@
+ }
+ 
+ // Counts a kill in the chapter and game kill counters (results screen).
++void re4_achv_event(int kind, int value, const void* em); /* port (patch 0279): runtime/achievements.cpp */
+ void EmSetDieCnt(cEm* pEm)
+ {
+     pG->c_kill_cnt++;
+     pG->g_kill_cnt++;
++    re4_achv_event(3, 0, pEm); /* port (patch 0279): an enemy died (its last hit tells the knife, the head) */
+ }
+ 
+ // Room change: clears the "set" bit of every list entry so the new room can create its enemies.
+--- a/src/game/sce_com.cpp
++++ b/src/game/sce_com.cpp
+@@ -720,6 +720,7 @@
+     char* key = ev->GetNowExeEvtNamePtr();
+ 
+     pG->chapter = SceSys.m_chapter_no + 1;
++    { void re4_achv_event(int, int, const void*); re4_achv_event(1, SceSys.m_chapter_no, 0); } /* port (patch 0279): a chapter's end, its counters still there */
+     if (ev->IsAliveEvt(key, 0, 1)) {
+         ev->GetEvt(key, &evt);
+         ev->DelEvt(evt, 0);
+--- a/src/st3/r333.cpp
++++ b/src/st3/r333.cpp
+@@ -673,6 +673,7 @@
+     if (pG->game_cnt > 99) {
+         pG->game_cnt = 99;
+     }
++    { void re4_achv_event(int, int, const void*); re4_achv_event(2, pG->game_cnt, 0); } /* port (patch 0279): the story's end */
+     ExtFlagOn(pSys, EXT_COSTUME);
+     ExtFlagOn(pSys, EXT_HARD_MODE);
+     ExtFlagOn(pSys, EXT_GET_OMAKE_ADA_GAME);
+--- a/src/em10/em10.cpp
++++ b/src/em10/em10.cpp
+@@ -24538,6 +24538,7 @@
+             }
+         } else {
+             em->setRno(2, 0x10, 0, 0);
++            { void re4_achv_event(int, int, const void*); re4_achv_event(4, em->id, em); } /* port (patch 0279): Leon's suplex */
+             SetPlDamage(em, plem10FS);
+             em->dmg.set(0, 0x1E);
+             pPL->dmg.set(0, 0x1E);
+--- a/src/game/stage.cpp
++++ b/src/game/stage.cpp
+@@ -345,6 +345,7 @@
+     }
+ 
+     if (GetFree(0) != count) {
++        { void re4_achv_event(int, int, const void*); re4_achv_event(5, count, 0); } /* port (patch 0279): the blue medallions shot */
+         timer = 150;
+         SetFree(0, count);
+         if (count == 10) {
+--- a/src/game/sce_at.cpp
++++ b/src/game/sce_at.cpp
+@@ -1060,6 +1060,7 @@
+         case 5:
+         case 0xC:
+             SndCall(0, 0x13, 0, 0, 0, 0);
++            { void re4_achv_event(int, int, const void*); re4_achv_event(6, it->item_id, 0); } /* port (patch 0279): a treasure */
+             break;
+         }
+         cMes.MesSet(0x15, 0x64, y, 0x11, 0, 0, 4);
+@@ -1318,6 +1319,7 @@
+         case 5:
+         case 0xC:
+             SndCall(0, 0x13, 0, 0, 0, 0);
++            { void re4_achv_event(int, int, const void*); re4_achv_event(6, it->item_id, 0); } /* port (patch 0279): a treasure */
+             break;
+         }
+         cMes.MesSet(0x15, 0x64, y, 0x11, 0, 0, 4);
+--- a/src/game/merchant.cpp
++++ b/src/game/merchant.cpp
+@@ -2391,6 +2391,7 @@
+             ItfFlagOn(pG, ITF_FN57);
+         }
+         *pocket -= price;
++        { void re4_achv_event(int, int, const void*); re4_achv_event(7, price, 0); } /* port (patch 0279): pesetas paid to the merchant */
+         stockSub(id, num);
+         if (itemType(id) == 1 && num != 0) {
+             u16 bid = WeaponId2BulletId(id, 0);
+--- a/src/Sscrn/ss_shop.cpp
++++ b/src/Sscrn/ss_shop.cpp
+@@ -2570,6 +2570,7 @@
+                 ItemMgr.arm(ItemMgr.weapon());
+             }
+             pG->peseta -= sw->m_lv_cost;
++            { void re4_achv_event(int, int, const void*); re4_achv_event(7, sw->m_lv_cost, 0); } /* port (patch 0279): a tune-up paid */
+             shopStrPlay(wk, shop_msg[25].str);
+             SndCall(0, 0x18, 0, 0, 0, 0);
+             break;
+--- a/src/st2/r22c.cpp
++++ b/src/st2/r22c.cpp
+@@ -840,6 +840,7 @@
+         }                                                                   \
+         if (n == 6) {                                                       \
+             pG->Scenario_flg[1] |= (bit);                                        \
++            { void re4_achv_event(int, int, const void*); re4_achv_event(8, (bit), 0); } /* port (patch 0279) */ \
+             SceMesSet((mes), 0, 1, 0x64, 336 - cMes.getLineGap(0) - cMes.getFontHeight(0) - 1);                            \
+             SceAtExecute(flg);                                              \
+             while (SceAtItemFlgCk(flg) == 0) {                              \
+--- a/src/em21/em21.cpp
++++ b/src/em21/em21.cpp
+@@ -594,6 +594,7 @@
+         }
+         SndStrReq(1, 0xE, 0x80000003, 0, 0, 0.0f);
+         ScfFlagOn(pG, SCF_R100_DOG_RUN);
++        { void re4_achv_event(int, int, const void*); re4_achv_event(9, 0, 0); } /* port (patch 0279): the dog freed */
+         em->hp = 0;
+         em->atari.m_flag &= ~0x200;
+         em->r_no_2++;
+--- a/src/st2/r20d.cpp
++++ b/src/st2/r20d.cpp
+@@ -339,6 +339,7 @@
+         SceAtExecute(0x10);
+     } else {
+         ScfFlagOn(pG, SCF_R20D_END_OF_ASHLEY_PLAY);
++        { void re4_achv_event(int, int, const void*); re4_achv_event(10, 0, 0); } /* port (patch 0279): Ashley's part done */
+         PlSelect(0);
+         SceAtExecute(0x10);
+     }
+--- a/src/game/game.cpp
++++ b/src/game/game.cpp
+@@ -281,7 +281,7 @@
+         GamePointInit(0);
+         DoorFlagInit();
+     }
+-    systemVISetBlack(0);
++    systemVISetBlack(0); { void re4_achv_event(int, int, const void*); re4_achv_event(11, 0, 0); } /* port (patch 0279): a new game or a load */
+     pG->Rno0 = 1;
+ }
+ 
+@@ -736,7 +736,7 @@
+     LightAreaUpdate();
+     Cckpt.move();
+     extern void re4_health_bars_call(); /* port (patch 0238): runtime/health_bars.cpp, enemy health bars */
+-    re4_health_bars_call();
++    re4_health_bars_call(); { void re4_achv_frame(); re4_achv_frame(); } /* port (patch 0279): runtime/achievements.cpp, once a frame */
+     if (!FlagChkSign(pG->Debug_flg, DBG_TEST_MODE)) {
+         SubScreenCall();
+     }

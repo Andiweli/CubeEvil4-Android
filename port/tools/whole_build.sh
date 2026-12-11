@@ -148,6 +148,10 @@ for t in "${targets[@]}"; do
     code=$?
     echo "  instant slot file tests: exit $code | $out"
     [ "$code" -ne 0 ] && status=1
+    out=$("${run[@]}" "$build/re4_achievements_test" 2>&1)
+    code=$?
+    echo "  achievements state tests: exit $code | $out"
+    [ "$code" -ne 0 ] && status=1
     # the GX decoder with its vertices on the core thread alone (RE4_GX_THREADS=0; the run above
     # puts them on 3 more threads): the same chunks byte for byte
     out=$(cd "$build" && RE4_GX_THREADS=0 timeout 300 "${run[@]}" ./re4_host --runtime-test 2>&1)

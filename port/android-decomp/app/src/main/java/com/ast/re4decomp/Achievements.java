@@ -1,0 +1,250 @@
+package com.ast.re4decomp;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import java.text.DateFormat;
+import java.text.NumberFormat;
+import java.util.Date;
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * The own achievements (1.3.0; the project owner's decision of 11.12.2026: the 20 of the proposal, the game look for the
+ * overlay, the list page, his rules with Steady aim left out of them). The core counts and unlocks them
+ * (runtime/achievements.cpp, patch 0279) and keeps them in the data folder (achievements.json, never in a save); this
+ * class knows their names, texts, groups and goals and reads the core's state (CoreBridge.achievementsState) for the
+ * menu (CoreMenu: the main page's section, the list page) and the overlay (AchievementOverlay). The texts are the app
+ * menu's (strings_ingame.xml, the device's language); the names are our own.
+ */
+final class Achievements {
+  static final int COUNT = 20;
+  /** The file in the data folder (the game's root), the core's; PlayerBackup carries it, PlayerWipe deletes it. */
+  static final String FILE = "achievements.json";
+  /** The app's switches (GAME_PREFS): the overlay, its sound (the game's treasure chime); both on by default. */
+  static final String POPUPS = "achievementPopups", SOUND = "achievementSound";
+
+  static final int PROGRESS = 0, BOSSES = 1, SKILL = 2, COLLECTING = 3, SPECIAL = 4;
+  static final int[] GROUP_NAMES = {R.string.ingame_achv_group_progress, R.string.ingame_achv_group_bosses,
+      R.string.ingame_achv_group_skill, R.string.ingame_achv_group_collecting, R.string.ingame_achv_group_special};
+
+  /** One achievement: its number (1..20), group, hard (the red chalice), secret ("???" until unlocked), counter and goal
+   *  (null, 0: none), name and text. */
+  static final class Def {
+    final int id, group;
+    final boolean hard, secret;
+    final String counter;
+    final long goal;
+    final int name, text;
+
+    Def(int id, int group, boolean hard, boolean secret, String counter, long goal, int name, int text) {
+      this.id = id; this.group = group; this.hard = hard; this.secret = secret; this.counter = counter; this.goal = goal;
+      this.name = name; this.text = text;
+    }
+  }
+
+  /** In the order of their numbers (the core's runtime/achievements_state.h). */
+  static final Def[] ALL = {
+      new Def(1, PROGRESS, false, false, null, 0, R.string.ingame_achv_1, R.string.ingame_achv_1_text),
+      new Def(2, PROGRESS, false, false, null, 0, R.string.ingame_achv_2, R.string.ingame_achv_2_text),
+      new Def(3, PROGRESS, false, false, null, 0, R.string.ingame_achv_3, R.string.ingame_achv_3_text),
+      new Def(4, PROGRESS, false, false, null, 0, R.string.ingame_achv_4, R.string.ingame_achv_4_text),
+      new Def(5, BOSSES, false, false, null, 0, R.string.ingame_achv_5, R.string.ingame_achv_5_text),
+      new Def(6, BOSSES, false, false, null, 0, R.string.ingame_achv_6, R.string.ingame_achv_6_text),
+      new Def(7, BOSSES, true, true, null, 0, R.string.ingame_achv_7, R.string.ingame_achv_7_text),
+      new Def(8, BOSSES, false, true, null, 0, R.string.ingame_achv_8, R.string.ingame_achv_8_text),
+      new Def(9, SKILL, false, false, "kills", 100, R.string.ingame_achv_9, R.string.ingame_achv_9_text),
+      new Def(10, SKILL, false, false, "heads", 50, R.string.ingame_achv_10, R.string.ingame_achv_10_text),
+      new Def(11, SKILL, false, false, "knife", 25, R.string.ingame_achv_11, R.string.ingame_achv_11_text),
+      new Def(12, SKILL, false, false, "suplex", 10, R.string.ingame_achv_12, R.string.ingame_achv_12_text),
+      new Def(13, SKILL, true, false, null, 0, R.string.ingame_achv_13, R.string.ingame_achv_13_text),
+      new Def(14, SKILL, true, false, null, 0, R.string.ingame_achv_14, R.string.ingame_achv_14_text),
+      new Def(15, COLLECTING, false, false, "medals", 15, R.string.ingame_achv_15, R.string.ingame_achv_15_text),
+      new Def(16, COLLECTING, false, false, "treasures", 30, R.string.ingame_achv_16, R.string.ingame_achv_16_text),
+      new Def(17, COLLECTING, false, false, "spent", 500000, R.string.ingame_achv_17, R.string.ingame_achv_17_text),
+      new Def(18, SPECIAL, false, false, null, 0, R.string.ingame_achv_18, R.string.ingame_achv_18_text),
+      new Def(19, SPECIAL, false, true, null, 0, R.string.ingame_achv_19, R.string.ingame_achv_19_text),
+      new Def(20, SPECIAL, true, false, null, 0, R.string.ingame_achv_20, R.string.ingame_achv_20_text),
+  };
+
+  static Def def(int id) { return id >= 1 && id <= COUNT ? ALL[id - 1] : null; }
+
+  /** The core's state (the file's text with "paused" and "marked"). */
+  static final class State {
+    /** The unlock's time of each (index = number, seconds since 1970), 0: locked. */
+    final long[] when = new long[COUNT + 1];
+    final java.util.Map<String, Long> counters = new java.util.HashMap<>();
+    /** A cheat blocks them now; the game is marked (a one-time cheat button, the debug menu or a debug start). */
+    boolean paused, marked;
+
+    int unlocked() {
+      int n = 0;
+      for (int id = 1; id <= COUNT; id++) if (when[id] != 0) n++;
+      return n;
+    }
+
+    long counter(String name) {
+      Long v = name == null ? null : counters.get(name);
+      return v == null ? 0 : v;
+    }
+
+    /** The last one unlocked (0: none). */
+    int last() {
+      int best = 0;
+      for (int id = 1; id <= COUNT; id++) if (when[id] != 0 && (best == 0 || when[id] >= when[best])) best = id;
+      return best;
+    }
+  }
+
+  private static final Pattern PAIR = Pattern.compile("\\[\\s*(\\d+)\\s*,\\s*(\\d+)\\s*\\]");
+  private static final Pattern NUMBER = Pattern.compile("\"(\\w+)\"\\s*:\\s*(-?\\d+)");
+
+  /** Reads the core's text; null when it is not the achievements' state (no core, another format). */
+  static State parse(String json) {
+    if (json == null) return null;
+    Matcher format = Pattern.compile("\"format\"\\s*:\\s*(\\d+)").matcher(json);
+    if (!format.find() || !"1".equals(format.group(1))) return null;
+    State s = new State();
+    int at = json.indexOf("\"unlocked\"");
+    if (at >= 0) {
+      int open = json.indexOf('[', at), close = closing(json, open);
+      if (open >= 0 && close > open) {
+        Matcher m = PAIR.matcher(json.substring(open + 1, close));
+        while (m.find()) {
+          int id = parseInt(m.group(1));
+          long when = parseLong(m.group(2));
+          if (id >= 1 && id <= COUNT && when > 0) s.when[id] = when;
+        }
+      }
+    }
+    int counters = json.indexOf("\"counters\"");
+    if (counters >= 0) {
+      int open = json.indexOf('{', counters), close = open < 0 ? -1 : json.indexOf('}', open);
+      if (open >= 0 && close > open) {
+        Matcher m = NUMBER.matcher(json.substring(open + 1, close));
+        while (m.find()) s.counters.put(m.group(1), Math.max(0, parseLong(m.group(2))));
+      }
+    }
+    Matcher m = NUMBER.matcher(json);
+    while (m.find()) {
+      if ("paused".equals(m.group(1))) s.paused = !"0".equals(m.group(2));
+      if ("marked".equals(m.group(1))) s.marked = !"0".equals(m.group(2));
+    }
+    return s;
+  }
+
+  /** The `]` that closes the `[` at `open` (nested arrays), -1 when there is none. */
+  private static int closing(String s, int open) {
+    if (open < 0) return -1;
+    int depth = 0;
+    for (int i = open; i < s.length(); i++) {
+      char c = s.charAt(i);
+      if (c == '[') depth++;
+      else if (c == ']' && --depth == 0) return i;
+    }
+    return -1;
+  }
+
+  private static int parseInt(String s) {
+    try { return Integer.parseInt(s); } catch (NumberFormatException e) { return -1; }
+  }
+
+  private static long parseLong(String s) {
+    try { return Long.parseLong(s); } catch (NumberFormatException e) { return Long.MAX_VALUE; }
+  }
+
+  /** The counters' names in the file's order (runtime/achievements_state.h). */
+  static final String[] COUNTERS = {"kills", "heads", "knife", "suplex", "treasures", "spent", "medals"};
+
+  /** The file's text of `s` (format 1; none waits to be shown). */
+  static String toJson(State s) {
+    StringBuilder t = new StringBuilder("{\"format\":1,\"unlocked\":[");
+    boolean first = true;
+    for (int id = 1; id <= COUNT; id++) {
+      if (s.when[id] == 0) continue;
+      t.append(first ? "" : ",").append('[').append(id).append(',').append(s.when[id]).append(']');
+      first = false;
+    }
+    t.append("],\"pending\":[],\"counters\":{");
+    for (int i = 0; i < COUNTERS.length; i++) {
+      t.append(i == 0 ? "" : ",").append('"').append(COUNTERS[i]).append("\":").append(Math.min(4000000000L,
+          s.counter(COUNTERS[i])));
+    }
+    return t.append("}}").toString();
+  }
+
+  /**
+   * "Import Player Data" (PlayerBackup): this device's achievements and the ZIP's together, so an older backup takes
+   * nothing away: unlocked in either (the earlier date), each counter the larger. Null when `in` is not the file.
+   */
+  static String merge(String now, String in) {
+    State a = parse(now), b = parse(in);
+    if (b == null) return null;
+    if (a == null) a = new State();
+    for (int id = 1; id <= COUNT; id++) {
+      if (b.when[id] != 0 && (a.when[id] == 0 || b.when[id] < a.when[id])) a.when[id] = b.when[id];
+    }
+    for (String c : COUNTERS) a.counters.put(c, Math.max(a.counter(c), b.counter(c)));
+    return toJson(a);
+  }
+
+  /** Whether `data` is the achievements' file (format 1). */
+  static boolean isFile(byte[] data) {
+    if (data == null || data.length < 2 || data.length > 65536) return false;
+    String t = new String(data, java.nio.charset.StandardCharsets.UTF_8);
+    return t.trim().startsWith("{") && t.contains("\"unlocked\"") && parse(t) != null;
+  }
+
+  /** The state from the core now; null with a core without achievements (or none running). */
+  static State fromCore() {
+    try {
+      return parse(CoreBridge.achievementsState());
+    } catch (UnsatisfiedLinkError e) {
+      return null;
+    }
+  }
+
+  /** "37 / 100" (the language's digit groups: "123,456 / 500,000"); "" without a goal. The count stops at the goal. */
+  static String progress(Def d, State s, Locale locale) {
+    if (d.goal <= 0 || s == null) return "";
+    NumberFormat n = NumberFormat.getIntegerInstance(locale);
+    return n.format(Math.min(d.goal, s.counter(d.counter))) + " / " + n.format(d.goal);
+  }
+
+  /** How far: 0..1 (an unlocked one 1, one without a goal 0 until unlocked). */
+  static float fraction(Def d, State s) {
+    if (s == null) return 0f;
+    if (s.when[d.id] != 0) return 1f;
+    if (d.goal <= 0) return 0f;
+    return Math.min(1f, (float) s.counter(d.counter) / d.goal);
+  }
+
+  /** The unlock's date in the language's medium form ("03.12.2026", "Dec 3, 2026"). */
+  static String date(long seconds, Locale locale) {
+    return DateFormat.getDateInstance(DateFormat.MEDIUM, locale).format(new Date(seconds * 1000L));
+  }
+
+  static boolean popups(Context c) {
+    return c.getSharedPreferences(CoreActivity.GAME_PREFS, Context.MODE_PRIVATE).getBoolean(POPUPS, true);
+  }
+
+  static boolean sound(Context c) {
+    return c.getSharedPreferences(CoreActivity.GAME_PREFS, Context.MODE_PRIVATE).getBoolean(SOUND, true);
+  }
+
+  static void set(Context c, String key, boolean on) {
+    SharedPreferences p = c.getSharedPreferences(CoreActivity.GAME_PREFS, Context.MODE_PRIVATE);
+    p.edit().putBoolean(key, on).apply();
+  }
+
+  /** The languages whose letters the serif font of the overlay's game look lacks (or draws poorly): the system's own
+   *  font for them (the project owner's decision of 11.12.2026: the band stays, nothing as boxes). */
+  static boolean systemFont(Locale locale) {
+    String l = locale == null ? "" : locale.getLanguage();
+    return l.equals("ar") || l.equals("ja") || l.equals("ko") || l.equals("ru") || l.equals("zh") || l.equals("hi")
+        || l.equals("fa") || l.equals("he") || l.equals("iw") || l.equals("th") || l.equals("uk");
+  }
+
+  private Achievements() {}
+}
