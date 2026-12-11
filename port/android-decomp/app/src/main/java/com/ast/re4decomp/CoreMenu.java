@@ -1098,10 +1098,10 @@ final class CoreMenu extends Dialog {
   }
 
   /**
-   * The list page (the project owner: "Erfolgsseite als Liste"): the summary with its bar; the switches "Pop-ups" and
-   * "Sound" and "Reset…" in the quiet red (it asks first); what blocks them now; the help; then the 20 in their groups,
-   * each with the chalice (grey while locked, a lock for a secret one), its name ("???" while a secret one is locked),
-   * its text, the progress of a counted one and the date it was unlocked.
+   * The list page (the project owner: "Erfolgsseite als Liste"): the summary with its bar; in one row the switches
+   * "Pop-ups" and "Sound" and "Reset…" in the quiet red (it asks first); what blocks them now; the help; then the 20
+   * in their groups, each with the chalice (grey while locked, a lock for a secret one), its name ("???" while a secret
+   * one is locked), its text, the progress of a counted one and the date it was unlocked.
    */
   private void achievements() {
     final Achievements.State st = achievementState();
@@ -1128,14 +1128,16 @@ final class CoreMenu extends Dialog {
     LinearLayout.LayoutParams frame = new LinearLayout.LayoutParams(-1, -2);
     frame.setMargins(dp(MenuLayout.GAP), dp(MenuLayout.GAP + 4), dp(MenuLayout.GAP), dp(MenuLayout.GAP));
     body.addView(card, frame);
-    MenuLayout.Buttons switches = buttonsRow(body);
-    toggle(switches, R.string.ingame_achv_popups, Achievements.popups(getContext()),
+    // (the project owner, 11.12.2026: "Mach die 3 Buttons Popups, Ton und Zurücksetzen nebeneinander in einer Reihe")
+    // one row of three equal cells, Pop-ups | Sound | Reset… (from the right in Arabic); a window too narrow for the
+    // longest label folds the row rather than breaking a word (lines 1); the D-pad goes through them left / right
+    MenuLayout.Buttons controls = new MenuLayout.Buttons(getContext(), 3);
+    body.addView(controls, new LinearLayout.LayoutParams(-1, -2));
+    toggle(controls, R.string.ingame_achv_popups, Achievements.popups(getContext()),
         on -> Achievements.set(getContext(), Achievements.POPUPS, on));
-    toggle(switches, R.string.ingame_achv_sound, Achievements.sound(getContext()),
+    toggle(controls, R.string.ingame_achv_sound, Achievements.sound(getContext()),
         on -> Achievements.set(getContext(), Achievements.SOUND, on));
-    MenuLayout.Buttons resetRow = buttonsRow(body);
-    quietRed(cellAction(resetRow, s(R.string.ingame_achv_reset), v -> askResetAchievements()));
-    resetRow.addGap();
+    quietRed(cellAction(controls, s(R.string.ingame_achv_reset), v -> askResetAchievements()));
     if (st.paused || st.marked) {
       TextView why = text(s(st.marked ? R.string.ingame_achv_marked : R.string.ingame_achv_paused), 15, true);
       why.setTextColor(GOLD); why.setPadding(dp(MenuLayout.GAP), dp(6), dp(MenuLayout.GAP), dp(2));

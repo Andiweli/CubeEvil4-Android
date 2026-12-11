@@ -1768,6 +1768,63 @@ public class CoreMenuLayoutTest {
       }
   }
 
+  /** (1.3.0, the project owner, 11.12.2026: "Mach die 3 Buttons Popups, Ton und Zurücksetzen nebeneinander in einer
+   *  Reihe") the achievements page: Pop-ups | Sound | Reset… in one row of equal cells in every language at the usual
+   *  font sizes on a phone's menu (600 dp and wider: the menu takes 96 % of the screen, at most 1000 dp), from the right
+   *  in Arabic, nothing cut; the D-pad goes through them; a narrower window folds the row without cutting either. */
+  @Test public void achievementsPageHasItsThreeButtonsInOneRow() throws Exception {
+    CoreMenu.Host host = (CoreMenu.Host) Proxy.newProxyInstance(CoreMenu.Host.class.getClassLoader(),
+        new Class<?>[] {CoreMenu.Host.class}, (proxy, method, args) -> method.getReturnType() == boolean.class
+            ? Boolean.FALSE : method.getReturnType() == int.class ? 0 : method.getReturnType() == float.class ? (Object) 1f
+            : method.getReturnType() == double.class ? (Object) 60.0 : null);
+    Method show = CoreMenu.class.getDeclaredMethod("showPage", int.class, boolean.class); show.setAccessible(true);
+    Bridge.achievementsJson = null; Bridge.achievementsPoll = 0;
+    for (String language : new String[] {"en", "de", "es", "fr", "it", "pt", "ru", "ar", "zh", "hi", "in"})
+      for (float scale : new float[] {1f, 1.15f, 1.3f}) {
+        try (var controller = Robolectric.buildActivity(Activity.class).create()) {
+          Activity activity = controller.get();
+          Configuration config = new Configuration(activity.getResources().getConfiguration());
+          config.setLocale(Locale.forLanguageTag(language)); config.fontScale = scale;
+          activity.getResources().updateConfiguration(config, activity.getResources().getDisplayMetrics());
+          CoreMenu menu = new CoreMenu(activity, host, false, 1920, 1080);
+          show.invoke(menu, 8, false);
+          View root = (View) field(menu, "root");
+          root.setLayoutDirection(config.getLayoutDirection());
+          float density = activity.getResources().getDisplayMetrics().density;
+          for (int width : new int[] {600, 737, 878, 960, 480, 320}) {
+            measure(root, Math.round(width * density), Math.round(400 * density));
+            String where = language + "/" + scale + "/" + width;
+            Button reset = findButton(root, activity.getString(R.string.ingame_achv_reset));
+            assertNotNull(where, reset);
+            MenuLayout.Buttons row = (MenuLayout.Buttons) reset.getParent();
+            assertEquals(where + ": the three in one grid", 3, row.getChildCount());
+            Button popups = (Button) row.getChildAt(0), sound = (Button) row.getChildAt(1);
+            assertTrue(where, popups.getText().toString().startsWith(activity.getString(R.string.ingame_achv_popups) + "\n"));
+            assertTrue(where, sound.getText().toString().startsWith(activity.getString(R.string.ingame_achv_sound) + "\n"));
+            assertSame(where, reset, row.getChildAt(2));
+            checkBounds(row, where);
+            if (width < 600) continue;
+            assertEquals(where + ": one row", 3, row.getColumnCount());
+            assertEquals(where + ": one row", popups.getTop(), sound.getTop());
+            assertEquals(where + ": one row", popups.getTop(), reset.getTop());
+            assertEquals(where + ": equal cells", popups.getWidth(), sound.getWidth(), 1);
+            assertEquals(where + ": equal cells", popups.getWidth(), reset.getWidth(), 1);
+            boolean rtl = "ar".equals(language);
+            assertEquals(where, rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR, row.getLayoutDirection());
+            if (rtl) assertTrue(where + ": from the right", popups.getLeft() > sound.getLeft() && sound.getLeft() > reset.getLeft());
+            else assertTrue(where + ": from the left", popups.getLeft() < sound.getLeft() && sound.getLeft() < reset.getLeft());
+            // the D-pad: on (right, in Arabic left) through the three and back
+            int on = rtl ? View.FOCUS_LEFT : View.FOCUS_RIGHT, back = rtl ? View.FOCUS_RIGHT : View.FOCUS_LEFT;
+            android.view.FocusFinder find = android.view.FocusFinder.getInstance();
+            assertSame(where + ": D-pad on", sound, find.findNextFocus((ViewGroup) root, popups, on));
+            assertSame(where + ": D-pad on", reset, find.findNextFocus((ViewGroup) root, sound, on));
+            assertSame(where + ": D-pad back", sound, find.findNextFocus((ViewGroup) root, reset, back));
+            assertSame(where + ": D-pad back", popups, find.findNextFocus((ViewGroup) root, sound, back));
+          }
+        }
+      }
+  }
+
   private static boolean hasText(View view, String text) {
     if (view instanceof TextView && !(view instanceof Button) && ((TextView) view).getText().toString().equals(text)) return true;
     if (view instanceof ViewGroup)

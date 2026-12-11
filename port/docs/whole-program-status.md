@@ -1195,7 +1195,10 @@ OUYA-Arbeit macht der OUYA-Chat des Projektinhabers, hier nur berichten.
     `AchievementIcon` (der Kelch aus der Disc des Spielers: `ss/<Sprache>/ss_item.dat`, Eintrag 1, Textur 110, Bilder
     24 blau / 25 rot, C8 66 × 48, nur im Speicher; sonst ein selbst gezeichneter Kelch), `AchievementViews`; `CoreMenu`:
     Abschnitt „Achievements“ auf der Hauptseite zwischen Instant save und Performance profile, Listen-Seite (Übersicht,
-    Schalter Pop-ups/Sound, „Reset…“ rot mit Rückfrage, Gruppen, Fortschritt, Datum, gesperrte grau, geheime „???“ mit
+    Schalter Pop-ups/Sound und „Reset…“ rot mit Rückfrage in einer Reihe aus drei gleich breiten Zellen (Wunsch des
+    Projektinhabers, 11.12.2026; ein zu schmales Fenster klappt die Reihe um, statt ein Wort zu trennen;
+    `CoreMenuLayoutTest.achievementsPageHasItsThreeButtonsInOneRow`: 11 Sprachen, Schrift 1/1,15/1,3, ab 600 dp eine
+    Reihe, D-Pad hin und zurück, Arabisch von rechts), Gruppen, Fortschritt, Datum, gesperrte grau, geheime „???“ mit
     Schloss), Zeile „Cheats on – achievements paused“ oben auf der Cheat-Seite (nur bei den sperrenden Cheats, auch
     Steady Aim; Kostüme oder ein Cheat aus „Gegner und Umgebung“ allein zeigen sie nicht);
     Export Player Data (.zip) nimmt `achievements.json` mit, der Import führt zusammen, Delete All Data löscht sie.

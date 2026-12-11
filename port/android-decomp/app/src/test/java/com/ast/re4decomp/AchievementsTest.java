@@ -448,6 +448,45 @@ public class AchievementsTest {
     }
   }
 
+  /** The achievements page's head in the whole menu window (RE4_ACHV_HEADER_SHOTS, a folder; the project owner,
+   *  11.12.2026: the three buttons in one row): the window as CoreMenu.resizeWindow makes it (96 % x 94 % of the screen,
+   *  at most 1000 x 650 dp) on a 16:9 screen (1920 x 1080 at 2.5: 768 x 432 dp) and a Native 20:9 one (2400 x 1080 at
+   *  2.625: 914 x 411 dp), drawn at xhdpi; German, English, Russian, Arabic. */
+  @Test public void pageHeaderAsPictures() throws Exception {
+    String folder = System.getenv("RE4_ACHV_HEADER_SHOTS");
+    Assume.assumeTrue(folder != null && !folder.isEmpty());
+    discChalice();
+    CoreMenuLayoutTest.Bridge.achievementsJson = SAMPLE;
+    RuntimeEnvironment.setQualifiers("+xhdpi");
+    String[][] screens = {{"16x9", "737", "406"}, {"native-20x9", "878", "387"}};
+    for (String language : new String[] {"de", "en", "ru", "ar"}) for (String[] screen : screens) {
+      try (var controller = Robolectric.buildActivity(Activity.class).create()) {
+        Activity activity = controller.get();
+        Configuration config = new Configuration(activity.getResources().getConfiguration());
+        config.setLocale(Locale.forLanguageTag(language));
+        activity.getResources().updateConfiguration(config, activity.getResources().getDisplayMetrics());
+        CoreMenuLayoutTest.setVersion(activity, "1.3.0");
+        Locale.setDefault(Locale.forLanguageTag(language));
+        CoreMenu menu = menu(activity);
+        Field rootField = CoreMenu.class.getDeclaredField("root");
+        rootField.setAccessible(true);
+        View root = (View) rootField.get(menu);
+        root.setLayoutDirection(config.getLayoutDirection());
+        show(menu, 8);
+        float density = activity.getResources().getDisplayMetrics().density;
+        int w = Math.round(Integer.parseInt(screen[1]) * density), h = Math.round(Integer.parseInt(screen[2]) * density);
+        CoreMenuLayoutTest.measure(root, w, h);
+        Bitmap picture = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(picture);
+        canvas.drawColor(0xff191f1c);
+        root.draw(canvas);
+        save(picture, new File(folder, "achievements-head-" + language + "-" + screen[0] + ".png"));
+      } finally {
+        Locale.setDefault(Locale.US);
+      }
+    }
+  }
+
   /** The page's body `width` wide (all of it, or its top `height` pixels). */
   private static void picture(View body, int width, File file, int height) throws Exception {
     body.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
