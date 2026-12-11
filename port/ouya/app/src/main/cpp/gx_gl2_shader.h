@@ -55,6 +55,9 @@ struct ShaderKey {
   // GxOptions::levelLight: the lit channels (bit per chan[] entry) whose lights all come as uFold, none per vertex
   // (the room's geometry, not a figure)
   std::uint32_t lightFoldAll;
+  // (1.3.0-OUYA) Blood Mist (GxRenderer::SetFogTint): 1 where the draw has fog and it is on: the fog's colour turns
+  // dark crimson by its brightness, the strength uFog[1].w (0.6 light, 1 strong)
+  std::uint32_t fogTint;
 };
 
 // Vertex inputs (attribute sources), in the order the generator gives them locations.

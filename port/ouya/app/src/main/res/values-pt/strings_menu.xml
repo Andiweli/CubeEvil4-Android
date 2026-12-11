@@ -255,5 +255,9 @@
     <string name="ingame_quick_grenades">Granadas</string>
     <string name="ingame_grenades_cycle">No ciclo</string>
     <string name="ingame_grenades_up_down">Direcional cima/baixo</string>
+    <string name="ingame_blood_mist">Blood Mist</string>
+    <string name="ingame_blood_mist_help">Blood Mist: a névoa e a neblina do jogo ficam vermelho-sangue, mais quanto mais longe; o que está perto mantém as cores. Salas sem névoa continuam iguais.</string>
+    <string name="ingame_dof_light">Leve</string>
+    <string name="ingame_dof_strong">Forte</string>
     <string name="ouya_gentle_qte_help">QTEs mais suaves: no Professional, os eventos de botão dão tanto tempo e pedem tantos toques quanto no Normal; o dano e os inimigos continuam os do Professional.</string>
 </resources>

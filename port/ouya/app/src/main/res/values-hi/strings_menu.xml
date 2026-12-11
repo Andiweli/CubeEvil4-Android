@@ -254,5 +254,9 @@
     <string name="ingame_quick_grenades">ग्रेनेड</string>
     <string name="ingame_grenades_cycle">चक्र में</string>
     <string name="ingame_grenades_up_down">डी-पैड ऊपर/नीचे</string>
+    <string name="ingame_blood_mist">Blood Mist</string>
+    <string name="ingame_blood_mist_help">Blood Mist: गेम का कोहरा और धुंध खून जैसा लाल हो जाता है, जितना दूर उतना ज़्यादा; पास की चीज़ें अपने रंग बनाए रखती हैं। बिना कोहरे वाले कमरे जैसे हैं वैसे ही रहते हैं।</string>
+    <string name="ingame_dof_light">हल्का</string>
+    <string name="ingame_dof_strong">तेज़</string>
     <string name="ouya_gentle_qte_help">आसान QTE: Professional में क्विक-टाइम इवेंट उतना ही समय देते हैं और उतने ही दबाव माँगते हैं जितने Normal में; नुकसान और दुश्मन Professional जैसे ही रहते हैं।</string>
 </resources>

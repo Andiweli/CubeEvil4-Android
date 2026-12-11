@@ -1137,11 +1137,22 @@ std::string GxFragmentShader(const ShaderKey &k, const ShaderInfo &s) {
         out += "  fog = exp2(-8.0 * (1.0 - fog));\n";
       else if (fsel == 7)
         out += "  fog = 1.0 - fog;\n  fog = exp2(-8.0 * fog * fog);\n";
+      // (1.3.0-OUYA) Blood Mist (ShaderKey::fogTint, the main app's 1.3.0 GxFragmentShader): the fog's colour turns a
+      // dark crimson by its brightness (black fog stays black, pale fog no brighter than 105), by uFog[1].w and the more
+      // the thicker the fog is here: near things keep their colours, the haze far away turns red. Off: no code of its own
+      std::string fogCol = "uFog[1].rgb";
+      if (k.fogTint) {
+        out += "  vec3 fogCol = uFog[1].rgb;\n"
+               "  float fogRed = min(105.0, dot(fogCol, vec3(0.299, 0.587, 0.114)) * 0.75);\n"
+               "  fogCol = floor(mix(fogCol, vec3(fogRed, fogRed * 0.32, fogRed * 0.42),\n"
+               "                     uFog[1].w * smoothstep(0.2, 0.85, fog)) + 0.5);\n";
+        fogCol = "fogCol";
+      }
       if (fast) {
-        out += "  prev.rgb = mix(prev.rgb, uFog[1].rgb * k255, fog);\n";
+        out += "  prev.rgb = mix(prev.rgb, " + fogCol + " * k255, fog);\n";
       } else {
         out += "  float ifog = floor(fog * 256.0 + 0.5);\n";
-        out += "  prev.rgb = prev.rgb + floor((uFog[1].rgb - prev.rgb) * (ifog / 256.0));\n";
+        out += "  prev.rgb = prev.rgb + floor((" + fogCol + " - prev.rgb) * (ifog / 256.0));\n";
       }
     }
   }

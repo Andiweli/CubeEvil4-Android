@@ -254,5 +254,9 @@
     <string name="ingame_quick_grenades">Granaten</string>
     <string name="ingame_grenades_cycle">Mit durchschalten</string>
     <string name="ingame_grenades_up_down">Steuerkreuz hoch/runter</string>
+    <string name="ingame_blood_mist">Blood Mist</string>
+    <string name="ingame_blood_mist_help">Blood Mist: Nebel und Dunst des Spiels färben sich blutrot, je weiter weg, desto stärker; Nahes behält seine Farben. Räume ohne Nebel bleiben, wie sie sind.</string>
+    <string name="ingame_dof_light">Leicht</string>
+    <string name="ingame_dof_strong">Stark</string>
     <string name="ouya_gentle_qte_help">Sanftere QTEs: In Professional lassen die Tastenaufforderungen so viel Zeit und brauchen so viele Drücke wie in Normal; Schaden und Gegner bleiben wie in Professional.</string>
 </resources>

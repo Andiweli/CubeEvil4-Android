@@ -19,6 +19,7 @@
 #include "gx_texture.h"
 #include "re4_gx_frame.h"
 
+#include <array>
 #include <GLES2/gl2.h>
 
 #include <sys/mman.h>
@@ -1302,6 +1303,54 @@ int main(int argc, char **argv) {
                  st.depthCopies, st.depthReadBacks, st.depthCopiesLost, st.npotClamped, st.skippedDraws);
     if (st.shaderErrors) {
       std::fprintf(stderr, "FAIL: shader errors\n");
+      failures++;
+    }
+    renderer.Release();
+  }
+  // (1.3.0-OUYA) Blood Mist (GxRenderer::SetFogTint), as the main app's 1.3.0 gx_gl_check: off the fog as the game
+  // sets it; strong turns the thick white fog (depth 0.9) blood red (its brightness 255 * 0.75, no brighter than 105:
+  // 105, 34, 44 at full fog), light lies between, the thin fog at depth 0.1 keeps its colour. On the Tegra 3 path, the
+  // TEV in whole steps and in fractions (the OUYA's default)
+  for (int fast = 0; fast < 2; fast++) {
+    re4gx2::GxRenderer renderer;
+    re4gx2::GxOptions options;
+    options.tegra3 = true;
+    options.fastTev = fast != 0;
+    renderer.SetOptions(options);
+    if (!renderer.Init(1, &error)) {
+      std::fprintf(stderr, "FATAL: GLES 2 renderer: %s\n", error.c_str());
+      return 1;
+    }
+    const auto mist = [&](int level, float depth) {
+      renderer.SetFogTint(level);
+      std::vector<Builder> c;
+      Builder &b = NewChunk(c);
+      DisplayCopy(b, true, kBlack);
+      b.Bp(0xEE, FogWord(1.0f));
+      b.Bp(0xF1, FogWord(0.0f) | 1u << 20 | 2u << 21);
+      b.Bp(0xF2, 0xFFFFFF);
+      Quad(b, 0, 0, 640, 528, -depth, kBlack);
+      renderer.Run(c[0].Chunk());
+      const Picture efb = Read(renderer.EfbColor(), 640, 528);
+      const std::uint8_t *px = efb.rgba.data() + (264u * 640u + 320u) * 4u;
+      return std::array<int, 3>{px[0], px[1], px[2]};
+    };
+    const auto near = [](const std::array<int, 3> &p, int r, int g, int b, int tol) {
+      return std::abs(p[0] - r) <= tol && std::abs(p[1] - g) <= tol && std::abs(p[2] - b) <= tol;
+    };
+    const auto off = mist(0, 0.9f), light = mist(1, 0.9f), strong = mist(2, 0.9f), thin = mist(2, 0.1f),
+               again = mist(0, 0.9f);
+    const bool ok = near(off, 230, 230, 230, 2) && near(strong, 94, 30, 39, 3) && light[0] > strong[0] &&
+                    light[1] > light[0] / 2 && light[1] < off[1] - 60 && near(thin, 26, 26, 26, 2) && again == off;
+    std::fprintf(stderr,
+                 "%s Blood Mist (%s TEV): thick fog off %d %d %d, light %d %d %d, strong %d %d %d; thin fog strong %d "
+                 "%d %d; off again %d %d %d\n",
+                 ok ? "ok  " : "FAIL", fast ? "fraction" : "step", off[0], off[1], off[2], light[0], light[1], light[2],
+                 strong[0], strong[1], strong[2], thin[0], thin[1], thin[2], again[0], again[1], again[2]);
+    if (!ok)
+      failures++;
+    if (renderer.Stats().shaderErrors) {
+      std::fprintf(stderr, "FAIL: Blood Mist: shader errors\n");
       failures++;
     }
     renderer.Release();

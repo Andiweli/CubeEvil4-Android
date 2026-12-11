@@ -103,6 +103,7 @@ re4gx2::GxStats gStatsBefore;           // the renderer's counters at the last l
 // change, on the GL thread) and the core's (the environment before its start, then messages)
 std::atomic<int> gWantEighths{6};
 std::atomic<bool> gWantFastTev{true};
+std::atomic<int> gBloodMist{0};  // (1.3.0-OUYA) the menu's Blood Mist: 0 off, 1 light, 2 strong (SetFogTint)
 std::atomic<bool> gWantSimpleLight{true};  // GxOptions::levelLight (the menu's "Detailed lighting" off)
 bool gHaveSimpleLight = true;              // GL thread: the renderer's
 std::atomic<bool> gFrameSkip{true};  // older pictures left out while the renderer lags (off: each drawn)
@@ -867,6 +868,14 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_cubeevil4_ouya_OuyaActivity_nativ
   gMinimapPickups.store(pickups < 0 ? 0 : pickups > 2 ? 2 : static_cast<int>(pickups));
 }
 
+// The menu's Blood Mist (1.3.0-OUYA, the project owner 11.12.2026; the main app's 1.3.0): the game's fog blood red,
+// 0 off, 1 light, 2 strong; the renderer takes it at the next frame (GxRenderer::SetFogTint)
+extern "C" JNIEXPORT void JNICALL Java_com_ast_cubeevil4_ouya_OuyaActivity_nativeBloodMist(JNIEnv *, jclass, jint level) {
+  const int want = level < 0 ? 0 : level > 2 ? 2 : static_cast<int>(level);
+  if (gBloodMist.exchange(want) != want)
+    LOG("Blood Mist: %s (the menu)", want == 2 ? "strong" : want == 1 ? "light" : "off");
+}
+
 // "Quick weapon switch" (1.2.0-OUYA, runtime/quick_weapon.cpp): `how` as re4_core_quick_weapon (0x40000000 | 1 on |
 // 2 grenades: the menu's switches; 1 next, -1 previous, 101..109 the case's n-th)
 extern "C" JNIEXPORT void JNICALL Java_com_ast_cubeevil4_ouya_OuyaActivity_nativeQuickWeapon(JNIEnv *, jclass,
@@ -899,6 +908,8 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_cubeevil4_ouya_OuyaActivity_nativ
     MakeRenderer();
     StartOver();
   }
+  if (gRenderer)
+    gRenderer->SetFogTint(gBloodMist.load());  // (1.3.0-OUYA) Blood Mist, only a change costs anything
   ahead::Frame();
   PlaceGlThread();
   if (gRenderer && gRunning) {

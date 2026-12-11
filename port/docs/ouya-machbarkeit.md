@@ -1133,7 +1133,7 @@ versionName 1.2.10-OUYA wie die Haupt-App 1.2.10, versionCode 10. Auftrag des Pr
 ### 1.3.0-OUYA (11.12.2026, zuerst 1.2.11-OUYA)
 
 versionName 1.3.0-OUYA wie die Haupt-App 1.3.0, versionCode 11. Zuerst als 1.2.11-OUYA gebaut (nie veröffentlicht); umbenannt am 11.12.2026, weil die Haupt-App statt 1.2.11 die 1.3.0 wird (Projektinhaber über den Koordinator: „Ja, 1.3.0-OUYA“), Inhalt unverändert; die 20 Erfolge der Haupt-App 1.3.0 kommen nicht auf die OUYA. Auftrag des Projektinhabers über den Koordinator
-(11.12.2026, „Ja, OUYA auch“): aus der Haupt-App 1.3.0 (zuerst 1.2.11) nur der Mittelweg der Helligkeit; Minimap-Plätze, Blood Mist und
+(11.12.2026, „Ja, OUYA auch“): aus der Haupt-App 1.3.0 (zuerst 1.2.11) zuerst nur der Mittelweg der Helligkeit (Blood Mist kam am selben Tag dazu, siehe unten); Minimap-Plätze und
 das neue Bloom kommen nicht auf die OUYA (die OUYA hat kein Bloom, also auch keinen Ausgleich).
 
 - **Helligkeit, Mittelweg auf der hellen Seite** (ein Tester zu 1.2.10: „a bit blurry look“, die Mitteltöne flacher;
@@ -1165,4 +1165,25 @@ Debug-Builds liest die Untersuchungsansicht für 0x6D jetzt `idm035` und nimmt d
   (Unterschiede nur Schrift und Kofferzeichen); EU-Disc vor und nach 0278 pixelgleich (liest weiter `idm06d`). Bild
   `builds\workthread-1.2.11\pictures\infinite-launcher-ouya\infinite-launcher-ouya.png` (vorher / nachher / EU).
   Nicht geprüft: auf der OUYA.
+
+**Blood Mist** (Nachtrag 11.12.2026, Projektinhaber über den Koordinator: „nimm bei ouya auch den roten nebel als
+feature dazu“; Vorlage Haupt-App 9904cc3a). Der Nebel des Spiels wird blutrot: Seite DISPLAY, Zeile „Blood Mist“ unter
+der Farbberechnung, Aus (Standard) / Leicht / Stark, mit Hilfezeile; der Name bleibt in allen 11 Sprachen „Blood Mist“,
+Werte und Hilfe aus der Haupt-App (`menu_strings_management.json`, `menu_strings.py`). `gx_gl2_shader.cpp`: im Nebelteil
+die Formel der Haupt-App (die Nebelfarbe nach ihrer Helligkeit dunkel karminrot, höchstens 105, je dichter der Nebel an
+der Stelle, desto mehr: `smoothstep(0.2, 0.85, fog)`), Stärke `uFog[1].w` (0,6 / 1). Anders als in der Haupt-App hängt
+der Code an einem eigenen Schlüssel-Bit (`ShaderKey::fogTint`, nur Shader mit Nebel und nur wenn an): bei Aus entstehen
+genau die bisherigen Shader, kein Befehl mehr auf der Tegra 3; Einschalten baut die Nebel-Shader einmal neu (kurzer
+Ruck), Leicht und Stark teilen sie. `GxRenderer::SetFogTint` jederzeit (`nativeBloodMist`, im nächsten Bild),
+`RE4_GX_FOG_TINT=1|2` für die Werkzeuge. Kein Kern-Build nötig.
+
+- **Geprüft (11.12.2026, PC):** `gx_gl2_check` neue Prüfung (Tegra-3-Weg, TEV in Stufen und in Anteilen): dichter
+  weißer Nebel Aus 229, Leicht 148/109/115 (Anteile 148/110/115), Stark 94/30/39 (94/31/40), dünner Nebel 25 (26),
+  wieder Aus 229, wie die Haupt-App (229, 148/109/115, 94/30/39, 25); alle übrigen Prüfungen bestanden. Bilder mit
+  `gx_gl2_render` (Tegra-3-Weg) r100, r103, r10a (Debug-Start, kompakte Vertices): Aus gegen den Renderer vor Blood
+  Mist (5ed81f63) in allen drei 0 Pixel anders, TEV in Anteilen und in Stufen; Leicht/Stark färben in r103 37 614 /
+  38 916 und in r10a 26 212 / 27 523 Pixel (die Ferne), r100 (Blick zur Wand, kein dichter Nebel) 0. Zeit (Mesa, nur
+  Anhalt): 20,1 ms ohne, 20,2 Aus, 20,3 Leicht, 19,7 Stark je Bild (im Rauschen). Übersetzungen: 11 Sprachen, je 252
+  Texte, ok. Bild `builds\workthread-1.3.0\pictures\blood-mist-ouya\blood-mist-ouya.png`.
+  Nicht geprüft: auf der OUYA (die Kosten auf der Tegra 3, wenn an), das Menü auf einem Gerät.
 

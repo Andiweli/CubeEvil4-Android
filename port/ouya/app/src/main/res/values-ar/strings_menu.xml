@@ -258,5 +258,9 @@
     <string name="ingame_quick_grenades">القنابل</string>
     <string name="ingame_grenades_cycle">ضمن التبديل</string>
     <string name="ingame_grenades_up_down">أسهم الاتجاه أعلى/أسفل</string>
+    <string name="ingame_blood_mist">&#x200F;Blood Mist</string>
+    <string name="ingame_blood_mist_help">&#x200F;Blood Mist: يتحول ضباب اللعبة وغبشها إلى أحمر دموي، ويزداد كلما ابتعد؛ وتحتفظ الأشياء القريبة بألوانها. الغرف التي لا ضباب فيها تبقى كما هي.</string>
+    <string name="ingame_dof_light">خفيف</string>
+    <string name="ingame_dof_strong">قوي</string>
     <string name="ouya_gentle_qte_help">أحداث QTE أسهل: في Professional تمنح أحداث الأزرار السريعة الوقت نفسه وتطلب عدد الضغطات نفسه كما في Normal؛ ويبقى الضرر والأعداء كما في Professional.</string>
 </resources>

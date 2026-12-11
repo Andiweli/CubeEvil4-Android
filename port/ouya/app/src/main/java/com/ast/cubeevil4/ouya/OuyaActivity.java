@@ -71,6 +71,8 @@ public class OuyaActivity extends Activity implements OuyaMenu.Host, OuyaInstall
     static native boolean nativeGameMenu();
     /** The minimap (1.2.0-OUYA): on or off, "Treasures and items" 0 off, 1 shown, 2 the hidden ones too. */
     static native void nativeMinimap(boolean on, int pickups);
+    /** "Blood Mist" (1.3.0-OUYA): the game's fog blood red, 0 off, 1 light, 2 strong (the renderer's next frame). */
+    static native void nativeBloodMist(int level);
     /** "Quick weapon switch" (1.2.0-OUYA): 0x40000000 | 1 on | 2 grenades the menu's switches; 1 next, -1 previous,
      *  101..109 the case's n-th. */
     static native void nativeQuickWeapon(int how);
@@ -509,6 +511,7 @@ public class OuyaActivity extends Activity implements OuyaMenu.Host, OuyaInstall
         aimCurve = OuyaMenu.Settings.aimCurve(p);
         quickReload = OuyaMenu.Settings.quickReload(p);
         nativeMinimap(OuyaMenu.Settings.minimap(p), OuyaMenu.Settings.minimapPickups(p));
+        nativeBloodMist(OuyaMenu.Settings.bloodMist(p));
         if (running)
             quickWeaponSend();
     }

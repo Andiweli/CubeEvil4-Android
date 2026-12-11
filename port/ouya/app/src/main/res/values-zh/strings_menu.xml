@@ -253,5 +253,9 @@
     <string name="ingame_quick_grenades">手雷</string>
     <string name="ingame_grenades_cycle">参与切换</string>
     <string name="ingame_grenades_up_down">十字键上/下</string>
+    <string name="ingame_blood_mist">Blood Mist</string>
+    <string name="ingame_blood_mist_help">Blood Mist：游戏中的雾和薄雾变成血红色，越远越红；近处的物体保持原有颜色。没有雾的房间保持不变。</string>
+    <string name="ingame_dof_light">轻度</string>
+    <string name="ingame_dof_strong">强烈</string>
     <string name="ouya_gentle_qte_help">更宽松的 QTE：在 Professional 难度下，快速反应事件给出与 Normal 相同的时间和所需按键次数；伤害和敌人仍保持 Professional。</string>
 </resources>

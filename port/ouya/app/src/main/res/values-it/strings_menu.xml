@@ -255,5 +255,9 @@
     <string name="ingame_quick_grenades">Granate</string>
     <string name="ingame_grenades_cycle">Nel ciclo</string>
     <string name="ingame_grenades_up_down">Croce su/giù</string>
+    <string name="ingame_blood_mist">Blood Mist</string>
+    <string name="ingame_blood_mist_help">Blood Mist: la nebbia e la foschia del gioco diventano rosso sangue, tanto più quanto più sono lontane; ciò che è vicino mantiene i suoi colori. Le stanze senza nebbia restano come sono.</string>
+    <string name="ingame_dof_light">Leggera</string>
+    <string name="ingame_dof_strong">Forte</string>
     <string name="ouya_gentle_qte_help">QTE più facili: in Professional gli eventi a pulsante danno lo stesso tempo e chiedono le stesse pressioni di Normal; danni e nemici restano quelli di Professional.</string>
 </resources>

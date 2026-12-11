@@ -256,5 +256,9 @@
     <string name="ingame_quick_grenades">Гранаты</string>
     <string name="ingame_grenades_cycle">В цикле</string>
     <string name="ingame_grenades_up_down">Крестовина вверх/вниз</string>
+    <string name="ingame_blood_mist">Blood Mist</string>
+    <string name="ingame_blood_mist_help">Blood Mist: туман и дымка в игре становятся кроваво-красными, тем сильнее, чем дальше; близкие предметы сохраняют свои цвета. Комнаты без тумана не меняются.</string>
+    <string name="ingame_dof_light">Слабая</string>
+    <string name="ingame_dof_strong">Сильная</string>
     <string name="ouya_gentle_qte_help">Мягкие QTE: в Professional события с кнопками дают столько же времени и требуют столько же нажатий, как в Normal; урон и враги остаются как в Professional.</string>
 </resources>

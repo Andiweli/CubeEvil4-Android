@@ -227,6 +227,8 @@ struct GxRenderer::Impl {
   GxStats stats;
   GxCaps caps;
   GxOptions options;
+  // (1.3.0-OUYA) Blood Mist (SetFogTint): 0 off, 1 light, 2 strong
+  int fogTint = 0;
 
   // register state
   std::uint32_t bp[256] = {};
@@ -473,7 +475,8 @@ struct GxRenderer::Impl {
     f[1][0] = static_cast<float>((bp[0xF2] >> 16) & 255);
     f[1][1] = static_cast<float>((bp[0xF2] >> 8) & 255);
     f[1][2] = static_cast<float>(bp[0xF2] & 255);
-    f[1][3] = 0.0f;
+    // (1.3.0-OUYA) Blood Mist: how far the fog turns red (the fog shaders with ShaderKey::fogTint; 0 off)
+    f[1][3] = fogTint >= 2 ? 1.0f : fogTint == 1 ? 0.6f : 0.0f;
     if (std::memcmp(c, colors, sizeof(c)) || std::memcmp(k, konst, sizeof(k)) || std::memcmp(ref, alphaRef, sizeof(ref)) ||
         std::memcmp(f, fog, sizeof(f))) {
       std::memcpy(colors, c, sizeof(c));
@@ -1137,6 +1140,7 @@ struct GxRenderer::Impl {
         k.swap[t] = 0;
     k.alphaTest = (bp[0xF3] >> 16) & 0xFF;
     k.fog = (bp[0xF1] >> 20) & 15;
+    k.fogTint = fogTint > 0 && ((k.fog >> 1) & 7) ? 1 : 0;  // (1.3.0-OUYA) Blood Mist
     k.texelCoords = options.texelCoords ? 1 : 0;
     k.fastTev = options.fastTev ? 1 : 0;
     // at most maxLights lights per vertex: where every lit channel with lights has the same ones
@@ -1200,7 +1204,8 @@ struct GxRenderer::Impl {
                                    RE4_FIELD(alphaEnv),    RE4_FIELD(order),     RE4_FIELD(konst),
                                    RE4_FIELD(swap),        RE4_FIELD(indCmd),    RE4_FIELD(indRef),
                                    RE4_FIELD(alphaTest),   RE4_FIELD(fog),       RE4_FIELD(texMaps),
-                                   RE4_FIELD(fastTev),     RE4_FIELD(texelCoords), RE4_FIELD(lightFold)};
+                                   RE4_FIELD(fastTev),     RE4_FIELD(texelCoords), RE4_FIELD(lightFold),
+                                   RE4_FIELD(fogTint)};
 #undef RE4_FIELD
     const std::uint32_t *now = reinterpret_cast<const std::uint32_t *>(&k);
     const std::size_t words = sizeof(ShaderKey) / 4;
@@ -2173,6 +2178,14 @@ GxRenderer::GxRenderer() : impl_(new Impl) {}
 GxRenderer::~GxRenderer() = default;
 
 void GxRenderer::SetOptions(const GxOptions &options) { impl_->options = options; }
+void GxRenderer::SetFogTint(int level) {
+  Impl &m = *impl_;
+  const int want = level < 0 ? 0 : level > 2 ? 2 : level;
+  if (want != m.fogTint) {
+    m.fogTint = want;
+    m.keyDirty = m.pxDirty = true;  // the fog shaders (ShaderKey::fogTint) and the strength (uFog[1].w)
+  }
+}
 
 bool GxRenderer::Init(int scale, std::string *error) {
   Impl &m = *impl_;
@@ -2210,6 +2223,8 @@ bool GxRenderer::Init(int scale, std::string *error) {
   const char *tegra3 = std::getenv("RE4_GX2_TEGRA3");
   if (tegra3 && *tegra3 == '1')
     m.options.tegra3 = true;
+  if (const char *tint = std::getenv("RE4_GX_FOG_TINT"))  // (1.3.0-OUYA) Blood Mist for the tools
+    m.fogTint = std::min(2, std::max(0, std::atoi(tint)));
   for (auto &s : m.posTexStamp)
     s = 1;
   for (auto &s : m.normalStamp)

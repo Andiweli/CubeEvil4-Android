@@ -255,5 +255,9 @@
     <string name="ingame_quick_grenades">Grenades</string>
     <string name="ingame_grenades_cycle">Dans le cycle</string>
     <string name="ingame_grenades_up_down">Croix haut/bas</string>
+    <string name="ingame_blood_mist">Blood Mist</string>
+    <string name="ingame_blood_mist_help">Blood Mist\u00A0: le brouillard et la brume du jeu deviennent rouge sang, d’autant plus que c’est loin\u00A0; ce qui est proche garde ses couleurs. Les salles sans brouillard ne changent pas.</string>
+    <string name="ingame_dof_light">Léger</string>
+    <string name="ingame_dof_strong">Fort</string>
     <string name="ouya_gentle_qte_help">QTE plus doux\u00A0: en Professional, les séquences de boutons laissent autant de temps et demandent autant d’appuis qu’en Normal\u00A0; les dégâts et les ennemis restent ceux de Professional.</string>
 </resources>

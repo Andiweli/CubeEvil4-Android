@@ -253,5 +253,9 @@
     <string name="ingame_quick_grenades">Granat</string>
     <string name="ingame_grenades_cycle">Ikut diputar</string>
     <string name="ingame_grenades_up_down">D-pad atas/bawah</string>
+    <string name="ingame_blood_mist">Blood Mist</string>
+    <string name="ingame_blood_mist_help">Blood Mist: kabut dan asap tipis dalam game menjadi merah darah, makin jauh makin merah; benda di dekat tetap dengan warnanya. Ruangan tanpa kabut tetap seperti biasa.</string>
+    <string name="ingame_dof_light">Ringan</string>
+    <string name="ingame_dof_strong">Kuat</string>
     <string name="ouya_gentle_qte_help">QTE Lebih Ringan: di Professional, event quick-time memberi waktu dan meminta jumlah tekanan sama seperti di Normal; kerusakan dan musuh tetap seperti Professional.</string>
 </resources>

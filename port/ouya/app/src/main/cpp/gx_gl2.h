@@ -145,6 +145,11 @@ public:
 
   // Before Init.
   void SetOptions(const GxOptions &options);
+  // (1.3.0-OUYA) Blood Mist, the game's fog blood red (the project owner, 11.12.2026; the main app's 1.3.0,
+  // GxCore::fogTint): 0 off, 1 light, 2 strong. Any time; off gives the fog shaders as before (no code of its own),
+  // on a fog shader of its own (ShaderKey::fogTint) with the strength as a uniform (light and strong share it).
+  // RE4_GX_FOG_TINT=1|2 sets it at Init (the tools).
+  void SetFogTint(int level);
   // Creates the GL objects (a GLES 2.0 context is current). `scale`: EFB resolution multiple
   // (1 = the GameCube's 640x528; the OUYA's).
   bool Init(int scale, std::string *error);

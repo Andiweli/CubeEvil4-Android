@@ -254,5 +254,9 @@
     <string name="ingame_quick_grenades">Grenades</string>
     <string name="ingame_grenades_cycle">In the cycle</string>
     <string name="ingame_grenades_up_down">On D-pad up/down</string>
+    <string name="ingame_blood_mist">Blood Mist</string>
+    <string name="ingame_blood_mist_help">Blood Mist: the game\'s fog and haze turn blood red, the more the farther away; near things keep their colours. Rooms without fog stay as they are.</string>
+    <string name="ingame_dof_light">Light</string>
+    <string name="ingame_dof_strong">Strong</string>
     <string name="ouya_gentle_qte_help">Gentler QTEs: in Professional the quick-time events give as much time and need as many presses as in Normal; damage and enemies stay Professional\'s.</string>
 </resources>

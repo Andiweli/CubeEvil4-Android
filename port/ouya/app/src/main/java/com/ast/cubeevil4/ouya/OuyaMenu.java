@@ -102,7 +102,10 @@ final class OuyaMenu extends Dialog {
                 NECK_BREAK = "neckBreak", AIM_SIGHT = "aimSight", AIM_CURVE = "aimCurve",
                 // 1.2.8-OUYA (the project owner, 06.12.2026; the main app's 1.2.8): "Grenades" Off / In the cycle / On
                 // D-pad up/down (0, 1, 2) in place of the switch QUICK_WEAPON_GRENADES (on: In the cycle)
-                QUICK_WEAPON_GRENADE_MODE = "quickWeaponGrenadeMode";
+                QUICK_WEAPON_GRENADE_MODE = "quickWeaponGrenadeMode",
+                // 1.3.0-OUYA (the project owner, 11.12.2026: "nimm bei ouya auch den roten nebel"; the main app's 1.3.0):
+                // "Blood Mist", the game's fog blood red: 0 off (the default), 1 light, 2 strong (gx_gl2 SetFogTint)
+                BLOOD_MIST = "bloodMist";
         static final int GRENADES_OFF = 0, GRENADES_CYCLE = 1, GRENADES_UP_DOWN = 2;
         /** re4_core_set_sound_volume: music | effects << 8 in percent, a muted one 0. */
         static int sound(SharedPreferences p) {
@@ -120,6 +123,7 @@ final class OuyaMenu extends Dialog {
         /** re4_core_set_laser_colour: the colour (0, the game's red) | the aim sight << 4. */
         static int laser(SharedPreferences p) { return Math.max(0, Math.min(3, p.getInt(AIM_SIGHT, 0))) << 4; }
         static boolean aimCurve(SharedPreferences p) { return p.getBoolean(AIM_CURVE, false); }
+        static int bloodMist(SharedPreferences p) { return Math.max(0, Math.min(2, p.getInt(BLOOD_MIST, 0))); }
         static boolean minimap(SharedPreferences p) { return p.getBoolean(MINIMAP, false); }
         static int minimapPickups(SharedPreferences p) { return Math.max(0, Math.min(2, p.getInt(MINIMAP_PICKUPS, 0))); }
         static boolean quickWeapon(SharedPreferences p) { return p.getBoolean(QUICK_WEAPON, false); }
@@ -447,6 +451,10 @@ final class OuyaMenu extends Dialog {
         colours[0].setOnClickListener(choose(colours, 0, Settings.FAST_TEV, true));
         colours[1].setOnClickListener(choose(colours, 1, Settings.FAST_TEV, false));
         help(R.string.ouya_graphics_help);
+        // 1.3.0-OUYA: "Blood Mist" under the colours (the main app's 1.3.0 puts it under Colour); the name stays English
+        choices(s(R.string.ingame_blood_mist), new String[] {s(R.string.ingame_off), s(R.string.ingame_dof_light),
+                s(R.string.ingame_dof_strong)}, new int[] {0, 1, 2}, Settings.bloodMist(prefs), Settings.BLOOD_MIST);
+        help(R.string.ingame_blood_mist_help);
         minimapRows();
     }
 
