@@ -263,18 +263,22 @@ constexpr char kFlareQuadVs[] = "#version 300 es\n"
 // texel (i, 0): slot i's followed visibility (a) and colour; texel (i, 1): where its light really is in its box,
 // the brightness-weighted middle of the bright open texels (x, y: -1..1 of its radius as 0..1, b 1 = known),
 // followed a third of the way a picture (a group's box centre can lie beside the flames). The slot: x, y in EFB
-// texels, depth, state 0 free, 1 seen, 2 seen and new, 3 lost, 4 waiting, plus 8 x its radius in EFB texels.
+// texels, depth, state 0 free, 1 seen, 2 seen and new, 3 lost, 4 waiting, 5 missing for one or two pictures but
+// still flaring (halos, 1.3.1), plus 8 x its radius in EFB texels. light[i].xy (1.3.1): where its light itself is,
+// in EFB texels, the light's core is measured there: with halos the star stays put while its light jitters, up to 0.4
+// radii beside it (walking up to r201's fire bowls the star sat on the bowl, the halos 70 % weaker); without halos
+// the slot's own place.
 constexpr char kFlareVisFs[] =
     "#version 300 es\nprecision highp float;\n"
     "uniform highp sampler2D depths;\nuniform sampler2D colors;\nuniform sampler2D before;\n"
-    "uniform vec4 slot[32];\nuniform vec4 size;\nout vec4 o;\n"
+    "uniform vec4 slot[32];\nuniform vec4 light[32];\nuniform vec4 size;\nout vec4 o;\n"
     "float L(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }\n"
     "bool inside(vec2 t) { return t.x >= 0.0 && t.y >= 0.0 && t.x < size.x && t.y < size.y; }\n"
     "void main() {\n"
     "  int i = int(gl_FragCoord.x), row = int(gl_FragCoord.y);\n"
     "  vec4 s = slot[i];\n"
     "  float st = mod(s.w, 8.0);\n"
-    "  bool fresh = st > 1.5 && st < 2.5;\n"
+    "  bool fresh = st > 1.5 && st < 2.5, brief = st > 4.5 && st < 5.5;\n"
     "  vec4 old = fresh ? vec4(0.0) : texelFetch(before, ivec2(i, 0), 0);\n"
     "  vec4 oldAt = fresh ? vec4(0.0) : texelFetch(before, ivec2(i, 1), 0);\n"
     "  if (st < 0.5) { o = vec4(0.0); return; }\n"
@@ -307,7 +311,7 @@ constexpr char kFlareVisFs[] =
     "  vec2 c = s.xy + oldOff * R;\n"
     "  float seen = 0.0, contrast = 0.0, core = 1.0;\n"
     "  vec3 col = vec3(0.0);\n"
-    "  if (st < 1.5) {\n"
+    "  if (st < 1.5 || brief) {\n"
     "    float r = max(size.z, R * 0.6);\n"
     "    for (int k = 0; k < 9; k++) {\n"
     "      vec2 off = k == 0 ? vec2(0.0) : r * vec2(cos(float(k) * 0.785398), sin(float(k) * 0.785398)) * "
@@ -329,7 +333,7 @@ constexpr char kFlareVisFs[] =
     "      rn += 1.0;\n"
     "    }\n"
     "    contrast = L(col) - (rn > 0.0 ? ring / rn : 1.0);\n"
-    "    core = L(texelFetch(colors, ivec2(clamp(s.xy, vec2(0.0), size.xy - 1.0)), 0).rgb);\n"
+    "    core = L(texelFetch(colors, ivec2(clamp(light[i].xy, vec2(0.0), size.xy - 1.0)), 0).rgb);\n"
     "  }\n"
     "  float lum = L(col);\n"
     "  float target = seen * smoothstep(0.65, 0.9, lum) * smoothstep(0.15, 0.35, contrast) * smoothstep(0.3, 0.5, core);\n"
@@ -337,6 +341,9 @@ constexpr char kFlareVisFs[] =
     // a lost light (its source not drawn in this picture) gone in about three pictures: its star stayed where the
     // light had been and faded there for some ten pictures (0.99.8, stars wandering along while the camera turned)
     "  if (st > 2.5 && st < 3.5) a = old.a * 0.45;\n"
+    // a light missing for one or two pictures (state 5, FlareTrack; 1.3.1): measured where it was; its halo stays
+    // as it was while that place is still at least half as bright, else it goes like a lost one
+    "  if (brief) a = target >= 0.5 * old.a ? old.a : old.a * 0.45;\n"
     "  if (a < 0.004 && target < 0.004) a = 0.0;\n"
     "  vec3 tint = st < 1.5 && lum > 0.05 ? mix(col / max(max(col.r, col.g), col.b), vec3(1.0), 0.45) : old.rgb;\n"
     "  o = vec4(old.a > 0.003 && dot(old.rgb, vec3(1.0)) > 0.01 ? mix(old.rgb, tint, 0.12) : tint, a);\n"
@@ -677,9 +684,10 @@ constexpr char kBloomKeyFs[] =
 // square; since 0.99.14 the fourth: a flame near white glows fully, a lit plank, hair or fog a little above it hardly),
 // each tap on its own; the texel takes keep.x of its brightest tap and the rest of their mean (0.99.14: a candle of one
 // or two game pixels keeps more than a sixteenth of its light; a large bright area is the same either way), times the
-// key's scale. Where the lens flares draw
-// a halo at a light (halo: x, y, radius in EFB texels, w 1 while it is there) the light gives no bloom: the two never
-// glow at the same place. GL's and Vulkan's texels and fragments run the same way in each (row 0 = the EFB's row 0).
+// key's scale. Where the lens flares draw a halo at a light (halo: x, y, radius in EFB texels, w 1 while it is there,
+// between 0 and 1 for some pictures as it comes or goes: 1.3.1, the bloom no longer flashes through the moment a
+// halo goes) the light gives no bloom: the two never glow at the same place. GL's and Vulkan's texels and fragments
+// run the same way in each (row 0 = the EFB's row 0).
 constexpr char kBloomPickFs[] =
     "#version 300 es\nprecision highp float;\nprecision highp int;\n"
     "uniform sampler2D src;\n"
@@ -711,7 +719,7 @@ constexpr char kBloomPickFs[] =
     "  vec3 g = mix(c / float(n * n), m, keep.x) * k.g;\n"
     "  vec2 at = p + 0.5 * size.z;\n"
     "  for (int h = 0; h < 8; h++) {\n"
-    "    if (halo[h].w > 0.5) g *= smoothstep(0.55, 1.0, length(at - halo[h].xy) / max(halo[h].z, 1.0));\n"
+    "    g *= mix(1.0, smoothstep(0.55, 1.0, length(at - halo[h].xy) / max(halo[h].z, 1.0)), halo[h].w);\n"
     "  }\n"
     "  o = vec4(g, 1.0);\n"
     "}\n";
@@ -1064,11 +1072,11 @@ constexpr char kShadowApplyFs[] = "#version 300 es\n"
 
 // CRT, the screen (instead of kPresentFs): the box's picture through a curved glass (shape.xy) with rounded
 // corners (shape.z, in box heights) and darker edges (shape.w); each game line a beam (beam.xy: its width, wider
-// where bright; beam.z: the brightness the gaps take), the glow on top (beam.w); the phosphors' mask in screen
-// pixels (mask.x: 0 none, 1 stripes, 2 the shifted dots of a shadow mask; mask.y its strength). Below three screen
-// pixels a line the lines fade out (a fine screen would show stripes). rows: the copy's rows shown (as kPresentFs),
-// lines: its game lines, box: the box in screen pixels. Row 0 of the picture is at the top: "1.0 - vUv.y" is
-// GL's turn (the Vulkan renderer takes vUv.y).
+// where bright; beam.z: the brightness the gaps take, fading out on the highlights since 1.3.1), the glow on top
+// (beam.w); the phosphors' mask in screen pixels (mask.x: 0 none, 1 stripes, 2 the shifted dots of a shadow mask;
+// mask.y its strength). Below three screen pixels a line the lines fade out (a fine screen would show stripes).
+// rows: the copy's rows shown (as kPresentFs), lines: its game lines, box: the box in screen pixels. Row 0 of the
+// picture is at the top: "1.0 - vUv.y" is GL's turn (the Vulkan renderer takes vUv.y).
 constexpr char kCrtFs[] =
     "#version 300 es\nprecision highp float;\n"
     "uniform sampler2D crtLine;\n"
@@ -1097,7 +1105,10 @@ constexpr char kCrtFs[] =
     "  float ly = v * lines - 0.5;\n"
     "  float l0 = floor(ly), f = ly - l0;\n"
     "  vec3 c0 = lineAt(w.x, l0), c1 = lineAt(w.x, l0 + 1.0);\n"
-    "  vec3 scan = (beamOf(c0, f) + beamOf(c1, 1.0 - f)) * beam.z;\n"
+    "  vec3 scan = beamOf(c0, f) + beamOf(c1, 1.0 - f);\n"
+    // the gaps' brightness (beam.z) fades out on the highlights (1.3.1, project owner's report 11.12.2026: CRT light
+    // made the r332 floodlight's glare 55 % larger, now 29 %); below half the light (linear) the same as before
+    "  scan *= mix(beam.z, 1.0, smoothstep(0.5, 0.9, max(scan.r, max(scan.g, scan.b))));\n"
     "  vec3 col = mix(mix(c0, c1, f), scan, clamp((box.y / (lines * rows.y) - 1.5) / 1.5, 0.0, 1.0));\n"
     "  vec3 g = texture(crtGlow, vec2(w.x, v)).rgb;\n"
     "  col += g * g * (0.65 * beam.w);\n"

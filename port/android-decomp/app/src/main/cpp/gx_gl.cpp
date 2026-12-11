@@ -2237,7 +2237,8 @@ struct GlRenderer final : GxCore {
   GLuint flareVisTex[2] = {}, flareVisFbo[2] = {}, flareVisProgram = 0, flareProgram = 0;
   GLuint flareColorFbo = 0;  // the EFB's colour without its depth (no MSAA): the flares go there
   int flareVisCur = 0;
-  GLint flareVisSlotLoc = -1, flareVisSizeLoc = -1, flareSlotLoc = -1, flareSizeLoc = -1, flareGhostLoc = -1, flareCrowdLoc = -1;
+  GLint flareVisSlotLoc = -1, flareVisLightLoc = -1, flareVisSizeLoc = -1;
+  GLint flareSlotLoc = -1, flareSizeLoc = -1, flareGhostLoc = -1, flareCrowdLoc = -1;
 
 
 
@@ -2255,6 +2256,7 @@ struct GlRenderer final : GxCore {
     glUniform1i(glGetUniformLocation(flareVisProgram, "colors"), 1);
     glUniform1i(glGetUniformLocation(flareVisProgram, "before"), 2);
     flareVisSlotLoc = glGetUniformLocation(flareVisProgram, "slot");
+    flareVisLightLoc = glGetUniformLocation(flareVisProgram, "light");
     flareVisSizeLoc = glGetUniformLocation(flareVisProgram, "size");
     glUseProgram(flareProgram);
     glUniform1i(glGetUniformLocation(flareProgram, "vis"), 0);
@@ -2302,16 +2304,24 @@ struct GlRenderer final : GxCore {
     }
     const int fw = Lo(kEfbWidth), fh = Lo(kEfbHeight);
     const float sc = Sf(1);
-    float slots[kFlareSlots][4];
+    float slots[kFlareSlots][4], lights[kFlareSlots][4];
     for (int i = 0; i < kFlareSlots; i++) {
       const FlareSlot &s = flareSlot[i];
       slots[i][0] = s.x * sc;
       slots[i][1] = s.y * sc;
       slots[i][2] = s.z;
-      // state (0 free, 1 seen, 2 new, 3 lost, 4 seen but not yet in 4 pictures) + 8 x the radius in EFB texels
-      // (the taps reach 0.4 of it)
-      slots[i][3] = (s.lost < 0 ? 0.0f : s.lost > 0 ? 3.0f : s.fresh ? 2.0f : s.age < 4 ? 4.0f : 1.0f) +
+      // state (0 free, 1 seen, 2 new, 3 lost, 4 seen but not yet in 4 pictures, 5 missing for one or two pictures
+      // but still flaring: halos, 1.3.1) + 8 x the radius in EFB texels (the taps reach 0.4 of it)
+      slots[i][3] = (s.lost < 0    ? 0.0f
+                     : s.lost > 0 ? (s.age >= 4 ? 5.0f : 3.0f)
+                     : s.fresh    ? 2.0f
+                     : s.age < 4  ? 4.0f
+                                  : 1.0f) +
                     (s.lost < 0 ? 0.0f : 8.0f * std::floor(s.r * sc));
+      // where its light itself is (halos, 1.3.1: the star stays put while the light jitters)
+      lights[i][0] = (flareHalos ? s.lightX : s.x) * sc;
+      lights[i][1] = (flareHalos ? s.lightY : s.y) * sc;
+      lights[i][2] = lights[i][3] = 0.0f;
     }
     // the picture's depth and colour (MSAA in own buffers: resolved), as the autofocus reads them
     Resolve(0, 0, Lo(512), Lo(448), false);
@@ -2332,6 +2342,7 @@ struct GlRenderer final : GxCore {
     glActiveTexture(GL_TEXTURE2);
     glBindTexture(GL_TEXTURE_2D, flareVisTex[flareVisCur]);
     glUniform4fv(flareVisSlotLoc, kFlareSlots, &slots[0][0]);
+    glUniform4fv(flareVisLightLoc, kFlareSlots, &lights[0][0]);
     glUniform4f(flareVisSizeLoc, static_cast<float>(fw), static_cast<float>(fh), std::max(1.0f, 1.5f * sc),
                 flareLog2 ? 1.0f : 0.0f);
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);

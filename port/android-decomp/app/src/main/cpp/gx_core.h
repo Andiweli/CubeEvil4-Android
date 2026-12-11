@@ -686,6 +686,7 @@ struct GxCore {
   bool flareHalos = true;
   std::uint32_t flareAfter = 0;  // the op offset after the scene's last 3D draw (0: none in this chunk)
   bool flareDone = false;
+  bool flareTracked = false;  // (halos, 1.3.1) this picture's lights already tracked: before the bloom (Run)
   struct FlareCand {
     float x0, y0, x1, y1, z;  // screen box (GameCube EFB pixels) and depth (0..1 as the EFB holds it)
     int draws;
@@ -705,6 +706,9 @@ struct GxCore {
     float ghost = 0.0f;   // its share of the ghosts (0..1, followed smoothly)
     float crowd = 1.0f;   // its glow's share among lights close together (1 / sqrt(their number), followed)
     float size = 0.0f;    // its box's larger side (GameCube pixels, followed)
+    float dragX = 0.0f, dragY = 0.0f;  // (halos) its light's clear move in the picture before (0: none)
+    float mask = 0.0f;    // (halos) how much it holds the bloom back (BloomHalos), following "it flares" softly
+    float lightX = 0.0f, lightY = 0.0f;  // (halos) its light's own centre when last seen
   };
   FlareSlot flareSlot[kFlareSlots];
   bool flareLog = false, flareLog2 = false;  // RE4_GX_FLARE_LOG=1: sources and slots, 2: seen and brightness
@@ -716,6 +720,8 @@ struct GxCore {
   void FlareNote(const Re4GxDraw &d, const Re4GxChunk &chunk, std::uint32_t opAt);
   // The picture's sources onto the tracked slots: near ones merged, each to the slot it was in (nearest within
   // its size), new ones into free slots; a slot not seen fades out where it was and is free after 16 pictures.
+  // With halos (1.3.1) calmer: overlapping draws are one light, a light missing for one or two pictures keeps its
+  // halo, the star does not follow a flame's jitter.
   void FlareTrack();
   // --- bloom (GxRenderer::SetBloom, 0.99.13) -------------------------------------------------------------------
   // After the scene's last 3D draw of the main view (the lens flares' FlareScan: the HUD, texts, fades and menus come
@@ -744,7 +750,7 @@ struct GxCore {
   // right after its last 3D draw: the letterbox bars outside) within the XF viewport; false when it is too small.
   bool BloomRegion(int out[4]) const;
   // The lights where the lens flares draw a halo (with "Halos + lens flares"): up to 8, x, y, radius in the
-  // renderer's texels, w 1 (unused: 0).
+  // renderer's texels, w how much the bloom is held back there (0..1, FlareSlot::mask; unused: 0).
   void BloomHalos(float out[8][4]) const;
   virtual void BloomPass() = 0;
   // --- real-time shadows of the figures and objects (GxRenderer::SetShadows; every build since 16.11.2026, until

@@ -1137,6 +1137,12 @@ int GxCore::LineAxis(const Re4GxDraw &d, const Re4GxChunk &chunk) const {
 }
 
 void GxCore::FlareTrack() {
+  if (flareTracked)
+    return;
+  flareTracked = true;
+  // Halos calmer (1.3.1, project owner's report 11.12.2026: the merchant's blue torch flickered with bloom light and
+  // strong, 1.2.10 the same). Only with halos: the lens flares alone (the menu's middle step) track as before.
+  const bool calm = flareHalos;
   std::vector<FlareCand> merged;
   for (const FlareCand &f : flareCands) {
     bool joined = false;
@@ -1159,6 +1165,45 @@ void GxCore::FlareTrack() {
     }
     if (!joined)
       merged.push_back(f);
+  }
+  // (halos) single flame pictures overlapping by more than 8 pixels are one light: the merchant's blue torch in
+  // r331 is two, 79 pixels tall together; they were two lights 26 pixels apart that took turns whenever one of the
+  // pictures was missing, and at each turn the halo dimmed and the bloom flashed through for some pictures. A lamp's
+  // bright core, drawn as several layers in one place (r331's pole and wall lamps), is never joined to its glow: it
+  // keeps its own halo. Nor is a picture that lies inside the other (inside as below): r331's pole lamp's glow is
+  // some 17 pictures growing from its top, all but the largest left out below as before; joined, they moved the
+  // light 3 pixels up towards the bright core (its halo showed half again as strong) and the grown glow took in the
+  // core (its halo went). The torch's third picture, over both flames, is left out below the same way, and whichever
+  // flame is missing, the light stays in its place
+  if (calm) {
+    std::vector<FlareCand> joinedUp;
+    for (const FlareCand &f : merged) {
+      bool joined = false;
+      for (FlareCand &m : joinedUp) {
+        if (f.draws != 1 || m.draws != 1)
+          continue;
+        const float gap = std::max({f.x0 - m.x1, m.x0 - f.x1, f.y0 - m.y1, m.y0 - f.y1});
+        const float joinedSize = std::max(std::max(m.x1, f.x1) - std::min(m.x0, f.x0),
+                                          std::max(m.y1, f.y1) - std::min(m.y0, f.y0));
+        const bool nested =
+            std::hypot((f.x0 + f.x1 - m.x0 - m.x1) * 0.5f, (f.y0 + f.y1 - m.y0 - m.y1) * 0.5f) <
+            0.35f * std::max({f.x1 - f.x0, f.y1 - f.y0, m.x1 - m.x0, m.y1 - m.y0});
+        if (gap < -8.0f && joinedSize <= 96.0f && !nested) {
+          m.x0 = std::min(m.x0, f.x0);
+          m.y0 = std::min(m.y0, f.y0);
+          m.x1 = std::max(m.x1, f.x1);
+          m.y1 = std::max(m.y1, f.y1);
+          m.z = std::min(m.z, f.z);
+          m.normals += f.normals;
+          m.verts = std::max(m.verts, f.verts);
+          joined = true;
+          break;
+        }
+      }
+      if (!joined)
+        joinedUp.push_back(f);
+    }
+    merged.swap(joinedUp);
   }
   std::sort(merged.begin(), merged.end(), [](const FlareCand &a, const FlareCand &b) {
     return std::max(a.x1 - a.x0, a.y1 - a.y0) > std::max(b.x1 - b.x0, b.y1 - b.y0);
@@ -1189,6 +1234,16 @@ void GxCore::FlareTrack() {
     // the flare: about the source's size, from a candle (5) to a torch's fire (18 GameCube pixels); a big fire
     // keeps the torch's size at its middle
     const float r = std::min(18.0f, std::max(5.0f, size * 0.5f));
+    // (halos) a flame picture within 1.6 radii of a light already taken in this picture is part of that light: the
+    // torch seen from the side (r331), and the lower part of a torch's flame, now and then drawn as a light of its
+    // own a radius or so below the torch's (2 or 3 pictures; r331's merchant torch): as a slot of its own it took
+    // the torch's light whenever the flame shrank, the halo dimmed by half for ten pictures. A lamp's layered core
+    // lies 1.8 radii and more from its glow (r331's pole and wall lamps) and keeps its own halo
+    bool same = false;
+    for (const FlareSlot &s : flareSlot)
+      same = same || (calm && s.lost == 0 && std::hypot(s.x - cx, s.y - cy) < 1.6f * std::max(s.r, r));
+    if (same)
+      continue;
     int best = -1, freeSlot = -1;
     float bestD = 1e9f;
     for (int i = 0; i < kFlareSlots; i++) {
@@ -1205,9 +1260,16 @@ void GxCore::FlareTrack() {
       // pictures while a new one faded in at the light: stars wandering and flickering along, project owner's
       // dumps of 10.11.2026)
       const float d = std::hypot(s.x - cx, s.y - cy);
-      if (d < std::max(64.0f, 3.0f * s.r) && d < bestD) {
+      // (halos) a slot gone for more than two pictures counts a radius farther: a light that jumps (the torch's
+      // flame) stays in its own slot instead of moving to an old one nearby, whose halo would fade in anew while
+      // its own fades out and the bloom shines through in between (r331 from the side, 1.3.1). So does one seen
+      // for fewer than four pictures: the lower part of the merchant's torch flame, now and then a light of its own
+      // below the torch's, took the torch's light when the flame shrank (its halo faded in, the torch's out: the
+      // halo dimmed by half for ten pictures)
+      const float dw = calm && (s.lost > 3 || s.age < 4) ? d + s.r : d;
+      if (d < std::max(64.0f, 3.0f * s.r) && dw < bestD) {
         best = i;
-        bestD = d;
+        bestD = dw;
       }
     }
     if (best < 0 && freeSlot < 0)
@@ -1220,28 +1282,70 @@ void GxCore::FlareTrack() {
       s.r = r;
       s.age = 0;
       s.ghost = 0.0f;
-    } else {
+      s.dragX = s.dragY = 0.0f;
+    } else if (!calm) {
       // at the light in every picture (followed, it lagged behind the light while the camera turned: project
       // owner's test 04.11.2026, "wandert beim Drehen mit")
       s.x = cx;
       s.y = cy;
       s.r += (r - s.r) * 0.15f;
+    } else {
+      // (halos) a flame's jitter (its box's centre jumps some pixels from picture to picture) does not move the
+      // star: it stays put while the light is within 0.4 radii, and a jump beyond takes it only to that zone's edge
+      // (never more than 0.4 radii from the light). A light that moves clearly (a quarter radius or more) twice in a
+      // row the same way moves (the camera turns): the star goes straight to it, so it does not trail behind
+      // (04.11.2026). Not the jump out of the zone: a flame jumping up twice took the star along, r331 from the side.
+      s.r += (r - s.r) * 0.15f;
+      const float j = 0.4f * s.r;
+      const float ox = cx - s.x, oy = cy - s.y, od = std::hypot(ox, oy);
+      const float mx = cx - s.lightX, my = cy - s.lightY, md = std::hypot(mx, my);
+      const bool moved = s.lost == 1 && md > 0.25f * s.r;
+      if (moved && mx * s.dragX + my * s.dragY > 0.7f * md * std::hypot(s.dragX, s.dragY)) {
+        s.x = cx;
+        s.y = cy;
+      } else if (od > j) {
+        s.x = cx - ox * (j / od);
+        s.y = cy - oy * (j / od);
+      }
+      s.dragX = moved ? mx : 0.0f;
+      s.dragY = moved ? my : 0.0f;
     }
     s.z = m.z;
+    s.lightX = cx;
+    s.lightY = cy;
     s.size = s.fresh ? size : s.size + (size - s.size) * 0.3f;
     s.lost = 0;
     s.age = std::min(s.age + 1, 1000);
   }
+  // (halos) a light missing for one or two pictures (a flame's picture not drawn for a moment) still flares: its
+  // halo is held (kFlareVisFs, slot state 5) as long as its place stays bright
+  const int held = calm ? 2 : 0;
   for (FlareSlot &s : flareSlot) {
     if (s.lost > 16)
       s.lost = -1;
-    if (s.lost > 0)
+    if (s.lost > held)
       s.age = 0;
+    // how much it holds the bloom back: halfway to "it flares" (1) or "it does not" (0) in each picture, so the
+    // bloom no longer flashes through in the picture its halo goes
+    if (s.lost < 0)
+      s.mask = 0.0f;
+    else
+      s.mask += ((s.lost <= held && s.age >= 4 ? 1.0f : 0.0f) - s.mask) * 0.5f;
   }
+  // (halos) a light that has just appeared within the halo of one that flares holds the bloom back with it at once:
+  // r331's torch from the side, whose flame's lower part is drawn as a light of its own now and then, bloomed for
+  // those pictures (up to 50 grey levels next to the flame)
+  if (calm)
+    for (FlareSlot &s : flareSlot)
+      if (s.lost == 0 && s.age < 4)
+        for (const FlareSlot &o : flareSlot)
+          if (&o != &s && o.lost >= 0 && o.lost <= held && o.age >= 4 &&
+              std::hypot(o.lightX - s.lightX, o.lightY - s.lightY) < 3.0f * o.r)
+            s.mask = std::max(s.mask, o.mask);
   // the ghosts: the three largest lights that flare, by size; each slot's share followed smoothly
   int order[kFlareSlots], ranked = 0;
   for (int i = 0; i < kFlareSlots; i++)
-    if (flareSlot[i].lost == 0 && flareSlot[i].age >= 4)
+    if (flareSlot[i].lost >= 0 && flareSlot[i].lost <= held && flareSlot[i].age >= 4)
       order[ranked++] = i;
   std::sort(order, order + ranked, [this](int a, int b) { return flareSlot[a].r > flareSlot[b].r; });
   static const float kShare[3] = {1.0f, 0.6f, 0.4f};
@@ -1266,9 +1370,12 @@ void GxCore::FlareTrack() {
     for (const FlareSlot &o : flareSlot)
       if (o.lost >= 0 && o.age >= 4 && std::hypot(o.x - s.x, o.y - s.y) < 2.5f * std::max(s.r, o.r))
         near++;
-    // and a big lamp (a box over 60 pixels: a floodlight) at most 40 % of a candle's star
+    // and a big lamp (a box over 60 pixels: a floodlight) at most 40 % of a candle's star. Since 1.3.1 a small lamp
+    // (candles, torches, wall and pole lamps; project owner 11.12.2026, "Ja, schwächer") glows 30 % less: 70 % up
+    // to a box of 90 pixels, where the big lamps' rule reaches 70 % as well; above that the same as before. Its size
+    // is followed (FlareTrack), so walking up to a lamp changes its glow smoothly.
     const float big = std::min(1.0f, std::max(0.0f, (s.size - 60.0f) / 60.0f));
-    const float want = (1.0f - 0.6f * big) / std::sqrt(static_cast<float>(std::max(1, near)));
+    const float want = std::min(0.7f, 1.0f - 0.6f * big) / std::sqrt(static_cast<float>(std::max(1, near)));
     s.crowd += (want - s.crowd) * 0.2f;
   }
   if (flareLog && flarePictures < 400) {
@@ -2354,21 +2461,25 @@ void GxCore::BloomHalos(float out[8][4]) const {
   std::memset(out, 0, sizeof(float) * 8 * 4);
   if (!flaresOn || !flareHalos)
     return;
-  // the lights that flare now (seen in 4 pictures in a row: FlareTrack), the largest first; the halo reaches about
-  // three times the light's radius (the flare shader's glow)
+  // the lights that flare now or did a moment ago (FlareTrack's mask: it follows "flares" softly, so the bloom does
+  // not flash through in the picture a halo goes, 1.3.1), the largest first; the halo reaches about three times the
+  // light's radius (the flare shader's glow). Since 1.3.1 the star stays put while its light jitters (up to 0.4 radii
+  // apart): held back around the middle of the two, a half of their distance further, so it covers both (around the
+  // star alone r332's floodlight, whose halo is hidden, bloomed more on one side; around the light alone the bloom of
+  // a jittering flame's far end flashed through)
   int n = 0;
   int order[kFlareSlots];
   for (int i = 0; i < kFlareSlots; i++)
-    if (flareSlot[i].lost == 0 && flareSlot[i].age >= 4)
+    if (flareSlot[i].lost >= 0 && flareSlot[i].mask > 0.02f)
       order[n++] = i;
   std::sort(order, order + n, [&](int a, int b) { return flareSlot[a].r > flareSlot[b].r; });
   const float sc = Sf(1);
   for (int k = 0; k < n && k < 8; k++) {
     const FlareSlot &s = flareSlot[order[k]];
-    out[k][0] = s.x * sc;
-    out[k][1] = s.y * sc;
-    out[k][2] = std::max(3.0f * s.r, 6.0f) * sc;
-    out[k][3] = 1.0f;
+    out[k][0] = (s.x + s.lightX) * 0.5f * sc;
+    out[k][1] = (s.y + s.lightY) * 0.5f * sc;
+    out[k][2] = (std::max(3.0f * s.r, 6.0f) + 0.5f * std::hypot(s.x - s.lightX, s.y - s.lightY)) * sc;
+    out[k][3] = std::min(1.0f, s.mask);
   }
 }
 void GxCore::SetDofStrong(bool on) { this->dofStrong = on; }
@@ -2594,6 +2705,7 @@ void GxCore::Run(const Re4GxChunk &chunk) {
   // card screens, results; project owner 04.11.2026: stars on the "NEUER VERSUCH oder LADEN" menu's letters)
   m.flareAfter = m.flaresOn && !m.skipDraws && !(chunk.flags & RE4_GX_CHUNK_STILL) ? m.FlareScan(chunk) : 0;
   m.flareDone = false;
+  m.flareTracked = false;
   m.flareCands.clear();
   // bloom (0.99.13): at the same place, before the lens flares (they are not bloomed again)
   m.bloomAfter = m.bloomLevel > 0 && !m.bloomFailed && !m.skipDraws && !(chunk.flags & RE4_GX_CHUNK_STILL)
@@ -2612,6 +2724,10 @@ void GxCore::Run(const Re4GxChunk &chunk) {
       at = m.Op(chunk, at);
     if (m.bloomAfter && !m.bloomDone && at >= m.bloomAfter) {
       m.bloomDone = true;
+      // (halos, 1.3.1) this picture's lights first, so the bloom is held back where they are now, not where they were
+      // a picture ago: a flame's far end bloomed for a picture whenever the flame jumped (r331's torch from the side)
+      if (m.flareHalos && m.flareAfter && !m.flareDone && at >= m.flareAfter)
+        m.FlareTrack();
       m.BloomPass();
     }
     if (m.flareAfter && !m.flareDone && at >= m.flareAfter)

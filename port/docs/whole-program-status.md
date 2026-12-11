@@ -1073,6 +1073,80 @@ Windows weiter angehalten.
   (gx_core, gx_gl, gx_vk, gx_renderer, gx_gl_shader, core_mode) ohne Fehler; Gradle `testCoreDebugUnitTest` 295 Tests
   0 Fehler, `lintCoreDebug` 0 Fehler, `check_translations` 11 Sprachen in Ordnung. Kein Kern-Build
   nötig: nur die Renderer der App (`port/android-decomp/app/src/main/cpp`), nichts in `port/whole`. Gerät ungeprüft.
+- **Halos ruhiger, CRT ohne größeres Blenden, Halos kleiner Lampen schwächer** (Entscheidungen des Projektinhabers
+  vom 11.12.2026 über den Koordinator nach seinem Bericht zur blauen Fackel des Händlers in r331, die mit Bloom Leicht
+  und Stark flackerte, in 1.2.10 genauso: F1 in der überarbeiteten Form (a)–(d), F2, F4 „Ja, schwächer“; F3 nicht).
+  Alles nur mit „Halos + lens flares“ (`flareHalos`); „Lens flares“ allein und Halos aus laufen wie in 1.3.1, die
+  Standardwerte bleiben. Ursache des Flackerns: die Fackel besteht aus zwei Flammenbildern (zusammen 79 GameCube-Pixel
+  hoch), die als zwei Lichter 26 Pixel auseinander abwechselnd verloren gingen; bei jedem Wechsel blendete ein Halo
+  aus, der neue ein, und der Bloom schien dazwischen durch. `FlareTrack` (gx_core.cpp):
+  - (a) Einzelbilder (Quellen aus einem Zeichenauftrag), die sich um mehr als 8 Pixel überlappen und zusammen höchstens
+    96 Pixel groß sind, sind ein Licht (zweiter Durchgang nach dem bisherigen Zusammenfassen). Der Kern einer Lampe aus
+    mehreren Schichten (Mast- und Wandlampe r331: 11–14 Zeichenaufträge) wird nie mit seinem Schein vereint und behält
+    seinen Halo (ein erster Versuch ohne diese Grenze nahm Mast- und Wandlampe den Halo). Ein Bild, das im anderen liegt
+    (Abstand der Mitten unter 0,35 der Größe, wie beim späteren Aussortieren), wird nicht angefügt: der Schein der
+    Mastlampe r331 sind etwa 17 von oben wachsende Bilder; zusammengefasst rückte das Licht 3 Pixel zum hellen Kern
+    (Halo anderthalbmal so stark), und der gewachsene Schein schluckte den Kern samt Halo. Das dritte Bild der Fackel
+    über beiden Flammen fällt genauso heraus; welche Flamme auch fehlt, das Licht bleibt an seinem Platz. Ein
+    Flammenbild innerhalb von 1,6 Radien eines in diesem Bild schon vergebenen Lichts gehört zu diesem (die Fackel von
+    der Seite; der untere Teil der Händlerfackel, ab und zu als eigenes Licht mit 2–3 Zeichenaufträgen einen Radius
+    unter ihr gezeichnet, nahm als eigener Platz der Fackel ihr Licht ab, sobald die Flamme kleiner wurde: Halo zehn
+    Bilder lang halb so hell). Der Kern einer Lampe liegt 1,8 Radien und mehr von ihrem Schein entfernt (Mast- und
+    Wandlampe r331) und behält seinen Halo. Ein Platz, der seit mehr als zwei Bildern fehlt oder erst seit weniger als
+    vier Bildern gesehen wird, zählt bei der Zuordnung einen Radius weiter weg (ein springendes Licht bleibt in seinem
+    eigenen Platz, statt einen alten oder jungen nebenan neu einzublenden).
+  - (b) Ein Licht, das ein oder zwei Bilder fehlt, behält seinen Halo: Platzzustand 5 in `kFlareVisFs` (Helligkeit
+    gehalten, solange die Stelle hell bleibt), es zählt weiter für die Geister und hält den Bloom zurück.
+  - (c) Der Stern bleibt stehen, solange das Licht innerhalb von 0,4 Radien bleibt; ein Sprung darüber hinaus nimmt ihn
+    nur bis an den Rand dieser Zone mit (nie mehr als 0,4 Radien hinter dem Licht). Bewegt sich das Licht zweimal
+    hintereinander deutlich (je mindestens ¼ Radius, innerhalb von 45° dieselbe Richtung: die Kamera dreht), springt der
+    Stern direkt hin. Gemessen wird dafür die Bewegung des Lichts selbst, nicht der Abstand zum Stern: zuckte die Flamme
+    zweimal nach oben, nahm die erste Fassung den Stern mit (r331 von der Seite). Weil der Stern so bis 0,4 Radien
+    neben der Mitte des Lichts stehen kann, misst `kFlareVisFs` die Helligkeit des Lichtkerns an der Mitte des Lichts
+    selbst (neue Uniform `light[32]`, ohne Halos der Platz wie bisher), nicht unter dem Stern: beim Gehen auf die
+    Feuerschalen in r201 saß der Stern sonst auf der Schale, die Halos waren 71 % statt 30 % schwächer.
+  - (d) Die Bloom-Zurückhaltung an den Halos (`BloomHalos`, `kBloomPickFs` `halo[].w`) folgt „es leuchtet“ jedes Bild
+    halb (`FlareSlot::mask`: 1 → 0,5 → 0,25 …, über zwei bis drei Bilder statt eines). Dazu zwei Fehler, die schon 1.3.1
+    hatte: der Bloom eines Bildes lief vor der Erfassung der Lichter desselben Bildes und hielt sich darum an die Lichter
+    des vorigen (mit Halos werden die Lichter jetzt vor dem Bloom erfasst, `flareTracked`); und ein neues Licht hielt den
+    Bloom erst nach vier Bildern zurück, auch mitten im Halo eines anderen (der untere Teil der Fackelflamme, ab und zu
+    als eigenes Licht gezeichnet: bis 50 Graustufen Bloom für ein Bild neben der Flamme). Ein neues Licht im Halo eines
+    leuchtenden hält ihn jetzt sofort mit zurück. Zurückgehalten wird um die Mitte zwischen Stern und Licht, um den
+    halben Abstand weiter (um den Stern allein bekam der Scheinwerfer in r332, dessen Halo verdeckt ist, auf einer Seite
+    mehr Bloom; um das Licht allein schien der Bloom am Ende einer zuckenden Flamme durch).
+  - F4: der Halo-Schein kleiner Lampen (Kerzen, Fackeln, Wand- und Mastlampen) hat 70 % der bisherigen Stärke
+    (`crowd` höchstens 0,7); große Lampen (die bestehende 40-%-Regel ab einer Box von 60 Pixeln) bleiben, wie sie sind:
+    bis 60 Pixel 70 %, zwischen 60 und 90 Pixeln gleitend auf 100 %, ab 90 Pixeln wie vorher; die Größe wird geglättet
+    verfolgt, darum kein Sprung beim Herangehen. Die Ringe (Geister) bleiben unverändert. Der Scheinwerfer in r332 zeigt
+    seinen Halo ohnehin nicht (verdeckt): dort ändert sich nichts.
+  - F2: `kCrtFs` nimmt die Verstärkung der CRT-Zeilen (`beam.z`, 1,18 / 1,42) an sehr hellen Stellen gleitend zurück
+    (Helligkeit 0,5 → 0,9 auf 1): helle Lampen blenden mit CRT nicht mehr größer, der Rest des Bildes bleibt.
+- **Geprüft (PC, GLES/Mesa und Vulkan/lavapipe, `gx_chunk_render` 332f84fe gegen neu, Aufnahmen in `~/p131b/rec`):**
+  - Halos aus, „Lens flares“ allein und CRT aus: byte-gleich zu 332f84fe, je 48 von 48 Bildern für aus, f1, b1, b2,
+    b2f1 und FXAA+b1f1 in r331 (zwei Aufnahmen), r332 und r201, GLES und Vulkan (48 Vergleiche).
+  - Fackel des Händlers r331, Halos + lens flares (vorher → neu): Änderung je Bild im Mittel 1,00 → 0,51, mit Bloom
+    Stark 1,14 → 0,62; lange Reihe (144 Bilder) Sprünge über 1,5 Graustufen 5 → 0 (größter Schritt 1,8 → 0,1), mit
+    Bloom Stark 6 → 0 (11,2 → 0,6).
+  - Fackel am rechten Rand (r331 still, Bloom Stark + Halos, das „33“-Maß der ruhigen Pixel neben der Flamme):
+    größter Sprung 33 → 11, Mittel 0,13 → 0,06; GLES und Vulkan gleich. Nur Halos: 33 → 7 (… > 15 Graustufen: 4 → 0).
+  - Mitlaufen beim Drehen (slowmerch, 150 Bilder): Stern höchstens 0,42 Radien neben dem Licht (95 % ≤ 0,36; 0,42 aus
+    Rundung: Radius 18, Zone 7,2 Pixel; zweite Drehreihe 0,39), 1.3.1: 0,04.
+  - F4, hinzugefügtes Licht (Halos + lens flares, vorher → neu): Mastlampe 10,3 → 8,3 (Weißfläche +436 → +332),
+    Wandlampe 3,7 → 2,1, blaue Fackel 3,6 → 3,0, Fackel am Rand 2,9 → 2,0, Feuerschalen r201 beim Gehen 1,4 → 0,9 (kein
+    Sprung); Ringe unverändert. Scheinwerfer r332 mit Bloom Stark + Halos: Weißfläche +220 → +212 (Halo dort verdeckt).
+  - F2 CRT Leicht am Scheinwerfer r332: Weißfläche +55 % → +29 % (Vulkan +56 % → +29 %), Pixel geändert 3,7 %, davon
+    unter Helligkeit 180 nur 0,4 %; Feuerschale r201 ×2,4 → ×1,8.
+  - `gx_gl_check` (GLES und Vulkan): 0 Fehler; NDK-Syntaxprüfung (gx_core, gx_gl, gx_vk, gx_renderer, gx_gl_shader,
+    core_mode; armeabi-v7a und arm64-v8a): 0 Fehler, 0 Warnungen; Gradle `testCoreDebugUnitTest` 295 Tests 0 Fehler,
+    `lintCoreDebug` 0 Fehler. Kein Kern-Build nötig (nur die Renderer der App). Nicht auf einem Gerät geprüft.
+  - Bilder: `builds\workthread-1.3.1\lights\final\` (README daneben).
+- **OUYA:** nichts geändert (Wunsch des Projektinhabers). Ein Nachbau bräuchte dieselben Stellen; in RE4-OUYA
+  (fb1ced10) ist `gx_gl.cpp` byte-gleich zu 332f84fe, in den anderen Dateien unterscheiden sich Licht-, Bloom- und
+  CRT-Teile nur in Kommentaren, der Diff lässt sich dort übertragen: `gx_core.h` `FlareSlot` (neu `dragX/dragY`,
+  `mask`, `lightX/lightY`) und `flareTracked`; `gx_core.cpp` `FlareTrack` (Zusammenfassen, Zuordnung, Stern, Halten,
+  Maske, F4 `crowd`), `BloomHalos` und die Reihenfolge Bloom/Lichter in der Zeichenschleife (`bloomAfter`);
+  `gx_fixed_shaders.h` `kFlareVisFs` (Zustand 5, Kern an der Mitte des Lichts), `kBloomPickFs` (`halo[].w`), `kCrtFs`
+  (F2); `gx_gl.cpp` und `gx_vk.cpp` je der Platzzustand und die neue Uniform `light` für `kFlareVisFs`.
 
 ## 1.3.0 (ab 11.12.2026, Branch `workthread-1211` auf 1.2.10 = 81cf3f91, ab 382a8a41 Branch `workthread-130`)
 
