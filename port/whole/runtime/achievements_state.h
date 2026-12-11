@@ -1,8 +1,8 @@
 // Own achievements (1.3.0; the project owner's decision of 11.12.2026: 20 own achievements with an overlay and a list in
-// the app menu, the rules of the proposal, Steady aim does not block): what is unlocked (with the time), what is still to
-// be shown, and the counters, without the game. runtime/achievements.cpp feeds it the game's events and keeps it in the
-// app's files (achievements.json in the data folder, never inside a save); tests/achievements_test.cpp checks it on the
-// PC. The app reads the same text (CoreBridge.achievementsState, PlayerBackup) and shows the names and texts itself.
+// the app menu, the rules of the proposal; the cheats' rule of the same day below): what is unlocked (with the time),
+// what is still to be shown, the counters and which cheats pause them, without the game. runtime/achievements.cpp
+// feeds it the game's events and keeps it in the app's files (achievements.json in the data folder, never inside a
+// save); tests/achievements_test.cpp checks it on the PC. The app reads the same text (CoreBridge.achievementsState, PlayerBackup) and shows the names and texts itself.
 //
 // The file (format 1), one line:
 //   {"format":1,"unlocked":[[id,seconds],...],"pending":[id,...],"counters":{"kills":n,"heads":n,"knife":n,
@@ -39,6 +39,22 @@ static const Goal kGoals[] = {
     {kKills, kHuntingSeason, 100}, {kHeads, kBetweenTheEyes, 50}, {kKnife, kCleanCut, 25}, {kSuplex, kRingTime, 10},
     {kTreasures, kMagpie, 30},     {kSpent, kBigSpender, 500000}, {kMedals, kFeelingBlue, 15},
 };
+
+// The cheats that pause the achievements (the project owner, 11.12.2026: those of the cheat page's sections PLAYER,
+// WEAPONS and GENERAL & INVENTORY; ENEMIES & ENVIRONMENT and everything under it never do; then "Steady Aim soll auch
+// sperren, sorry mein Fehler": no exception in PLAYER any more). runtime/cheats.cpp's switches: 1 infinite health,
+// 2 infinite ammo, 4 one-hit kill, 8 automatic QTEs, 512 invisibility, bit 31 Steady aim, and the story's stand-in
+// player character (7 << 5; its own section, kept: Leon's story counts played as Leon). Not: 256 the costumes (a look
+// only), 1024 random items with its seed (bits 11..30). "Stack items" (its step, 0: Standard) and the merchant's
+// "All weapons" / "All tune-ups" (bits 1, 2) come on their own. The weapons' and the case's one-time buttons mark the
+// game instead (runtime/cheats.cpp re4CheatPerform). Random enemies, More enemies, the health bars, Bloody mode and
+// HUNK's neck break are no cheat switches of these and never pause them. Unsigned: bit 31 is the int's sign.
+static const uint32_t kBlockingCheatBits = 1u | 2u | 4u | 8u | 512u | (7u << 5) | 0x80000000u;
+
+inline bool cheatsBlock(int cheatBits, int stackItems, int merchantAll)
+{
+    return ((uint32_t) cheatBits & kBlockingCheatBits) != 0 || stackItems != 0 || merchantAll != 0;
+}
 
 struct State {
     int64_t when[kCount + 1] = {};  // the unlock's time (seconds since 1970), 0: locked
