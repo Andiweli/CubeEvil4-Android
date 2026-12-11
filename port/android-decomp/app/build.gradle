@@ -41,7 +41,7 @@ android {
         applicationId 'com.ast.re4decomp'
         minSdk 21
         targetSdk 35
-        versionCode 144
+        versionCode 145
         // with the release's name: the app menu shows it ("(v0.41.0-alpha)", without the flavour's
         // suffix), the error report and the start screen as it is ("0.41.0-alpha-core"). Numbering
         // since 0.40.0 (decision of the project owner, 20.10.2026): each alpha raises the middle
@@ -88,10 +88,10 @@ android {
         // then 1.1.3 (on the branch workthread-113), then 1.1.4 and 1.1.5 (on the same branch), then 1.1.6 (on the branch
         // workthread-116), then 1.1.7 and 1.2.0 (on the same branch; the local 1.1.8, never released, became 1.2.0 with
         // the language packs: the project owner, 28.11.2026; versionCode 133, 132 was used by 1.1.8 test builds), then
-        // 1.2.1 (on the same branch), then 1.2.2 (branch workthread-122), then 1.2.3 (branch workthread-123), then 1.2.4 (branch workthread-124), then 1.2.5 (branch workthread-125), then 1.2.6 (branch workthread-126), then 1.2.7 (branch workthread-127), then 1.2.8 (branch workthread-128), then 1.2.9 (branch workthread-129), then 1.2.10 (branch workthread-1210), then 1.3.0 (branches workthread-1211 and workthread-130; called 1.2.11 until the project owner's decision of 11.12.2026, versionCode kept: 1.2.11 was never released). Since 0.99.1 the name is exactly
+        // 1.2.1 (on the same branch), then 1.2.2 (branch workthread-122), then 1.2.3 (branch workthread-123), then 1.2.4 (branch workthread-124), then 1.2.5 (branch workthread-125), then 1.2.6 (branch workthread-126), then 1.2.7 (branch workthread-127), then 1.2.8 (branch workthread-128), then 1.2.9 (branch workthread-129), then 1.2.10 (branch workthread-1210), then 1.3.0 (branches workthread-1211 and workthread-130; called 1.2.11 until the project owner's decision of 11.12.2026, versionCode kept: 1.2.11 was never released), then 1.3.1 (branch workthread-131). Since 0.99.1 the name is exactly
         // the release's tag on GitHub (AppUpdate compares the two): a suffix until 1.0 ("-rc"), none from 1.0 on (the
         // project owner, 07.11.2026)
-        versionName '1.3.0'
+        versionName '1.3.1'
         // a branch's test APK names itself with -Pre4.versionName (the Vulkan branch: "0.99.2-vulkan1"; AppUpdate
         // takes a different suffix word for the same version)
         if (project.hasProperty('re4.versionName')) versionName project.property('re4.versionName')

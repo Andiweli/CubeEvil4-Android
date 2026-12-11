@@ -1026,6 +1026,54 @@ Sprachpaket von rechts nach links, Regeln und Format in `sprachpakete.md` („Ar
   pixelgleich wie vorher. Die Speicherkarten-Frage beim Start bleibt englisch (wie beim Russischen). Nicht
   geprüft: Gerät, Disc 2, Ada/Söldner-Texte, Android-Import der ZIP.
 
+## 1.3.1 (ab 11.12.2026, Branch `workthread-131` auf 1.3.0 = dd6efc3a)
+
+versionName 1.3.1, versionCode 145, Releasetext `port/android-decomp/docs/releases/v1.3.1.md`. 1.3.0 ist veröffentlicht
+(Tag 1.3.0 = origin/master = dd6efc3a, vom Projektinhaber gesetzt). Arbeitsthread wie 1.3.0 (Worktree RE4-wt116, WSL
+`~/re4-wt116`, Tests `~/p131`), nur lokal; RE4-Fixed master per Fast-Forward, Push und Tags nur auf Wort des
+Projektinhabers über den Koordinator. Die OUYA hat die Bloom-Änderungen von 1.3.0 nie bekommen (nicht betroffen);
+Windows weiter angehalten.
+
+- **Bloom wieder wie in 1.2.10** (Projektinhaber, 11.12.2026, mit einem Bild einer blauen Feuerschale im Tunnel: „Die
+  Überarbeitung des Bloom-Effekts hat leider viele Fehler mitgebracht. Es ist alle Überbelichtet und Flackert beim
+  Bewegen. Baue es bitte wieder aus und um, auf die Version von davor die funktioniert hat.“). Beide Bloom-Commits von
+  1.3.0 sind ausgebaut: 9b3caa57 (der Schein durch die Umkehrung der Helligkeitskurve: `xfbBrightness`, `glow.y` in
+  `kBloomAddFs`, samt dem Newton-Schritt, den e47e55d3 für den Mittelweg dazugab) und 45d80f59 (Dämpfung auf dem Licht
+  selbst über das Alpha von `kBloomPickFs`/`kBloomBlurFs`, `BloomLook::step`/`curve`/`damp`/`dampPower`/`SpreadOf`,
+  breiter Schein 1,6 / 2,2 statt 0,7 / 0,9, Kern 0,8 / 1,0 statt 1,0 / 1,2). Kein `git revert`: die Commits teilen sich
+  `gx_core.cpp/h`, `gx_fixed_shaders.h` und `test_gx_gl.cpp` mit der Helligkeitskurve und Blood Mist, darum von Hand
+  zurückgebaut; `gx_gl.cpp` und `gx_vk.cpp` sind wieder genau 81cf3f91. Gegen 81cf3f91 bleiben in den Renderer-Dateien
+  nur Blood Mist und der Helligkeits-Mittelweg (`kCopyFs` `bright()`, unverändert). `test_gx_gl.cpp`: die Prüfung
+  „der Schein bei +50 / −30 so stark wie bei 64“ (9b3caa57, e47e55d3) entfällt; Kopierfilter- und Blood-Mist-Prüfungen
+  bleiben.
+- **Geprüft (PC):** `gx_chunk_render` von 81cf3f91, dd6efc3a und 1.3.1, je GLES und Vulkan, auf walk201a und r201
+  (die Feuerschalen der Halle), walk111a (Wandfackel) und r204 (Kerzenleuchter), Bloom Leicht und Stark bei
+  Spiel-Helligkeit Mitte (Summe 64), −30 (34) und +50 (114): Bloom an bei 64 und bei 34 **0 Pixel** anders als 1.2.10
+  (GLES und Vulkan, alle vier Szenen; bei −30 ist auch die Kurve die von 1.2.10); Bloom aus bei 64, 34 und 114 **0 Pixel**
+  anders als 1.3.0. Bei +50 legt der Bloom in dunkler Umgebung 60–64 % mehr Schein auf als in der Mitte (1.2.10 auf
+  seiner Kurve 44–50 %; 1.3.0 −6 %): der Mittelweg hellt die dunklen Teile und den Schein mit ihnen etwas stärker auf;
+  bei −30 40 % weniger, genau wie 1.2.10.
+- **Woher Überbelichtung und Flackern kamen** (am PC nachgestellt, das Gerät des Projektinhabers nicht; seine blaue
+  Feuerschale des Händlers war in keiner Aufnahme, darum r201: Leon geht 48 Bilder auf die Feuerschalen zu (`w201`)
+  und dreht sich (`t201`), Bloom Stark bei Mitte, 1.2.10 / 1.3.0 / 1.3.1 und 1.3.0 mit je einer seiner Änderungen
+  zurückgenommen über `RE4_GX_BLOOM_LOOK`). Überbelichtung: der stärkere, breitere Schein aus 45d80f59 (Stärke 0,9 →
+  2,2 bzw. 0,7 → 1,6): über das ganze Bild 72–74 % mehr Schein als 1.2.10, an der Schale 55 % mehr (25 statt 16
+  Graustufen), ein grauweißer Schleier über Säulen und Wand (`brazier-closeup-strong-GLES.png`). Flackern: die
+  Gesamtmenge des Scheins pulsiert in allen Fassungen gleich (das ist das Flackern der Flamme selbst, 9,4 / 9,5 %
+  gehend, 13,1 / 13,6 % drehend); an der Schale ändert sich der Schein von Bild zu Bild in 1.3.0 aber um 10 % (gehend)
+  bzw. 20 % (drehend) mehr Graustufen als in 1.2.10, und das kommt von der Stärke: 1.3.0 ohne Dämpfung oder mit alter
+  Breite ändert sich genauso viel oder mehr, nur die Dämpfung (alte Stärke) weniger als 1.2.10. Die Flamme treibt also
+  einen 2,4-mal so starken, breiteren Schein, und die Wand um jedes Feuer pulsiert sichtbar mit. Dazu, kleiner: die
+  Dämpfung schneidet den Schein an den Kanten der groben Bloom-Texel ab (eckige Ränder in der Nahaufnahme), gehend
+  etwas mehr Unruhe Pixel für Pixel an der Flamme. Die Umkehrung aus 9b3caa57 wirkt bei Mitte gar nicht und ist von
+  Bild zu Bild gleich: nicht die Ursache. Einen harten Ein-Aus-Fehler gibt es am PC nicht; Streifen aus 8 bzw. 12
+  Bildern in Folge (`flicker-walk201-…`, `flicker-turn201-…`: aus, 1.2.10, 1.3.0, 1.3.1).
+- **Bilder und weitere Prüfungen:** `builds\workthread-1.3.1\bloom` (`compare-<Szene>-<Stufe>-<GLES|Vulkan>.png`: 1.2.10 | 1.3.0 | 1.3.1, oben
+  Mitte, unten +50). `gx_gl_check` (Vulkan-Build: GL und Vulkan) 0 Fehler; NDK-Syntaxprüfung beider ABIs
+  (gx_core, gx_gl, gx_vk, gx_renderer, gx_gl_shader, core_mode) ohne Fehler; Gradle `testCoreDebugUnitTest` 295 Tests
+  0 Fehler, `lintCoreDebug` 0 Fehler, `check_translations` 11 Sprachen in Ordnung. Kein Kern-Build
+  nötig: nur die Renderer der App (`port/android-decomp/app/src/main/cpp`), nichts in `port/whole`. Gerät ungeprüft.
+
 ## 1.3.0 (ab 11.12.2026, Branch `workthread-1211` auf 1.2.10 = 81cf3f91, ab 382a8a41 Branch `workthread-130`)
 
 versionName 1.3.0, versionCode 144, Releasetext `port/android-decomp/docs/releases/v1.3.0.md`. Bis zur Entscheidung des

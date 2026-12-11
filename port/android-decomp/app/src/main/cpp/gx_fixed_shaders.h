@@ -680,9 +680,6 @@ constexpr char kBloomKeyFs[] =
 // key's scale. Where the lens flares draw
 // a halo at a light (halo: x, y, radius in EFB texels, w 1 while it is there) the light gives no bloom: the two never
 // glow at the same place. GL's and Vulkan's texels and fragments run the same way in each (row 0 = the EFB's row 0).
-// The alpha (1.3.0): how far the texel is itself a light, the taps' mean colour from the threshold to white
-// (smoothstep of its brightest channel): a near flame fills its texels (about 1), a candle of a few pixels is a small
-// share of one (little); kBloomAddFs damps the glow there.
 constexpr char kBloomPickFs[] =
     "#version 300 es\nprecision highp float;\nprecision highp int;\n"
     "uniform sampler2D src;\n"
@@ -699,7 +696,7 @@ constexpr char kBloomPickFs[] =
     "  ivec2 lo = ivec2(region.xy), hi = ivec2(region.xy + region.zw) - 1;\n"
     "  int n = int(size.w);\n"
     "  float d = size.z / size.w;\n"
-    "  vec3 c = vec3(0.0), m = vec3(0.0), a = vec3(0.0);\n"
+    "  vec3 c = vec3(0.0), m = vec3(0.0);\n"
     "  for (int j = 0; j < 4; j++) {\n"
     "    if (j >= n) break;\n"
     "    for (int i = 0; i < 4; i++) {\n"
@@ -708,23 +705,19 @@ constexpr char kBloomPickFs[] =
     "      vec3 t = texelFetch(src, q, 0).rgb;\n"
     "      float w = pow(clamp((max(t.r, max(t.g, t.b)) - th) * inv, 0.0, 1.0), keep.w);\n"
     "      c += t * w;\n"
-    "      a += t;\n"
     "      m = max(m, t * w);\n"
     "    }\n"
     "  }\n"
     "  vec3 g = mix(c / float(n * n), m, keep.x) * k.g;\n"
-    "  a /= float(n * n);\n"
-    "  float light = smoothstep(th, 1.0, max(a.r, max(a.g, a.b)));\n"
     "  vec2 at = p + 0.5 * size.z;\n"
     "  for (int h = 0; h < 8; h++) {\n"
     "    if (halo[h].w > 0.5) g *= smoothstep(0.55, 1.0, length(at - halo[h].xy) / max(halo[h].z, 1.0));\n"
     "  }\n"
-    "  o = vec4(g, light);\n"
+    "  o = vec4(g, 1.0);\n"
     "}\n";
 
 // Bloom, second: a soft blur along `dir.xy` (a texel of the bloom picture in its coordinates, times the spread), 9
-// texels of a Gaussian in 5 linear taps; `dir.zw` the picture's size. The alpha (the pick's light, 1.3.0) passes
-// through unblurred.
+// texels of a Gaussian in 5 linear taps; `dir.zw` the picture's size.
 constexpr char kBloomBlurFs[] =
     "#version 300 es\nprecision highp float;\n"
     "uniform sampler2D src;\n"
@@ -732,11 +725,10 @@ constexpr char kBloomBlurFs[] =
     "out vec4 o;\n"
     "void main() {\n"
     "  vec2 uv = gl_FragCoord.xy / dir.zw;\n"
-    "  vec4 s = texture(src, uv);\n"
-    "  vec3 c = s.rgb * 0.2270270270;\n"
+    "  vec3 c = texture(src, uv).rgb * 0.2270270270;\n"
     "  c += (texture(src, uv + dir.xy * 1.3846153846).rgb + texture(src, uv - dir.xy * 1.3846153846).rgb) * 0.3162162162;\n"
     "  c += (texture(src, uv + dir.xy * 3.2307692308).rgb + texture(src, uv - dir.xy * 3.2307692308).rgb) * 0.0702702703;\n"
-    "  o = vec4(c, s.a);\n"
+    "  o = vec4(c, 1.0);\n"
     "}\n";
 
 // Bloom, third: the glow laid over the EFB (the colour only) over the scene's part (`region`, its texels; the scissor
@@ -744,19 +736,8 @@ constexpr char kBloomBlurFs[] =
 // already bright gains little, a flame keeps its drawing instead of turning into a white blot; until then added one +
 // one): the wide glow (`bloom`, after all blurs) times
 // size.w and, since 0.99.14, the narrow one (`core`, after the first blur: near a small light it is still bright)
-// times core.x; size.xy the bloom picture's texels, size.z the EFB texels a bloom texel spans. glow.y (1.3.0): the
-// game's brightness of the display copy (GxCore::xfbBrightness, g; 1 the middle). The display copy makes the EFB's
-// colour c into f(c) (kCopyFs), the glow with it; laid on as f's inverse of the glow instead, the glow comes out after
-// the copy as strong as at the middle. The darker settings (g < 1): f = 1 - (1 - c)^g (1.2.10), its inverse
-// 1 - (1 - glow)^(1 / g), and a screen passes through it unchanged: exactly as at the middle, everywhere. The brighter
-// ones (g > 1, 1.3.0 the middle way, 0.5 (1 - (1 - c)^g) + 0.5 min(c g, 1)): exactly over black (dark surroundings),
-// over a lit part a little stronger (the half min(c g, 1) is no curve a screen passes through unchanged; at +50 over a
-// dark grey 40 about 7 of 255 more, without the inverse 57 more). Its inverse: x = 1 - (1 - glow)^(1 / g) as for the
-// darker ones and one Newton step to f(x) = glow (f's slope 0.5 g ((1 - x)^(g - 1) + [g x < 1]),
-// (1 - x)^(g - 1) = (1 - glow) / (1 - x): no second pow); within 0.2 of 255 of the exact inverse for glows up to 0.6.
-// glow.z, glow.w (1.3.0, BloomLook::damp, dampPower): on the light itself (the core's alpha, kBloomPickFs) the glow
-// times 1 - z * light^w: a near flame keeps its own colours, the glow lies around it (a tester: "it makes fire too
-// much milky when nearer").
+// times core.x; size.xy the bloom picture's texels, size.z the EFB texels a bloom texel spans. (1.3.1: 1.2.10's
+// bloom again: the project owner found 1.3.0's glaring and flickering while moving.)
 constexpr char kBloomAddFs[] =
     "#version 300 es\nprecision highp float;\n"
     "uniform sampler2D bloom;\n"
@@ -767,17 +748,7 @@ constexpr char kBloomAddFs[] =
     "out vec4 o;\n"
     "void main() {\n"
     "  vec2 t = (gl_FragCoord.xy - region.xy) / size.z / size.xy;\n"
-    "  vec4 n = texture(core, t);\n"
-    "  vec3 c = texture(bloom, t).rgb * size.w + n.rgb * glow.x;\n"
-    "  if (glow.z > 0.0) c *= 1.0 - glow.z * pow(n.a, glow.w);\n"
-    "  if (glow.y < 1.0) c = 1.0 - pow(max(1.0 - c, vec3(0.0)), vec3(1.0 / glow.y));\n"
-    "  else if (glow.y > 1.0) {\n"
-    "    c = clamp(c, 0.0, 1.0);\n"
-    "    vec3 x = 1.0 - pow(1.0 - c, vec3(1.0 / glow.y));\n"
-    "    vec3 slope = glow.y * ((1.0 - c) / max(1.0 - x, vec3(0.0001)) + step(glow.y * x, vec3(1.0)));\n"
-    "    c = clamp(x - (min(glow.y * x, vec3(1.0)) - c) / max(slope, vec3(0.001)), 0.0, 1.0);\n"
-    "  }\n"
-    "  o = vec4(c, 0.0);\n"
+    "  o = vec4(texture(bloom, t).rgb * size.w + texture(core, t).rgb * glow.x, 0.0);\n"
     "}\n";
 
 // --- real-time shadows of the figures and objects (GxCore::ShadowMark) ----------------------------------------------
