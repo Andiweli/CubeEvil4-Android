@@ -1981,10 +1981,15 @@ struct GxRenderer::Impl {
     fs += half ? "  vec4 c = 0.25 * (texture2D(src, vUv - texel) + texture2D(src, vUv + vec2(texel.x, -texel.y)) + "
                  "texture2D(src, vUv + vec2(-texel.x, texel.y)) + texture2D(src, vUv + texel));\n"
                : "  vec4 c = texture2D(src, vUv);\n";
-    // the brightness (key 128): pow(0, g) left out (a GPU's exp2(g * log2(0)) need not give 0), so white stays white
+    // the brightness (key 128): pow(0, g) left out (a GPU's exp2(g * log2(0)) need not give 0), so white stays white.
+    // 1.2.11-OUYA, the middle way on the brighter side only (a tester on 1.2.10: "a bit blurry look"; the project owner:
+    // "Mittelweg nur auf der hellen Seite", 11.12.2026): above the middle (g > 1) half that curve and half the
+    // GameCube's gain clipped at white, 0.5 (1 - (1 - c)^g) + 0.5 min(c g, 1): more contrast than 1.2.10, the bright
+    // parts burn out far less than until 1.2.9; below the middle (g < 1) 1.2.10's curve unchanged.
     if (key & 128)
       fs += "  vec3 d = max(1.0 - c.rgb, vec3(0.0));\n"
-            "  c.rgb = 1.0 - step(vec3(1.0 / 65536.0), d) * pow(max(d, vec3(1.0 / 65536.0)), vec3(gain));\n";
+            "  vec3 b = 1.0 - step(vec3(1.0 / 65536.0), d) * pow(max(d, vec3(1.0 / 65536.0)), vec3(gain));\n"
+            "  c.rgb = gain > 1.0 ? 0.5 * b + 0.5 * min(c.rgb * gain, vec3(1.0)) : b;\n";
     else if (key & 64)
       fs += "  c.rgb = min(c.rgb * gain, vec3(1.0));\n";
     if (mode == 3 || mode == 4)
