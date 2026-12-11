@@ -3837,7 +3837,7 @@ void TestFog(re4gx::GxRenderer &r) {
   Check(Near(p, 128, 128, 128, 2), "fog: linear, half way at depth 0.5");
   if (!Near(p, 128, 128, 128, 2))
     Print("fog", p);
-  // (1.2.11) Blood Mist (SetFogTint): off the fog as before; light and strong turn the thick white fog (depth 0.9)
+  // (1.3.0) Blood Mist (SetFogTint): off the fog as before; light and strong turn the thick white fog (depth 0.9)
   // blood red (its brightness 255 * 0.75, no brighter than 105: 105, 34, 44 at strong), the thin fog at depth 0.1
   // hardly (smoothstep(0.2, 0.85, fog))
   const auto mist = [&](int level, float depth) {
@@ -3916,7 +3916,7 @@ void TestShaderVariety(re4gx::GxRenderer &r) {
 // copy filter taps (BP 0x53/0x54, 1/64 each) of the display copy sum to 64 at
 // the normal setting; more brightens, less darkens the copied picture. Since
 // 1.2.10 a display copy away from 64 takes it as brightness (kCopyFs), 1 - (1 - c)^g with g = sum / 64, white stays
-// white; since 1.2.11 the brighter settings the middle way: half that, half the GameCube's gain c * g, clipped (until
+// white; since 1.3.0 the brighter settings the middle way: half that, half the GameCube's gain c * g, clipped (until
 // 1.2.10); the darker ones as in 1.2.10 (the project owner: "Nur Helle Seite."): grey 100 becomes 120 at sum 79, 164
 // at 114 (+50), 216 at 160 (1.2.10: 117, 150, 182; until then 123, 178, 250), 81 at 49 and 59 at 34 (the darkest;
 // until 1.2.10 77, 53); white stays white at 34 (until 1.2.10 135) and at 114.
@@ -4126,7 +4126,7 @@ void TestBloom(re4gx::GxRenderer &r, const char *tag) {
                   level);
     Check(sky > 0 && sky <= lamp + 4, what);
   }
-  // 1.2.11 (a tester: "bloom to be overexposed" with the game's brightness up): the display copy brightens (or darkens)
+  // 1.3.0 (a tester: "bloom to be overexposed" with the game's brightness up): the display copy brightens (or darkens)
   // the EFB and the glow with it; the glow goes on through the inverse of the last display copy's curve
   // (kBloomAddFs), so in the XFB it lies over the room as the same screen as at the middle. The darker settings
   // (1.2.10's 1 - (1 - c)^g, the darkest sum 34): exactly, over the black and the grey room. The brighter ones (the

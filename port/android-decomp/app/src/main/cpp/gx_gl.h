@@ -358,7 +358,7 @@ public:
   // "Survival horror" (pale colours, harder contrast); level 1 light (half), 2 strong. One pass over every display
   // copy after the PSone demake's, into a texture of its own that Xfb() and Present show. Movies too.
   void SetColour(int mode, int level);
-  // (1.2.11) Blood Mist, the game's fog turned blood red: 0 off, 1 light, 2 strong (GxCore::fogTint). Every
+  // (1.3.0) Blood Mist, the game's fog turned blood red: 0 off, 1 light, 2 strong (GxCore::fogTint). Every
   // fog shader has it (a uniform, no shaders of its own): switching costs nothing.
   void SetFogTint(int level);
   // Lens flares (wish of the project owner, 04.11.2026; off by default): a small, faint glow and streak around

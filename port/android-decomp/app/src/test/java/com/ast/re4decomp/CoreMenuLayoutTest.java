@@ -1613,7 +1613,7 @@ public class CoreMenuLayoutTest {
     }
   }
 
-  /** Blood Mist, 1.2.11 (the project owner: "Ja, Blood Mist"): a row of its own under the colour on Display, off by
+  /** Blood Mist, 1.3.0 (the project owner: "Ja, Blood Mist"): a row of its own under the colour on Display, off by
    *  default, Off -> Light -> Strong, its own line of help; the name the same in every language. */
   @Test public void bloodMistMovesThroughThreeSteps() throws Exception {
     try (var controller = Robolectric.buildActivity(Activity.class).create()) {

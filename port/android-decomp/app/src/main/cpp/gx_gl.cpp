@@ -2489,7 +2489,7 @@ struct GlRenderer final : GxCore {
     glUseProgram(bloomAdd);
     glUniform4f(bloomAddRegion, float(region[0]), float(region[1]), float(region[2]), float(region[3]));
     glUniform4f(bloomAddSize, float(bw), float(bh), float(f), look.strength);
-    glUniform4f(bloomAddGlow, look.core, xfbBrightness, look.damp, look.dampPower);  // y: the game's brightness (1.2.11)
+    glUniform4f(bloomAddGlow, look.core, xfbBrightness, look.damp, look.dampPower);  // y: the game's brightness (1.3.0)
     glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_COLOR);  // a screen (kBloomAddFs)
     glActiveTexture(GL_TEXTURE1);
     glBindTexture(GL_TEXTURE_2D, bloomTex[2]);

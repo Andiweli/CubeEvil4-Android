@@ -1026,9 +1026,11 @@ Sprachpaket von rechts nach links, Regeln und Format in `sprachpakete.md` („Ar
   pixelgleich wie vorher. Die Speicherkarten-Frage beim Start bleibt englisch (wie beim Russischen). Nicht
   geprüft: Gerät, Disc 2, Ada/Söldner-Texte, Android-Import der ZIP.
 
-## 1.2.11 (ab 11.12.2026, Branch `workthread-1211` auf 1.2.10 = 81cf3f91)
+## 1.3.0 (ab 11.12.2026, Branch `workthread-1211` auf 1.2.10 = 81cf3f91, ab 382a8a41 Branch `workthread-130`)
 
-versionName 1.2.11, versionCode 144, Releasetext `port/android-decomp/docs/releases/v1.2.11.md`. 1.2.10 ist seit
+versionName 1.3.0, versionCode 144, Releasetext `port/android-decomp/docs/releases/v1.3.0.md`. Bis zur Entscheidung des
+Projektinhabers vom 11.12.2026 hieß dieser Stand 1.2.11 (nie veröffentlicht, nie gepusht); mit den eigenen Erfolgen wird
+er 1.3.0, der versionCode bleibt 144. Die Bilderordner `builds\workthread-1.2.11\…` behalten ihren Namen. 1.2.10 ist seit
 10.12.2026 veröffentlicht (Tag 1.2.10 = origin/master = 81cf3f91, Android- und OUYA-APK). Arbeitsthread wie 1.2.10
 (Worktree RE4-wt116, WSL `~/re4-wt116`, Tests `~/p1211`), nur lokal; RE4-Fixed master per Fast-Forward, Push und Tags
 nur auf Wort des Projektinhabers über den Koordinator. Nächster freier Patch 0278. Prüfrunde vom 11.12.2026 (fünf

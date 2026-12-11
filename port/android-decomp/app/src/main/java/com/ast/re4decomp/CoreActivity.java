@@ -435,7 +435,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
   static final int FPS_PLACES = 5;
   private int fpsPlace;
   private WindowInsets fpsInsets;
-  // (1.2.11) the Information HUD's box last sent to the core (sendHudBox)
+  // (1.3.0) the Information HUD's box last sent to the core (sendHudBox)
   private final float[] hudBoxSent = new float[4];
   // the camera cutout's last line in the error log (cutoutInsets)
   private String cutoutLine = "";
@@ -635,7 +635,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       placeFps();
       return insets;
     });
-    // (1.2.11) its box to the core: a minimap at the top keeps below it (CoreBridge.setMinimapAvoid)
+    // (1.3.0) its box to the core: a minimap at the top keeps below it (CoreBridge.setMinimapAvoid)
     fpsView.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> sendHudBox());
     showFps(fpsPlace(getSharedPreferences(GRAPHICS_PREFS, MODE_PRIVATE)));
     // the touch controls above everything
@@ -1034,7 +1034,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
   }
 
   /**
-   * (1.2.11) The Information HUD's box as parts of the screen (the game's surface fills the window) to the core while
+   * (1.3.0) The Information HUD's box as parts of the screen (the game's surface fills the window) to the core while
    * it shows, else none: a minimap at a top place moves below it where they would meet (minimap_view.h re4mm::Below).
    * Sent when it changes.
    */

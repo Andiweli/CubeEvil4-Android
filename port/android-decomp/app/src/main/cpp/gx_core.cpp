@@ -645,7 +645,7 @@ void GxCore::FillPixel(const ShaderKey &k) {
   px.fog[1][0] = static_cast<float>((bp[0xF2] >> 16) & 255);
   px.fog[1][1] = static_cast<float>((bp[0xF2] >> 8) & 255);
   px.fog[1][2] = static_cast<float>(bp[0xF2] & 255);
-  // (1.2.11) Blood Mist: how far the fog turns red (GxFragmentShader's fog: 0 off, 0.6 light, 1 strong)
+  // (1.3.0) Blood Mist: how far the fog turns red (GxFragmentShader's fog: 0 off, 0.6 light, 1 strong)
   px.fog[1][3] = fogTint >= 2 ? 1.0f : fogTint == 1 ? 0.6f : 0.0f;
   for (int i = 0; i < 8; i++) {
     px.coordSize[i][0] = static_cast<float>((bp[0x30 + 2 * i] & 0xFFFF) + 1);
@@ -2307,7 +2307,7 @@ const GxCore::BloomLook &GxCore::BloomLookOf(int level) {
   // budget for bright pictures (the title's sky about as before, a muzzle flash at least as before), laid over as a
   // screen (kBloomAddFs). Chosen on the PC with the renders of r111, r113, r11a, r11c, r105, r203, r209, r20a, the
   // dock (r11b), muzzle flashes and the EU title (port/docs/whole-program-status.md, 0.99.14).
-  // 1.2.11 (a tester: "it makes fire too much milky when nearer. Bloom should spread widely not doing the fire
+  // 1.3.0 (a tester: "it makes fire too much milky when nearer. Bloom should spread widely not doing the fire
   // milky"; the project owner after the pictures: "Beides einbauen", 11.12.2026): until then the narrow core (light
   // 1.0, strong 1.2) and the wide glow (0.7 / 0.9) lay on the flame itself and turned a near fire into a white blot,
   // the glow around it hardly wider than the flame. Now the core a little lower (0.8 / 1.0), the wide glow stronger
@@ -3633,13 +3633,13 @@ void GxCore::EfbCopy(std::uint32_t control) {
   // clipped at white, so the bright parts burnt out from about +10 on, like a camera's exposure (the project
   // owner, 10.12.2026). A display copy away from the middle takes it as brightness now (kCopyFs, a negative gain):
   // the dark parts as bright as before, white stays white. The middle (64) stays the same, pixel for pixel; texture
-  // copies (the game's effects read them) keep the GameCube's gain. 1.2.11: on the bright side the middle way, half
+  // copies (the game's effects read them) keep the GameCube's gain. 1.3.0: on the bright side the middle way, half
   // that curve and half the gain (kCopyFs; a tester: "a bit blurry look"; the project owner: "Beides einbauen", "Nur
   // Helle Seite.").
   if (toXfb && !depth && p.gain != 1.0f)
     p.gain = -p.gain;
   if (toXfb && !depth)
-    xfbBrightness = p.gain < 0.0f ? -p.gain : 1.0f;  // (1.2.11) for the bloom's next glow (kBloomAddFs)
+    xfbBrightness = p.gain < 0.0f ? -p.gain : 1.0f;  // (1.3.0) for the bloom's next glow (kBloomAddFs)
   // the TV filter: a display copy blends the lines above and below with the copy filter's taps (they
   // hold the gain as well), one original line (the scale) apart
   if (toXfb && !depth && tvFilter) {

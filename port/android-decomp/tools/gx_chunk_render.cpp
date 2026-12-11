@@ -315,7 +315,7 @@ int main(int argc, char **argv) {
       if (const char *colour = std::getenv("RE4_GX_COLOUR"))
         std::sscanf(colour, "%d,%d", &colourMode, &colourLevel);
       renderer->SetColour(colourMode, colourLevel);
-      // RE4_GX_FOG_TINT=1|2: (1.2.11) Blood Mist, the fog blood red (SetFogTint)
+      // RE4_GX_FOG_TINT=1|2: (1.3.0) Blood Mist, the fog blood red (SetFogTint)
       const char *fogTint = std::getenv("RE4_GX_FOG_TINT");
       renderer->SetFogTint(fogTint ? std::atoi(fogTint) : 0);
       const char *fxaa = std::getenv("RE4_GX_FXAA");

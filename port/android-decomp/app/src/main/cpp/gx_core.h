@@ -221,7 +221,7 @@ struct GxCore {
   // own, shown while colourShown
   int colourMode = 0;
   float colourStrength = 0.5f;
-  // (1.2.11) Blood Mist (the menu, the project owner: "Ja, Blood Mist", 11.12.2026; SetFogTint): 0 off, 1 light,
+  // (1.3.0) Blood Mist (the menu, the project owner: "Ja, Blood Mist", 11.12.2026; SetFogTint): 0 off, 1 light,
   // 2 strong; the fog colour the game sets (GX fog, FillPixel) turned deep red by its brightness, so only what the
   // fog covers turns red
   int fogTint = 0;
@@ -728,7 +728,7 @@ struct GxCore {
   int bloomLevel = 0;  // 0 off, 1 light, 2 strong
   bool bloomFailed = false, bloomDone = false;
   std::uint32_t bloomAfter = 0;  // the op offset after the scene's last 3D draw (0: no bloom in this chunk)
-  // (1.2.11) The game's brightness option of the last display copy (EfbCopy: the copy filter's sum / 64; 1 the
+  // (1.3.0) The game's brightness option of the last display copy (EfbCopy: the copy filter's sum / 64; 1 the
   // middle). The display copy brightens everything in the EFB, the bloom's glow as well (at +50 about 1.5 to 1.8
   // times in the dark parts, a tester: "bloom to be overexposed"); kBloomAddFs lays the glow on through the
   // inverse of that curve (kCopyFs, the middle way), so after the display copy it is as strong as at the middle.
@@ -742,7 +742,7 @@ struct GxCore {
     float keepMax;   // a bloom texel's share of its brightest tap (the rest their mean; 0.99.14)
     float cap, least;  // the budget: the scene's share at full weight above which the bloom scales down, at most to least
     float power;       // a tap's weight: its way from the threshold to white, to this power (0.99.13: 2)
-    // (1.2.11, a tester: "it makes fire too much milky when nearer. Bloom should spread widely") the n-th blur
+    // (1.3.0, a tester: "it makes fire too much milky when nearer. Bloom should spread widely") the n-th blur
     // pair spreads 1 + step * n + curve * n^2 texels a tap (until now 1 + 0.5 n); damp: where the scene itself is a
     // light (kBloomPickFs: a bloom texel's mean colour from the threshold to white, carried unblurred in the alpha of
     // the blurs) the glow down to 1 - damp * that^dampPower, so a near flame keeps its colours while the glow around

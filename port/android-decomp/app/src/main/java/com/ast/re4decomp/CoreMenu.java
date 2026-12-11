@@ -43,7 +43,7 @@ import java.util.Locale;
 final class CoreMenu extends Dialog {
   /** The minimap's "Treasures and items" (1.1.6, graphics settings): 0 off, 1 on, 2 with the hidden ones. */
   static final String MINIMAP_PICKUPS = "minimapPickups";
-  // (1.2.11) the minimap's place (0 bottom left, 1 top left, 2 top right) and size (0 small, 1 medium, 2 large)
+  // (1.3.0) the minimap's place (0 bottom left, 1 top left, 2 top right) and size (0 small, 1 medium, 2 large)
   static final String MINIMAP_PLACE = "minimapPlace", MINIMAP_SIZE = "minimapSize";
   interface Host {
     /** Picture options changed (the preferences hold them). */
@@ -898,18 +898,18 @@ final class CoreMenu extends Dialog {
   static int colourLevel(SharedPreferences g) {
     return g.getInt(COLOUR_LEVEL, 1) >= 2 ? 2 : 1;
   }
-  /** (1.2.11) The row "Blood Mist" under the colour (the project owner: "Ja, Blood Mist", 11.12.2026): the game's fog
+  /** (1.3.0) The row "Blood Mist" under the colour (the project owner: "Ja, Blood Mist", 11.12.2026): the game's fog
    *  blood red; 0 off (the default), 1 light, 2 strong. */
   static final String BLOOD_MIST = "bloodMist";
   static int bloodMist(SharedPreferences g) {
     return Math.max(0, Math.min(2, g.getInt(BLOOD_MIST, 0)));
   }
-  /** (1.2.11) The minimap's place: 0 bottom left (the default, the place it always had), 1 top left, 2 top right. */
+  /** (1.3.0) The minimap's place: 0 bottom left (the default, the place it always had), 1 top left, 2 top right. */
   static int minimapPlace(SharedPreferences g) {
     int p = g.getInt(MINIMAP_PLACE, 0);
     return p >= 0 && p <= 2 ? p : 0;
   }
-  /** (1.2.11) The minimap's size: 0 small, 1 medium (the default, the size it always had), 2 large. */
+  /** (1.3.0) The minimap's size: 0 small, 1 medium (the default, the size it always had), 2 large. */
   static int minimapSize(SharedPreferences g) {
     int z = g.getInt(MINIMAP_SIZE, 1);
     return z >= 0 && z <= 2 ? z : 1;
@@ -1364,7 +1364,7 @@ final class CoreMenu extends Dialog {
       CoreBridge.setColour(colourMode(graphics), next);
     });
     valueLabel(strength[0], R.string.ingame_colour_strength, sharpenLabels[colourLevel(graphics)], colourMode(graphics) != 0);
-    // (1.2.11) Blood Mist under it (the project owner: "Ja, Blood Mist", 11.12.2026): the game's fog blood red; off,
+    // (1.3.0) Blood Mist under it (the project owner: "Ja, Blood Mist", 11.12.2026): the game's fog blood red; off,
     // light, strong; the name stays English in every language
     selector(buttonsRow(colours), R.string.ingame_blood_mist, texts(sharpenLabels), bloodMist(graphics), 0, next -> {
       graphics.edit().putInt(BLOOD_MIST, next).apply();
@@ -1392,7 +1392,7 @@ final class CoreMenu extends Dialog {
         s(R.string.ingame_on), s(R.string.ingame_minimap_pickups_hidden)}, pickNow, 0, mode -> {
           graphics.edit().putInt(MINIMAP_PICKUPS, mode).apply(); CoreBridge.setMinimapPickups(mode);
         });
-    // (1.2.11, the project owner's decision 11.12.2026: three fixed places, three sizes) the minimap's place and size
+    // (1.3.0, the project owner's decision 11.12.2026: three fixed places, three sizes) the minimap's place and size
     // under it: Bottom left (as always), Top left, Top right; Small, Medium (as always), Large; only with the minimap on
     MenuLayout.Buttons placeRow = buttonsRow(features);
     pickups[1] = selector(placeRow, R.string.ingame_minimap_place, texts(new int[] {R.string.ingame_fps_bottom_left,

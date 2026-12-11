@@ -759,7 +759,7 @@ std::string GxFragmentShader(const ShaderKey &k) {
       else if (fsel == 7)
         out += "  fog = 1.0 - fog;\n  fog = exp2(-8.0 * fog * fog);\n";
       out += "  int ifog = int(round(fog * 256.0));\n";
-      // (1.2.11) Blood Mist (fogParam[1].w, GxCore::fogTint): the fog's colour turns a dark crimson by
+      // (1.3.0) Blood Mist (fogParam[1].w, GxCore::fogTint): the fog's colour turns a dark crimson by
       // its brightness (black fog stays black, pale fog no brighter than 105), the more the thicker the fog is here:
       // near things (little fog) keep their colours, the haze far away turns red
       out += "  vec3 fogCol = fogParam[1].xyz;\n"

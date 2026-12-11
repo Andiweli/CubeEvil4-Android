@@ -23,7 +23,7 @@ constexpr char kQuadVs[] = "#version 300 es\n"
 // white; below 0 a display copy with the game's brightness option away from its middle (GxCore::EfbCopy): -gain as
 // brightness, 1 - (1 - c)^g: the dark parts as bright as the GameCube's gain makes them, white stays white and the
 // bright parts keep their drawing instead of burning out (the project owner, 10.12.2026: "mehr Exposure statt
-// Brightness"); the TV filter's taps (they hold the gain) blend first, divided by it. Since 1.2.11 the middle way
+// Brightness"); the TV filter's taps (they hold the gain) blend first, divided by it. Since 1.3.0 the middle way
 // (a tester on 1.2.10: "it's making a bit blurry look"; the project owner after the pictures: "Beides einbauen",
 // 11.12.2026): half that curve, half the GameCube's gain clipped at white, min(c g, 1): more contrast in the middle
 // and bright tones than 1.2.10, the bright parts burn out far less than until 1.2.10. Only on the bright side (g > 1;
@@ -680,7 +680,7 @@ constexpr char kBloomKeyFs[] =
 // key's scale. Where the lens flares draw
 // a halo at a light (halo: x, y, radius in EFB texels, w 1 while it is there) the light gives no bloom: the two never
 // glow at the same place. GL's and Vulkan's texels and fragments run the same way in each (row 0 = the EFB's row 0).
-// The alpha (1.2.11): how far the texel is itself a light, the taps' mean colour from the threshold to white
+// The alpha (1.3.0): how far the texel is itself a light, the taps' mean colour from the threshold to white
 // (smoothstep of its brightest channel): a near flame fills its texels (about 1), a candle of a few pixels is a small
 // share of one (little); kBloomAddFs damps the glow there.
 constexpr char kBloomPickFs[] =
@@ -723,7 +723,7 @@ constexpr char kBloomPickFs[] =
     "}\n";
 
 // Bloom, second: a soft blur along `dir.xy` (a texel of the bloom picture in its coordinates, times the spread), 9
-// texels of a Gaussian in 5 linear taps; `dir.zw` the picture's size. The alpha (the pick's light, 1.2.11) passes
+// texels of a Gaussian in 5 linear taps; `dir.zw` the picture's size. The alpha (the pick's light, 1.3.0) passes
 // through unblurred.
 constexpr char kBloomBlurFs[] =
     "#version 300 es\nprecision highp float;\n"
@@ -744,17 +744,17 @@ constexpr char kBloomBlurFs[] =
 // already bright gains little, a flame keeps its drawing instead of turning into a white blot; until then added one +
 // one): the wide glow (`bloom`, after all blurs) times
 // size.w and, since 0.99.14, the narrow one (`core`, after the first blur: near a small light it is still bright)
-// times core.x; size.xy the bloom picture's texels, size.z the EFB texels a bloom texel spans. glow.y (1.2.11): the
+// times core.x; size.xy the bloom picture's texels, size.z the EFB texels a bloom texel spans. glow.y (1.3.0): the
 // game's brightness of the display copy (GxCore::xfbBrightness, g; 1 the middle). The display copy makes the EFB's
 // colour c into f(c) (kCopyFs), the glow with it; laid on as f's inverse of the glow instead, the glow comes out after
 // the copy as strong as at the middle. The darker settings (g < 1): f = 1 - (1 - c)^g (1.2.10), its inverse
 // 1 - (1 - glow)^(1 / g), and a screen passes through it unchanged: exactly as at the middle, everywhere. The brighter
-// ones (g > 1, 1.2.11 the middle way, 0.5 (1 - (1 - c)^g) + 0.5 min(c g, 1)): exactly over black (dark surroundings),
+// ones (g > 1, 1.3.0 the middle way, 0.5 (1 - (1 - c)^g) + 0.5 min(c g, 1)): exactly over black (dark surroundings),
 // over a lit part a little stronger (the half min(c g, 1) is no curve a screen passes through unchanged; at +50 over a
 // dark grey 40 about 7 of 255 more, without the inverse 57 more). Its inverse: x = 1 - (1 - glow)^(1 / g) as for the
 // darker ones and one Newton step to f(x) = glow (f's slope 0.5 g ((1 - x)^(g - 1) + [g x < 1]),
 // (1 - x)^(g - 1) = (1 - glow) / (1 - x): no second pow); within 0.2 of 255 of the exact inverse for glows up to 0.6.
-// glow.z, glow.w (1.2.11, BloomLook::damp, dampPower): on the light itself (the core's alpha, kBloomPickFs) the glow
+// glow.z, glow.w (1.3.0, BloomLook::damp, dampPower): on the light itself (the core's alpha, kBloomPickFs) the glow
 // times 1 - z * light^w: a near flame keeps its own colours, the glow lies around it (a tester: "it makes fire too
 // much milky when nearer").
 constexpr char kBloomAddFs[] =

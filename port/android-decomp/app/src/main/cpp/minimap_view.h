@@ -279,7 +279,7 @@ inline Rect Shown(int format, const Rect &hud, const Rect &pic) { return format 
 // The map's square: a little over a quarter of the HUD's height, in the bottom left corner of the shown part, as
 // far from its side as from its bottom: 4 % of its height (wish of the project owner, 07.11.2026: map and life gauge
 // in the corners with the same margin, the gauge mirrors it at the bottom right; with "16:9" the place it had).
-// (1.2.11, the project owner's decision 11.12.2026: three fixed places and three sizes) `place` 0 bottom left (the
+// (1.3.0, the project owner's decision 11.12.2026: three fixed places and three sizes) `place` 0 bottom left (the
 // place it always had), 1 top left, 2 top right (the bottom right is the life gauge's), each as far from the side as
 // from the top or bottom; `size` 0 small (20 % of the HUD's height), 1 medium (27 %, the size it always had), 2 large
 // (35 %), at most as much of the HUD's width as before in proportion (medium 30 %).
@@ -298,7 +298,7 @@ inline Rect Place(const Rect &hud, const Rect &shown, int place = kPlaceBottomLe
   return r;
 }
 
-// (1.2.11) A map at a top place moves down below `away` (the app's Information HUD at the top) where they would meet,
+// (1.3.0) A map at a top place moves down below `away` (the app's Information HUD at the top) where they would meet,
 // half the margin under it; never below the shown part's bottom. A map at the bottom keeps its place as before.
 inline Rect Below(const Rect &at, const Rect &away, const Rect &shown, int place) {
   if (place != kPlaceTopLeft && place != kPlaceTopRight)

@@ -754,9 +754,9 @@ std::atomic<int> optMinimap{0};   // the menu's minimap (CoreBridge.setMinimap)
 std::atomic<int> optRecording{0};
 // 1.1.6: the minimap's "Treasures and items" (CoreBridge.setMinimapPickups): 0 off, 1 shown, 2 hidden ones too
 std::atomic<int> optMinimapPickups{0};
-// (1.2.11) the minimap's place and size (CoreBridge.setMinimapPlace, re4mm::Place): bottom left and medium as always
+// (1.3.0) the minimap's place and size (CoreBridge.setMinimapPlace, re4mm::Place): bottom left and medium as always
 std::atomic<int> optMinimapPlace{re4mm::kPlaceBottomLeft}, optMinimapSize{re4mm::kSizeMedium};
-// (1.2.11) the Information HUD's box on the screen while it shows (CoreBridge.setMinimapAvoid): its edges as parts of
+// (1.3.0) the Information HUD's box on the screen while it shows (CoreBridge.setMinimapAvoid): its edges as parts of
 // the screen's width and height from the top left; a map at a top place moves below it (re4mm::Below)
 std::atomic<float> hudBoxLeft{0.0f}, hudBoxTop{0.0f}, hudBoxRight{0.0f}, hudBoxBottom{0.0f};
 std::atomic<int> optFlares{0};    // the menu's lens flares: 0 off, 1 lens flares, 2 halos + lens flares (CoreBridge.setFlares; or RE4_GX_FLARES=1)
@@ -764,7 +764,7 @@ std::atomic<int> optCrt{0};       // the menu's CRT (CoreBridge.setCrt: 0 off, 1
 std::atomic<int> optShadows{0};  // real-time shadows (CoreBridge.setShadows, RealtimeShadows.java)
 std::atomic<int> optBloom{0};     // the menu's bloom (CoreBridge.setBloom, 0.99.13: 0 off, 1 light, 2 strong; or RE4_GX_BLOOM)
 std::atomic<int> optColour{0};    // the menu's colour (CoreBridge.setColour: mode * 4 + level; or RE4_GX_COLOUR=M,L)
-std::atomic<int> optBloodMist{0}; // the menu's Blood Mist (CoreBridge.setBloodMist, 1.2.11: 0 off, 1 light, 2 strong; or RE4_GX_FOG_TINT)
+std::atomic<int> optBloodMist{0}; // the menu's Blood Mist (CoreBridge.setBloodMist, 1.3.0: 0 off, 1 light, 2 strong; or RE4_GX_FOG_TINT)
 std::atomic<int> optPsx{0};       // the menu's PSone demake (CoreBridge.setPsx; or RE4_GX_PSX=1)
 // HD textures of the player's pack (CoreBridge.setTexturePack, port/docs/textur-lader-plan.md): the open pack (null:
 // off), its first level (1: "Sharpness: Half"), the replacements' budget; what the renderer did with it (texturePackUse)
@@ -2047,7 +2047,7 @@ bool minimapBuild(int format, unsigned xh, bool wide, re4gx::GxOverlay *out) {
   v.insert(v.end(), dotLines.begin(), dotLines.end());
   const int dotTriVerts = dotLineFirst - dotFirst, dotLineVerts = static_cast<int>(v.size() / 6) - dotLineFirst;
   // its square at the bottom left of the game's HUD, mirroring the gauge at the bottom right in every format; since
-  // 1.2.11 at the top left or right too, in three sizes (the menu), there below the Information HUD where they meet
+  // 1.3.0 at the top left or right too, in three sizes (the menu), there below the Information HUD where they meet
   re4mm::Rect hud, pic;
   re4mm::PictureRects(format, width, height, static_cast<int>(xh), &hud, &pic, wide);
   const re4mm::Rect shown = re4mm::Shown(format, hud, pic);
@@ -4737,7 +4737,7 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setMinimap(J
   if (optMinimap.exchange(want) != want) LOG("minimap: %s", want ? "on" : "off");
 }
 
-// The minimap's place and size (1.2.11, the project owner's decision 11.12.2026; re4mm::Place): place 0 bottom left,
+// The minimap's place and size (1.3.0, the project owner's decision 11.12.2026; re4mm::Place): place 0 bottom left,
 // 1 top left, 2 top right; size 0 small, 1 medium, 2 large. Others: bottom left, medium.
 extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setMinimapPlace(JNIEnv *, jclass, jint place,
                                                                                     jint size) {
@@ -4749,7 +4749,7 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setMinimapPl
     LOG("minimap: %s, %s (the menu)", kPlaceNames[p], kSizeNames[z]);
 }
 
-// (1.2.11) The Information HUD's box (CoreActivity): its edges as parts of the screen from the top left; all 0 while it
+// (1.3.0) The Information HUD's box (CoreActivity): its edges as parts of the screen from the top left; all 0 while it
 // is hidden. A map at a top place keeps below it.
 extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setMinimapAvoid(JNIEnv *, jclass, jfloat left,
                                                                                     jfloat top, jfloat right,
@@ -4807,7 +4807,7 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setColour(JN
     LOG("colour: %s, %s", m == 1 ? "warm film" : m == 2 ? "survival horror" : "off", l == 2 ? "strong" : "light");
 }
 
-// Blood Mist (the menu, 1.2.11, the project owner: "Ja, Blood Mist"; GxRenderer::SetFogTint): the game's fog turned
+// Blood Mist (the menu, 1.3.0, the project owner: "Ja, Blood Mist"; GxRenderer::SetFogTint): the game's fog turned
 // blood red; 0 off, 1 light, 2 strong.
 extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setBloodMist(JNIEnv *, jclass, jint level) {
   const int want = level < 0 ? 0 : level > 2 ? 2 : level;

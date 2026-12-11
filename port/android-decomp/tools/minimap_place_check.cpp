@@ -6,7 +6,7 @@
 //   minimap_place_check                         the table: formats x screens, checks
 //   minimap_place_check IN.ppm FORMAT OUT.ppm [PLACE SIZE]
 //                                               the map's ring drawn into a screenshot (binary PPM, P6;
-//                                               FORMAT 6: "Native" with a wide picture; 1.2.11: PLACE 0 bottom left,
+//                                               FORMAT 6: "Native" with a wide picture; 1.3.0: PLACE 0 bottom left,
 //                                               1 top left, 2 top right, SIZE 0 small, 1 medium, 2 large)
 //
 // Checks per format and screen: the map inside the shown part of the picture (re4mm::Shown), in its bottom left
@@ -126,7 +126,7 @@ int Table() {
         bad += !NativeRight(s[0], s[1], format, hud, pic);
     }
   }
-  // 1.2.11: every place and size (re4mm::Place) in every format and screen: inside the shown part, in its corner as
+  // 1.3.0: every place and size (re4mm::Place) in every format and screen: inside the shown part, in its corner as
   // far from the side as from the top or bottom, the size the share of the HUD's height (at most its width's share);
   // bottom left and medium exactly the place above
   int combos = 0, comboBad = 0;
@@ -158,7 +158,7 @@ int Table() {
     }
   std::printf("places x sizes: %d combinations, %d problems\n", combos, comboBad);
   bad += comboBad;
-  // 1.2.11: re4mm::Below, the map at the top below the Information HUD where they meet (1920x1080 "16:9")
+  // 1.3.0: re4mm::Below, the map at the top below the Information HUD where they meet (1920x1080 "16:9")
   {
     re4mm::Rect hud, pic;
     Rects(0, 1920, 1080, &hud, &pic);
