@@ -1154,11 +1154,12 @@ OUYA-Arbeit macht der OUYA-Chat des Projektinhabers, hier nur berichten.
   Patch 0279.
 - **Eigene Erfolge** (Entscheidung des Projektinhabers, 11.12.2026, zum Vorschlag
   `builds\workthread-1.2.12-proposals\PROPOSAL-1.2.12.md`: die 20 Erfolge, Einblendung Stil B „Spiel-Stil“, Erfolgsseite
-  als Liste, seine Regeln, „Steady Aim soll Erfolge nicht sperren, Einmal-Cheats schon“, Schrotflinte bleibt, kein
+  als Liste, seine Regeln, „Steady Aim soll Erfolge nicht sperren, Einmal-Cheats schon“ (am selben Tag geändert: Steady
+  Aim sperrt doch, siehe Regeln), Schrotflinte bleibt, kein
   dynamisches Fadenkreuz; dafür heißt dieser Stand 1.3.0). Nur die Android-App; OUYA und Windows unverändert.
   - Kern: `runtime/achievements.cpp` (Regeln, Zählen, Datei, Schnittstelle) und `runtime/achievements_state.h` (Zustand,
     Ziele, JSON ohne `std::string`, weil die Spielflags-Dateien `-std=gnu++11` ohne libc++-Teile bauen; Host-Test
-    `re4_achievements_test`, 39 Prüfungen, läuft in `whole_build.sh`). Die Liste liegt als `achievements.json` im
+    `re4_achievements_test`, 41 Prüfungen, läuft in `whole_build.sh`). Die Liste liegt als `achievements.json` im
     Datenordner (pro Gerät, nie im Spielstand: Weiterspielen, Laden oder Instant-Laden nimmt nichts zurück), atomar über
     `.tmp` geschrieben, eine unlesbare Datei wird zu `.bad` und die Liste beginnt leer. Format 1:
     `{"format":1,"unlocked":[[id,unixSec],…],"pending":[ids],"counters":{kills,heads,knife,suplex,treasures,spent,medals}}`.
@@ -1171,12 +1172,12 @@ OUYA-Arbeit macht der OUYA-Chat des Projektinhabers, hier nur berichten.
   - Regeln: nur Leons Geschichte (keine Extra-Spiele, kein Titel, keine Debug-Testräume). Solange ein Cheat der
     Cheat-Abschnitte Spieler, Waffen oder Allgemein und Inventar an ist, zählt und öffnet nichts (Wunsch des
     Projektinhabers über den Koordinator, 11.12.2026, vor dem Push von 1.3.0: „Alle darunter inkl. GEGNER UND UMGEBUNG …
-    dürfen aktiv sein“): unendliche Gesundheit/Munition, One-Hit-Kills, Unsichtbar, Auto-QTE, Stack items, Händler
-    „alles“, dazu eine andere Spielfigur (Leons Geschichte als Leon gespielt) (`re4achv::cheatsBlock` in
-    `achievements_state.h`, im Host-Test geprüft, mit `re4_cheats_wanted`, `re4_stack_items`, `re4_merchant_all`).
-    Steady Aim (Bit 31), Kostüme, Berserker und nichts aus „Gegner und Umgebung“ oder darunter sperren (Zufallsgegenstände,
-    Zufallsgegner, Mehr Gegner, Lebensbalken, Bloody, Genickbruch, Mods); Zufallsgegenstände und Genickbruch sperrten bis
-    0268e07d. Einmal-Knöpfe der Cheat-Seite (alle in Waffen und Allgemein und Inventar: Waffen und Gegenstände in den
+    dürfen aktiv sein“; danach „Steady Aim soll auch sperren, sorry mein Fehler“): unendliche Gesundheit/Munition,
+    One-Hit-Kills, Unsichtbar, Steady Aim (Bit 31, darum `uint32_t`), Auto-QTE, Stack items, Händler „alles“, dazu eine
+    andere Spielfigur (Leons Geschichte als Leon gespielt) (`re4achv::cheatsBlock` in `achievements_state.h`, im
+    Host-Test geprüft, mit `re4_cheats_wanted`, `re4_stack_items`, `re4_merchant_all`). Kostüme, Berserker und nichts aus
+    „Gegner und Umgebung“ oder darunter sperren (Zufallsgegenstände, Zufallsgegner, Mehr Gegner, Lebensbalken, Bloody,
+    Genickbruch, Mods); Zufallsgegenstände und Genickbruch sperrten bis 0268e07d, Steady Aim sperrte bis 789b97d6 nicht. Einmal-Knöpfe der Cheat-Seite (alle in Waffen und Allgemein und Inventar: Waffen und Gegenstände in den
     Koffer, Erste-Hilfe-Spray, Kräuter, Extras, Koffer, Geld, Munition auffüllen), das Debug-Menü und ein Debug-Start
     markieren das Spiel dauerhaft (Merker 0xC4
     in `pG->pad_82ED[0]`, Art in `[1]`, wird mit dem Spielstand gespeichert): es bringt keine Erfolge mehr, ein neues
@@ -1195,8 +1196,8 @@ OUYA-Arbeit macht der OUYA-Chat des Projektinhabers, hier nur berichten.
     24 blau / 25 rot, C8 66 × 48, nur im Speicher; sonst ein selbst gezeichneter Kelch), `AchievementViews`; `CoreMenu`:
     Abschnitt „Achievements“ auf der Hauptseite zwischen Instant save und Performance profile, Listen-Seite (Übersicht,
     Schalter Pop-ups/Sound, „Reset…“ rot mit Rückfrage, Gruppen, Fortschritt, Datum, gesperrte grau, geheime „???“ mit
-    Schloss), Zeile „Cheats on – achievements paused“ oben auf der Cheat-Seite (nur bei den sperrenden Cheats; Steady
-    Aim oder ein Cheat aus „Gegner und Umgebung“ allein zeigt sie nicht);
+    Schloss), Zeile „Cheats on – achievements paused“ oben auf der Cheat-Seite (nur bei den sperrenden Cheats, auch
+    Steady Aim; Kostüme oder ein Cheat aus „Gegner und Umgebung“ allein zeigen sie nicht);
     Export Player Data (.zip) nimmt `achievements.json` mit, der Import führt zusammen, Delete All Data löscht sie.
     Neue Einstellungen `achievementPopups`, `achievementSound` (GAME_PREFS, Standard an). 11 Sprachen
     (`check_translations.py` ohne Fehler).
@@ -1211,7 +1212,8 @@ OUYA-Arbeit macht der OUYA-Chat des Projektinhabers, hier nur berichten.
     Ergebnisbildschirm zählt (Explosionen auch durch Fässer/Dynamit, Tritte, Stürze über den Schadensweg), nicht das
     gescriptete Verschwinden (`Die_Lost` direkt, em10 4693/7012), em10 Typ 6 und Tiere: „Hunting Season“ zählt wie
     „Gegner besiegt“. Szenarien: 100. Kill und 50. Kopfschuss im selben Bild, zwei Einblendungen nacheinander (Bild
-    1236 und 1497); Cheat sperrt; Steady Aim sperrt nicht; ein Einmal-Knopf markiert, spätere Kills zählen nicht;
+    1236 und 1497); Cheat sperrt; ein Einmal-Knopf markiert, spätere Kills zählen nicht; zur neuen Cheat-Regel (r101,
+    je drei Kopfschuss-Kills): Zufallsgegenstände an und Genickbruch an zählen, Gesundheit an und Steady Aim an sperren;
     Debug-Start markiert; Eröffnungsfahrt r120 und Anfangsszene r100: die Einblendung wartet bis Leon frei ist.
     Nicht im laufenden Spiel ausgelöst (nur gebaut): Kapitelende, Spielende, Bosse, Suplex, Medaillen, Schätze, Händler,
     Kronkorken, Hund, Ashley. Gerät ungeprüft. Kern-Build nötig. Nächster freier Patch 0280.

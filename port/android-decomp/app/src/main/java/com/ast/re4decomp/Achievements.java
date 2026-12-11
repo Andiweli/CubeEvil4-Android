@@ -12,7 +12,8 @@ import java.util.regex.Pattern;
 
 /**
  * The own achievements (1.3.0; the project owner's decision of 11.12.2026: the 20 of the proposal, the game look for the
- * overlay, the list page, his rules with Steady aim left out of them). The core counts and unlocks them
+ * overlay, the list page, his rules; the cheats of PLAYER, WEAPONS and GENERAL & INVENTORY pause them, Steady aim too,
+ * the costumes and ENEMIES AND WORLD not: runtime/achievements_state.h cheatsBlock). The core counts and unlocks them
  * (runtime/achievements.cpp, patch 0279) and keeps them in the data folder (achievements.json, never in a save); this
  * class knows their names, texts, groups and goals and reads the core's state (CoreBridge.achievementsState) for the
  * menu (CoreMenu: the main page's section, the list page) and the overlay (AchievementOverlay). The texts are the app

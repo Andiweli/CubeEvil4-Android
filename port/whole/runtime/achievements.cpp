@@ -1,6 +1,7 @@
 // Own achievements (1.3.0; the project owner's decision of 11.12.2026: "Die Erfolge sehen klasse aus", the 20 of the
-// proposal builds\workthread-1.2.12-proposals\PROPOSAL-1.2.12.md, its rules, "Steady Aim soll Erfolge nicht sperren,
-// Einmal-Cheats schon"; nothing of other projects' code). Compiled with the game's flags into libre4_main; patch 0279
+// proposal builds\workthread-1.2.12-proposals\PROPOSAL-1.2.12.md, its rules, one-time cheats mark the game; Steady aim
+// first left out, then "Steady Aim soll auch sperren, sorry mein Fehler", the same day; nothing of other projects'
+// code). Compiled with the game's flags into libre4_main; patch 0279
 // calls re4_achv_event at the game's own places, the app asks re4_core_achievements (the overlay, the list page).
 //
 // What counts, read where the game itself does it (the same code with every disc: prototype, EU, US, JP, KR):
@@ -23,16 +24,16 @@
 //   the dog             em21, freed from the bear trap (SCF_R100_DOG_RUN): "Puppy Love"
 //   Ashley's part       r20d, its end (SCF_R20D_END_OF_ASHLEY_PLAY): "Her Turn Now"
 //
-// The rules (the proposal's, Steady aim left out of them):
+// The rules (the proposal's; the cheats as the project owner decided them on 11.12.2026 before the push):
 //   - Leon's story only: nothing in Assignment Ada or The Mercenaries; the counters with Leon as the player (a
 //     stand-in of the cheat "Player character" blocks anyway).
 //   - While a cheat of the cheat page's sections PLAYER, WEAPONS or GENERAL & INVENTORY is on, nothing counts and
 //     nothing unlocks (the project owner, 11.12.2026, before 1.3.0's push: "Alle darunter inkl. GEGNER UND UMGEBUNG
-//     ... dürfen aktiv sein und die Erfolge werden dennoch gewertet"): infinite health, infinite ammo, invisibility,
-//     one-hit kill, automatic QTEs, "Stack items", the merchant's "All weapons" / "All tune-ups"; and a stand-in
-//     player character (Leon's story played as Leon). Not: Steady aim, the costumes, and nothing of ENEMIES &
-//     ENVIRONMENT or under it (random items, Random enemies, More enemies, the health bars, Bloody mode, HUNK's neck
-//     break, the mods), nor Berserker. The rule: re4achv::cheatsBlock (achievements_state.h, checked on the PC). What
+//     ... dürfen aktiv sein und die Erfolge werden dennoch gewertet"; "Steady Aim soll auch sperren"): infinite
+//     health, infinite ammo, invisibility, one-hit kill, Steady aim, automatic QTEs, "Stack items", the merchant's
+//     "All weapons" / "All tune-ups"; and a stand-in player character (Leon's story played as Leon). Not: the costumes
+//     (a look only), and nothing of ENEMIES & ENVIRONMENT or under it (random items, Random enemies, More enemies, the
+//     health bars, Bloody mode, HUNK's neck break, the mods), nor Berserker. The rule: re4achv::cheatsBlock (achievements_state.h, checked on the PC). What
 //     spans a chapter (its end, the story's end, a boss, the caps, the dog, Ashley's part) also needs the chapter
 //     without them: one seen on since the chapter's start (or the game's load) blocks those until the next chapter.
 //   - A one-time cheat button (WEAPONS: "Into the case"; GENERAL & INVENTORY: the First Aid Spray, the herbs, the extra

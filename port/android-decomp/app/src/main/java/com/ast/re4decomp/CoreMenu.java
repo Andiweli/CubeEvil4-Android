@@ -1220,8 +1220,8 @@ final class CoreMenu extends Dialog {
   }
 
   /** The cheat page's line: "Cheats on – achievements paused" while a cheat that pauses them is on (the core's rule,
-   *  re4achv::cheatsBlock), the game's mark when it has one; nothing else (Steady aim or ENEMIES AND WORLD alone say
-   *  nothing). Asked of the core twice a second while the page shows. */
+   *  re4achv::cheatsBlock; Steady aim too), the game's mark when it has one; nothing else (the costumes or ENEMIES AND
+   *  WORLD alone say nothing). Asked of the core twice a second while the page shows. */
   private void refreshAchvCheatLine() {
     if (achvCheatLine == null || page != CHEATS) return;
     int state;
@@ -2701,7 +2701,7 @@ final class CoreMenu extends Dialog {
    *  character and the mods. */
   private void cheats() {
     cheatBits = getContext().getSharedPreferences(CoreActivity.GAME_PREFS, Context.MODE_PRIVATE).getInt(CoreActivity.CHEATS, 0);
-    // (1.3.0) at the top, while a cheat of PLAYER, WEAPONS or GENERAL & INVENTORY is on (not Steady aim, not the
+    // (1.3.0) at the top, while a cheat of PLAYER (Steady aim too), WEAPONS or GENERAL & INVENTORY is on (not the
     // costumes; nothing of ENEMIES AND WORLD or under it: the project owner, 11.12.2026) or the game is marked
     achvCheatLine = text("", 15, true); achvCheatLine.setTextColor(GOLD);
     achvCheatLine.setPadding(dp(MenuLayout.GAP), dp(10), dp(MenuLayout.GAP), 0);

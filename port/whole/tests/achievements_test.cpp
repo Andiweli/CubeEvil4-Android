@@ -92,25 +92,29 @@ int main()
         const char* big = "{\"format\":1,\"counters\":{\"kills\":99999999999999999}}";
         check(fromJson(big, strlen(big), &r) && r.counter[kKills] == 4000000000u, "a huge counter");
     }
-    // which cheats pause them (the project owner, 11.12.2026): PLAYER, WEAPONS, GENERAL & INVENTORY do (Steady aim and
-    // the costumes not), ENEMIES & ENVIRONMENT and below never (runtime/cheats.cpp's switch bits)
+    // which cheats pause them (the project owner, 11.12.2026): PLAYER (Steady aim too: "Steady Aim soll auch sperren"),
+    // WEAPONS, GENERAL & INVENTORY do, the costumes not, ENEMIES & ENVIRONMENT and below never (runtime/cheats.cpp's
+    // switch bits; Steady aim is bit 31, the int's sign)
     {
         const int health = 1, ammo = 2, oneHit = 4, autoQte = 8, extras = 16, costume = 256, invisible = 512,
-                  randomItems = 1024, seed = 0x12345 << 11, steady = (int) 0x80000000u, standIn = 2 << 5;
+                  randomItems = 1024, seed = 0x12345 << 11, seedMax = 0xFFFFF << 11, steady = (int) 0x80000000u,
+                  standIn = 2 << 5;
         check(!cheatsBlock(0, 0, 0), "no cheat");
         check(cheatsBlock(health, 0, 0) && cheatsBlock(ammo, 0, 0) && cheatsBlock(oneHit, 0, 0) &&
                   cheatsBlock(invisible, 0, 0), "PLAYER: health, ammo, one-hit kill, invisibility pause");
-        check(!cheatsBlock(steady, 0, 0) && !cheatsBlock(costume, 0, 0) && !cheatsBlock(steady | costume, 0, 0),
-              "PLAYER: Steady aim and the costumes do not");
+        check(cheatsBlock(steady, 0, 0) && cheatsBlock(steady | costume, 0, 0), "PLAYER: Steady aim pauses (bit 31)");
+        check(!cheatsBlock(costume, 0, 0), "PLAYER: the costumes do not");
         check(cheatsBlock(autoQte, 0, 0), "GENERAL & INVENTORY: automatic QTEs pause");
         check(cheatsBlock(0, 250, 0) && cheatsBlock(0, 999, 0), "GENERAL & INVENTORY: Stack items pauses");
         check(cheatsBlock(0, 0, 1) && cheatsBlock(0, 0, 2) && cheatsBlock(0, 0, 3), "the merchant's All weapons / tune-ups");
-        check(!cheatsBlock(randomItems, 0, 0) && !cheatsBlock(randomItems | seed, 0, 0),
-              "ENEMIES & ENVIRONMENT: random items (with its seed) do not");
+        check(!cheatsBlock(randomItems, 0, 0) && !cheatsBlock(randomItems | seed, 0, 0) &&
+                  !cheatsBlock(randomItems | seedMax, 0, 0),
+              "ENEMIES & ENVIRONMENT: random items (with any seed: bits 11..30, never 31) do not");
         check(!cheatsBlock(extras, 0, 0), "bit 16 (the extra games are a button) does not");
         check(cheatsBlock(standIn, 0, 0), "a stand-in player character pauses (Leon's story played as Leon)");
-        check(cheatsBlock(randomItems | seed | steady | health, 0, 0), "one pausing among allowed ones");
-        check(!cheatsBlock(randomItems | seed | steady | costume | extras, 0, 0), "only allowed ones");
+        check(cheatsBlock(randomItems | seed | costume | health, 0, 0), "one pausing among allowed ones");
+        check(cheatsBlock(randomItems | seedMax | costume | steady, 0, 0), "Steady aim among allowed ones");
+        check(!cheatsBlock(randomItems | seedMax | costume | extras, 0, 0), "only allowed ones");
     }
     printf("achievements-test: %d checks, %d failed\n", gChecks, gFailed);
     return gFailed ? 1 : 0;

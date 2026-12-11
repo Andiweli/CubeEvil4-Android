@@ -769,7 +769,7 @@
     <string name="ingame_achv_reset_yes">Reset</string>
     <string name="ingame_achv_paused">Cheats on – achievements paused</string>
     <string name="ingame_achv_marked">This game is marked (a one-time cheat, the debug menu or a debug start): it earns no achievements. A new game earns them again.</string>
-    <string name="ingame_achv_help">Achievements belong to this device, not to a save, and come along with Export Player Data (.zip). While a cheat under Player, Weapons or General &amp; inventory is on, they are paused (Steady aim and Costumes do not pause them); a one-time cheat button there, the debug menu or a debug start marks that game for good. Cheats under Enemies and world are allowed and never pause them. Only Leon\'s story, played as Leon, counts. The pop-up waits until you can move again; Sound plays the game\'s treasure chime.</string>
+    <string name="ingame_achv_help">Achievements belong to this device, not to a save, and come along with Export Player Data (.zip). While a cheat under Player, Weapons or General &amp; inventory is on, they are paused (Costumes do not pause them); a one-time cheat button there, the debug menu or a debug start marks that game for good. Cheats under Enemies and world are allowed and never pause them. Only Leon\'s story, played as Leon, counts. The pop-up waits until you can move again; Sound plays the game\'s treasure chime.</string>
     <string name="ingame_achv_secret_text">A secret achievement. Keep playing.</string>
     <string name="ingame_achv_group_progress">Progress</string>
     <string name="ingame_achv_group_bosses">Bosses</string>
