@@ -645,7 +645,8 @@ void GxCore::FillPixel(const ShaderKey &k) {
   px.fog[1][0] = static_cast<float>((bp[0xF2] >> 16) & 255);
   px.fog[1][1] = static_cast<float>((bp[0xF2] >> 8) & 255);
   px.fog[1][2] = static_cast<float>(bp[0xF2] & 255);
-  px.fog[1][3] = 0.0f;
+  // (1.2.11) Blood Mist: how far the fog turns red (GxFragmentShader's fog: 0 off, 0.6 light, 1 strong)
+  px.fog[1][3] = fogTint >= 2 ? 1.0f : fogTint == 1 ? 0.6f : 0.0f;
   for (int i = 0; i < 8; i++) {
     px.coordSize[i][0] = static_cast<float>((bp[0x30 + 2 * i] & 0xFFFF) + 1);
     px.coordSize[i][1] = static_cast<float>((bp[0x31 + 2 * i] & 0xFFFF) + 1);
@@ -1454,6 +1455,7 @@ void GxCore::SetColour(int mode, int level) {
   this->colourMode = mode < 0 || mode > 2 ? 0 : mode;
   this->colourStrength = level >= 2 ? 1.0f : 0.5f;
 }
+void GxCore::SetFogTint(int level) { this->fogTint = level < 0 ? 0 : level > 2 ? 2 : level; }
 void GxCore::SetFlares(bool on) { this->flaresOn = on; }
 void GxCore::SetFlareHalos(bool on) { this->flareHalos = on; }
 void GxCore::SetBloom(int level) { this->bloomLevel = level < 0 ? 0 : level > 2 ? 2 : level; }

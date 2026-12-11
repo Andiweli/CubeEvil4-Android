@@ -53,6 +53,7 @@ void GxRenderer::SetPsx(bool on) { impl_->SetPsx(on); }
 void GxRenderer::SetWordSharpen(bool on) { impl_->SetWordSharpen(on); }
 void GxRenderer::SetCrt(int level) { impl_->SetCrt(level); }
 void GxRenderer::SetColour(int mode, int level) { impl_->SetColour(mode, level); }
+void GxRenderer::SetFogTint(int level) { impl_->SetFogTint(level); }
 void GxRenderer::SetFlares(bool on) { impl_->SetFlares(on); }
 void GxRenderer::SetFlareHalos(bool on) { impl_->SetFlareHalos(on); }
 void GxRenderer::SetBloom(int level) { impl_->SetBloom(level); }

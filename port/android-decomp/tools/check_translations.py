@@ -55,7 +55,9 @@ SAME = [("ingame_cancel", "ingame_wipe_cancel")]
 KEEP = {"ingame_source_only": ("CubeEvil4", "Android", "OUYA/Potato"),
         "ingame_unofficial_text": ("CubeEvil4", "github.com/Andiweli/CubeEvil4-Android"),
         # the labels on the aim and knife sticks (1.0)
-        "ingame_touch_aim_help": ("AIM", "KNIFE")}
+        "ingame_touch_aim_help": ("AIM", "KNIFE"),
+        # (1.2.11) the red fog's name (the project owner: "Ja, Blood Mist")
+        "ingame_blood_mist": ("Blood Mist",), "ingame_blood_mist_help": ("Blood Mist",)}
 
 
 def texts(path):

@@ -384,6 +384,8 @@
     <string name="ingame_colour_horror">Survival horror</string>
     <string name="ingame_colour_strength">Intensité</string>
     <string name="ingame_colour_help">Film chaud fait ressortir les bruns et les dorés ; Survival horror pâlit les couleurs et durcit le contraste. Intensité règle la force.</string>
+    <string name="ingame_blood_mist">Blood Mist</string>
+    <string name="ingame_blood_mist_help">Blood Mist\u00A0: le brouillard et la brume du jeu deviennent rouge sang, d’autant plus que c’est loin\u00A0; ce qui est proche garde ses couleurs. Les salles sans brouillard ne changent pas.</string>
     <string name="ingame_skip_normal_help">Saut d’images Normal : si la puce graphique prend du retard, une image déjà prête est sautée pour que le jeu garde sa vitesse normale.</string>
     <string name="ingame_skip_aggressive_help">Saut d’images Agressif\u00A0: le jeu saute lui-même au plus une image sur deux quand il prend du retard\u00A0; bien plus rapide sur les téléphones au processeur lent.</string>
     <string name="ingame_skip_auto">Auto</string>

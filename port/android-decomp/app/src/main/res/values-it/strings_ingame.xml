@@ -382,6 +382,8 @@
     <string name="ingame_colour_horror">Survival horror</string>
     <string name="ingame_colour_strength">Intensità</string>
     <string name="ingame_colour_help">Pellicola calda esalta i marroni e gli ori; Survival horror sbiadisce i colori e indurisce il contrasto. Intensità regola quanto.</string>
+    <string name="ingame_blood_mist">Blood Mist</string>
+    <string name="ingame_blood_mist_help">Blood Mist: la nebbia e la foschia del gioco diventano rosso sangue, tanto più quanto più sono lontane; ciò che è vicino mantiene i suoi colori. Le stanze senza nebbia restano come sono.</string>
     <string name="ingame_skip_normal_help">Salto fotogrammi Normale: se il chip grafico resta indietro, un’immagine già pronta viene saltata per mantenere la velocità normale del gioco.</string>
     <string name="ingame_skip_aggressive_help">Salto fotogrammi Aggressivo: il gioco stesso salta al massimo un’immagine su due quando resta indietro; molto più veloce sui telefoni con un processore lento.</string>
     <string name="ingame_skip_auto">Auto</string>

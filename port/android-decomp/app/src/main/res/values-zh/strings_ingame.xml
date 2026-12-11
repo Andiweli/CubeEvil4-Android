@@ -377,6 +377,8 @@
     <string name="ingame_colour_horror">生存恐怖</string>
     <string name="ingame_colour_strength">强度</string>
     <string name="ingame_colour_help">暖色胶片突出棕色和金色；生存恐怖让颜色变淡、对比更强。强度决定效果的多少。</string>
+    <string name="ingame_blood_mist">Blood Mist</string>
+    <string name="ingame_blood_mist_help">Blood Mist：游戏中的雾和薄雾变成血红色，越远越红；近处的物体保持原有颜色。没有雾的房间保持不变。</string>
     <string name="ingame_skip_normal_help">跳帧“普通”：图形芯片跟不上时，跳过一帧已完成的画面，使游戏保持正常速度。</string>
     <string name="ingame_skip_aggressive_help">跳帧“激进”：游戏落后时自身最多每两帧跳过一帧；在处理器较慢的手机上快得多。</string>
     <string name="ingame_skip_auto">自动</string>

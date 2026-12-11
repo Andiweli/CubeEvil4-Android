@@ -376,6 +376,8 @@
     <string name="ingame_colour_horror">Survival horror</string>
     <string name="ingame_colour_strength">Kekuatan</string>
     <string name="ingame_colour_help">Film hangat menonjolkan warna cokelat dan emas; Survival horror memudarkan warna dan mempertajam kontras. Kekuatan mengatur seberapa banyak.</string>
+    <string name="ingame_blood_mist">Blood Mist</string>
+    <string name="ingame_blood_mist_help">Blood Mist: kabut dan asap tipis dalam game menjadi merah darah, makin jauh makin merah; benda di dekat tetap dengan warnanya. Ruangan tanpa kabut tetap seperti biasa.</string>
     <string name="ingame_skip_normal_help">Lewati frame Normal: saat chip grafis tertinggal, satu gambar yang sudah jadi dilewati agar game tetap berjalan dengan kecepatan normal.</string>
     <string name="ingame_skip_aggressive_help">Lewati frame Agresif: game sendiri melewati paling banyak satu dari dua gambar saat tertinggal; jauh lebih cepat di ponsel dengan prosesor lambat.</string>
     <string name="ingame_skip_auto">Otomatis</string>

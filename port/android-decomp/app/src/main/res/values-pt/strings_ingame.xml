@@ -383,6 +383,8 @@
     <string name="ingame_colour_horror">Survival horror</string>
     <string name="ingame_colour_strength">Intensidade</string>
     <string name="ingame_colour_help">Filme quente realça os castanhos e dourados; Survival horror empalidece as cores e endurece o contraste. Intensidade define quanto.</string>
+    <string name="ingame_blood_mist">Blood Mist</string>
+    <string name="ingame_blood_mist_help">Blood Mist: a névoa e a neblina do jogo ficam vermelho-sangue, mais quanto mais longe; o que está perto mantém as cores. Salas sem névoa continuam iguais.</string>
     <string name="ingame_skip_normal_help">Salto de quadros Normal: se o chip gráfico atrasa, um quadro já pronto é pulado para o jogo manter a velocidade normal.</string>
     <string name="ingame_skip_aggressive_help">Salto de quadros Agressivo: o próprio jogo pula no máximo um quadro a cada dois quando atrasa; bem mais rápido em celulares com processador lento.</string>
     <string name="ingame_skip_auto">Auto</string>

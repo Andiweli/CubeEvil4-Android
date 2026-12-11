@@ -397,6 +397,8 @@
     <string name="ingame_colour_horror">Survival horror</string>
     <string name="ingame_colour_strength">Strength</string>
     <string name="ingame_colour_help">Warm film brings out the browns and golds; Survival horror pales the colours and hardens the contrast. Strength sets how much.</string>
+    <string name="ingame_blood_mist">Blood Mist</string>
+    <string name="ingame_blood_mist_help">Blood Mist: the game\'s fog and haze turn blood red, the more the farther away; near things keep their colours. Rooms without fog stay as they are.</string>
     <string name="ingame_skip_normal_help">Frame skip Normal: while the graphics chip lags, a finished picture is left out so the game keeps its normal speed.</string>
     <string name="ingame_skip_aggressive_help">Frame skip Aggressive: the game itself leaves out up to every second picture while it falls behind; much faster on phones with a slow processor.</string>
     <string name="ingame_skip_auto">Auto</string>

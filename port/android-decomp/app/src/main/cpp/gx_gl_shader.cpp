@@ -759,10 +759,19 @@ std::string GxFragmentShader(const ShaderKey &k) {
       else if (fsel == 7)
         out += "  fog = 1.0 - fog;\n  fog = exp2(-8.0 * fog * fog);\n";
       out += "  int ifog = int(round(fog * 256.0));\n";
+      // (1.2.11) Blood Mist (fogParam[1].w, GxCore::fogTint): the fog's colour turns a dark crimson by
+      // its brightness (black fog stays black, pale fog no brighter than 105), the more the thicker the fog is here:
+      // near things (little fog) keep their colours, the haze far away turns red
+      out += "  vec3 fogCol = fogParam[1].xyz;\n"
+             "  if (fogParam[1].w > 0.0) {\n"
+             "    float fogRed = min(105.0, dot(fogCol, vec3(0.299, 0.587, 0.114)) * 0.75);\n"
+             "    fogCol = mix(fogCol, vec3(fogRed, fogRed * 0.32, fogRed * 0.42),\n"
+             "                 fogParam[1].w * smoothstep(0.2, 0.85, fog));\n"
+             "  }\n";
       if (gTevMath.load() == kTevMathShift || gTevMath.load() == kTevMathBroken16)
-        out += "  prev.rgb = (prev.rgb * (256 - ifog) + ivec3(fogParam[1].xyz) * ifog) >> 8;\n";
+        out += "  prev.rgb = (prev.rgb * (256 - ifog) + ivec3(round(fogCol)) * ifog) >> 8;\n";
       else // the same numbers without prev * 256 (SetTevMath)
-        out += "  prev.rgb += ((ivec3(fogParam[1].xyz) - prev.rgb) * ifog) >> 8;\n";
+        out += "  prev.rgb += ((ivec3(round(fogCol)) - prev.rgb) * ifog) >> 8;\n";
     }
   }
   out += "  oColor = vec4(prev) / 255.0;\n";

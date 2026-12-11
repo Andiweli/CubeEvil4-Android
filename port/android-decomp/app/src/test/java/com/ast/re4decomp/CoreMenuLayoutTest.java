@@ -1613,6 +1613,35 @@ public class CoreMenuLayoutTest {
     }
   }
 
+  /** Blood Mist, 1.2.11 (the project owner: "Ja, Blood Mist"): a row of its own under the colour on Display, off by
+   *  default, Off -> Light -> Strong, its own line of help; the name the same in every language. */
+  @Test public void bloodMistMovesThroughThreeSteps() throws Exception {
+    try (var controller = Robolectric.buildActivity(Activity.class).create()) {
+      Activity activity = controller.get();
+      android.content.SharedPreferences g = activity.getSharedPreferences(CoreActivity.GRAPHICS_PREFS, 0);
+      g.edit().clear().apply();
+      assertEquals(0, CoreMenu.bloodMist(g));
+      CoreMenu menu = new CoreMenu(activity, null, false, 1920, 1080);
+      Method show = CoreMenu.class.getDeclaredMethod("showPage", int.class, boolean.class); show.setAccessible(true);
+      show.invoke(menu, 1, false);  // DISPLAY
+      View root = (View) field(menu, "root");
+      assertEquals("Blood Mist", activity.getString(R.string.ingame_blood_mist));
+      ArrowSelector mist = CoreMenuShotTest.findSelector(root, "Blood Mist");
+      assertNotNull(mist);
+      assertFalse(mist.isSelected());
+      assertTrue(hasText(root, activity.getString(R.string.ingame_blood_mist_help)));
+      for (int want = 1; want <= 2; want++) {
+        try {
+          assertTrue(mist.step(1));
+        } catch (UnsatisfiedLinkError e) {
+          // (no native library in the host tests: CoreBridge.setBloodMist is the last thing the step does)
+        }
+        assertEquals(want, CoreMenu.bloodMist(g));
+      }
+      assertTrue(mist.isSelected());
+    }
+  }
+
   /** Potato mode, 0.99.6: "View distance" in a third row with its own line of help, each press one step on; since
    *  0.99.18 (the project owner, 15.11.2026) Normal, Medium, Short, None (the 35 %), Far, then Normal again, lit but at
    *  None, and after the text eyes: 3, 2, 1, a crossed-out one, 4 (CoreMenu.Eyes); TalkBack reads the text alone. */

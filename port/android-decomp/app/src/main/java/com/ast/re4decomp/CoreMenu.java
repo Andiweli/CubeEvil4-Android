@@ -898,6 +898,12 @@ final class CoreMenu extends Dialog {
   static int colourLevel(SharedPreferences g) {
     return g.getInt(COLOUR_LEVEL, 1) >= 2 ? 2 : 1;
   }
+  /** (1.2.11) The row "Blood Mist" under the colour (the project owner: "Ja, Blood Mist", 11.12.2026): the game's fog
+   *  blood red; 0 off (the default), 1 light, 2 strong. */
+  static final String BLOOD_MIST = "bloodMist";
+  static int bloodMist(SharedPreferences g) {
+    return Math.max(0, Math.min(2, g.getInt(BLOOD_MIST, 0)));
+  }
   /** (1.2.11) The minimap's place: 0 bottom left (the default, the place it always had), 1 top left, 2 top right. */
   static int minimapPlace(SharedPreferences g) {
     int p = g.getInt(MINIMAP_PLACE, 0);
@@ -1342,7 +1348,8 @@ final class CoreMenu extends Dialog {
         + s(R.string.ingame_crt_help));
     // the colour (wish of the project owner, 11.11.2026): its look (off, warm film, survival horror) and beside it
     // its strength (light, strong); each press moves on
-    MenuLayout.Buttons colourRow = buttonsRow(labelledOptions(R.string.ingame_colour));
+    LinearLayout colours = labelledOptions(R.string.ingame_colour);
+    MenuLayout.Buttons colourRow = buttonsRow(colours);
     final int[] colourLabels = {R.string.ingame_off, R.string.ingame_colour_warm, R.string.ingame_colour_horror};
     final Button[] strength = new Button[1];
     selector(colourRow, R.string.ingame_colour, texts(colourLabels), colourMode(graphics), 0, next -> {
@@ -1357,7 +1364,14 @@ final class CoreMenu extends Dialog {
       CoreBridge.setColour(colourMode(graphics), next);
     });
     valueLabel(strength[0], R.string.ingame_colour_strength, sharpenLabels[colourLevel(graphics)], colourMode(graphics) != 0);
+    // (1.2.11) Blood Mist under it (the project owner: "Ja, Blood Mist", 11.12.2026): the game's fog blood red; off,
+    // light, strong; the name stays English in every language
+    selector(buttonsRow(colours), R.string.ingame_blood_mist, texts(sharpenLabels), bloodMist(graphics), 0, next -> {
+      graphics.edit().putInt(BLOOD_MIST, next).apply();
+      CoreBridge.setBloodMist(next);
+    });
     indentedHelp(s(R.string.ingame_colour_help));
+    indentedHelp(s(R.string.ingame_blood_mist_help));
     heading(R.string.ingame_optional_features);
     // the current room's outline at the bottom left, turning with the player (wish of the project owner, 04.11.2026)
     // (1.1.0, the project owner's third menu round, 21.11.2026) minimap | photo mode on top, the Information HUD under

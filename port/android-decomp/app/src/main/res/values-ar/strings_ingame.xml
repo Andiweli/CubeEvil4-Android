@@ -396,6 +396,8 @@
     <string name="ingame_colour_horror">رعب البقاء</string>
     <string name="ingame_colour_strength">الشدة</string>
     <string name="ingame_colour_help">يُبرز الفيلم الدافئ الألوان البنية والذهبية؛ ويجعل رعب البقاء الألوان باهتة والتباين أقوى. تحدد الشدة المقدار.</string>
+    <string name="ingame_blood_mist">&#x200F;Blood Mist</string>
+    <string name="ingame_blood_mist_help">&#x200F;Blood Mist: يتحول ضباب اللعبة وغبشها إلى أحمر دموي، ويزداد كلما ابتعد؛ وتحتفظ الأشياء القريبة بألوانها. الغرف التي لا ضباب فيها تبقى كما هي.</string>
     <string name="ingame_skip_normal_help">‏تخطي الإطارات عادي: عندما تتأخر شريحة الرسوميات يُتخطى إطار جاهز حتى تحافظ اللعبة على سرعتها العادية.</string>
     <string name="ingame_skip_aggressive_help">تخطي الإطارات قوي: تتخطى اللعبة بنفسها إطارًا واحدًا من كل إطارين على الأكثر عندما تتأخر؛ وهو أسرع بكثير في الهواتف ذات المعالج البطيء.</string>
     <string name="ingame_skip_auto">تلقائي</string>

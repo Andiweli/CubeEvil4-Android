@@ -764,6 +764,7 @@ std::atomic<int> optCrt{0};       // the menu's CRT (CoreBridge.setCrt: 0 off, 1
 std::atomic<int> optShadows{0};  // real-time shadows (CoreBridge.setShadows, RealtimeShadows.java)
 std::atomic<int> optBloom{0};     // the menu's bloom (CoreBridge.setBloom, 0.99.13: 0 off, 1 light, 2 strong; or RE4_GX_BLOOM)
 std::atomic<int> optColour{0};    // the menu's colour (CoreBridge.setColour: mode * 4 + level; or RE4_GX_COLOUR=M,L)
+std::atomic<int> optBloodMist{0}; // the menu's Blood Mist (CoreBridge.setBloodMist, 1.2.11: 0 off, 1 light, 2 strong; or RE4_GX_FOG_TINT)
 std::atomic<int> optPsx{0};       // the menu's PSone demake (CoreBridge.setPsx; or RE4_GX_PSX=1)
 // HD textures of the player's pack (CoreBridge.setTexturePack, port/docs/textur-lader-plan.md): the open pack (null:
 // off), its first level (1: "Sharpness: Half"), the replacements' budget; what the renderer did with it (texturePackUse)
@@ -2885,6 +2886,8 @@ bool drawGx() {
     gx->SetColour(colourEnvMode, colourEnvLevel);
   else
     gx->SetColour(colour / 4, colour % 4);
+  static const int bloodMistEnv = getenv("RE4_GX_FOG_TINT") ? atoi(getenv("RE4_GX_FOG_TINT")) : 0;
+  gx->SetFogTint(bloodMistEnv > 0 ? bloodMistEnv : optBloodMist.load());
   static const bool flaresEnv = getenv("RE4_GX_FLARES") && *getenv("RE4_GX_FLARES") == '1';
   gx->SetFlares(optFlares.load() != 0 || flaresEnv);
   gx->SetFlareHalos(optFlares.load() != 1);
@@ -4802,6 +4805,14 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setColour(JN
   const int m = mode < 0 || mode > 2 ? 0 : mode, l = level >= 2 ? 2 : 1;
   if (optColour.exchange(m * 4 + l) != m * 4 + l)
     LOG("colour: %s, %s", m == 1 ? "warm film" : m == 2 ? "survival horror" : "off", l == 2 ? "strong" : "light");
+}
+
+// Blood Mist (the menu, 1.2.11, the project owner: "Ja, Blood Mist"; GxRenderer::SetFogTint): the game's fog turned
+// blood red; 0 off, 1 light, 2 strong.
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setBloodMist(JNIEnv *, jclass, jint level) {
+  const int want = level < 0 ? 0 : level > 2 ? 2 : level;
+  if (optBloodMist.exchange(want) != want)
+    LOG("Blood Mist: %s", want == 2 ? "strong" : want == 1 ? "light" : "off");
 }
 
 // Sharpen (the menu, 0.99.2): a contrast-adaptive sharpening of every picture after FXAA, movies left out

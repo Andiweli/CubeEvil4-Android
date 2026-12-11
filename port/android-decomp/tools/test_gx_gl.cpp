@@ -3837,6 +3837,29 @@ void TestFog(re4gx::GxRenderer &r) {
   Check(Near(p, 128, 128, 128, 2), "fog: linear, half way at depth 0.5");
   if (!Near(p, 128, 128, 128, 2))
     Print("fog", p);
+  // (1.2.11) Blood Mist (SetFogTint): off the fog as before; light and strong turn the thick white fog (depth 0.9)
+  // blood red (its brightness 255 * 0.75, no brighter than 105: 105, 34, 44 at strong), the thin fog at depth 0.1
+  // hardly (smoothstep(0.2, 0.85, fog))
+  const auto mist = [&](int level, float depth) {
+    r.SetFogTint(level);
+    Builder m;
+    Baseline(m);
+    DisplayCopy(m, true, kBlack);
+    m.Bp(0xEE, fogWord(1.0f));
+    m.Bp(0xF1, fogWord(0.0f) | 1u << 20 | 2u << 21);
+    m.Bp(0xF2, 0xFFFFFF);
+    Quad(m, 0, 0, 50, 50, -depth, kBlack);
+    r.Run(m.Chunk());
+    return EfbPixel(r, 25, 25);
+  };
+  const auto off = mist(0, 0.9f), light = mist(1, 0.9f), strong = mist(2, 0.9f), thin = mist(2, 0.1f);
+  r.SetFogTint(0);
+  std::printf("  Blood Mist: thick fog off %d %d %d, light %d %d %d, strong %d %d %d; thin fog strong %d %d %d\n", off[0],
+              off[1], off[2], light[0], light[1], light[2], strong[0], strong[1], strong[2], thin[0], thin[1], thin[2]);
+  Check(Near(off, 230, 230, 230, 2), "Blood Mist off: the fog as the game sets it");
+  Check(Near(strong, 94, 30, 39, 3), "Blood Mist strong: the thick fog blood red");
+  Check(light[0] > strong[0] && light[1] > light[0] / 2 && light[1] < off[1] - 60, "Blood Mist light: between");
+  Check(Near(thin, 26, 26, 26, 2), "Blood Mist: the thin fog near the camera keeps its colour");
 }
 
 // Random TEV setups: every generated shader compiles and links.

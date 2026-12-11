@@ -1078,6 +1078,22 @@ OUYA-Arbeit macht der OUYA-Chat des Projektinhabers, hier nur berichten.
   Feinkontrast gegen 1.2.9 bei +50 in mittleren Tönen 1,22–1,25× statt 1,62–1,73× des mittleren Bilds, helle Stellen
   0,79–0,91× statt 0,55–0,70× (1.2.9 brannte dort aus). Ausschnitte in voller Größe (`p1-sharpness-*`) mit einem
   Mittelweg (halb Kurve, halb alte Verstärkung) als Vorschlag; nicht festgeschrieben, Entscheidung beim Projektinhaber.
+- **Blood Mist** (Entscheidung des Projektinhabers, 11.12.2026: „Ja, Blood Mist“; aus dem roten Filter der Prüfrunde,
+  „nur den Nebel blutrot wie im Beispiel“). Eigene Menüzeile unter „Colour“ (Display): Off (Standard) / Light / Strong;
+  der Name bleibt in allen 11 Sprachen „Blood Mist“ (`check_translations.py` KEEP), Werte und Hilfezeile übersetzt.
+  Der Fog-Teil von `GxFragmentShader` färbt die Nebelfarbe, die das Spiel setzt, nach ihrer Helligkeit dunkel
+  karminrot (höchstens 105, Schwarz bleibt schwarz), je dichter der Nebel an der Stelle, desto mehr
+  (`smoothstep(0.2, 0.85, fog)`): Nahes behält seine Farben, der Dunst in der Ferne wird rot; HUD und Räume ohne Nebel
+  bleiben unverändert. Stärke über `fogParam[1].w` (`GxCore::fogTint`, 0 / 0,6 / 1), also ein Uniform in jedem
+  Nebel-Shader: Umschalten kostet nichts, aber der geänderte Shader-Text wird nach dem Update einmal neu übersetzt
+  (Shader-Vorbereitung, GL- und SPIR-V-Cache hängen am Quelltext). Neue Einstellung `bloodMist` (GRAPHICS_PREFS),
+  `CoreBridge.setBloodMist`, `GxRenderer::SetFogTint`, Test-Schalter `RE4_GX_FOG_TINT=1|2`. Geprüft am PC:
+  gx_chunk_render r10a, r103, r100, r117 GLES und Vulkan: Off 0 Pixel anders als 9b3caa57, Light/Strong 0 Pixel anders
+  als die gezeigten Entwurfsbilder (`builds\workthread-1.2.11\red-fog-draft`), r117 (ohne Nebel) unverändert;
+  `gx_gl_check` neue Prüfung im Nebeltest (dichter weißer Nebel Off 229, Light 148/109/115, Strong 94/30/39, dünner
+  Nebel bleibt 25) und 0 Fehler; App-Tests 282, 0 Fehler (neu `bloodMistMovesThroughThreeSteps`); Menübilder in 11
+  Sprachen `builds\workthread-1.2.11\blood-mist`; NDK-Syntaxprüfung beider ABIs ohne Fehler. Gerät ungeprüft. OUYA
+  unverändert.
 
 ## 1.2.10 (ab 10.12.2026, Branch `workthread-1210` auf 1.2.9 = 8646b025)
 

@@ -221,6 +221,10 @@ struct GxCore {
   // own, shown while colourShown
   int colourMode = 0;
   float colourStrength = 0.5f;
+  // (1.2.11) Blood Mist (the menu, the project owner: "Ja, Blood Mist", 11.12.2026; SetFogTint): 0 off, 1 light,
+  // 2 strong; the fog colour the game sets (GX fog, FillPixel) turned deep red by its brightness, so only what the
+  // fog covers turns red
+  int fogTint = 0;
   bool colourShown = false, colourFailed = false;
   // CRT (GxRenderer::SetCrt, 0.99.9): 0 off, 1 light, 2 strong; after each display copy its game lines (crtLines,
   // with the colour bleed) and their glow in pictures of their own (crtReady), from which Present draws the screen
@@ -1034,6 +1038,7 @@ struct GxCore {
   void SetPsx(bool on);
   void SetCrt(int level);
   void SetColour(int mode, int level);
+  void SetFogTint(int level);
   void SetFlares(bool on);
   void SetFlareHalos(bool on);
   void SetBloom(int level);

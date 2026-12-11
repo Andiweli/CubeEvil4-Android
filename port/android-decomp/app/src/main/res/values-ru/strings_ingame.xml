@@ -385,6 +385,8 @@
     <string name="ingame_colour_horror">Хоррор на выживание</string>
     <string name="ingame_colour_strength">Сила</string>
     <string name="ingame_colour_help">Тёплая плёнка подчёркивает коричневые и золотые тона; хоррор на выживание делает цвета бледнее, а контраст жёстче. Сила задаёт степень.</string>
+    <string name="ingame_blood_mist">Blood Mist</string>
+    <string name="ingame_blood_mist_help">Blood Mist: туман и дымка в игре становятся кроваво-красными, тем сильнее, чем дальше; близкие предметы сохраняют свои цвета. Комнаты без тумана не меняются.</string>
     <string name="ingame_skip_normal_help">Пропуск кадров «Обычный»: если графический чип не успевает, готовый кадр пропускается, чтобы игра шла с обычной скоростью.</string>
     <string name="ingame_skip_aggressive_help">Пропуск кадров «Агрессивный»: игра сама пропускает не больше одного кадра из двух, когда отстаёт; намного быстрее на телефонах с медленным процессором.</string>
     <string name="ingame_skip_auto">Авто</string>
