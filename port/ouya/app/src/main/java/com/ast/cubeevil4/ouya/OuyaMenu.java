@@ -746,7 +746,8 @@ final class OuyaMenu extends Dialog {
     // --- the cheats (the main app's CoreMenu.cheats, without the characters and the extra games) ---
 
     private void cheats() {
-        // (1.3.0-OUYA) at the top, while a game-changing cheat is on (Steady aim is none) or the game is marked
+        // (1.3.0-OUYA) at the top, while a cheat that pauses them is on (the core's rule: Player incl. Steady aim,
+        // Into the case to Merchant; not the costumes, not Enemies and world) or the game is marked
         achvCheatLine = text("", 15, true);
         achvCheatLine.setTextColor(GOLD);
         achvCheatLine.setPadding(dp(GAP), dp(10), dp(GAP), 0);
@@ -1990,9 +1991,9 @@ final class OuyaMenu extends Dialog {
         showDialog(dialog, true);
     }
 
-    /** The cheat page's line: "Cheats on – achievements paused" while a game-changing cheat is on, the game's mark when
-     *  it has one; nothing else (Steady aim alone says nothing). Asked of the core twice a second while the page
-     *  shows. */
+    /** The cheat page's line: "Cheats on – achievements paused" while a cheat that pauses them is on (the core's bit 1:
+     *  the sections Player, Steady aim too, to Merchant; not the costumes, not Enemies and world), the game's mark when
+     *  it has one; nothing else. Asked of the core twice a second while the page shows. */
     private void refreshAchvCheatLine() {
         if (achvCheatLine == null || page != CHEATS)
             return;

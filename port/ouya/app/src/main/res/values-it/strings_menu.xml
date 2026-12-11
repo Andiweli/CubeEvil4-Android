@@ -273,7 +273,7 @@
     <string name="ingame_achv_reset_yes">Azzera</string>
     <string name="ingame_achv_paused">Trucchi attivi – obiettivi in pausa</string>
     <string name="ingame_achv_marked">Questa partita è segnata (un trucco una tantum, il menu di debug o un avvio di debug): non ottiene obiettivi. Una nuova partita li ottiene di nuovo.</string>
-    <string name="ingame_achv_help">Gli obiettivi appartengono a questo dispositivo, non a un salvataggio, e sono inclusi in Esporta dati di gioco (.zip). Mentre è attivo un trucco che cambia il gioco, sono in pausa (Mira stabile non li mette in pausa); un pulsante di trucco una tantum, il menu di debug o un avvio di debug segnano quella partita per sempre. Conta solo la storia di Leon. La notifica aspetta finché puoi muoverti di nuovo; Suono riproduce il tintinnio del tesoro del gioco.</string>
+    <string name="ingame_achv_help">Gli obiettivi appartengono a questo dispositivo, non a un salvataggio, e sono inclusi in Esporta dati di gioco (.zip). Mentre è attivo un trucco delle sezioni Giocatore, Nella valigetta, Salute, Sblocchi, Impilabile o Mercante, sono in pausa (l’opzione Costumi non li mette in pausa); un pulsante di trucco una tantum di queste sezioni, il menu di debug o un avvio di debug segnano quella partita per sempre. I trucchi della sezione Nemici e ambiente sono consentiti e non li mettono mai in pausa. Conta solo la storia di Leon, giocata con Leon. La notifica aspetta finché puoi muoverti di nuovo; Suono riproduce il tintinnio del tesoro del gioco.</string>
     <string name="ingame_achv_secret_text">Un obiettivo segreto. Continua a giocare.</string>
     <string name="ingame_achv_group_progress">Progressi</string>
     <string name="ingame_achv_group_bosses">Boss</string>

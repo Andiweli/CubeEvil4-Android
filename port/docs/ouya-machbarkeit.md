@@ -1212,7 +1212,7 @@ fehlt, die OUYA hat keinen Berserker-Modus. Anzeige „x / 19“, 20 weder als o
   Zuletzt: …“ und Balken; Listenseite (`OuyaMenu.ACHIEVEMENTS`) mit Übersicht, „Pop-ups“ und „Ton“ (beide an, in den
   Einstellungen der App), „Zurücksetzen…“ (rot, fragt vorher, Fokus auf „Abbrechen“), Gruppen, Fortschritt, Datum,
   gesperrte grau, geheime als „???“ mit Schloss; Zeilen mit dem Controller anwählbar. Cheat-Seite oben „Cheats an –
-  Erfolge pausiert“ (Kern-Bit 1; Steady Aim allein nicht) bzw. die Markierung (Bit 2), zweimal je Sekunde neu.
+  Erfolge pausiert“ (Kern-Bit 1, Regel unten) bzw. die Markierung (Bit 2), zweimal je Sekunde neu.
 - **Spieldaten:** Export (.zip) nimmt `achievements.json` mit (op 0 vorher, die Zähler geschrieben), der Import
   vereinigt (`Achievements.merge`: nichts geht verloren, das frühere Datum, je Zähler der größere; die 20 einer
   Haupt-App-Sicherung bleibt in der Datei) und lässt den Kern neu lesen (op 4); „Alle Daten löschen“ löscht die
@@ -1232,4 +1232,16 @@ fehlt, die OUYA hat keinen Berserker-Modus. Anzeige „x / 19“, 20 weder als o
   OUYA-Renderers (r100, Tegra-3-Weg, 1280 × 720) in Englisch, Deutsch (rot, schwer), Arabisch, Russisch;
   Hauptseite, Listenseite, Cheat-Seite in Englisch, Deutsch, Arabisch: `builds\workthread-1.3.0\pictures\achievements-ouya`.
   Nicht geprüft: auf der OUYA (Schrift, Ablauf, Ton, Controller auf der Listenseite), mit echtem Spielverlauf.
+- **Neue Cheat-Regel** (Nachtrag 11.12.2026 nachmittags, Projektinhaber über den Koordinator: „Erfolge sollen nur dann
+  nicht gewertet werden …, wenn SPIELERCHEATS, WAFFENCHEATS oder ALLGEMEINES UND INVENTAR aktiv sind“, dazu „Steady Aim
+  soll auch sperren“; Haupt-App 789b97d6 + eb3bd6d1). Es pausieren: Spieler (Gesundheit 1, Munition 2, Unsichtbar 512,
+  Ein Treffer 4, Steady Aim Bit 31), der Ersatz-Spieler (7 << 5), auf der OUYA-Seite „In den Koffer“, „Gesundheit“,
+  „Freischaltungen“ (Auto-QTE 8), „Stapelbar“, „Händler“; deren Einmal-Knöpfe markieren das Spiel. Nicht: die Kostüme
+  (256, nur Optik) und „Gegner und Umgebung“ (Blutiger Modus, HUNKs Genickbruch); Zufällige Gegenstände (1024) zählen
+  nicht mehr (gibt es auf der OUYA ohnehin nicht). Kern: `re4achv::kBlockingCheatBits` und `cheatsBlock` in
+  `achievements_state.h`, `achievements_test.cpp` (41 Prüfungen) wie in der Haupt-App, `achievements.cpp` mit
+  derselben Änderung und weiter der pthread-Sperre (Commit 8a3bbe35). App: keine Logik nötig, die Zeile „Cheats an –
+  Erfolge pausiert“ folgt dem Kern-Bit 1; `ingame_achv_help` in 11 Sprachen aus eb3bd6d1, die Abschnitte mit den
+  Seitenbeschriftungen der OUYA-Cheat-Seite benannt; `AchievementsOuyaTest.theCheatLineFollowsTheNewRule` liest die
+  Maske aus `achievements_state.h`: Genickbruch allein keine Zeile, Steady Aim allein die Zeile.
 

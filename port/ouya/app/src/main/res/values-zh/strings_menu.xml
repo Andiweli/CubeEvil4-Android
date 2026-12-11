@@ -271,7 +271,7 @@
     <string name="ingame_achv_reset_yes">重置</string>
     <string name="ingame_achv_paused">作弊已开启 – 成就已暂停</string>
     <string name="ingame_achv_marked">这局游戏已被标记（一次性作弊、调试菜单或调试启动）：它不会获得成就。新游戏会重新获得。</string>
-    <string name="ingame_achv_help">成就属于这台设备，而不是某个存档，并会随“导出游戏数据”（.zip）一起导出。只要开启了改变游戏的作弊，成就就会暂停（“稳定瞄准”不会暂停成就）；一次性作弊按钮、调试菜单或调试启动会永久标记这局游戏。只计算里昂的故事。弹出提示会等到你能再次行动时才出现；“声音”播放游戏中的宝物提示音。</string>
+    <string name="ingame_achv_help">成就属于这台设备，而不是某个存档，并会随“导出游戏数据”（.zip）一起导出。只要开启了“玩家”“放入手提箱”“生命”“解锁”“堆叠”或“商人”中的作弊，成就就会暂停（“服装”不会暂停成就）；这些分区中的一次性作弊按钮、调试菜单或调试启动会永久标记这局游戏。“敌人与环境”中的作弊是允许的，永远不会暂停成就。只计算以里昂进行的里昂的故事。弹出提示会等到你能再次行动时才出现；“声音”播放游戏中的宝物提示音。</string>
     <string name="ingame_achv_secret_text">秘密成就。继续玩吧。</string>
     <string name="ingame_achv_group_progress">进度</string>
     <string name="ingame_achv_group_bosses">首领</string>

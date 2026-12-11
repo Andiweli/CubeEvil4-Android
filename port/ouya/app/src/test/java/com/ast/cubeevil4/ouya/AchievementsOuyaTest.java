@@ -68,6 +68,7 @@ public class AchievementsOuyaTest {
         static int poll;                                      // op 0's bits without the count
         static final ArrayDeque<Integer> waiting = new ArrayDeque<Integer>();  // op 1, one after the other
         static final List<String> calls = new ArrayList<String>();
+        static int coreRule;  // not 0: op 0's bit 1 from the app's cheat switches with this mask (the core's rule)
 
         @Implementation
         protected static void __staticInitializer__() {}  // no System.loadLibrary
@@ -75,8 +76,16 @@ public class AchievementsOuyaTest {
         @Implementation
         protected static int nativeAchievements(int op, int arg) {
             calls.add(op + ":" + arg);
-            if (op == 0)
-                return poll | Math.min(255, waiting.size()) << 8;
+            if (op == 0) {
+                int blocks = 0;
+                if (coreRule != 0) {
+                    // the switches as OuyaActivity hands them to the core (RE4_CHEATS; the neck break is its own)
+                    android.content.SharedPreferences p = RuntimeEnvironment.getApplication()
+                            .getSharedPreferences(OuyaMenu.Settings.PREFS, 0);
+                    blocks = (OuyaMenu.Settings.cheats(p) & coreRule) != 0 ? 2 : 0;
+                }
+                return poll | blocks | Math.min(255, waiting.size()) << 8;
+            }
             if (op == 1)
                 return waiting.isEmpty() ? 0 : waiting.poll();
             return 1;
@@ -91,6 +100,7 @@ public class AchievementsOuyaTest {
         static void clear() {
             state = null;
             poll = 0;
+            coreRule = 0;
             waiting.clear();
             calls.clear();
         }
@@ -490,6 +500,84 @@ public class AchievementsOuyaTest {
         Field page = OuyaMenu.class.getDeclaredField("page");
         page.setAccessible(true);
         assertEquals(OuyaMenu.HOME, page.getInt(menu));
+    }
+
+    /** re4achv::kBlockingCheatBits as port/whole/runtime/achievements_state.h has it (the core's rule, checked by
+     *  achievements_test there): "1u | 2u | ... | (7u << 5) | 0x80000000u". */
+    static int coreBlockingBits() throws Exception {
+        File h = new File("../../whole/runtime/achievements_state.h");
+        String text = new String(Files.readAllBytes(h.toPath()), "UTF-8");
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("kBlockingCheatBits\\s*=\\s*([^;]+);").matcher(text);
+        assertTrue(h.getAbsolutePath(), m.find());
+        long bits = 0;
+        for (String term : m.group(1).split("\\|")) {
+            String t = term.replace("(", "").replace(")", "").replace("u", "").trim();
+            String[] shift = t.split("<<");
+            long v = Long.decode(shift[0].trim());
+            bits |= shift.length > 1 ? v << Integer.parseInt(shift[1].trim()) : v;
+        }
+        return (int) bits;
+    }
+
+    static android.widget.Button switchOf(View v, String label) {
+        if (v instanceof android.widget.Button && ((TextView) v).getText().toString().startsWith(label))
+            return (android.widget.Button) v;
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                android.widget.Button b = switchOf(g.getChildAt(i), label);
+                if (b != null)
+                    return b;
+            }
+        }
+        return null;
+    }
+
+    /** The owner's rule of 11.12.2026 (main 789b97d6 + eb3bd6d1): Steady aim alone pauses them (the line shows), the
+     *  costumes and HUNK's neck break ("Enemies and world") do not. */
+    @Test
+    public void theCheatLineFollowsTheNewRule() throws Exception {
+        int rule = coreBlockingBits();
+        assertTrue((rule & OuyaMenu.Settings.STEADY_AIM_BIT) != 0);
+        assertEquals(0, rule & OuyaMenu.Settings.COSTUME_BIT);
+        assertEquals(0, rule & OuyaMenu.Settings.RANDOM_ITEMS_BIT);
+        Natives.state = SAMPLE;
+        Natives.coreRule = rule;
+        Activity activity = Robolectric.buildActivity(Activity.class).create().get();
+        activity.getSharedPreferences(OuyaMenu.Settings.PREFS, 0).edit().clear().commit();
+        OuyaMenu menu = new OuyaMenu(activity, host());
+        String paused = "Cheats on – achievements paused";
+        show(menu, OuyaMenu.CHEATS);
+        List<String> t = new ArrayList<String>();
+        texts(body(menu), t);
+        assertFalse(t.contains(paused));
+        // HUNK's neck break alone: no line
+        android.widget.Button neck = switchOf(body(menu), activity.getString(R.string.ingame_cheat_neck_break));
+        assertNotNull(neck);
+        neck.performClick();
+        assertTrue(OuyaMenu.Settings.neckBreak(activity.getSharedPreferences(OuyaMenu.Settings.PREFS, 0)));
+        show(menu, OuyaMenu.CHEATS);
+        t.clear();
+        texts(body(menu), t);
+        assertFalse(t.toString(), t.contains(paused));
+        // Steady aim alone (the neck break off again): the line
+        switchOf(body(menu), activity.getString(R.string.ingame_cheat_neck_break)).performClick();
+        android.widget.Button steady = switchOf(body(menu), activity.getString(R.string.ingame_cheat_steady));
+        assertNotNull(steady);
+        steady.performClick();
+        show(menu, OuyaMenu.CHEATS);
+        t.clear();
+        texts(body(menu), t);
+        assertEquals(paused, t.get(0));
+        // the help text names the OUYA's own side labels
+        show(menu, OuyaMenu.ACHIEVEMENTS);
+        t.clear();
+        texts(body(menu), t);
+        boolean help = false;
+        for (String line : t)
+            help |= line.contains("Player, Into the case, Health, Unlocks, Stacking or Merchant")
+                    && line.contains("Enemies and world are allowed");
+        assertTrue(t.toString(), help);
     }
 
     @Test
