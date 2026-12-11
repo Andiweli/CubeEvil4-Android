@@ -1852,10 +1852,9 @@ final class OuyaMenu extends Dialog {
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         frame.setMargins(dp(GAP), dp(GAP + 4), dp(GAP), dp(GAP));
         body.addView(card, frame);
-        LinearLayout switches = buttonsRow();
-        toggle(switches, R.string.ingame_achv_popups, Achievements.POPUPS, true);
-        toggle(switches, R.string.ingame_achv_sound, Achievements.SOUND, true);
-        LinearLayout resetRow = buttonsRow();
+        // the three in one row, equally wide (the project owner, 11.12.2026, as in the main app): Pop-ups | Sound |
+        // Reset… (red, asks first); mirrored right to left; the controller moves left/right through them
+        LinearLayout buttons = buttonsRow();
         Button reset = quietRed(button(s(R.string.ingame_achv_reset), new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -1863,10 +1862,13 @@ final class OuyaMenu extends Dialog {
             }
         }));
         if (rtl)
-            resetRow.addView(new View(getContext()), cell());
-        resetRow.addView(reset, cell());
+            buttons.addView(reset, cell());
+        toggle(buttons, rtl ? R.string.ingame_achv_sound : R.string.ingame_achv_popups,
+                rtl ? Achievements.SOUND : Achievements.POPUPS, true);
+        toggle(buttons, rtl ? R.string.ingame_achv_popups : R.string.ingame_achv_sound,
+                rtl ? Achievements.POPUPS : Achievements.SOUND, true);
         if (!rtl)
-            resetRow.addView(new View(getContext()), cell());
+            buttons.addView(reset, cell());
         if (st.paused || st.marked) {
             TextView why = achvText(s(st.marked ? R.string.ingame_achv_marked : R.string.ingame_achv_paused), 15, true,
                     rtl);

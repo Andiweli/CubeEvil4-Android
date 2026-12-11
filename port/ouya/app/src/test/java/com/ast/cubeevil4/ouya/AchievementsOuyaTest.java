@@ -520,7 +520,7 @@ public class AchievementsOuyaTest {
     }
 
     static android.widget.Button switchOf(View v, String label) {
-        if (v instanceof android.widget.Button && ((TextView) v).getText().toString().startsWith(label))
+        if (v instanceof android.widget.Button && ((TextView) v).getText().toString().contains(label))
             return (android.widget.Button) v;
         if (v instanceof ViewGroup) {
             ViewGroup g = (ViewGroup) v;
@@ -578,6 +578,73 @@ public class AchievementsOuyaTest {
             help |= line.contains("Player, Into the case, Health, Unlocks, Stacking or Merchant")
                     && line.contains("Enemies and world are allowed");
         assertTrue(t.toString(), help);
+    }
+
+    /** The list page's three buttons in one row, equally wide (the project owner, 11.12.2026): Pop-ups | Sound |
+     *  Reset…, mirrored in Arabic; the switches show their value, Reset… asks first. */
+    @Test
+    public void theListPagesButtonsInOneRow() throws Exception {
+        Natives.state = SAMPLE;
+        for (String language : new String[] {"en", "ar"}) {
+            try {
+                RuntimeEnvironment.setQualifiers((language.equals("en") ? "" : language + "-")
+                        + "w960dp-h540dp-land-mdpi");
+                Locale.setDefault(new Locale(language));
+                Activity activity = Robolectric.buildActivity(Activity.class).create().get();
+                OuyaMenu menu = new OuyaMenu(activity, host());
+                show(menu, OuyaMenu.ACHIEVEMENTS);
+                String popups = activity.getString(R.string.ingame_achv_popups),
+                        sound = activity.getString(R.string.ingame_achv_sound),
+                        reset = activity.getString(R.string.ingame_achv_reset),
+                        on = activity.getString(R.string.ingame_on);
+                android.widget.Button p = switchOf(body(menu), popups), t = switchOf(body(menu), sound),
+                        r = switchOf(body(menu), reset);
+                assertNotNull(language, p);
+                assertNotNull(language, t);
+                assertNotNull(language, r);
+                ViewGroup row = (ViewGroup) r.getParent();
+                assertTrue(language, p.getParent() == row && t.getParent() == row);
+                assertEquals(language, 3, row.getChildCount());
+                List<View> order = new ArrayList<View>();
+                for (int i = 0; i < 3; i++) {
+                    order.add(row.getChildAt(i));
+                    android.widget.LinearLayout.LayoutParams lp =
+                            (android.widget.LinearLayout.LayoutParams) row.getChildAt(i).getLayoutParams();
+                    assertEquals(0, lp.width);
+                    assertEquals(1f, lp.weight, 0f);
+                }
+                List<View> expected = language.equals("ar") ? java.util.Arrays.<View>asList(r, t, p)
+                        : java.util.Arrays.<View>asList(p, t, r);
+                assertEquals(language, expected, order);
+                assertTrue(p.getText().toString(), p.getText().toString().contains(on));
+                assertTrue(t.getText().toString().contains(on));
+                // laid out at 900 px: side by side on one line, equally wide, focusable (the controller's left/right
+                // is Android's focus search, OuyaMenu.onKeyDown: the next one beside it)
+                body(menu).measure(View.MeasureSpec.makeMeasureSpec(900, View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+                body(menu).layout(0, 0, 900, body(menu).getMeasuredHeight());
+                for (int i = 0; i < 3; i++) {
+                    View b = order.get(i);
+                    assertTrue(b.isFocusable());
+                    assertEquals(order.get(0).getTop(), b.getTop());
+                    assertTrue(Math.abs(order.get(0).getWidth() - b.getWidth()) <= 1);
+                    if (i > 0)
+                        assertTrue(order.get(i - 1).getRight() <= b.getLeft());
+                }
+                assertTrue(order.get(0).getWidth() > 200);
+                // Reset… still asks first
+                r.performClick();
+                android.app.AlertDialog asked = (android.app.AlertDialog)
+                        org.robolectric.shadows.ShadowDialog.getLatestDialog();
+                assertNotNull(asked);
+                assertTrue(asked.isShowing());
+                asked.dismiss();
+                assertFalse(Natives.calls.contains("3:0"));
+            } finally {
+                RuntimeEnvironment.setQualifiers("w960dp-h540dp-land-mdpi");
+                Locale.setDefault(Locale.US);
+            }
+        }
     }
 
     @Test
@@ -646,7 +713,7 @@ public class AchievementsOuyaTest {
         Assume.assumeTrue(folder != null && !folder.isEmpty());
         discChalice();
         Natives.state = SAMPLE;
-        for (String language : new String[] {"en", "de", "ar"}) {
+        for (String language : new String[] {"en", "de", "ar", "ru"}) {
             try {
                 RuntimeEnvironment.setQualifiers((language.equals("en") ? "" : language + "-")
                         + "w960dp-h540dp-land-mdpi");
@@ -660,6 +727,7 @@ public class AchievementsOuyaTest {
                 picture(body, 900, new File(folder, language + "-main-page.png"), 0);
                 show(menu, OuyaMenu.ACHIEVEMENTS);
                 picture(body, 900, new File(folder, language + "-list-page.png"), 0);
+                picture(body, 900, new File(folder, language + "-list-head.png"), 360);
                 Natives.poll = 2;
                 show(menu, OuyaMenu.CHEATS);
                 picture(body, 900, new File(folder, language + "-cheats-paused.png"), 420);
