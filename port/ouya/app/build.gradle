@@ -38,9 +38,14 @@ android {
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
     lint { checkReleaseBuilds false; abortOnError false }
+    // (1.3.0-OUYA) the achievements' tests on the PC (Robolectric, as the main app's): not in the APK
+    testOptions { unitTests.includeAndroidResources = true }
 }
 
 dependencies {
+    // (1.3.0-OUYA) AchievementsOuyaTest: the pop-up, the chalice, the menu's pages on the PC (no emulator)
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
     // RetroTouch (wish of the project owner, 15.11.2026): the main app's library (port/android-decomp/app/libs, its
     // licence notes beside it); none of its Android calls is newer than Android 4.1 (checked 15.11.2026)
     implementation files('libs/retrotouch.aar')

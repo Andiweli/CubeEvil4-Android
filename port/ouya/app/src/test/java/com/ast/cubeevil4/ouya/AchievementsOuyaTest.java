@@ -1,0 +1,596 @@
+package com.ast.cubeevil4.ouya;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import android.app.Activity;
+import android.app.Application;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
+import java.nio.ByteBuffer;
+import java.nio.file.Files;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.TimeUnit;
+
+import org.junit.After;
+import org.junit.Assume;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.annotation.Implementation;
+import org.robolectric.annotation.Implements;
+import org.robolectric.shadows.ShadowLooper;
+
+/**
+ * (1.3.0-OUYA) The achievements on the OUYA app's side, on the PC (Robolectric, the main app's AchievementsTest for the
+ * OUYA; no emulator, no OUYA): the 19 without "Seeing Red" (20) in the counts, the file joined on an import, the chalice
+ * read from a file laid out as the disc's ss_item.dat (made here: no game data), the overlay rolling in, standing and
+ * rolling out, the activity's watch showing one after the other (20 taken unseen), the menu's entry, list page and
+ * cheat-page line. The core is replaced by Natives (its answers as runtime/achievements.cpp gives them).
+ *
+ * <p>Pictures for the project owner only with RE4_ACHV_SHOTS ("base|lang|id|out" separated by ";": a game picture at
+ * the screen's size, the language, the achievement, the PNG) and RE4_ACHV_MENU_SHOTS (a folder); RE4_ACHV_DISC names the
+ * player's own ss_item.dat for the disc's chalice in them (read only into memory, as the app does).
+ */
+@RunWith(RobolectricTestRunner.class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = 33, application = Application.class, shadows = AchievementsOuyaTest.Natives.class,
+        qualifiers = "w960dp-h540dp-land-mdpi")
+public class AchievementsOuyaTest {
+    /** OuyaActivity's native calls without the library: the core's achievements as set by a test, the rest none. */
+    @Implements(OuyaActivity.class)
+    public static class Natives extends org.robolectric.shadows.ShadowActivity {
+        static String state;                                  // op 2 (null: none)
+        static int poll;                                      // op 0's bits without the count
+        static final ArrayDeque<Integer> waiting = new ArrayDeque<Integer>();  // op 1, one after the other
+        static final List<String> calls = new ArrayList<String>();
+
+        @Implementation
+        protected static void __staticInitializer__() {}  // no System.loadLibrary
+
+        @Implementation
+        protected static int nativeAchievements(int op, int arg) {
+            calls.add(op + ":" + arg);
+            if (op == 0)
+                return poll | Math.min(255, waiting.size()) << 8;
+            if (op == 1)
+                return waiting.isEmpty() ? 0 : waiting.poll();
+            return 1;
+        }
+
+        @Implementation
+        protected static String nativeAchievementsState() { return state; }
+
+        @Implementation
+        protected static long[] nativeInstant(int operation) { return null; }
+
+        static void clear() {
+            state = null;
+            poll = 0;
+            waiting.clear();
+            calls.clear();
+        }
+    }
+
+    // dates in December 2026; 20 (the main app's Berserker one, from an import) is in the file but not the OUYA's
+    static final String SAMPLE = "{\"format\":1,\"unlocked\":[[1,1796500000],[2,1796600000],[5,1796700000],"
+            + "[9,1796800000],[13,1796850000],[16,1796900000],[19,1797000000],[20,1797100000]],\"pending\":[],"
+            + "\"counters\":{\"kills\":100,\"heads\":37,\"knife\":12,\"suplex\":4,\"treasures\":30,\"spent\":213450,"
+            + "\"medals\":9},\"paused\":0,\"marked\":0}";
+
+    @Before
+    public void clean() {
+        Natives.clear();
+        AchievementIcon.use(null, null);
+        Locale.setDefault(Locale.US);
+    }
+
+    @After
+    public void after() {
+        Natives.clear();
+        AchievementIcon.use(null, null);
+        Locale.setDefault(Locale.US);
+    }
+
+    // --- the file ------------------------------------------------------------------------------------------------
+
+    @Test
+    public void nineteenWithoutSeeingRed() {
+        assertEquals(19, Achievements.ALL.length);
+        assertEquals(Achievements.SHOWN, Achievements.ALL.length);
+        for (int i = 0; i < Achievements.ALL.length; i++)
+            assertEquals(i + 1, Achievements.ALL[i].id);
+        assertNull(Achievements.def(20));
+        assertNull(Achievements.def(0));
+        Achievements.State s = Achievements.parse(SAMPLE);
+        assertNotNull(s);
+        assertEquals(1797100000L, s.when[20]);  // kept from the file
+        assertEquals(7, s.unlocked());           // 20 not counted
+        assertEquals(19, s.last());              // 20 (later) not the last one
+        assertEquals(37L, s.counter("heads"));
+        assertEquals("37 / 50", Achievements.progress(Achievements.def(10), s, Locale.ENGLISH));
+        assertEquals("213,450 / 500,000", Achievements.progress(Achievements.def(17), s, Locale.ENGLISH));
+        assertEquals(1f, Achievements.fraction(Achievements.def(9), s), 0f);
+        assertEquals(.48f, Achievements.fraction(Achievements.def(11), s), 1e-6f);  // 12 / 25
+        // an export gives the main app its 20 back
+        assertTrue(Achievements.toJson(s).contains("[20,1797100000]"));
+    }
+
+    @Test
+    public void anImportTakesNothingAway() throws Exception {
+        String here = "{\"format\":1,\"unlocked\":[[1,200],[9,300]],\"counters\":{\"kills\":120,\"heads\":10}}";
+        String zip = "{\"format\":1,\"unlocked\":[[1,100],[4,400],[20,500]],\"counters\":{\"kills\":80,\"heads\":40,"
+                + "\"spent\":7}}";
+        Achievements.State joined = Achievements.parse(Achievements.merge(here, zip));
+        assertEquals(3, joined.unlocked());
+        assertEquals(100L, joined.when[1]);
+        assertEquals(400L, joined.when[4]);
+        assertEquals(500L, joined.when[20]);
+        assertEquals(120L, joined.counter("kills"));
+        assertEquals(40L, joined.counter("heads"));
+        assertNull(Achievements.merge(here, "{\"something\":1}"));
+        assertTrue(Achievements.isFile(Achievements.utf8(zip)));
+        assertFalse(Achievements.isFile(Achievements.utf8("{\"cubeevil4_settings\":1}")));
+        // the data folder (OuyaPlayerData): joined, written, read again; "Delete All Data" removes it
+        File data = Files.createTempDirectory("achv").toFile();
+        Files.write(new File(data, Achievements.FILE).toPath(), Achievements.utf8(here));
+        assertEquals(3, OuyaPlayerData.mergeAchievements(data, null, Achievements.utf8(zip)));
+        byte[] written = OuyaPlayerData.achievements(data);
+        assertNotNull(written);
+        assertEquals(500L, Achievements.parse(Achievements.utf8(written)).when[20]);
+        assertFalse(new File(data, Achievements.FILE + ".import").exists());
+        String note = OuyaPlayerData.wipe(data);
+        assertTrue(note, note.contains("achievements.json deleted"));
+        assertFalse(new File(data, Achievements.FILE).exists());
+    }
+
+    @Test
+    public void theZipCarriesThem() throws Exception {
+        File data = Files.createTempDirectory("achv").toFile();
+        File zip = new File(data, "backup.zip");
+        byte[] file = Achievements.utf8(SAMPLE);
+        OuyaPlayerData.writeZip(zip, new ArrayList<String>(), new ArrayList<byte[]>(), null, file, "test", "PC");
+        OuyaPlayerData.Zip z = OuyaPlayerData.readZip(zip);
+        assertNotNull(z.achievements);
+        assertEquals(SAMPLE, Achievements.utf8(z.achievements));
+        assertTrue(z.files.isEmpty());
+    }
+
+    // --- the chalice ---------------------------------------------------------------------------------------------
+
+    /** A file laid out as ss_item.dat (archive entry 1, the id textures, texture 110 with 26 pictures): pictures 24
+     *  and 25 66 x 48 C8 with an RGB5A3 palette, all colour 1 (blue resp. red) but the top left pixel (0, clear). */
+    static byte[] fakeItemFile() {
+        ByteBuffer b = ByteBuffer.allocate(0x2000);
+        int base = 0x40, ids = base + 0x20, tpls = base + 0x40, tpl = base + 0x50;
+        b.putInt(0, 2);
+        b.putInt(16, 0x30);
+        b.putInt(20, base);
+        b.putInt(base, 0xB);
+        b.putInt(base + 4, ids - base);
+        b.putInt(base + 0x18, tpls - base);
+        b.putInt(ids, 1);
+        b.putShort(ids + 4, (short) AchievementIcon.TEXTURE);
+        b.putInt(tpls + 4, tpl - tpls);
+        b.putInt(tpl, 0x0020AF30);
+        b.putInt(tpl + 4, 26);
+        b.putInt(tpl + 8, 0x0C);
+        int[] colours = {0x801F, 0xFC00};
+        for (int k = 0; k < 2; k++) {
+            int index = k == 0 ? AchievementIcon.BLUE : AchievementIcon.RED;
+            int th = 0x100 + k * 0x20, ch = th + 0x10, pal = 0x140 + k * 0x10, data = 0x200 + k * 0xE00;
+            b.putInt(tpl + 0x0C + index * 8, th);
+            b.putInt(tpl + 0x0C + index * 8 + 4, ch);
+            b.putShort(tpl + th, (short) 48);
+            b.putShort(tpl + th + 2, (short) 66);
+            b.putInt(tpl + th + 4, 9);
+            b.putInt(tpl + th + 8, data);
+            b.putShort(tpl + ch, (short) 2);
+            b.putInt(tpl + ch + 4, 2);
+            b.putInt(tpl + ch + 8, pal);
+            b.putShort(tpl + pal, (short) 0);
+            b.putShort(tpl + pal + 2, (short) colours[k]);
+            for (int i = 0; i < 9 * 12 * 32; i++)
+                b.put(tpl + data + i, (byte) (i == 0 ? 0 : 1));
+        }
+        return b.array();
+    }
+
+    @Test
+    public void readsTheChaliceFromTheDiscFolder() throws Exception {
+        byte[] file = fakeItemFile();
+        int[][] both = AchievementIcon.pixels(file);
+        assertNotNull(both);
+        assertEquals(0, both[0][0]);
+        assertEquals(0xff0000ff, both[0][1]);
+        assertEquals(0xffff0000, both[1][1]);
+        assertNull(AchievementIcon.pixels(new byte[8]));
+        assertFalse(AchievementIcon.fromDisc());
+        assertEquals(66, AchievementIcon.chalice(true).getWidth());  // the drawn one
+        // the OUYA's folder: disc 1 as disc0 (port/scripts/ouya-app.ps1, the installer)
+        File root = Files.createTempDirectory("achv").toFile();
+        File ss = new File(root, "disc0/files/ss/eng");
+        assertTrue(ss.mkdirs());
+        Files.write(new File(ss, "ss_item.dat").toPath(), file);
+        Field prepared = AchievementIcon.class.getDeclaredField("prepared");
+        prepared.setAccessible(true);
+        prepared.setBoolean(null, false);
+        AchievementIcon.prepare(root);
+        assertTrue(AchievementIcon.fromDisc());
+        assertEquals(0xff0000ff, AchievementIcon.chalice(false).getPixel(1, 0));
+        assertEquals(0xffff0000, AchievementIcon.chalice(true).getPixel(1, 0));
+    }
+
+    // --- the overlay ---------------------------------------------------------------------------------------------
+
+    @Test
+    public void rollsInStaysAndRollsOut() {
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        FrameLayout root = new FrameLayout(activity);
+        AchievementOverlay overlay = new AchievementOverlay(activity);
+        root.addView(overlay, new FrameLayout.LayoutParams(1, 1, Gravity.TOP | Gravity.LEFT));
+        activity.setContentView(root);
+        final int[] done = {0};
+        assertFalse(overlay.busy());
+        overlay.show(9, 0f, 0f, 1280f, 720f, Locale.ENGLISH, new Runnable() {
+            @Override
+            public void run() {
+                done[0]++;
+            }
+        });
+        assertTrue(overlay.busy());
+        assertEquals(View.VISIBLE, overlay.getVisibility());
+        assertEquals(864, overlay.getLayoutParams().width);   // 1.2 x the picture's height
+        assertEquals(108, overlay.getLayoutParams().height);  // 0.15 x
+        assertEquals(208f, overlay.getTranslationX(), 0.5f);  // the middle
+        assertTrue(overlay.getTranslationY() < 0f);           // above the picture
+        assertEquals("Achievement unlocked: Hunting Season. Defeat 100 enemies",
+                overlay.getContentDescription().toString());
+        ShadowLooper.idleMainLooper(AchievementOverlay.IN_MS + 50, TimeUnit.MILLISECONDS);
+        assertEquals(720 * AchievementOverlay.TOP, overlay.getTranslationY(), 1f);
+        ShadowLooper.idleMainLooper(AchievementOverlay.STAY_MS - 200, TimeUnit.MILLISECONDS);
+        assertEquals(720 * AchievementOverlay.TOP, overlay.getTranslationY(), 1f);  // still standing after 8 s
+        assertTrue(overlay.busy());
+        assertEquals(0, done[0]);
+        ShadowLooper.idleMainLooper(200 + AchievementOverlay.OUT_MS + 100, TimeUnit.MILLISECONDS);
+        assertFalse(overlay.busy());
+        assertEquals(View.GONE, overlay.getVisibility());
+        assertEquals(1, done[0]);
+        // 20 is not the OUYA's: nothing shows
+        overlay.show(20, 0f, 0f, 1280f, 720f, Locale.ENGLISH, null);
+        assertFalse(overlay.busy());
+        overlay.show(4, 0f, 0f, 1280f, 720f, Locale.ENGLISH, null);
+        assertTrue(overlay.busy());
+        overlay.reset();
+        assertFalse(overlay.busy());
+        assertEquals(View.GONE, overlay.getVisibility());
+    }
+
+    @Test
+    public void waitsForPlay() {
+        assertTrue(OuyaActivity.achievementMayShow(true, true, false));
+        assertFalse(OuyaActivity.achievementMayShow(false, true, false));  // a cutscene, a sub screen ...
+        assertFalse(OuyaActivity.achievementMayShow(true, false, false));  // the app in the background
+        assertFalse(OuyaActivity.achievementMayShow(true, true, true));    // the app's menu, the installer ...
+    }
+
+    private static Object field(Object o, String name) throws Exception {
+        Field f = o.getClass().getDeclaredField(name);
+        f.setAccessible(true);
+        return f.get(o);
+    }
+
+    private static void set(Object o, String name, Object value) throws Exception {
+        Field f = o.getClass().getDeclaredField(name);
+        f.setAccessible(true);
+        f.set(o, value);
+    }
+
+    /**
+     * The scenario: the core unlocks 9 and 4 while the player plays, then 20 comes (an import's, not the OUYA's). The
+     * activity's watch shows 9 (with the chime), 4 only after 9 has rolled out, takes 20 unseen; nothing while the
+     * menu is open or the player does not play; with "Pop-ups" off one is taken unseen without the chime.
+     */
+    @Test
+    public void theWatchShowsOneAfterTheOther() throws Exception {
+        OuyaActivity activity = Robolectric.buildActivity(OuyaActivity.class).create().visible().get();
+        set(activity, "installer", null);  // the disc installer (no discs here) closed
+        set(activity, "running", true);
+        AchievementOverlay overlay = (AchievementOverlay) field(activity, "achvOverlay");
+        Runnable watch = (Runnable) field(activity, "achvWatch");
+        View decor = activity.getWindow().getDecorView();
+        assertTrue(decor.getWidth() > 0);
+        Natives.waiting.add(9);
+        Natives.waiting.add(4);
+        // a cutscene: it waits (the watch asks every 250 ms from now on, as after the game's start)
+        Natives.poll = 0;
+        watch.run();
+        ShadowLooper.idleMainLooper(1000, TimeUnit.MILLISECONDS);
+        assertFalse(overlay.busy());
+        assertEquals(2, Natives.waiting.size());
+        // the player plays: 9 rolls in with the chime
+        Natives.poll = 1;
+        ShadowLooper.idleMainLooper(260, TimeUnit.MILLISECONDS);
+        assertTrue(overlay.busy());
+        assertTrue(Natives.calls.toString(), Natives.calls.contains("1:1"));
+        assertEquals("Achievement unlocked: Hunting Season. Defeat 100 enemies",
+                overlay.getContentDescription().toString());
+        // in the 16:9 picture's top middle
+        float w = decor.getWidth(), h = decor.getHeight(), bh = Math.min(h, w * 9f / 16f), bw = bh * 16f / 9f;
+        assertEquals(Math.round(bh * AchievementOverlay.BAND_W), overlay.getLayoutParams().width);
+        assertEquals((w - bw) / 2f + (bw - Math.round(bh * AchievementOverlay.BAND_W)) / 2f, overlay.getTranslationX(),
+                1f);
+        // while it stands, 4 waits
+        ShadowLooper.idleMainLooper(AchievementOverlay.IN_MS + 1000, TimeUnit.MILLISECONDS);
+        assertEquals((h - bh) / 2f + bh * AchievementOverlay.TOP, overlay.getTranslationY(), 1f);
+        assertEquals(1, Natives.waiting.size());
+        // rolled out: 4 next, by the watch itself
+        ShadowLooper.idleMainLooper(AchievementOverlay.STAY_MS - 1000 + AchievementOverlay.OUT_MS + 300,
+                TimeUnit.MILLISECONDS);
+        assertTrue(overlay.busy());
+        assertTrue(overlay.getContentDescription().toString().startsWith("Achievement unlocked: Mission Accomplished"));
+        assertTrue(Natives.waiting.isEmpty());
+        ShadowLooper.idleMainLooper(AchievementOverlay.IN_MS + AchievementOverlay.STAY_MS + AchievementOverlay.OUT_MS
+                + 100, TimeUnit.MILLISECONDS);
+        assertFalse(overlay.busy());
+        assertEquals(View.GONE, overlay.getVisibility());
+        // 20: taken, not shown
+        Natives.waiting.add(20);
+        ShadowLooper.idleMainLooper(300, TimeUnit.MILLISECONDS);
+        assertFalse(overlay.busy());
+        assertTrue(Natives.waiting.isEmpty());
+        // the menu open: it waits
+        Natives.waiting.add(11);
+        set(activity, "menu", new OuyaMenu(activity, host()));
+        ShadowLooper.idleMainLooper(1000, TimeUnit.MILLISECONDS);
+        assertFalse(overlay.busy());
+        assertEquals(1, Natives.waiting.size());
+        set(activity, "menu", null);
+        // "Pop-ups" off: taken unseen, without the chime
+        Achievements.set(activity, Achievements.POPUPS, false);
+        Natives.calls.clear();
+        ShadowLooper.idleMainLooper(300, TimeUnit.MILLISECONDS);
+        assertFalse(overlay.busy());
+        assertTrue(Natives.waiting.isEmpty());
+        assertTrue(Natives.calls.toString(), Natives.calls.contains("1:0"));
+        Achievements.set(activity, Achievements.POPUPS, true);
+        set(activity, "running", false);
+        ShadowLooper.idleMainLooper(300, TimeUnit.MILLISECONDS);  // the watch stops
+    }
+
+    // --- the menu ------------------------------------------------------------------------------------------------
+
+    static OuyaMenu.Host host() {
+        return (OuyaMenu.Host) Proxy.newProxyInstance(OuyaMenu.Host.class.getClassLoader(),
+                new Class<?>[] {OuyaMenu.Host.class}, new java.lang.reflect.InvocationHandler() {
+                    @Override
+                    public Object invoke(Object proxy, Method method, Object[] args) {
+                        Class<?> r = method.getReturnType();
+                        return r == boolean.class ? (Object) false : r == int.class ? (Object) 0 : null;
+                    }
+                });
+    }
+
+    static void show(OuyaMenu menu, int page) throws Exception {
+        Field working = OuyaMenu.class.getDeclaredField("working");
+        working.setAccessible(true);
+        working.setBoolean(menu, false);  // the instant save's check (a thread) not waited for
+        Method show = OuyaMenu.class.getDeclaredMethod("showPage", int.class, android.widget.Button.class);
+        show.setAccessible(true);
+        show.invoke(menu, page, null);
+    }
+
+    static ViewGroup body(OuyaMenu menu) throws Exception {
+        Field f = OuyaMenu.class.getDeclaredField("body");
+        f.setAccessible(true);
+        return (ViewGroup) f.get(menu);
+    }
+
+    static void texts(View v, List<String> out) {
+        if (v instanceof TextView && v.getVisibility() == View.VISIBLE)
+            out.add(((TextView) v).getText().toString());
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++)
+                texts(g.getChildAt(i), out);
+        }
+    }
+
+    static int count(View v, Class<?> type) {
+        int n = type.isInstance(v) ? 1 : 0;
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++)
+                n += count(g.getChildAt(i), type);
+        }
+        return n;
+    }
+
+    @Test
+    public void theMenusEntryListAndCheatLine() throws Exception {
+        Natives.state = SAMPLE;
+        Activity activity = Robolectric.buildActivity(Activity.class).create().get();
+        OuyaMenu menu = new OuyaMenu(activity, host());
+        show(menu, OuyaMenu.HOME);
+        List<String> home = new ArrayList<String>();
+        texts(body(menu), home);
+        int instant = home.indexOf("INSTANT SAVE"), achievements = home.indexOf("ACHIEVEMENTS"),
+                settings = home.indexOf("SETTINGS & MANAGEMENT");
+        assertTrue(home.toString(), instant >= 0 && achievements > instant && settings > achievements);
+        assertEquals(1, count(body(menu), AchievementViews.Entry.class));
+        boolean line = false;
+        for (String t : home)
+            line |= t.contains("7 / 19 unlocked") && t.contains("Last: Puppy Love");
+        assertTrue(home.toString(), line);
+        // the list page: 19 rows (no "Seeing Red"), the locked secret ones as "???"
+        show(menu, OuyaMenu.ACHIEVEMENTS);
+        List<String> list = new ArrayList<String>();
+        texts(body(menu), list);
+        assertTrue(list.contains("PROGRESS") && list.contains("SPECIAL"));
+        assertTrue(list.contains("Puppy Love"));
+        assertFalse(list.contains("Seeing Red"));
+        assertFalse(list.toString(), list.toString().contains("Berserker"));
+        assertFalse(list.contains("Pest Control"));
+        assertEquals(2, Collections.frequency(list, "???"));
+        assertTrue(list.contains("37 / 50"));
+        assertTrue(list.contains("7 / 19 unlocked"));
+        assertTrue(list.contains("Pop-ups · On") || list.toString().contains("Pop-ups"));
+        assertTrue(list.contains("Reset…"));
+        int rows = 0;
+        for (Achievements.Def d : Achievements.ALL)
+            rows += list.contains(d.secret && d.id != 19 ? "???" : activity.getString(d.name)) ? 1 : 0;
+        assertEquals(19, rows);
+        // the cheat page: the line only while a game-changing cheat is on (bit 1) or the game is marked (bit 2)
+        show(menu, OuyaMenu.CHEATS);
+        List<String> cheats = new ArrayList<String>();
+        texts(body(menu), cheats);
+        assertFalse(cheats.contains("Cheats on – achievements paused"));
+        Natives.poll = 2;
+        show(menu, OuyaMenu.CHEATS);
+        cheats.clear();
+        texts(body(menu), cheats);
+        assertEquals("Cheats on – achievements paused", cheats.get(0));
+        Natives.poll = 4 | 2;
+        show(menu, OuyaMenu.CHEATS);
+        cheats.clear();
+        texts(body(menu), cheats);
+        assertTrue(cheats.get(0), cheats.get(0).startsWith("This game is marked"));
+        // "Back" from the list page: the main page with the entry focused
+        show(menu, OuyaMenu.ACHIEVEMENTS);
+        Method back = OuyaMenu.class.getDeclaredMethod("goBack");
+        back.setAccessible(true);
+        Field working = OuyaMenu.class.getDeclaredField("working");
+        working.setAccessible(true);
+        working.setBoolean(menu, false);
+        back.invoke(menu);
+        Field page = OuyaMenu.class.getDeclaredField("page");
+        page.setAccessible(true);
+        assertEquals(OuyaMenu.HOME, page.getInt(menu));
+    }
+
+    @Test
+    public void withoutTheGameNoneUnlocked() throws Exception {
+        Activity activity = Robolectric.buildActivity(Activity.class).create().get();
+        OuyaMenu menu = new OuyaMenu(activity, host());
+        show(menu, OuyaMenu.ACHIEVEMENTS);
+        List<String> list = new ArrayList<String>();
+        texts(body(menu), list);
+        assertTrue(list.toString(), list.contains("0 / 19 unlocked"));
+        assertEquals(3, Collections.frequency(list, "???"));
+    }
+
+    // --- pictures (only with the environment variables) ----------------------------------------------------------
+
+    private static void discChalice() throws Exception {
+        String disc = System.getenv("RE4_ACHV_DISC");
+        if (disc == null || disc.isEmpty())
+            return;
+        Bitmap[] both = AchievementIcon.read(Files.readAllBytes(new File(disc).toPath()));
+        assertNotNull("the chalices in " + disc, both);
+        AchievementIcon.use(both[0], both[1]);
+    }
+
+    private static void save(Bitmap picture, File file) throws Exception {
+        file.getParentFile().mkdirs();
+        FileOutputStream o = new FileOutputStream(file);
+        try {
+            picture.compress(Bitmap.CompressFormat.PNG, 100, o);
+        } finally {
+            o.close();
+        }
+    }
+
+    @Test
+    public void overlayAsPictures() throws Exception {
+        String list = System.getenv("RE4_ACHV_SHOTS");
+        Assume.assumeTrue(list != null && !list.isEmpty());
+        discChalice();
+        for (String one : list.split(";")) {
+            String[] f = one.split("\\|");  // base | lang | id | out
+            RuntimeEnvironment.setQualifiers((f[1].equals("en") ? "" : f[1] + "-") + "w960dp-h540dp-land-xhdpi");
+            Bitmap game = BitmapFactory.decodeFile(f[0]);
+            final int w = game.getWidth(), h = game.getHeight();
+            Activity activity = Robolectric.buildActivity(Activity.class).create().get();
+            Locale locale = new Locale(f[1]);
+            FrameLayout root = new FrameLayout(activity);
+            root.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);  // Android 4.1 has none
+            AchievementOverlay overlay = new AchievementOverlay(activity);
+            root.addView(overlay, new FrameLayout.LayoutParams(1, 1, Gravity.TOP | Gravity.LEFT));
+            overlay.show(Integer.parseInt(f[2]), 0f, 0f, w, h, locale, null);
+            ShadowLooper.idleMainLooper(AchievementOverlay.IN_MS + 100, TimeUnit.MILLISECONDS);  // standing
+            root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+            root.layout(0, 0, w, h);
+            Bitmap picture = game.copy(Bitmap.Config.ARGB_8888, true);
+            root.draw(new Canvas(picture));
+            save(picture, new File(f[3]));
+            overlay.reset();
+        }
+    }
+
+    @Test
+    public void menuAsPictures() throws Exception {
+        String folder = System.getenv("RE4_ACHV_MENU_SHOTS");
+        Assume.assumeTrue(folder != null && !folder.isEmpty());
+        discChalice();
+        Natives.state = SAMPLE;
+        for (String language : new String[] {"en", "de", "ar"}) {
+            try {
+                RuntimeEnvironment.setQualifiers((language.equals("en") ? "" : language + "-")
+                        + "w960dp-h540dp-land-mdpi");
+                Locale.setDefault(new Locale(language));
+                Activity activity = Robolectric.buildActivity(Activity.class).create().get();
+                OuyaMenu menu = new OuyaMenu(activity, host());
+                ViewGroup body = body(menu);
+                body.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);  // Android 4.1 has none
+                Natives.poll = 0;
+                show(menu, OuyaMenu.HOME);
+                picture(body, 900, new File(folder, language + "-main-page.png"), 0);
+                show(menu, OuyaMenu.ACHIEVEMENTS);
+                picture(body, 900, new File(folder, language + "-list-page.png"), 0);
+                Natives.poll = 2;
+                show(menu, OuyaMenu.CHEATS);
+                picture(body, 900, new File(folder, language + "-cheats-paused.png"), 420);
+            } finally {
+                Locale.setDefault(Locale.US);
+            }
+        }
+    }
+
+    /** The page's body `width` wide (all of it, or its top `height` pixels), on the menu's panel colour. */
+    private static void picture(View body, int width, File file, int height) throws Exception {
+        body.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        body.layout(0, 0, width, body.getMeasuredHeight());
+        int h = height > 0 ? Math.min(height, body.getMeasuredHeight()) : body.getMeasuredHeight();
+        Bitmap picture = Bitmap.createBitmap(width, h, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(picture);
+        canvas.drawColor(0xff191f1c);
+        body.draw(canvas);
+        save(picture, file);
+    }
+}

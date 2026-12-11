@@ -1079,6 +1079,33 @@ extern "C" JNIEXPORT jint JNICALL Java_com_ast_cubeevil4_ouya_OuyaActivity_nativ
   return done;
 }
 
+// (1.3.0-OUYA, the main app's core_mode.cpp) The own achievements (runtime/achievements.cpp, re4ipc_achievements): op 0
+// the state for the overlay (bit 0 the player plays, bit 1 a cheat blocks, bit 2 the game is marked, bits 8..15 how
+// many wait), 1 the next one to show (arg 1: with the game's chime), 3 reset, 4 the file read again; -1 before the game
+// runs
+extern "C" JNIEXPORT jint JNICALL Java_com_ast_cubeevil4_ouya_OuyaActivity_nativeAchievements(JNIEnv *, jclass, jint op,
+                                                                                              jint arg) {
+  if (!gRunning || op == 2)
+    return -1;
+  const int r = re4ipc_achievements(op, arg, nullptr, 0);
+  if (op != 0)
+    LOG("achievements %d (%d): %d", static_cast<int>(op), static_cast<int>(arg), r);
+  return r;
+}
+
+// The achievements' state for the list page: achievements.json's text with "paused" and "marked"; null before the game
+// runs
+extern "C" JNIEXPORT jstring JNICALL Java_com_ast_cubeevil4_ouya_OuyaActivity_nativeAchievementsState(JNIEnv *env,
+                                                                                                     jclass) {
+  if (!gRunning)
+    return nullptr;
+  std::vector<char> text(16384, 0);
+  const int n = re4ipc_achievements(2, 0, text.data(), static_cast<int>(text.size()));
+  if (n <= 0 || n >= static_cast<int>(text.size()))
+    return nullptr;
+  return env->NewStringUTF(text.data());
+}
+
 // The controller as a GameCube pad (OuyaActivity maps the keys and axes)
 extern "C" JNIEXPORT void JNICALL Java_com_ast_cubeevil4_ouya_OuyaActivity_nativePad(JNIEnv *, jclass, jint buttons,
                                                                                      jint stickX, jint stickY, jint substickX,

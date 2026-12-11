@@ -73,6 +73,14 @@ public class OuyaActivity extends Activity implements OuyaMenu.Host, OuyaInstall
     static native void nativeMinimap(boolean on, int pickups);
     /** "Blood Mist" (1.3.0-OUYA): the game's fog blood red, 0 off, 1 light, 2 strong (the renderer's next frame). */
     static native void nativeBloodMist(int level);
+    /** The own achievements (1.3.0-OUYA, the main app's CoreBridge.achievements; runtime/achievements.cpp, patch
+     *  0279): op 0 the state for the overlay (bit 0 the player plays, bit 1 a cheat blocks them, bit 2 the game is
+     *  marked, bits 8..15 how many wait to be shown), 1 the next one to show (its number, 0 none; arg 1 with the
+     *  game's treasure chime), 3 reset all, 4 the file read again (after an import); -1 before the game runs. */
+    static native int nativeAchievements(int op, int arg);
+    /** The achievements' state for the list page: the text of achievements.json with "paused" and "marked"; null
+     *  before the game runs. */
+    static native String nativeAchievementsState();
     /** "Quick weapon switch" (1.2.0-OUYA): 0x40000000 | 1 on | 2 grenades the menu's switches; 1 next, -1 previous,
      *  101..109 the case's n-th. */
     static native void nativeQuickWeapon(int how);
@@ -113,6 +121,8 @@ public class OuyaActivity extends Activity implements OuyaMenu.Host, OuyaInstall
     private boolean quickWeapon;  // "Quick weapon switch" (1.2.0-OUYA, OuyaMenu.Settings.QUICK_WEAPON)
     private boolean aimCurve;     // "Aim curve" (1.2.5-OUYA, OuyaMenu.Settings.AIM_CURVE)
     private OuyaQuickWeaponLabel quickLabel;
+    // (1.3.0-OUYA) the overlay of an unlocked achievement over the picture's top middle (AchievementOverlay, style B)
+    private AchievementOverlay achvOverlay;
     private final int[] quickState = new int[5];
     private int menuPointerLines; // log lines of the mouse in the game's menus
     private OuyaMenu menu;                  // the app's menu while it is open
@@ -173,6 +183,8 @@ public class OuyaActivity extends Activity implements OuyaMenu.Host, OuyaInstall
         quickLabel = new OuyaQuickWeaponLabel(this);
         root.addView(quickLabel.view, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT));
+        achvOverlay = new AchievementOverlay(this);
+        root.addView(achvOverlay, new FrameLayout.LayoutParams(1, 1, Gravity.TOP | Gravity.LEFT));
         message = new TextView(this);
         message.setTextColor(Color.WHITE);
         message.setTextSize(22);
@@ -337,6 +349,15 @@ public class OuyaActivity extends Activity implements OuyaMenu.Host, OuyaInstall
                             running = true;
                             message.setVisibility(View.GONE);
                             quickWeaponSend();  // its switches go to the core once it runs
+                            // (1.3.0-OUYA) the achievements: the disc's chalice read once, the watch for the overlay
+                            new Thread(new Runnable() {
+                                @Override
+                                public void run() {
+                                    AchievementIcon.prepare(data);
+                                }
+                            }, "achievements").start();
+                            handler.removeCallbacks(achvWatch);
+                            handler.postDelayed(achvWatch, AchievementOverlay.POLL_MS);
                         } else {
                             message.setText("The game did not start:\n\n" + problem);
                         }
@@ -730,6 +751,60 @@ public class OuyaActivity extends Activity implements OuyaMenu.Host, OuyaInstall
         quickLabel.reset();
         if (quickWeapon)
             handler.postDelayed(quickWatch, OuyaQuickWeaponLabel.POLL_MS);
+    }
+
+    /**
+     * (1.3.0-OUYA, the main app's CoreActivity.achvWatch) Every 250 ms while the game runs: the next waiting
+     * achievement is shown once the player plays (the core: a second of play without an event, film, sub screen ...),
+     * the app is in front and its menu, the disc installer and the touch editor are closed (the OUYA has no photo and
+     * no recording mode); one after the other (the overlay rolled out first). With "Pop-ups" off it is taken off the
+     * list unseen (it stays unlocked, the list page has it). "Seeing Red" (20) is not the OUYA's: taken unseen.
+     */
+    private final Runnable achvWatch = new Runnable() {
+        @Override
+        public void run() {
+            if (!running || isFinishing())
+                return;
+            handler.postDelayed(this, AchievementOverlay.POLL_MS);
+            if (achvOverlay == null || achvOverlay.busy())
+                return;
+            int state = nativeAchievements(0, 0);
+            if (state < 0 || ((state >> 8) & 0xFF) == 0)
+                return;
+            if (!Achievements.popups(OuyaActivity.this)) {
+                int id = nativeAchievements(1, 0);
+                if (id > 0)
+                    android.util.Log.i("RE4OUYA", "achievement " + id + " unlocked (pop-ups off: not shown)");
+                return;
+            }
+            if (!achievementMayShow((state & 1) != 0, !paused, menu != null || installer != null || touchEditing))
+                return;
+            View window = getWindow().getDecorView();
+            float vw = window.getWidth(), vh = window.getHeight();
+            if (vw <= 0 || vh <= 0)
+                return;
+            int id = nativeAchievements(1, Achievements.sound(OuyaActivity.this) ? 1 : 0);
+            if (id <= 0)
+                return;
+            if (Achievements.def(id) == null) {
+                android.util.Log.i("RE4OUYA", "achievement " + id + " is not the OUYA's: not shown");
+                return;
+            }
+            // the picture: the 16:9 box in the middle (ouya_app.cpp nativeFrame), as the quick weapon's label
+            float bw = vw, bh = vw * 9f / 16f;
+            if (bh > vh) {
+                bh = vh;
+                bw = vh * 16f / 9f;
+            }
+            android.util.Log.i("RE4OUYA", "achievement " + id + " shown");
+            achvOverlay.show(id, (vw - bw) / 2f, (vh - bh) / 2f, bw, bh, java.util.Locale.getDefault(), null);
+        }
+    };
+
+    /** Whether the overlay may show one now: the core says the player plays, the app is in front, nothing of the app
+     *  is open over the game. */
+    static boolean achievementMayShow(boolean plays, boolean front, boolean appOpen) {
+        return plays && front && !appOpen;
     }
 
     /** Every 100 ms while the switch is on: a new switch shows its weapon next to the life gauge. */

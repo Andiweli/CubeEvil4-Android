@@ -183,18 +183,22 @@ final class OuyaPlayerData {
     }
 
     /** The ZIP (the manifest first) */
-    static void writeZip(File target, List<String> names, List<byte[]> gcis, byte[] instant, String app,
-            String device) throws IOException {
+    static void writeZip(File target, List<String> names, List<byte[]> gcis, byte[] instant, byte[] achievements,
+            String app, String device) throws IOException {
         File parent = target.getParentFile();
         if (parent != null && !parent.isDirectory() && !parent.mkdirs())
             throw new IOException("no folder " + parent);
         ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(target));
         try {
-            entry(zip, MANIFEST, manifest(names, instant != null, app, device).getBytes("UTF-8"));
+            entry(zip, MANIFEST, manifest(names, instant != null, achievements != null, app, device)
+                    .getBytes("UTF-8"));
             for (int i = 0; i < gcis.size(); i++)
                 entry(zip, CARD_FOLDER + names.get(i), gcis.get(i));
             if (instant != null)
                 entry(zip, INSTANT, instant);
+            // (1.3.0-OUYA) the own achievements, as the main app's PlayerBackup (its import joins them)
+            if (achievements != null)
+                entry(zip, Achievements.FILE, achievements);
         } finally {
             zip.close();
         }
@@ -206,7 +210,8 @@ final class OuyaPlayerData {
         zip.closeEntry();
     }
 
-    private static String manifest(List<String> names, boolean instant, String app, String device) {
+    private static String manifest(List<String> names, boolean instant, boolean achievements, String app,
+            String device) {
         try {
             JSONObject m = new JSONObject();
             m.put(MARK, 1);
@@ -223,6 +228,7 @@ final class OuyaPlayerData {
             m.put("touchLayout", false);
             m.put("instantSave", instant);
             m.put("settings", false);
+            m.put("achievements", achievements);
             return m.toString(1) + "\n";
         } catch (JSONException e) {
             throw new IllegalStateException(e);
@@ -234,6 +240,8 @@ final class OuyaPlayerData {
         final List<String> names = new ArrayList<String>();
         final List<byte[]> files = new ArrayList<byte[]>();
         byte[] instant;
+        /** (1.3.0-OUYA) achievements.json at the ZIP's top (the main app's and this one's), null when none */
+        byte[] achievements;
     }
 
     static Zip readZip(File f) throws IOException {
@@ -255,6 +263,14 @@ final class OuyaPlayerData {
                         in.close();
                     }
                     z.names.add(name.substring(name.lastIndexOf('/') + 1));
+                } else if (name.equals(Achievements.FILE)) {
+                    InputStream in = zip.getInputStream(e);
+                    try {
+                        byte[] a = readAll(in, 65536);
+                        z.achievements = Achievements.isFile(a) ? a : null;
+                    } finally {
+                        in.close();
+                    }
                 } else if (name.equals(INSTANT)) {
                     InputStream in = zip.getInputStream(e);
                     try {
@@ -268,17 +284,53 @@ final class OuyaPlayerData {
         } finally {
             zip.close();
         }
-        if (z.files.isEmpty() && z.instant == null)
+        if (z.files.isEmpty() && z.instant == null && z.achievements == null)
             throw new IOException("no save in it");
         return z;
     }
 
-    /** "Delete All Data" at the start, before the core opens the card: the card's file and the instant save go; the
-     *  core makes a new, formatted card (runtime/memcard.cpp); one line for the log */
+    /** The achievements' file (Achievements.FILE in the data folder, the core's) */
+    static File achievementsFile(File data) { return new File(data, Achievements.FILE); }
+
+    /** The achievements now (the core writes its counters first, op 0), null when there are none */
+    static byte[] achievements(File data) {
+        try {
+            byte[] a = read(achievementsFile(data), 65536);
+            return Achievements.isFile(a) ? a : null;
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    /** The import's achievements joined with this device's (Achievements.merge: nothing taken away), written beside
+     *  the file, then renamed; the core reads them again (op 4). The count unlocked of the OUYA's 19. */
+    static int mergeAchievements(File data, String now, byte[] in) throws IOException {
+        File file = achievementsFile(data);
+        if (now == null && file.isFile())
+            now = Achievements.utf8(read(file, 65536));
+        String joined = Achievements.merge(now, Achievements.utf8(in));
+        if (joined == null)
+            throw new IOException("not the achievements' file");
+        File tmp = new File(file.getPath() + ".import");
+        write(tmp, Achievements.utf8(joined + "\n"));
+        // (over the old one at once on Android; elsewhere, the PC's tests, the old one first)
+        if (!tmp.renameTo(file) && !(file.delete() && tmp.renameTo(file))) {
+            tmp.delete();
+            throw new IOException("not written");
+        }
+        Achievements.State st = Achievements.parse(joined);
+        return st == null ? 0 : st.unlocked();
+    }
+
+    /** "Delete All Data" at the start, before the core opens the card: the card's file, the instant save and
+     *  (1.3.0-OUYA) the achievements go; the core makes a new, formatted card (runtime/memcard.cpp); one line for the
+     *  log */
     static String wipe(File data) {
         StringBuilder note = new StringBuilder("delete all data as asked in the menu:");
+        File a = achievementsFile(data);
         File[] files = {cardFile(data), instantFile(data), new File(instantFile(data).getPath() + ".tmp"),
-                new File(instantFile(data).getPath() + ".import")};
+                new File(instantFile(data).getPath() + ".import"), a, new File(a.getPath() + ".tmp"),
+                new File(a.getPath() + ".bad"), new File(a.getPath() + ".import")};
         for (File f : files)
             if (f.exists())
                 note.append(' ').append(f.getName()).append(f.delete() ? " deleted" : " not deleted");

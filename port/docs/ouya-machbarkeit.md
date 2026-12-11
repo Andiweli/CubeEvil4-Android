@@ -1132,7 +1132,7 @@ versionName 1.2.10-OUYA wie die Haupt-App 1.2.10, versionCode 10. Auftrag des Pr
 
 ### 1.3.0-OUYA (11.12.2026, zuerst 1.2.11-OUYA)
 
-versionName 1.3.0-OUYA wie die Haupt-App 1.3.0, versionCode 11. Zuerst als 1.2.11-OUYA gebaut (nie veröffentlicht); umbenannt am 11.12.2026, weil die Haupt-App statt 1.2.11 die 1.3.0 wird (Projektinhaber über den Koordinator: „Ja, 1.3.0-OUYA“), Inhalt unverändert; die 20 Erfolge der Haupt-App 1.3.0 kommen nicht auf die OUYA. Auftrag des Projektinhabers über den Koordinator
+versionName 1.3.0-OUYA wie die Haupt-App 1.3.0, versionCode 11. Zuerst als 1.2.11-OUYA gebaut (nie veröffentlicht); umbenannt am 11.12.2026, weil die Haupt-App statt 1.2.11 die 1.3.0 wird (Projektinhaber über den Koordinator: „Ja, 1.3.0-OUYA“), Inhalt unverändert; die Erfolge der Haupt-App kamen am selben Tag dazu (19 von 20, siehe unten). Auftrag des Projektinhabers über den Koordinator
 (11.12.2026, „Ja, OUYA auch“): aus der Haupt-App 1.3.0 (zuerst 1.2.11) zuerst nur der Mittelweg der Helligkeit (Blood Mist kam am selben Tag dazu, siehe unten); Minimap-Plätze und
 das neue Bloom kommen nicht auf die OUYA (die OUYA hat kein Bloom, also auch keinen Ausgleich).
 
@@ -1186,4 +1186,49 @@ Ruck), Leicht und Stark teilen sie. `GxRenderer::SetFogTint` jederzeit (`nativeB
   Anhalt): 20,1 ms ohne, 20,2 Aus, 20,3 Leicht, 19,7 Stark je Bild (im Rauschen). Übersetzungen: 11 Sprachen, je 252
   Texte, ok. Bild `builds\workthread-1.3.0\pictures\blood-mist-ouya\blood-mist-ouya.png`.
   Nicht geprüft: auf der OUYA (die Kosten auf der Tegra 3, wenn an), das Menü auf einem Gerät.
+
+**Erfolge** (Nachtrag 11.12.2026, Projektinhaber über den Koordinator: „… und ebenso die Erfolge“, nach dem Commit der
+Haupt-App 0268e07d). 19 der 20 Erfolge der Haupt-App: „Rot sehen“ / „Seeing Red“ (20, ein Kapitel im Berserker-Modus)
+fehlt, die OUYA hat keinen Berserker-Modus. Anzeige „x / 19“, 20 weder als offener Eintrag noch im Zähler.
+
+- **Kern** (Commit 90021c0c): aus 0268e07d unverändert: Patch 0279, `runtime/achievements.cpp`,
+  `achievements_state.h`, `tests/achievements_test.cpp`, `whole_build.sh`, `CMakeLists.txt`, `coreproc.cpp` (IPC 59),
+  `cheats.cpp`, `core_api.cpp`, `state_trace.cpp`; die vier Einfügungen in `re4_core.h`, `re4_core_client.h`,
+  `re4_core_ipc.h`, `core_ipc_client.cpp` von Hand nach den Neck-Break-Zeilen (der Haupt-App-Kontext mit dem
+  Aufnahmemodus fehlt der OUYA). Der Kern zählt 20 wie in der Haupt-App, die 20 kann auf der OUYA nie freiwerden
+  (kein Berserker); die App blendet sie aus. Kern-Build nötig (neue Kernfunktion `re4_core_achievements`).
+- **App** (`Achievements`, `AchievementIcon`, `AchievementOverlay`, `AchievementViews`, für Android 4.1):
+  `nativeAchievements(op, arg)` / `nativeAchievementsState()` in `ouya_app.cpp` rufen `re4ipc_achievements`. Alle
+  250 ms Abfrage op 0; ein Fenster nur, wenn Bit 0 (der Spieler spielt), die App vorn ist und weder das App-Menü, der
+  Disc-Installer noch der Touch-Editor offen sind (Foto- und Aufnahmemodus gibt es auf der OUYA nicht); dann op 1 mit
+  dem Schalter „Ton“. Eine 20 aus op 1 (nur nach einem Import möglich) wird ohne Fenster abgenommen. Fenster Stil B
+  wie die Haupt-App: dunkles Band oben in der Mitte des 16:9-Bildes, Goldlinien, Droid Serif kursiv, Kelch links;
+  0,35 s herein, 8 s, 0,35 s hinaus, einer nach dem anderen; Arabisch von rechts nach links (aus der Sprache, Android
+  4.1 hat keine Layout-Richtung), Arabisch, Chinesisch, Hindi, Russisch in der Systemschrift. Kelch aus
+  `<Spielordner>/disc1|disc0|disc2/files/ss/<Sprache>/ss_item.dat` (Archiv-Eintrag 1, Textur 110, Bilder 24 blau /
+  25 rot, 66 × 48 C8), nur im Speicher, sonst ein gezeichneter.
+- **Menü:** Hauptseite zwischen Instant-Spielstand und den Seiten ein Eintrag „Erfolge ›“ mit „x / 19 freigeschaltet ·
+  Zuletzt: …“ und Balken; Listenseite (`OuyaMenu.ACHIEVEMENTS`) mit Übersicht, „Pop-ups“ und „Ton“ (beide an, in den
+  Einstellungen der App), „Zurücksetzen…“ (rot, fragt vorher, Fokus auf „Abbrechen“), Gruppen, Fortschritt, Datum,
+  gesperrte grau, geheime als „???“ mit Schloss; Zeilen mit dem Controller anwählbar. Cheat-Seite oben „Cheats an –
+  Erfolge pausiert“ (Kern-Bit 1; Steady Aim allein nicht) bzw. die Markierung (Bit 2), zweimal je Sekunde neu.
+- **Spieldaten:** Export (.zip) nimmt `achievements.json` mit (op 0 vorher, die Zähler geschrieben), der Import
+  vereinigt (`Achievements.merge`: nichts geht verloren, das frühere Datum, je Zähler der größere; die 20 einer
+  Haupt-App-Sicherung bleibt in der Datei) und lässt den Kern neu lesen (op 4); „Alle Daten löschen“ löscht die
+  Datei. Texte `ingame_achievement*`, `ingame_achv_*`, `ingame_backup_*achievements*` der Haupt-App ohne 20 in
+  `menu_strings_management.json`; die Rücksetz-Frage nennt 19; `ouya_wipe_text` nennt die Erfolge.
+- **PC-Tests** (`app/src/test/.../AchievementsOuyaTest.java`, Robolectric wie die Haupt-App, nur am PC, nicht im
+  APK; dafür `android.useAndroidX=true` in `gradle.properties`, die App selbst nutzt kein AndroidX): `gradlew
+  testDebugUnitTest`. Bilder nur mit `RE4_ACHV_SHOTS` / `RE4_ACHV_MENU_SHOTS` / `RE4_ACHV_DISC`.
+
+- **Geprüft (11.12.2026, PC):** Kern i686 `-O2`: `re4_achievements_test` 28 Prüfungen, 0 Fehler; `--runtime-test` und
+  `--core-test` 0 Fehler; `check.sh` alle bestanden; `compare_frames` r100/r101 0 Bilder abweichend (direkt, exakt,
+  Tegra 3). App: Gradle `assembleDebug` und Lint (NewApi 0); Übersetzungen 11 Sprachen, je 314 Texte, ok;
+  `AchievementsOuyaTest` 9 Prüfungen bestanden, darunter der Ablauf (der Kern meldet 9 und 4, das Fenster fährt mit
+  dem Ton ein, steht 8 s, fährt aus, dann 4; die 20 ohne Fenster; bei offenem Menü oder ohne Spielen wartet es; mit
+  „Pop-ups“ aus ohne Fenster und ohne Ton), 19 statt 20, Import/Export/Löschen der Datei, der Kelch aus einem
+  nachgebauten `ss_item.dat` in `disc0`. Bilder (Robolectric, nicht das Gerät): Fenster über einem Bild des
+  OUYA-Renderers (r100, Tegra-3-Weg, 1280 × 720) in Englisch, Deutsch (rot, schwer), Arabisch, Russisch;
+  Hauptseite, Listenseite, Cheat-Seite in Englisch, Deutsch, Arabisch: `builds\workthread-1.3.0\pictures\achievements-ouya`.
+  Nicht geprüft: auf der OUYA (Schrift, Ablauf, Ton, Controller auf der Listenseite), mit echtem Spielverlauf.
 

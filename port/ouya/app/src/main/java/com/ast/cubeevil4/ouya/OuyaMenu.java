@@ -222,12 +222,22 @@ final class OuyaMenu extends Dialog {
     private final Button resume;
     // the pages (1.2.0-OUYA, wish of the project owner, 29.11.2026: "in Subseiten ordnen wie das Hauptspiel"): the main
     // page with the instant save, the pages' buttons, the game's language and the source; the pages behind them
-    static final int HOME = 0, DISPLAY = 1, PERFORMANCE = 2, CONTROLS = 3, CHEATS = 4, MANAGEMENT = 5, AUDIO = 6;
+    static final int HOME = 0, DISPLAY = 1, PERFORMANCE = 2, CONTROLS = 3, CHEATS = 4, MANAGEMENT = 5, AUDIO = 6,
+            ACHIEVEMENTS = 7;  // (1.3.0-OUYA) the achievements' list page
     private int page = HOME;
     private final TextView title;
     private final Button back;
     private final ScrollView scroll;
-    private final Button[] navigation = new Button[7];
+    private final Button[] navigation = new Button[8];
+    // (1.3.0-OUYA) on the cheat page: "Cheats on – achievements paused" (or the game's mark), kept current while it
+    // shows
+    private TextView achvCheatLine;
+    private final Runnable achvCheatWatch = new Runnable() {
+        @Override
+        public void run() {
+            refreshAchvCheatLine();
+        }
+    };
     private Button first;
     private int stickX, stickY;  // the left stick as D-pad steps: -1, 0, 1 each axis
     private int hatX, hatY;      // the D-pad as a joystick's hat (other controllers), the same
@@ -345,10 +355,13 @@ final class OuyaMenu extends Dialog {
         body.removeAllViews();
         cheatStatus = null;
         lastChoices = null;
+        achvCheatLine = null;
+        main.removeCallbacks(achvCheatWatch);
         first = null;
         back.setVisibility(page == HOME ? View.GONE : View.VISIBLE);
         final int[] titles = {R.string.ingame_title, R.string.ingame_display, R.string.ingame_performance,
-                R.string.ingame_controls_page, R.string.ouya_cheats, R.string.ingame_management, R.string.ingame_audio};
+                R.string.ingame_controls_page, R.string.ouya_cheats, R.string.ingame_management, R.string.ingame_audio,
+                R.string.ingame_achievements};
         title.setText(s(titles[page]));
         // the app's icon before "CubeEvil4 Potato Options" on the main page only, as in the main app
         android.graphics.drawable.Drawable icon = page == HOME
@@ -368,6 +381,8 @@ final class OuyaMenu extends Dialog {
             cheats();
         else if (page == AUDIO)
             audio();
+        else if (page == ACHIEVEMENTS)
+            achievements();
         else
             management();
         final Button focus = page == HOME ? (from != null ? from : navigation[DISPLAY]) : back;
@@ -394,6 +409,8 @@ final class OuyaMenu extends Dialog {
     /** The main page: the instant save, the pages (two a row, as the main app's), the game's language, the source. */
     private void home() {
         instantSave();
+        // (1.3.0-OUYA, as the main app's 1.3.0) the achievements between the instant save and the pages
+        achievementsSection();
         heading(R.string.ingame_settings);
         LinearLayout one = buttonsRow(), second = buttonsRow(), third = buttonsRow();
         // (1.2.5-OUYA) six pages in three rows, as the main app's: Display | Audio, Performance | Controls,
@@ -729,6 +746,12 @@ final class OuyaMenu extends Dialog {
     // --- the cheats (the main app's CoreMenu.cheats, without the characters and the extra games) ---
 
     private void cheats() {
+        // (1.3.0-OUYA) at the top, while a game-changing cheat is on (Steady aim is none) or the game is marked
+        achvCheatLine = text("", 15, true);
+        achvCheatLine.setTextColor(GOLD);
+        achvCheatLine.setPadding(dp(GAP), dp(10), dp(GAP), 0);
+        body.addView(achvCheatLine);
+        refreshAchvCheatLine();
         // the sections' names in the left column, their buttons in two columns beside them (the project owner,
         // 22.11.2026): Player, Weapons, Unlocks (before "General and inventory"); "Random items" left out
         LinearLayout player = captionRow(s(R.string.ingame_cheat_section_player));
@@ -1420,6 +1443,11 @@ final class OuyaMenu extends Dialog {
                 askWipe();
             }
         });
+        return quietRed(wipe);
+    }
+
+    /** The quiet red of "Delete All Data" (and the achievements' "Reset…") */
+    private Button quietRed(Button wipe) {
         StateListDrawable quiet = new StateListDrawable();
         quiet.addState(new int[] {android.R.attr.state_focused}, focused(WIPE_RED));
         quiet.addState(new int[] {android.R.attr.state_pressed}, shape(WIPE_RED, GOLD, 6));
@@ -1478,10 +1506,15 @@ final class OuyaMenu extends Dialog {
                 }
                 java.io.File folder = OuyaPlayerData.exportFolder(data);
                 java.io.File target = folder;
+                boolean withAchievements = false;
                 try {
                     if (zip) {
                         target = new java.io.File(folder, OuyaPlayerData.zipName(System.currentTimeMillis()));
-                        OuyaPlayerData.writeZip(target, names, files, OuyaPlayerData.instant(data),
+                        // (1.3.0-OUYA) the achievements: the core writes its counters first (op 0), then the file
+                        OuyaActivity.nativeAchievements(0, 0);
+                        byte[] achievements = OuyaPlayerData.achievements(data);
+                        withAchievements = achievements != null;
+                        OuyaPlayerData.writeZip(target, names, files, OuyaPlayerData.instant(data), achievements,
                                 appVersion(), android.os.Build.MODEL);
                     } else {
                         for (int i = 0; i < files.size(); i++)
@@ -1494,7 +1527,8 @@ final class OuyaMenu extends Dialog {
                 }
                 String count = getContext().getResources().getQuantityString(R.plurals.ingame_exported,
                         zip ? 1 : files.size(), zip ? 1 : files.size());
-                cardMessage(count + " " + getContext().getString(R.string.ouya_exported_to, target.getPath()));
+                cardMessage(count + " " + getContext().getString(R.string.ouya_exported_to, target.getPath())
+                        + (withAchievements ? "\n" + s(R.string.ingame_backup_with_achievements) : ""));
             }
         }, "Export").start();
     }
@@ -1539,13 +1573,14 @@ final class OuyaMenu extends Dialog {
             public void run() {
                 final java.util.List<String> names = new java.util.ArrayList<String>();
                 final java.util.List<byte[]> files = new java.util.ArrayList<byte[]>();
-                byte[] instant = null;
+                byte[] instant = null, achievements = null;
                 try {
                     if (file.getName().toLowerCase(Locale.ROOT).endsWith(".zip")) {
                         OuyaPlayerData.Zip z = OuyaPlayerData.readZip(file);
                         names.addAll(z.names);
                         files.addAll(z.files);
                         instant = z.instant;
+                        achievements = z.achievements;
                     } else {
                         names.add(file.getName());
                         files.add(OuyaPlayerData.read(file, 4 << 20));
@@ -1572,6 +1607,8 @@ final class OuyaMenu extends Dialog {
                                 e.getMessage()));
                     }
                 }
+                if (achievements != null)
+                    line(report, importAchievements(data, achievements));
                 if (report.length() > 0)
                     cardMessage(report.toString());
                 if (!exist.isEmpty()) {
@@ -1595,6 +1632,24 @@ final class OuyaMenu extends Dialog {
                     });
             }
         }, "Import").start();
+    }
+
+    /** (1.3.0-OUYA, the main app's CoreActivity.importAchievements) The ZIP's achievements joined with this device's
+     *  (nothing taken away), written to the data folder and read again by the core (op 4); the report's line. */
+    private String importAchievements(java.io.File data, byte[] file) {
+        try {
+            int n = OuyaPlayerData.mergeAchievements(data, OuyaActivity.nativeAchievementsState(), file);
+            OuyaActivity.nativeAchievements(4, 0);
+            android.util.Log.i("RE4OUYA", "import: achievements joined, " + n + " of " + Achievements.SHOWN
+                    + " unlocked");
+            return getContext().getString(R.string.ingame_backup_achievements_imported, n, Achievements.SHOWN);
+        } catch (java.io.IOException e) {
+            android.util.Log.w("RE4OUYA", "import: achievements: " + e);
+            return getContext().getString(R.string.ingame_backup_achievements_bad, String.valueOf(e.getMessage()));
+        } catch (RuntimeException e) {
+            android.util.Log.w("RE4OUYA", "import: achievements: " + e);
+            return getContext().getString(R.string.ingame_backup_achievements_bad, String.valueOf(e.getMessage()));
+        }
     }
 
     private static void line(StringBuilder report, String text) {
@@ -1686,6 +1741,276 @@ final class OuyaMenu extends Dialog {
         dialog.show();
     }
 
+    // --- ACHIEVEMENTS (1.3.0-OUYA, the main app's 1.3.0 CoreMenu; the project owner's decision of 11.12.2026: the main
+    // page's entry between the instant save and the pages, a list page; Achievements; 19, without "Seeing Red") -----
+
+    /** The core's achievements now; none unlocked before the game runs. */
+    private Achievements.State achievementState() {
+        Achievements.State st = Achievements.fromCore();
+        return st != null ? st : new Achievements.State();
+    }
+
+    /** Right to left (Arabic): Android 4.1 has no layout direction, the rows are put together the other way round. */
+    private static boolean rightToLeft() { return Achievements.rightToLeft(Locale.getDefault()); }
+
+    /** A text of the achievements' pages, at the row's start (its right edge right to left). */
+    private TextView achvText(String label, int size, boolean bold, boolean rtl) {
+        TextView v = text(label, size, bold);
+        v.setGravity(rtl ? Gravity.RIGHT : Gravity.LEFT);
+        return v;
+    }
+
+    /** "7 / 19 unlocked · Last: Hunting Season" (only the count before the first one). */
+    private String achievementLine(Achievements.State st) {
+        String count = getContext().getString(R.string.ingame_achv_summary, st.unlocked(), Achievements.SHOWN);
+        int last = st.last();
+        return last == 0 ? count
+                : count + "  ·  " + getContext().getString(R.string.ingame_achv_last, s(Achievements.def(last).name));
+    }
+
+    /** The main page's section: one button over the whole width with the chalice, "Achievements ›", the count with the
+     *  last one, and the bar inside it; it opens the list page. */
+    private void achievementsSection() {
+        heading(R.string.ingame_achievements);
+        Achievements.State st = achievementState();
+        final boolean rtl = rightToLeft();
+        LinearLayout r = buttonsRow();
+        AchievementViews.Entry entry = new AchievementViews.Entry(getContext(), rtl);
+        style(entry, "", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showPage(ACHIEVEMENTS, null);
+            }
+        });
+        android.text.SpannableStringBuilder label = new android.text.SpannableStringBuilder(
+                s(R.string.ingame_achievements) + (rtl ? "   ‹\n" : "   ›\n"));
+        int from = label.length();
+        label.append(achievementLine(st));
+        label.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), 0, from, 0);
+        label.setSpan(new android.text.style.RelativeSizeSpan(15f / 19f), from, label.length(), 0);
+        entry.setTypeface(Typeface.DEFAULT, Typeface.NORMAL);
+        entry.setTextSize(19);
+        entry.setText(label);
+        entry.setGravity((rtl ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL);
+        android.graphics.drawable.BitmapDrawable cup = new android.graphics.drawable.BitmapDrawable(
+                getContext().getResources(), AchievementIcon.chalice(false));
+        cup.setFilterBitmap(true);
+        cup.setBounds(0, 0, dp(44), dp(32));
+        entry.setCompoundDrawables(rtl ? null : cup, null, rtl ? cup : null, null);
+        entry.setCompoundDrawablePadding(dp(14));
+        entry.setPadding(dp(14), dp(10), dp(14), entry.barRoom());
+        entry.setMinHeight(dp(84));
+        entry.setMinimumHeight(dp(84));
+        entry.set((float) st.unlocked() / Achievements.SHOWN);
+        entry.setContentDescription(s(R.string.ingame_achievements) + ". " + achievementLine(st));
+        r.addView(entry, cell());
+        navigation[ACHIEVEMENTS] = entry;
+    }
+
+    /**
+     * The list page (the main app's: "Erfolgsseite als Liste"): the summary with its bar; the switches "Pop-ups" and
+     * "Sound" and "Reset…" in the quiet red (it asks first); what blocks them now; the help; then the 19 in their
+     * groups, each with the chalice (grey while locked, a lock for a secret one), its name ("???" while a secret one is
+     * locked), its text, the progress of a counted one and the date it was unlocked. The controller moves through the
+     * rows (focusable, not pressable).
+     */
+    private void achievements() {
+        final Achievements.State st = achievementState();
+        final Locale locale = Locale.getDefault();
+        final boolean rtl = rightToLeft();
+        LinearLayout card = row();
+        card.setBackgroundDrawable(shape(0xff202720, BORDER, 6));
+        card.setPadding(dp(rtl ? 16 : 14), dp(12), dp(rtl ? 14 : 16), dp(12));
+        android.widget.ImageView cup = new android.widget.ImageView(getContext());
+        cup.setImageBitmap(AchievementIcon.chalice(false));
+        cup.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        cup.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout words = column();
+        words.setPadding(rtl ? 0 : dp(14), 0, rtl ? dp(14) : 0, 0);
+        words.addView(achvText(getContext().getString(R.string.ingame_achv_summary, st.unlocked(), Achievements.SHOWN),
+                20, true, rtl));
+        int last = st.last();
+        words.addView(achvText(last == 0 ? s(R.string.ingame_achv_none_yet)
+                : getContext().getString(R.string.ingame_achv_last, s(Achievements.def(last).name)) + "  ·  "
+                        + Achievements.date(st.when[last], locale), 15, false, rtl));
+        AchievementViews.Bar bar = new AchievementViews.Bar(getContext(), rtl);
+        bar.set((float) st.unlocked() / Achievements.SHOWN);
+        LinearLayout.LayoutParams barPlace = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(6));
+        barPlace.topMargin = dp(10);
+        words.addView(bar, barPlace);
+        LinearLayout.LayoutParams cupPlace = new LinearLayout.LayoutParams(dp(66), dp(48));
+        LinearLayout.LayoutParams wordsPlace = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+        if (rtl) {
+            card.addView(words, wordsPlace);
+            card.addView(cup, cupPlace);
+        } else {
+            card.addView(cup, cupPlace);
+            card.addView(words, wordsPlace);
+        }
+        LinearLayout.LayoutParams frame = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        frame.setMargins(dp(GAP), dp(GAP + 4), dp(GAP), dp(GAP));
+        body.addView(card, frame);
+        LinearLayout switches = buttonsRow();
+        toggle(switches, R.string.ingame_achv_popups, Achievements.POPUPS, true);
+        toggle(switches, R.string.ingame_achv_sound, Achievements.SOUND, true);
+        LinearLayout resetRow = buttonsRow();
+        Button reset = quietRed(button(s(R.string.ingame_achv_reset), new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                askResetAchievements();
+            }
+        }));
+        if (rtl)
+            resetRow.addView(new View(getContext()), cell());
+        resetRow.addView(reset, cell());
+        if (!rtl)
+            resetRow.addView(new View(getContext()), cell());
+        if (st.paused || st.marked) {
+            TextView why = achvText(s(st.marked ? R.string.ingame_achv_marked : R.string.ingame_achv_paused), 15, true,
+                    rtl);
+            why.setTextColor(GOLD);
+            why.setPadding(dp(GAP), dp(6), dp(GAP), dp(2));
+            body.addView(why);
+        }
+        help(R.string.ingame_achv_help);
+        for (int group = 0; group < Achievements.GROUP_NAMES.length; group++) {
+            heading(Achievements.GROUP_NAMES[group]);
+            for (Achievements.Def d : Achievements.ALL)
+                if (d.group == group)
+                    achievementRow(d, st, locale, rtl);
+        }
+    }
+
+    /** One of the list: focusable (the controller scrolls through them), not pressable. */
+    private void achievementRow(Achievements.Def d, Achievements.State st, Locale locale, boolean rtl) {
+        final boolean open = st.when[d.id] != 0, hidden = d.secret && !open;
+        final int fill = open ? SURFACE : 0xff1c221e;
+        LinearLayout row = row();
+        StateListDrawable look = new StateListDrawable();
+        look.addState(new int[] {android.R.attr.state_focused}, focused(fill));
+        look.addState(new int[0], shape(fill, open ? 0xff5a5640 : BORDER, 6));
+        row.setBackgroundDrawable(look);
+        row.setFocusable(true);
+        row.setPadding(dp(rtl ? 16 : 12), dp(10), dp(rtl ? 12 : 16), dp(10));
+        android.widget.ImageView icon = new android.widget.ImageView(getContext());
+        icon.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        if (hidden) {
+            icon.setImageBitmap(AchievementIcon.lock());
+        } else {
+            icon.setImageBitmap(AchievementIcon.chalice(d.hard));
+            if (!open) {
+                icon.setColorFilter(AchievementIcon.lockedFilter());
+                icon.setImageAlpha(150);
+            }
+        }
+        LinearLayout.LayoutParams iconPlace = new LinearLayout.LayoutParams(dp(55), dp(40));
+        iconPlace.gravity = Gravity.CENTER_VERTICAL;
+        LinearLayout words = column();
+        words.setPadding(rtl ? 0 : dp(14), 0, rtl ? dp(14) : 0, 0);
+        String nameText = hidden ? "???" : s(d.name), whatText = hidden ? s(R.string.ingame_achv_secret_text) : s(d.text);
+        TextView name = achvText(nameText, 17, true, rtl);
+        if (!open)
+            name.setTextColor(0xffc9ccc2);
+        words.addView(name);
+        TextView what = achvText(whatText, 15, false, rtl);
+        if (!open)
+            what.setTextColor(0xff8d968b);
+        words.addView(what);
+        StringBuilder said = new StringBuilder(nameText).append(". ").append(whatText);
+        if (d.goal > 0 && !hidden) {
+            LinearLayout progress = row();
+            AchievementViews.Bar bar = new AchievementViews.Bar(getContext(), rtl);
+            bar.set(Achievements.fraction(d, st));
+            LinearLayout.LayoutParams barPlace = new LinearLayout.LayoutParams(0, dp(6), 1);
+            barPlace.gravity = Gravity.CENTER_VERTICAL;
+            String counted = Achievements.progress(d, st, locale);
+            TextView number = text(counted, 14, false);
+            number.setTextColor(open ? GOLD : MUTED);
+            if (rtl) {
+                barPlace.leftMargin = dp(12);
+                progress.addView(number);
+                progress.addView(bar, barPlace);
+            } else {
+                barPlace.rightMargin = dp(12);
+                progress.addView(bar, barPlace);
+                progress.addView(number);
+            }
+            LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            place.topMargin = dp(6);
+            words.addView(progress, place);
+            said.append(". ").append(counted);
+        }
+        if (open) {
+            String on = getContext().getString(R.string.ingame_achv_unlocked_on, Achievements.date(st.when[d.id], locale));
+            TextView date = achvText(on, 14, false, rtl);
+            date.setTextColor(GOLD);
+            date.setPadding(0, dp(4), 0, 0);
+            words.addView(date);
+            said.append(". ").append(on);
+        }
+        LinearLayout.LayoutParams wordsPlace = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+        if (rtl) {
+            row.addView(words, wordsPlace);
+            row.addView(icon, iconPlace);
+        } else {
+            row.addView(icon, iconPlace);
+            row.addView(words, wordsPlace);
+        }
+        row.setContentDescription(said);
+        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        place.setMargins(dp(GAP), dp(GAP / 2 + 1), dp(GAP), dp(GAP / 2 + 1));
+        body.addView(row, place);
+    }
+
+    /** "Reset…": asks first (as "Delete All Data", the focus on "Cancel"), then all of them and their counters go (the
+     *  core, op 3). */
+    private void askResetAchievements() {
+        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(getContext())
+                .setTitle(R.string.ingame_achv_reset_title)
+                .setMessage(R.string.ingame_achv_reset_text)
+                .setNegativeButton(R.string.ingame_wipe_cancel, null)
+                .setPositiveButton(R.string.ingame_achv_reset_yes, new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d, int which) {
+                        int r;
+                        try {
+                            r = OuyaActivity.nativeAchievements(3, 0);
+                        } catch (UnsatisfiedLinkError e) {
+                            r = -1;
+                        }
+                        android.util.Log.i("RE4OUYA", "achievements reset in the menu (" + r + ")");
+                        if (isShowing() && page == ACHIEVEMENTS)
+                            showPage(ACHIEVEMENTS, null);
+                    }
+                }).create();
+        showDialog(dialog, true);
+    }
+
+    /** The cheat page's line: "Cheats on – achievements paused" while a game-changing cheat is on, the game's mark when
+     *  it has one; nothing else (Steady aim alone says nothing). Asked of the core twice a second while the page
+     *  shows. */
+    private void refreshAchvCheatLine() {
+        if (achvCheatLine == null || page != CHEATS)
+            return;
+        int state;
+        try {
+            state = OuyaActivity.nativeAchievements(0, 0);
+        } catch (UnsatisfiedLinkError e) {
+            state = -1;
+        }
+        int line = state < 0 ? 0 : (state & 4) != 0 ? R.string.ingame_achv_marked
+                : (state & 2) != 0 ? R.string.ingame_achv_paused : 0;
+        achvCheatLine.setText(line == 0 ? "" : s(line));
+        achvCheatLine.setVisibility(line == 0 ? View.GONE : View.VISIBLE);
+        main.removeCallbacks(achvCheatWatch);
+        if (isShowing())
+            main.postDelayed(achvCheatWatch, 500);
+    }
+
     // --- the main app's building blocks (CoreMenu), for Android 4.1 --------------------------------
 
     private String s(int id) { return getContext().getString(id); }
@@ -1730,7 +2055,11 @@ final class OuyaMenu extends Dialog {
     }
 
     private Button button(String label, View.OnClickListener click) {
-        Button b = new Button(getContext());
+        return style(new Button(getContext()), label, click);
+    }
+
+    /** A button's look (the main app's CoreMenu.style): `b` made a menu button with `label` and `click`. */
+    private Button style(Button b, String label, View.OnClickListener click) {
         StateListDrawable state = new StateListDrawable();
         state.addState(new int[] {android.R.attr.state_focused, android.R.attr.state_selected}, focused(ACTIVE));
         state.addState(new int[] {android.R.attr.state_focused}, focused(SURFACE));
