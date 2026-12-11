@@ -728,7 +728,10 @@ constexpr char kBloomBlurFs[] =
 // already bright gains little, a flame keeps its drawing instead of turning into a white blot; until then added one +
 // one): the wide glow (`bloom`, after all blurs) times
 // size.w and, since 0.99.14, the narrow one (`core`, after the first blur: near a small light it is still bright)
-// times core.x; size.xy the bloom picture's texels, size.z the EFB texels a bloom texel spans.
+// times core.x; size.xy the bloom picture's texels, size.z the EFB texels a bloom texel spans. glow.y (1.2.11): the
+// game's brightness of the display copy (GxCore::xfbBrightness, g; 1 the middle). The display copy makes the EFB's
+// colour c into 1 - (1 - c)^g (kCopyFs), the glow with it; laid on as 1 - (1 - glow)^(1 / g) instead, the screen
+// comes out after the copy exactly as the glow screened over the brightened picture: as strong as at the middle.
 constexpr char kBloomAddFs[] =
     "#version 300 es\nprecision highp float;\n"
     "uniform sampler2D bloom;\n"
@@ -739,7 +742,9 @@ constexpr char kBloomAddFs[] =
     "out vec4 o;\n"
     "void main() {\n"
     "  vec2 t = (gl_FragCoord.xy - region.xy) / size.z / size.xy;\n"
-    "  o = vec4(texture(bloom, t).rgb * size.w + texture(core, t).rgb * glow.x, 0.0);\n"
+    "  vec3 c = texture(bloom, t).rgb * size.w + texture(core, t).rgb * glow.x;\n"
+    "  if (glow.y != 1.0) c = 1.0 - pow(max(1.0 - c, vec3(0.0)), vec3(1.0 / glow.y));\n"
+    "  o = vec4(c, 0.0);\n"
     "}\n";
 
 // --- real-time shadows of the figures and objects (GxCore::ShadowMark) ----------------------------------------------

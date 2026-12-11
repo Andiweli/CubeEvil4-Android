@@ -3625,6 +3625,8 @@ void GxCore::EfbCopy(std::uint32_t control) {
   // copies (the game's effects read them) keep the GameCube's gain.
   if (toXfb && !depth && p.gain != 1.0f)
     p.gain = -p.gain;
+  if (toXfb && !depth)
+    xfbBrightness = p.gain < 0.0f ? -p.gain : 1.0f;  // (1.2.11) for the bloom's next glow (kBloomAddFs)
   // the TV filter: a display copy blends the lines above and below with the copy filter's taps (they
   // hold the gain as well), one original line (the scale) apart
   if (toXfb && !depth && tvFilter) {

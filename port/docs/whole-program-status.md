@@ -1055,6 +1055,29 @@ OUYA-Arbeit macht der OUYA-Chat des Projektinhabers, hier nur berichten.
   hängen an den Gegnern (wie bisher); kurze Hinweise (`ScreenNote`) und Benchmark-Zeile oben in der Mitte. Nicht
   geprüft: Gerät, Touch-Steuerung (deren Tasten können oben über der Karte liegen; RetroTouch bleibt unberührt),
   Schießstand r22c im laufenden Spiel.
+- **Bloom wird mit der Spiel-Helligkeit nicht mehr stärker** (Tester zu 1.2.10: „bloom to be overexposed a little
+  bit“, Auftrag über den Koordinator, 11.12.2026). Befund: Der Bloom liest das EFB vor der Bildschirmkopie, seine
+  Schwelle hängt also nicht an der Helligkeit; aber die Bildschirmkopie hellt alles im EFB auf, den Schein mit (seit
+  1.2.10 `1 - (1 - c)^g`): bei +25 um 30 %, bei +50 um 55–60 % mehr Schein in dunkler Umgebung. Jetzt merkt sich
+  `GxCore::EfbCopy` die Helligkeit der letzten Bildschirmkopie (`xfbBrightness`, Summe/64, 1 in der Mitte), und
+  `kBloomAddFs` legt den Schein durch die Umkehrung der Kurve auf (`glow.y`, GLES und Vulkan): nach der Kopie liegt er
+  als derselbe „Screen“ über dem aufgehellten Bild wie in der Mitte. In der Mitte (64) bleibt alles pixelgleich (eigener
+  Zweig). Geprüft am PC (gx_chunk_render, frische Aufnahmen r201 Feuerschalen, r201 nah an einer Feuerschale, r111
+  Wandfackel, r204 Kerzenleuchter; Bloom Leicht/Stark × 64/+25/+50; Bilder `builds\workthread-1.2.11\bloom-brightness`
+  `p2-*`): Mitte 0 Pixel anders; Schein in dunkler Umgebung bei +25/+50 wie in der Mitte (−3 bis −7 % statt +30/+60 %),
+  rechnerisch genau wie der Screen des mittleren Scheins; GLES gegen Vulkan PSNR 52–58 dB. `gx_gl_check` (Vulkan-Build,
+  GL und Vulkan): neue Prüfung „with the game's brightness at +50 the glow as strong as at 64“ (Lampe: 103, Soll 102–104,
+  vorher 125–127); die drei Prüfungen „copy filter“ auf die Kurve von 1.2.10 gebracht (sie erwarteten noch die
+  GameCube-Verstärkung 123/77/250 und schlugen seit 81cf3f91 fehl; jetzt 117/81/182): 0 Fehler. Der reine GL-Build von
+  `gx_gl_check` baut schon vor dieser Änderung nicht (`TestMaxAnisotropy` steht unter `RE4_GX_VULKAN`), unverändert.
+  NDK-Syntaxprüfung armeabi-v7a/arm64-v8a ohne Fehler. Gerät ungeprüft.
+- **„Unschärfer“ seit dem Helligkeits-Fix** (derselbe Tester: „it's making a bit blurry look“): kein Schärfeverlust.
+  Die Bildschirmkopie liest dieselben Texel mit derselben Filterung wie vorher; 1.2.10 ändert nur die Farbkurve
+  (gemessen: das Bild bei +25/+50 ist Pixel für Pixel die Kurve des mittleren Bilds, im Mittel 0,4–0,6 Stufen
+  daneben). Weicher wirkt es, weil die Kurve hellen und mittleren Tönen Kontrast nimmt, damit Weiß nicht ausbrennt:
+  Feinkontrast gegen 1.2.9 bei +50 in mittleren Tönen 1,22–1,25× statt 1,62–1,73× des mittleren Bilds, helle Stellen
+  0,79–0,91× statt 0,55–0,70× (1.2.9 brannte dort aus). Ausschnitte in voller Größe (`p1-sharpness-*`) mit einem
+  Mittelweg (halb Kurve, halb alte Verstärkung) als Vorschlag; nicht festgeschrieben, Entscheidung beim Projektinhaber.
 
 ## 1.2.10 (ab 10.12.2026, Branch `workthread-1210` auf 1.2.9 = 8646b025)
 

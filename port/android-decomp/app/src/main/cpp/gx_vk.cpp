@@ -2695,7 +2695,7 @@ struct VkRenderer final : GxCore {
     Put(pa, bloomAddFx, "region", rf);
     const float size[4] = {float(bw), float(bh), float(f), look.strength};
     Put(pa, bloomAddFx, "size", size);
-    const float glow[4] = {look.core, 0.0f, 0.0f, 0.0f};
+    const float glow[4] = {look.core, xfbBrightness, 0.0f, 0.0f};  // y: the game's brightness (1.2.11)
     Put(pa, bloomAddFx, "glow", glow);
     BindFixedNamed(bloomAddFx, {{"bloom", wide.view, linearClamp}, {"core", bloomImg[2].view, linearClamp}}, pa);
     vkCmdDraw(cb, 4, 1, 0, 0);
