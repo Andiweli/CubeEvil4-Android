@@ -1195,7 +1195,8 @@ fehlt, die OUYA hat keinen Berserker-Modus. Anzeige „x / 19“, 20 weder als o
   `achievements_state.h`, `tests/achievements_test.cpp`, `whole_build.sh`, `CMakeLists.txt`, `coreproc.cpp` (IPC 59),
   `cheats.cpp`, `core_api.cpp`, `state_trace.cpp`; die vier Einfügungen in `re4_core.h`, `re4_core_client.h`,
   `re4_core_ipc.h`, `core_ipc_client.cpp` von Hand nach den Neck-Break-Zeilen (der Haupt-App-Kontext mit dem
-  Aufnahmemodus fehlt der OUYA). Der Kern zählt 20 wie in der Haupt-App, die 20 kann auf der OUYA nie freiwerden
+  Aufnahmemodus fehlt der OUYA). Eine Abweichung: `achievements.cpp` sperrt mit einer pthread-Sperre statt `std::mutex`
+  (`<mutex>` der NDK r23 baut mit den Spiel-Flags nicht, wie schon `ai.cpp` und `core_api.cpp`). Der Kern zählt 20 wie in der Haupt-App, die 20 kann auf der OUYA nie freiwerden
   (kein Berserker); die App blendet sie aus. Kern-Build nötig (neue Kernfunktion `re4_core_achievements`).
 - **App** (`Achievements`, `AchievementIcon`, `AchievementOverlay`, `AchievementViews`, für Android 4.1):
   `nativeAchievements(op, arg)` / `nativeAchievementsState()` in `ouya_app.cpp` rufen `re4ipc_achievements`. Alle

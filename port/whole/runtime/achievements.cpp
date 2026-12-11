@@ -61,7 +61,7 @@
 
 #include <atomic>
 #include <errno.h>
-#include <mutex>
+#include <pthread.h>  // (1.3.0-OUYA) not <mutex>: the OUYA's NDK r23 libc++ fails with the game's flags
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -98,7 +98,15 @@ enum { kMarkButton = 1, kMarkDebugMenu = 2, kMarkDebugStart = 4 };
 // the cheat switches that block (runtime/cheats.cpp's bits; not 16 the extra games, 256 the costume, bit 31 Steady aim)
 const int kBlockingCheats = 1 | 2 | 4 | 8 | 512 | 1024 | (7 << 5);
 
-std::mutex gLock;
+// (1.3.0-OUYA) a pthread lock as runtime/ai.cpp and core_api.cpp: <mutex> of NDK r23 does not build with the game's
+// flags (the main app's newer NDK does)
+pthread_mutex_t gLock = PTHREAD_MUTEX_INITIALIZER;
+struct Locked {
+    Locked() { pthread_mutex_lock(&gLock); }
+    ~Locked() { pthread_mutex_unlock(&gLock); }
+    Locked(const Locked&) = delete;
+    Locked& operator=(const Locked&) = delete;
+};
 State gState;
 bool gLoaded, gDirty;
 std::atomic<bool> gTaint(false);  // a blocking cheat was on since the chapter's start (or the game's load)
@@ -304,7 +312,7 @@ void re4_achv_event(int kind, int value, const void* p)
     if (!pG) {
         return;
     }
-    std::lock_guard<std::mutex> l(gLock);
+    Locked l;
     loadOnce();
     if (kind == 11) {
         // gameInit's end: a new game or a load; the chapter starts without the cheats seen before
@@ -425,7 +433,7 @@ void re4_achv_frame()
             since = frame;
         }
         if (testRoomStart() && plays && frame - since >= 30 && frame >= nextAt) {
-            std::lock_guard<std::mutex> l(gLock);
+            Locked l;
             if (const int id = gState.take()) {
                 save();
                 re4_log("achievements: (RE4_ACHV_TEST) the overlay shows %d \"%s\" at frame %u, %d more wait", id,
@@ -456,7 +464,7 @@ void re4_achv_cheat_used(int what)
 // unlocked, the counters, the list), returns 1. 4: the file read again (after "Import Player Data"), returns 1.
 int re4_core_achievements(int op, int arg, char* text, int size)
 {
-    std::lock_guard<std::mutex> l(gLock);
+    Locked l;
     loadOnce();
     switch (op) {
     case 0: {
