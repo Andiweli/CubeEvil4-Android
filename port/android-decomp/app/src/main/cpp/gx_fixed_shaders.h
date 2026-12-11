@@ -672,6 +672,9 @@ constexpr char kBloomKeyFs[] =
 // key's scale. Where the lens flares draw
 // a halo at a light (halo: x, y, radius in EFB texels, w 1 while it is there) the light gives no bloom: the two never
 // glow at the same place. GL's and Vulkan's texels and fragments run the same way in each (row 0 = the EFB's row 0).
+// The alpha (1.2.11): how far the texel is itself a light, the taps' mean colour from the threshold to white
+// (smoothstep of its brightest channel): a near flame fills its texels (about 1), a candle of a few pixels is a small
+// share of one (little); kBloomAddFs damps the glow there.
 constexpr char kBloomPickFs[] =
     "#version 300 es\nprecision highp float;\nprecision highp int;\n"
     "uniform sampler2D src;\n"
@@ -688,7 +691,7 @@ constexpr char kBloomPickFs[] =
     "  ivec2 lo = ivec2(region.xy), hi = ivec2(region.xy + region.zw) - 1;\n"
     "  int n = int(size.w);\n"
     "  float d = size.z / size.w;\n"
-    "  vec3 c = vec3(0.0), m = vec3(0.0);\n"
+    "  vec3 c = vec3(0.0), m = vec3(0.0), a = vec3(0.0);\n"
     "  for (int j = 0; j < 4; j++) {\n"
     "    if (j >= n) break;\n"
     "    for (int i = 0; i < 4; i++) {\n"
@@ -697,19 +700,23 @@ constexpr char kBloomPickFs[] =
     "      vec3 t = texelFetch(src, q, 0).rgb;\n"
     "      float w = pow(clamp((max(t.r, max(t.g, t.b)) - th) * inv, 0.0, 1.0), keep.w);\n"
     "      c += t * w;\n"
+    "      a += t;\n"
     "      m = max(m, t * w);\n"
     "    }\n"
     "  }\n"
     "  vec3 g = mix(c / float(n * n), m, keep.x) * k.g;\n"
+    "  a /= float(n * n);\n"
+    "  float light = smoothstep(th, 1.0, max(a.r, max(a.g, a.b)));\n"
     "  vec2 at = p + 0.5 * size.z;\n"
     "  for (int h = 0; h < 8; h++) {\n"
     "    if (halo[h].w > 0.5) g *= smoothstep(0.55, 1.0, length(at - halo[h].xy) / max(halo[h].z, 1.0));\n"
     "  }\n"
-    "  o = vec4(g, 1.0);\n"
+    "  o = vec4(g, light);\n"
     "}\n";
 
 // Bloom, second: a soft blur along `dir.xy` (a texel of the bloom picture in its coordinates, times the spread), 9
-// texels of a Gaussian in 5 linear taps; `dir.zw` the picture's size.
+// texels of a Gaussian in 5 linear taps; `dir.zw` the picture's size. The alpha (the pick's light, 1.2.11) passes
+// through unblurred.
 constexpr char kBloomBlurFs[] =
     "#version 300 es\nprecision highp float;\n"
     "uniform sampler2D src;\n"
@@ -717,10 +724,11 @@ constexpr char kBloomBlurFs[] =
     "out vec4 o;\n"
     "void main() {\n"
     "  vec2 uv = gl_FragCoord.xy / dir.zw;\n"
-    "  vec3 c = texture(src, uv).rgb * 0.2270270270;\n"
+    "  vec4 s = texture(src, uv);\n"
+    "  vec3 c = s.rgb * 0.2270270270;\n"
     "  c += (texture(src, uv + dir.xy * 1.3846153846).rgb + texture(src, uv - dir.xy * 1.3846153846).rgb) * 0.3162162162;\n"
     "  c += (texture(src, uv + dir.xy * 3.2307692308).rgb + texture(src, uv - dir.xy * 3.2307692308).rgb) * 0.0702702703;\n"
-    "  o = vec4(c, 1.0);\n"
+    "  o = vec4(c, s.a);\n"
     "}\n";
 
 // Bloom, third: the glow laid over the EFB (the colour only) over the scene's part (`region`, its texels; the scissor
@@ -732,6 +740,9 @@ constexpr char kBloomBlurFs[] =
 // game's brightness of the display copy (GxCore::xfbBrightness, g; 1 the middle). The display copy makes the EFB's
 // colour c into 1 - (1 - c)^g (kCopyFs), the glow with it; laid on as 1 - (1 - glow)^(1 / g) instead, the screen
 // comes out after the copy exactly as the glow screened over the brightened picture: as strong as at the middle.
+// glow.z, glow.w (1.2.11, BloomLook::damp, dampPower): on the light itself (the core's alpha, kBloomPickFs) the glow
+// times 1 - z * light^w: a near flame keeps its own colours, the glow lies around it (a tester: "it makes fire too
+// much milky when nearer").
 constexpr char kBloomAddFs[] =
     "#version 300 es\nprecision highp float;\n"
     "uniform sampler2D bloom;\n"
@@ -742,7 +753,9 @@ constexpr char kBloomAddFs[] =
     "out vec4 o;\n"
     "void main() {\n"
     "  vec2 t = (gl_FragCoord.xy - region.xy) / size.z / size.xy;\n"
-    "  vec3 c = texture(bloom, t).rgb * size.w + texture(core, t).rgb * glow.x;\n"
+    "  vec4 n = texture(core, t);\n"
+    "  vec3 c = texture(bloom, t).rgb * size.w + n.rgb * glow.x;\n"
+    "  if (glow.z > 0.0) c *= 1.0 - glow.z * pow(n.a, glow.w);\n"
     "  if (glow.y != 1.0) c = 1.0 - pow(max(1.0 - c, vec3(0.0)), vec3(1.0 / glow.y));\n"
     "  o = vec4(c, 0.0);\n"
     "}\n";

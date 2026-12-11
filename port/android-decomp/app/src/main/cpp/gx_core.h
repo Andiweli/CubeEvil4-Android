@@ -742,7 +742,16 @@ struct GxCore {
     float keepMax;   // a bloom texel's share of its brightest tap (the rest their mean; 0.99.14)
     float cap, least;  // the budget: the scene's share at full weight above which the bloom scales down, at most to least
     float power;       // a tap's weight: its way from the threshold to white, to this power (0.99.13: 2)
-    static float Spread(int n) { return 1.0f + 0.5f * static_cast<float>(n); }
+    // (1.2.11, a tester: "it makes fire too much milky when nearer. Bloom should spread widely") the n-th blur
+    // pair spreads 1 + step * n + curve * n^2 texels a tap (until now 1 + 0.5 n); damp: where the scene itself is a
+    // light (kBloomPickFs: a bloom texel's mean colour from the threshold to white, carried unblurred in the alpha of
+    // the blurs) the glow down to 1 - damp * that^dampPower, so a near flame keeps its colours while the glow around
+    // it stays and a candle of a few pixels (a small share of its texel) keeps its glow
+    float step = 0.5f, curve = 0.0f, damp = 0.0f, dampPower = 1.0f;
+    float SpreadOf(int n) const {
+      const float f = static_cast<float>(n);
+      return 1.0f + step * f + curve * f * f;
+    }
   };
   static const BloomLook &BloomLookOf(int level);
   // The scene's part of the EFB in the renderer's texels (x, y, w, h): the scissor of the draws now (the main view's,

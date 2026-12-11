@@ -1094,6 +1094,21 @@ OUYA-Arbeit macht der OUYA-Chat des Projektinhabers, hier nur berichten.
   Nebel bleibt 25) und 0 Fehler; App-Tests 282, 0 Fehler (neu `bloodMistMovesThroughThreeSteps`); Menübilder in 11
   Sprachen `builds\workthread-1.2.11\blood-mist`; NDK-Syntaxprüfung beider ABIs ohne Fehler. Gerät ungeprüft. OUYA
   unverändert.
+- **Bloom: Feuer aus der Nähe nicht mehr milchig, Schein breiter** (Tester zu 1.2.10: „it makes fire too much milky
+  when nearer. Bloom should spread widely“; Entscheidung des Projektinhabers nach den Bildern: „Beides einbauen“,
+  11.12.2026). Ursache: der schmale Kern (Light 1,0, Strong 1,2) und der breite Schein (0,7 / 0,9) lagen auf der
+  Flamme selbst und machten ein nahes Feuer zum weißen Fleck; der Schein reichte kaum weiter als die Flamme (etwa
+  12 / 18 Spielpixel). Jetzt: `kBloomPickFs` schreibt ins Alpha, wie weit der Texel selbst Licht ist (Mittel seiner
+  Taps von der Schwelle bis Weiß, smoothstep), die Blurs reichen es ungeweichzeichnet durch, `kBloomAddFs` dämpft den
+  Schein dort (`1 - 0,95 · Licht^0,6`): die Flamme behält ihre Farben, der Schein liegt um sie herum, eine Kerze von
+  wenigen Pixeln behält ihren Schein. Breiter Schein Light 1,6 / Strong 2,2, Kern 0,8 / 1,0, Blur-Abstände Light 1, 2
+  (vorher 1, 1,5), Strong 1, 2, 3,5 (vorher 1, 1,5, 2): etwa 25 / 55 % breiter (`BloomLook::step`, `curve`, `damp`,
+  `dampPower`; `RE4_GX_BLOOM_LOOK` liest 14 Werte). Gleiche Durchgänge und Taps; llvmpipe 5,8–6,5 ms gegen 5,9–6,6 ms
+  vorher (Rauschen). Bloom bleibt standardmäßig Aus.
+  Geprüft am PC: gx_chunk_render walk201a (nah an einer Feuerschale), r201, walk111a (Fackel), r204 (Kerzen), r101,
+  r100 (Tag), GLES und Vulkan, Bilder `builds\workthread-1.2.11\bloom-brightness\p3-*` (die gezeigten Entwurfsbilder;
+  festgeschrieben 0 Pixel anders); GLES gegen Vulkan 53–74 dB; `gx_gl_check` 0 Fehler (Kerze von 2 × 2 Pixeln
+  3 Pixel daneben +5 / +4, vorher +5 / +6). NDK-Syntaxprüfung beider ABIs ohne Fehler. Gerät ungeprüft.
 
 ## 1.2.10 (ab 10.12.2026, Branch `workthread-1210` auf 1.2.9 = 8646b025)
 

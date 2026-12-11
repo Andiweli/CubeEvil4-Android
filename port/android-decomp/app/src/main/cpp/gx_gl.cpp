@@ -2467,7 +2467,7 @@ struct GlRenderer final : GxCore {
     FilterDraw(bloomPick, bloomTex[0], bw, bh, efbColor);
     // the first pair into bloomTex[2] (the narrow glow, kept), the others from there into bloomTex[0] (the wide one)
     for (int b = 0; b < look.blurs; b++) {
-      const float spread = BloomLook::Spread(b);
+      const float spread = look.SpreadOf(b);
       glUseProgram(bloomBlur);
       glUniform4f(bloomBlurDir, spread / float(bw), 0.0f, float(bw), float(bh));
       FilterDraw(bloomBlur, bloomTex[1], bw, bh, b == 0 ? bloomTex[0] : b == 1 ? bloomTex[2] : bloomTex[0]);
@@ -2489,7 +2489,7 @@ struct GlRenderer final : GxCore {
     glUseProgram(bloomAdd);
     glUniform4f(bloomAddRegion, float(region[0]), float(region[1]), float(region[2]), float(region[3]));
     glUniform4f(bloomAddSize, float(bw), float(bh), float(f), look.strength);
-    glUniform4f(bloomAddGlow, look.core, xfbBrightness, 0.0f, 0.0f);  // y: the game's brightness (1.2.11)
+    glUniform4f(bloomAddGlow, look.core, xfbBrightness, look.damp, look.dampPower);  // y: the game's brightness (1.2.11)
     glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_COLOR);  // a screen (kBloomAddFs)
     glActiveTexture(GL_TEXTURE1);
     glBindTexture(GL_TEXTURE_2D, bloomTex[2]);

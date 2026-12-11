@@ -2673,7 +2673,7 @@ struct VkRenderer final : GxCore {
     }
     // the first pair into bloomImg[2] (the narrow glow, kept), the others from there into bloomImg[0] (the wide one)
     for (int b = 0; b < look.blurs; b++) {
-      const float spread = BloomLook::Spread(b);
+      const float spread = look.SpreadOf(b);
       std::vector<std::uint8_t> pc(bloomBlurFx.constants.bytes, 0);
       const float h[4] = {spread / float(bw), 0.0f, float(bw), float(bh)};
       Put(pc, bloomBlurFx, "dir", h);
@@ -2695,7 +2695,7 @@ struct VkRenderer final : GxCore {
     Put(pa, bloomAddFx, "region", rf);
     const float size[4] = {float(bw), float(bh), float(f), look.strength};
     Put(pa, bloomAddFx, "size", size);
-    const float glow[4] = {look.core, xfbBrightness, 0.0f, 0.0f};  // y: the game's brightness (1.2.11)
+    const float glow[4] = {look.core, xfbBrightness, look.damp, look.dampPower};  // y: the game's brightness (1.2.11)
     Put(pa, bloomAddFx, "glow", glow);
     BindFixedNamed(bloomAddFx, {{"bloom", wide.view, linearClamp}, {"core", bloomImg[2].view, linearClamp}}, pa);
     vkCmdDraw(cb, 4, 1, 0, 0);
