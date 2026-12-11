@@ -1135,6 +1135,21 @@ OUYA-Arbeit macht der OUYA-Chat des Projektinhabers, hier nur berichten.
   (Vulkan-Build, GL und Vulkan) 0 Fehler: „copy filter“ jetzt auch Summe 114 (Grau 100 → 164, Weiß 255) und 34
   (Grau → 59, Weiß 255), 49 wieder 81; die Bloom-Prüfung bei +50 und bei −30 über schwarzem und grauem Raum (−30
   genau: 100 gegen 100, 114 gegen 113). Gerät ungeprüft; OUYA unverändert.
+- **Infinite Launcher: falsches Modell in der Untersuchungsansicht** (Nutzerbericht 11.12.2026, Bild: Schnelllader mit
+  sechs Patronen statt Raketenwerfer; Patch 0278, ein Fehler des Prototyps). Ursache in den Disc-Daten: die Prototyp-Disc
+  hat unter `SS/item/idm06d.bin/.tpl` (Gegenstand 0x6D) ein älteres Modell (47974 / 32832 Bytes); auf allen
+  Verkaufs-Discs (EU, US, JP, KR) sind `idm06d.bin/.tpl` Byte für Byte `idm035.bin/.tpl` (Raketenwerfer), und die
+  `exam_info`-Zeile für 0x6D in deren main.dol (5°, Teiler 2,5, Licht 2; seit Patch 0199 für Verkaufs-Discs) passt
+  dazu, die des Prototyps (30°, 1,1, Licht 4) zum Schnelllader. Weder Cheat noch Sprachpaket, Stack-Ammo oder
+  Texturpakete beteiligt (der Name und Text kommen richtig aus `ss_item.dat`). Patch 0278: mit den Discs des
+  Debug-Builds liest `SsItemExamine` (`ss_main.cpp`) für 0x6D `idm035`, und `examInfo` (`examine.cpp`) nimmt die
+  Verkaufszeile für 0x6D; Verkaufs-Discs unverändert. Erreichbar über den Händler nach einem Durchgang oder das
+  App-Cheat „Pick specials“. Geprüft am PC (i686-O2, ohne Fehler gebaut, `--check-modules` 114/0/0): r10f, Waffe per
+  `RE4_TEST_CASE_PUT` in den Koffer, Y, Untersuchen; vorher Prototyp-Disc der Schnelllader (wie im Nutzerbild),
+  nachher der Raketenwerfer, im Modellbereich pixelgleich zur EU-Disc (Unterschiede nur Schrift/Kofferzahlen, wie
+  EU gegen US); EU und US lesen weiter `idm06d`. Bilder `builds\workthread-1.2.11\infinite-launcher`. Kern-Build nötig.
+  Gerät ungeprüft; OUYA (gleicher Kern, Prototyp-Disc) ebenfalls betroffen, dort nichts geändert. Nächster freier
+  Patch 0279.
 
 ## 1.2.10 (ab 10.12.2026, Branch `workthread-1210` auf 1.2.9 = 8646b025)
 
