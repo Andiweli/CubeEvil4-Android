@@ -1130,24 +1130,24 @@ versionName 1.2.10-OUYA wie die Haupt-App 1.2.10, versionCode 10. Auftrag des Pr
   `builds\workthread-1.2.10\pictures\brightness\ouya` (r100/r101/r207-ouya.png, oben alt, unten neu).
   Nicht geprüft: auf der OUYA, dem Retroid und mit einem echten PS2-Pad.
 
-### 1.2.11-OUYA (11.12.2026)
+### 1.3.0-OUYA (11.12.2026, zuerst 1.2.11-OUYA)
 
-versionName 1.2.11-OUYA wie die Haupt-App 1.2.11, versionCode 11. Auftrag des Projektinhabers über den Koordinator
-(11.12.2026, „Ja, OUYA auch“): aus der Haupt-App 1.2.11 nur der Mittelweg der Helligkeit; Minimap-Plätze, Blood Mist und
+versionName 1.3.0-OUYA wie die Haupt-App 1.3.0, versionCode 11. Zuerst als 1.2.11-OUYA gebaut (nie veröffentlicht); umbenannt am 11.12.2026, weil die Haupt-App statt 1.2.11 die 1.3.0 wird (Projektinhaber über den Koordinator: „Ja, 1.3.0-OUYA“), Inhalt unverändert; die 20 Erfolge der Haupt-App 1.3.0 kommen nicht auf die OUYA. Auftrag des Projektinhabers über den Koordinator
+(11.12.2026, „Ja, OUYA auch“): aus der Haupt-App 1.3.0 (zuerst 1.2.11) nur der Mittelweg der Helligkeit; Minimap-Plätze, Blood Mist und
 das neue Bloom kommen nicht auf die OUYA (die OUYA hat kein Bloom, also auch keinen Ausgleich).
 
 - **Helligkeit, Mittelweg auf der hellen Seite** (ein Tester zu 1.2.10: „a bit blurry look“, die Mitteltöne flacher;
   der Projektinhaber: „Mittelweg nur auf der hellen Seite“): `gx_gl2.cpp CopyProgramFor`, Schlüssel-Bit 128: über der
   Mitte (Summe > 64, g > 1) die Hälfte der 1.2.10-Kurve 1 - (1 - c)^g und die Hälfte der GameCube-Verstärkung,
   bei Weiß abgeschnitten, min(c · g, 1); unter der Mitte die 1.2.10-Kurve unverändert; 64 nimmt weiter den eigenen
-  Weg. Dieselbe Formel wie die Haupt-App 1.2.11 (`kCopyFs bright`, g > 1).
+  Weg. Dieselbe Formel wie die Haupt-App 1.3.0 (`kCopyFs bright`, g > 1).
 
 - **Geprüft (11.12.2026, PC):** Renderer der OUYA (`gx_gl2_render`, Tegra-3-Weg, Mesa) gegen 1.2.10-OUYA (feb3498c),
   r101, r100 und r207 (Debug-Start, kompakte Vertices), Werte -30/0/+25/+50 (Summe 34/64/89/114): bei -30 und 0 in
-  allen Bildern 0 Pixel anders. Über der Mitte liegt 1.2.11 zwischen 1.2.9 und 1.2.10 (Mittelwert r101 bei +50: 1.2.9
-  76,7, 1.2.10 69,5, 1.2.11 73,1; Kontrast als Streuung der Helligkeit: 51,7 / 44,9 / 48,3), rein weiße Pixel bei +50
+  allen Bildern 0 Pixel anders. Über der Mitte liegt 1.3.0-OUYA zwischen 1.2.9 und 1.2.10 (Mittelwert r101 bei +50: 1.2.9
+  76,7, 1.2.10 69,5, 1.3.0 73,1; Kontrast als Streuung der Helligkeit: 51,7 / 44,9 / 48,3), rein weiße Pixel bei +50
   weiter 0 (1.2.9: 3 457–3 643 je Bild). Bilder `builds\workthread-1.2.11\pictures\brightness\ouya`
-  (r100/r101/r207-ouya.png, Zeilen 1.2.9 / 1.2.10 / 1.2.11). Nicht geprüft: auf der OUYA.
+  (r100/r101/r207-ouya.png, Zeilen 1.2.9 / 1.2.10 / 1.3.0). Nicht geprüft: auf der OUYA.
 
 **Infinite Launcher in der Untersuchungsansicht, Patch 0278** (Nachtrag 11.12.2026, Projektinhaber über den
 Koordinator: „OUYA soll auch den Launcher-Fix bekommen“; aus der Haupt-App 382a8a41, die Patch-Datei unverändert, die
@@ -1155,7 +1155,7 @@ OUYA hat 0180 und 0199 schon). Ein Fehler des Prototyps in den Disc-Daten: `SS/i
 0x6D) ist auf der Prototyp-Disc ein älteres Modell, ein Schnelllader mit sechs Patronen (47974 Bytes, auch in
 `RE4-OUYA-Daten`); auf allen Verkaufs-Discs ist es Byte für Byte `idm035`, der Raketenwerfer. Mit den Discs des
 Debug-Builds liest die Untersuchungsansicht für 0x6D jetzt `idm035` und nimmt die `exam_info`-Zeile der Verkaufs-Discs
-(5°, Teiler 2,5, Licht 2); Verkaufs-Discs unverändert. Version bleibt 1.2.11-OUYA (versionCode 11).
+(5°, Teiler 2,5, Licht 2); Verkaufs-Discs unverändert. In 1.3.0-OUYA (versionCode 11).
 
 - **Geprüft (11.12.2026, PC):** OUYA-Baum mit 0278, i686 `-O2`: `--runtime-test` und `--core-test` 0 Fehler,
   `check.sh` alle bestanden, `compare_frames` r100/r101 0 Bilder abweichend. Ablauf r10f, 0x6D per

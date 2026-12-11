@@ -1982,7 +1982,7 @@ struct GxRenderer::Impl {
                  "texture2D(src, vUv + vec2(-texel.x, texel.y)) + texture2D(src, vUv + texel));\n"
                : "  vec4 c = texture2D(src, vUv);\n";
     // the brightness (key 128): pow(0, g) left out (a GPU's exp2(g * log2(0)) need not give 0), so white stays white.
-    // 1.2.11-OUYA, the middle way on the brighter side only (a tester on 1.2.10: "a bit blurry look"; the project owner:
+    // 1.3.0-OUYA, the middle way on the brighter side only (a tester on 1.2.10: "a bit blurry look"; the project owner:
     // "Mittelweg nur auf der hellen Seite", 11.12.2026): above the middle (g > 1) half that curve and half the
     // GameCube's gain clipped at white, 0.5 (1 - (1 - c)^g) + 0.5 min(c g, 1): more contrast than 1.2.10, the bright
     // parts burn out far less than until 1.2.9; below the middle (g < 1) 1.2.10's curve unchanged.
