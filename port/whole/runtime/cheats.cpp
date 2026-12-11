@@ -104,6 +104,7 @@ extern "C" void re4_add_frame_hook(void (*hook)(unsigned));  // runtime/pad.cpp
 extern "C" void re4_qte_auto(int on);                          // runtime/qte_touch.cpp
 
 int re4CheatPerform(int what);
+extern "C" void re4_achv_cheat_used(int what);  // runtime/achievements.cpp (1.3.0)
 int PlSetCostume();  // pl_sub.cpp
 int PlIsArmor();     // pl_sub.cpp
 extern "C" long re4_trace_free_at(void);  // runtime/state_trace.cpp (RE4_TEST_LEON_JACKET)
@@ -1491,7 +1492,7 @@ static int putPick(const Pick* k)
     return result;
 }
 
-int re4CheatPerform(int what)
+static int cheatPerformNow(int what)
 {
     // the extra games: the system flags only, at any time (the title, Ada's and HUNK's games too)
     if (what == 4) {
@@ -1598,6 +1599,17 @@ int re4CheatPerform(int what)
     }
     default:
         return 0;
+    }
+    return result;
+}
+
+// A one-time button the game took (done, or nothing left to do: pressed all the same) marks a story game for the
+// achievements (1.3.0, runtime/achievements.cpp: such a save earns none any more); 3 (queued) is done in a later frame
+int re4CheatPerform(int what)
+{
+    const int result = cheatPerformNow(what);
+    if (result > 0 && result != 3) {
+        re4_achv_cheat_used(what);
     }
     return result;
 }

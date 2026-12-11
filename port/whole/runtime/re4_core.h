@@ -403,6 +403,13 @@ void re4_core_set_leon_jacket(int on);
 /* (1.2.2, GitHub issue 401) the cheat "HUNK's neck break": Leon finishes a staggered Ganado with HUNK's neck break
    (runtime/cheats.cpp, patch 0271); any thread */
 void re4_core_set_neck_break(int on);
+/* (1.3.0, runtime/achievements.cpp, patch 0279) the own achievements, kept in the data folder (achievements.json, never
+   in a save); any thread. op 0: bit 0 the player plays (the overlay may show one now), bit 1 a cheat blocks them,
+   bit 2 the game is marked (a one-time cheat button, the debug menu or a debug start), bits 8..15 how many wait to
+   be shown. op 1: the next one to show (1..20) taken off that list, 0 none; arg 1 plays the game's treasure chime.
+   op 2: the state as the file's text (with "paused" and "marked") into text (size bytes), returns its length.
+   op 3: all reset, op 4: the file read again (after an import of the player data); both return 1. */
+int re4_core_achievements(int op, int arg, char* text, int size);
 /* The mouse wheel (cores since 12.11.2026, 0.99.12; runtime/wheel_zoom.cpp): `notches` up (positive, zooms in) or
  * down, an eighth of the zoom each, handed to the game as a short push of the C stick while the scope or the
  * binoculars are up; dropped anywhere else. Any thread. */

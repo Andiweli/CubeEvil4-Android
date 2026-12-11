@@ -719,6 +719,7 @@ void re4_core_set_cheats(int bits)
 }
 
 extern "C" int re4_bench_command(int what);  // runtime/benchmark.cpp
+extern "C" void re4_achv_cheat_used(int what);  // runtime/achievements.cpp (1.3.0)
 extern "C" int re4_instant_play_seconds(void);  // runtime/instant_game.cpp
 
 int re4_core_cheat_action(int what)
@@ -949,6 +950,7 @@ int re4_debug_menu_request(void)
         return 0;
     }
     gDebugMenuWanted = 0;
+    re4_achv_cheat_used(100);  // (1.3.0) the debug menu marks a story game: no achievements any more
     return 1;
 }
 

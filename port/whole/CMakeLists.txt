@@ -320,7 +320,7 @@ add_library(re4_gamehooks_obj OBJECT runtime/state_trace.cpp runtime/core_bridge
     runtime/enemy_random.cpp runtime/rt_shadow.cpp runtime/ashley_catchup.cpp runtime/health_bars.cpp runtime/mouse_menu.cpp
     runtime/title_skip.cpp runtime/berserker.cpp runtime/bloody.cpp runtime/rapid_fire.cpp runtime/parry.cpp
     runtime/photo_mode.cpp runtime/move_aim.cpp runtime/move_aim_legs.cpp runtime/quick_weapon.cpp
-    runtime/text_rtl.cpp runtime/quiet_shot.cpp)
+    runtime/text_rtl.cpp runtime/quiet_shot.cpp runtime/achievements.cpp)
 target_link_libraries(re4_gamehooks_obj PRIVATE re4_game_flags)
 target_include_directories(re4_gamehooks_obj PRIVATE runtime)
 string(APPEND RE4_LINK_OBJECTS "main=$<TARGET_OBJECTS:re4_gamehooks_obj>\n")
@@ -644,6 +644,10 @@ if(NOT ANDROID)
     target_include_directories(re4_instant_store_test PRIVATE runtime)
     target_compile_definitions(re4_instant_store_test PRIVATE RE4_BENCH_PLACE=\"${RE4_BENCH_PLACE}\")
     target_compile_features(re4_instant_store_test PRIVATE cxx_std_17)
+    # the achievements' state without the game (1.3.0, runtime/achievements_state.h)
+    add_executable(re4_achievements_test tests/achievements_test.cpp)
+    target_include_directories(re4_achievements_test PRIVATE runtime)
+    target_compile_features(re4_achievements_test PRIVATE cxx_std_17)
     # tests/game_probe.cpp: checks that need the game's flags and headers
     add_library(re4_probe_obj OBJECT tests/game_probe.cpp tests/core_probe.cpp tests/stream_probe.cpp
         tests/gx_probe.cpp tests/movie_probe.cpp tests/card_probe.cpp tests/instant_game_probe.cpp)

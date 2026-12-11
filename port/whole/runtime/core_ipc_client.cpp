@@ -1104,6 +1104,18 @@ void re4ipc_set_neck_break(int on)
     post(kNeckBreak, on ? 1 : 0, 0, 0);
 }
 
+// The achievements (1.3.0): op and result as re4_core_achievements; 0 when the core process does not answer
+int re4ipc_achievements(int op, int arg, char* text, int size)
+{
+    Reply r;
+    if (!call(kAchievements, op, arg, size, nullptr, 0, 3000, &r)) {
+        if (text && size > 0) text[0] = 0;
+        return 0;
+    }
+    if (text && size > 0) copyText(text, size, r.text());
+    return r.header.a;
+}
+
 void re4ipc_set_gentle_qte(int on)
 {
     post(kSetGentleQte, on ? 1 : 0, 0, 0);
