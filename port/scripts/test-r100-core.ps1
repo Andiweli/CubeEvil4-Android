@@ -67,11 +67,11 @@ powershell -ExecutionPolicy Bypass -File .\port\scripts\test-r100-core.ps1 -Data
 Falls Windows das Ausfuehren von Skripten sperrt.
 
 .EXAMPLE
-.\port\scripts\test-r100-core.ps1 -DataDir 'E:\Development\Android\RE4-DiscdataEuro'
+.\port\scripts\test-r100-core.ps1 -DataDir 'E:\Development\Android\CubeEvil4\RE4-DiscdataEuro'
 Mit den europaeischen Verkaufs-Discs (Meilenstein Retail-Discs).
 
 .EXAMPLE
-.\port\scripts\test-r100-core.ps1 -DataDir 'E:\Development\Android\RE4-DiscdataUS'
+.\port\scripts\test-r100-core.ps1 -DataDir 'E:\Development\Android\CubeEvil4\RE4-DiscdataUS'
 Mit den US-Verkaufs-Discs (die .rvz daneben liest die Pruefung nicht, nur .iso/.gcm).
 
 .EXAMPLE

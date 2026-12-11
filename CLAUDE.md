@@ -17,8 +17,8 @@
   nachfragen. Kleine technische Entscheidungen selbst treffen.
 - Braucht ein Schritt den Windows-PC oder den Retroid (Test, Bericht holen),
   immer die genauen PowerShell-Befehle zum Kopieren mitschicken (Repository
-  `E:\Development\Android\RE4-Fixed`, Disc-Daten
-  `E:\Development\Android\RE4-Discdata`; Ergebnisse liegen auf dem Desktop in
+  `E:\Development\Android\CubeEvil4\RE4-Fixed`, Disc-Daten
+  `E:\Development\Android\CubeEvil4\RE4-Discdata`; Ergebnisse liegen auf dem Desktop in
   `RE4-Kern-App` bzw. `RE4-Kern-Pruefung`). Entscheidung des
   Projektinhabers, 15.10.2026.
 - Nach jeder Änderung, die in die App gehört, die Befehle zum Abgleich mit

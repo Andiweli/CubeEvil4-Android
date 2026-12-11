@@ -1,14 +1,14 @@
 # Lokalen Stand mit GitHub abgleichen und die App bauen (Windows-PC)
 
 Wunsch des Projektinhabers (22.10.2026): Jede Sitzung schickt nach Änderungen, die in die App
-gehören, diese Befehle mit. Ordner: Repository `E:\Development\Android\RE4-Fixed`, Branch
+gehören, diese Befehle mit. Ordner: Repository `E:\Development\Android\CubeEvil4\RE4-Fixed`, Branch
 `beta-updates` (Arbeitsbranch seit 26.10.2026, Entscheidung des Projektinhabers; vorher
 `claude/adoring-pasteur-h5s2fw`, davor `gui-optimisations` und `beta-optimisations`, alle darin enthalten).
 
 ## 1. Stand von GitHub holen (PowerShell)
 
 ```powershell
-cd E:\Development\Android\RE4-Fixed
+cd E:\Development\Android\CubeEvil4\RE4-Fixed
 git status
 git pull --no-rebase origin beta-updates
 ```
@@ -23,7 +23,7 @@ git pull --no-rebase origin beta-updates
 ## 2. Den Spielkern bauen (PowerShell, läuft in WSL)
 
 ```powershell
-wsl --exec bash -lc "if [ ! -d ~/re4-build/.git ]; then git -c safe.directory='*' clone -q /mnt/e/Development/Android/RE4-Fixed ~/re4-build; fi && cd ~/re4-build && git -c safe.directory='*' fetch -q /mnt/e/Development/Android/RE4-Fixed HEAD && git checkout -q --detach FETCH_HEAD && git log -1 --format='Stand: %h %s' && port/tools/whole_build_android.sh --into /mnt/e/Development/Android/RE4-Fixed/port/android-decomp/app --abi all"
+wsl --exec bash -lc "if [ ! -d ~/re4-build/.git ]; then git -c safe.directory='*' clone -q /mnt/e/Development/Android/CubeEvil4/RE4-Fixed ~/re4-build; fi && cd ~/re4-build && git -c safe.directory='*' fetch -q /mnt/e/Development/Android/CubeEvil4/RE4-Fixed HEAD && git checkout -q --detach FETCH_HEAD && git log -1 --format='Stand: %h %s' && port/tools/whole_build_android.sh --into /mnt/e/Development/Android/CubeEvil4/RE4-Fixed/port/android-decomp/app --abi all"
 ```
 
 - Baut den Kern aus dem Stand, den Schritt 1 geholt hat, in einem eigenen WSL-Ordner
@@ -57,8 +57,8 @@ bauen und installieren. Sie braucht den Spielkern aus Schritt 2 nicht. Ohne Andr
 Braucht weder WSL noch Android Studio, nur Visual Studio (C++) und CMake. PowerShell:
 
 ```powershell
-cd E:\Development\Android\RE4-Fixed\port\tools\texpack
-powershell -ExecutionPolicy Bypass -File .\build.ps1 -Out "E:\Development\Android\builds\converter-tool"
+cd E:\Development\Android\CubeEvil4\RE4-Fixed\port\tools\texpack
+powershell -ExecutionPolicy Bypass -File .\build.ps1 -Out "E:\Development\Android\CubeEvil4\builds\converter-tool"
 ```
 
 Gut ist `… checks, 0 failed` und zweimal `Built …`. Danach liegen `CubeEvil4-TexturePacker.exe` (das Fenster) und
@@ -71,7 +71,7 @@ Wer noch auf `claude/adoring-pasteur-h5s2fw`, `beta-optimisations`, `gui-optimis
 Branches gibt es auf GitHub nicht mehr, ein `git pull` darauf schlägt fehl):
 
 ```powershell
-cd E:\Development\Android\RE4-Fixed
+cd E:\Development\Android\CubeEvil4\RE4-Fixed
 git status
 git fetch origin beta-updates
 git switch beta-updates
