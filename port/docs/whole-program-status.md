@@ -1109,6 +1109,23 @@ OUYA-Arbeit macht der OUYA-Chat des Projektinhabers, hier nur berichten.
   r100 (Tag), GLES und Vulkan, Bilder `builds\workthread-1.2.11\bloom-brightness\p3-*` (die gezeigten Entwurfsbilder;
   festgeschrieben 0 Pixel anders); GLES gegen Vulkan 53–74 dB; `gx_gl_check` 0 Fehler (Kerze von 2 × 2 Pixeln
   3 Pixel daneben +5 / +4, vorher +5 / +6). NDK-Syntaxprüfung beider ABIs ohne Fehler. Gerät ungeprüft.
+- **Helligkeit: der Mittelweg** (derselbe Tester: „it's making a bit blurry look“; Entscheidung des Projektinhabers
+  nach den Bildern `p1-sharpness-*`: „Beides einbauen“, 11.12.2026). `kCopyFs` `bright(c, g)` ist jetzt halb die
+  Kurve von 1.2.10 und halb die GameCube-Verstärkung bis Weiß: `0,5 (1 - (1 - c)^g) + 0,5 min(c g, 1)`. Grau 100 bei
+  +15 / −15 / Summe 160: 120 / 79 / 216 (1.2.10: 117 / 81 / 182, bis 1.2.10: 123 / 77 / 250); bei +50 Grau 128 → 204
+  (1.2.10 181, 1.2.9 227), Weiß bleibt weiß. Gilt in beide Richtungen: bei dunkleren Stufen wird Weiß wieder etwas
+  grau (Summe 34: 195 statt 255 in 1.2.10, 135 in 1.2.9; Summe 49: 225). Die Mitte (64) läuft weiter über den
+  eigenen Zweig (Verstärkung 1): pixelgleich. Der Bloom-Ausgleich aus 9b3caa57 (`kBloomAddFs`) nimmt die Umkehrung
+  der neuen Kurve: die von 1.2.10 und ein Newton-Schritt ohne zweites `pow` (bis 0,2/255 an der genauen Umkehrung
+  für Schein bis 0,6). Über Schwarz ist der Schein damit genau wie in der Mitte; über hellerem Grund etwas stärker,
+  weil der Mittelweg keine Kurve ist, durch die ein „Screen“ unverändert geht (bei +50 über Grau 40 etwa 7 von 255;
+  ohne Ausgleich 57). Geprüft am PC: r201, walk111a, walk201a, r101: Mitte GLES/Vulkan 0 Pixel anders als 45d80f59,
+  +25/+50 0 Pixel anders als die gezeigten Mittelweg-Bilder, GLES gegen Vulkan bei +50 52–58 dB; Bloom × Helligkeit
+  (walk201a, r201, walk111a, r204, Bilder `p4-final-bloom-brightness-*`): Schein in dunkler Umgebung gegen die Mitte
+  bei +25 +3 bis +5 %, bei +50 +8 bis +11 % (vor 9b3caa57 +30 / +55–60 %). `gx_gl_check` (Vulkan-Build, GL und
+  Vulkan) 0 Fehler: „copy filter“ auf 120 / 79 / 216, die Bloom-Prüfung bei +50 jetzt über einem schwarzen Raum
+  (genau, ±3: 100 gegen 100) und dem grauen (±10: 149 gegen 142, ohne Ausgleich 199). Gerät ungeprüft. OUYA
+  unverändert (dort bräuchte es dieselbe Zeile im Kopier-Shader von `gx_gl2.cpp`, ohne Bloom-Teil).
 
 ## 1.2.10 (ab 10.12.2026, Branch `workthread-1210` auf 1.2.9 = 8646b025)
 

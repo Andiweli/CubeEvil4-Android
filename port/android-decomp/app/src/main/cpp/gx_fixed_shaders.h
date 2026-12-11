@@ -23,14 +23,19 @@ constexpr char kQuadVs[] = "#version 300 es\n"
 // white; below 0 a display copy with the game's brightness option away from its middle (GxCore::EfbCopy): -gain as
 // brightness, 1 - (1 - c)^g: the dark parts as bright as the GameCube's gain makes them, white stays white and the
 // bright parts keep their drawing instead of burning out (the project owner, 10.12.2026: "mehr Exposure statt
-// Brightness"); the TV filter's taps (they hold the gain) blend first, divided by it.
+// Brightness"); the TV filter's taps (they hold the gain) blend first, divided by it. Since 1.2.11 the middle way
+// (a tester on 1.2.10: "it's making a bit blurry look"; the project owner after the pictures: "Beides einbauen",
+// 11.12.2026): half that curve, half the GameCube's gain clipped at white, min(c g, 1): more contrast in the middle
+// and bright tones than 1.2.10, the bright parts burn out far less than until 1.2.10. The middle (64) unchanged.
 constexpr char kCopyFs[] =
     "#version 300 es\nprecision highp float;\nprecision highp int;\n"
     "uniform sampler2D src;\nuniform int mode;\nuniform vec4 rect;\nuniform vec2 size;\nuniform int halfScale;\n"
     "uniform float gain;\nuniform vec2 limitY;\nuniform vec3 taps;\nuniform float lineStep;\nuniform float box;\n"
     "in vec2 vUv;\nout vec4 o;\n"
     "vec4 fetch(vec2 p) { return texture(src, p / size); }\n"
-    "vec3 bright(vec3 c, float g) { return 1.0 - pow(max(1.0 - c, vec3(0.0)), vec3(g)); }\n"
+    "vec3 bright(vec3 c, float g) {\n"
+    "  return 0.5 * (1.0 - pow(max(1.0 - c, vec3(0.0)), vec3(g))) + 0.5 * min(c * g, vec3(1.0));\n"
+    "}\n"
     "vec4 row(vec2 p, float y, float d) {\n"
     "  return fetch(p + vec2(-3.0 * d, y)) + fetch(p + vec2(-d, y)) + fetch(p + vec2(d, y)) + fetch(p + vec2(3.0 * d, "
     "y));\n"
@@ -738,8 +743,13 @@ constexpr char kBloomBlurFs[] =
 // size.w and, since 0.99.14, the narrow one (`core`, after the first blur: near a small light it is still bright)
 // times core.x; size.xy the bloom picture's texels, size.z the EFB texels a bloom texel spans. glow.y (1.2.11): the
 // game's brightness of the display copy (GxCore::xfbBrightness, g; 1 the middle). The display copy makes the EFB's
-// colour c into 1 - (1 - c)^g (kCopyFs), the glow with it; laid on as 1 - (1 - glow)^(1 / g) instead, the screen
-// comes out after the copy exactly as the glow screened over the brightened picture: as strong as at the middle.
+// colour c into f(c) (kCopyFs; 1.2.11 the middle way, 0.5 (1 - (1 - c)^g) + 0.5 min(c g, 1)), the glow with it; laid
+// on as f's inverse of the glow instead, the glow comes out after the copy as strong as at the middle: exactly over
+// black (dark surroundings), over a lit part a little stronger (the middle way's half min(c g, 1) is no curve a screen
+// passes through unchanged; at +50 over a dark grey 40 about 5 of 255 more, without the inverse 50 more). The inverse:
+// x = 1 - (1 - glow)^(1 / g), the inverse of the first half (1.2.10's, a screen passes through it unchanged), and one
+// Newton step to f(x) = glow (f's slope 0.5 g ((1 - x)^(g - 1) + [g x < 1]), (1 - x)^(g - 1) = (1 - glow) / (1 - x):
+// no second pow); within 0.2 of 255 of the exact inverse for glows up to 0.6.
 // glow.z, glow.w (1.2.11, BloomLook::damp, dampPower): on the light itself (the core's alpha, kBloomPickFs) the glow
 // times 1 - z * light^w: a near flame keeps its own colours, the glow lies around it (a tester: "it makes fire too
 // much milky when nearer").
@@ -756,7 +766,12 @@ constexpr char kBloomAddFs[] =
     "  vec4 n = texture(core, t);\n"
     "  vec3 c = texture(bloom, t).rgb * size.w + n.rgb * glow.x;\n"
     "  if (glow.z > 0.0) c *= 1.0 - glow.z * pow(n.a, glow.w);\n"
-    "  if (glow.y != 1.0) c = 1.0 - pow(max(1.0 - c, vec3(0.0)), vec3(1.0 / glow.y));\n"
+    "  if (glow.y != 1.0) {\n"
+    "    c = clamp(c, 0.0, 1.0);\n"
+    "    vec3 x = 1.0 - pow(1.0 - c, vec3(1.0 / glow.y));\n"
+    "    vec3 slope = glow.y * ((1.0 - c) / max(1.0 - x, vec3(0.0001)) + step(glow.y * x, vec3(1.0)));\n"
+    "    c = clamp(x - (min(glow.y * x, vec3(1.0)) - c) / max(slope, vec3(0.001)), 0.0, 1.0);\n"
+    "  }\n"
     "  o = vec4(c, 0.0);\n"
     "}\n";
 

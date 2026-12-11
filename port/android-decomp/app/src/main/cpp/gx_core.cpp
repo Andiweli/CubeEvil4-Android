@@ -3633,7 +3633,8 @@ void GxCore::EfbCopy(std::uint32_t control) {
   // clipped at white, so the bright parts burnt out from about +10 on, like a camera's exposure (the project
   // owner, 10.12.2026). A display copy away from the middle takes it as brightness now (kCopyFs, a negative gain):
   // the dark parts as bright as before, white stays white. The middle (64) stays the same, pixel for pixel; texture
-  // copies (the game's effects read them) keep the GameCube's gain.
+  // copies (the game's effects read them) keep the GameCube's gain. 1.2.11: the middle way, half that curve and half
+  // the gain (kCopyFs; a tester: "a bit blurry look"; the project owner: "Beides einbauen").
   if (toXfb && !depth && p.gain != 1.0f)
     p.gain = -p.gain;
   if (toXfb && !depth)

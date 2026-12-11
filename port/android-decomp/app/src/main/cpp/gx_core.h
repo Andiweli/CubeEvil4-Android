@@ -731,7 +731,7 @@ struct GxCore {
   // (1.2.11) The game's brightness option of the last display copy (EfbCopy: the copy filter's sum / 64; 1 the
   // middle). The display copy brightens everything in the EFB, the bloom's glow as well (at +50 about 1.5 to 1.8
   // times in the dark parts, a tester: "bloom to be overexposed"); kBloomAddFs lays the glow on through the
-  // inverse of that curve, so after the display copy it is as strong as at the middle.
+  // inverse of that curve (kCopyFs, the middle way), so after the display copy it is as strong as at the middle.
   float xfbBrightness = 1.0f;
   struct BloomLook {
     // the threshold from the scene's key (0.99.14, kBloomKeyFs): base + slope * key, within lo .. hi
