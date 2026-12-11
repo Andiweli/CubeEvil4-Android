@@ -57,6 +57,13 @@
     <string name="ingame_minimap">Minimappa</string>
     <string name="ingame_minimap_pickups">Tesori e oggetti</string>
     <string name="ingame_minimap_pickups_hidden">Con nascosti</string>
+    <string name="ingame_minimap_place">Posizione minimappa</string>
+    <string name="ingame_minimap_size">Dimensione minimappa</string>
+    <string name="ingame_place_top_right">In alto a destra</string>
+    <string name="ingame_size_small">Piccola</string>
+    <string name="ingame_size_medium">Media</string>
+    <string name="ingame_size_large">Grande</string>
+    <string name="ingame_minimap_place_help">Posizione e dimensione minimappa: dove si trova la minimappa e quanto è grande. In alto scende sotto l\'HUD informazioni dove i due si toccherebbero.</string>
     <string name="ingame_minimap_pickups_help">Tesori e oggetti: la minimappa mostra i tesori della stanza come punti dorati, gli altri oggetti (munizioni, erbe, denaro, chiavi) come punti blu e i medaglioni blu come anelli blu; un punto sparisce appena lo raccogli. Con nascosti: anche ciò che aspetta ancora in forzieri chiusi, casse e barili intatti o che portano i nemici, come anelli. Solo con la minimappa attiva.</string>
     <string name="ingame_flares">Riflessi lente</string>
     <string name="ingame_flares_lens">Riflessi lente</string>

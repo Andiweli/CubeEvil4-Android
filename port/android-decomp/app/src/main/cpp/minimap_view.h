@@ -279,13 +279,36 @@ inline Rect Shown(int format, const Rect &hud, const Rect &pic) { return format 
 // The map's square: a little over a quarter of the HUD's height, in the bottom left corner of the shown part, as
 // far from its side as from its bottom: 4 % of its height (wish of the project owner, 07.11.2026: map and life gauge
 // in the corners with the same margin, the gauge mirrors it at the bottom right; with "16:9" the place it had).
-inline Rect Place(const Rect &hud, const Rect &shown) {
-  const int size = std::max(48, std::min(hud.h * 27 / 100, hud.w * 3 / 10));
+// (1.2.11, the project owner's decision 11.12.2026: three fixed places and three sizes) `place` 0 bottom left (the
+// place it always had), 1 top left, 2 top right (the bottom right is the life gauge's), each as far from the side as
+// from the top or bottom; `size` 0 small (20 % of the HUD's height), 1 medium (27 %, the size it always had), 2 large
+// (35 %), at most as much of the HUD's width as before in proportion (medium 30 %).
+enum { kPlaceBottomLeft = 0, kPlaceTopLeft = 1, kPlaceTopRight = 2, kPlaces = 3 };
+enum { kSizeSmall = 0, kSizeMedium = 1, kSizeLarge = 2, kSizes = 3 };
+inline int SizePercent(int size) { return size == kSizeSmall ? 20 : size == kSizeLarge ? 35 : 27; }
+
+inline Rect Place(const Rect &hud, const Rect &shown, int place = kPlaceBottomLeft, int size = kSizeMedium) {
+  const int pct = SizePercent(size);
+  const int side = std::max(48, std::min(hud.h * pct / 100, hud.w * pct / 90));
   const int m = std::max(6, shown.h * 4 / 100);
   Rect r;
-  r.x = shown.x + m;
-  r.y = shown.y + m;
-  r.w = r.h = size;
+  r.x = place == kPlaceTopRight ? shown.x + shown.w - m - side : shown.x + m;
+  r.y = place == kPlaceTopLeft || place == kPlaceTopRight ? shown.y + shown.h - m - side : shown.y + m;
+  r.w = r.h = side;
+  return r;
+}
+
+// (1.2.11) A map at a top place moves down below `away` (the app's Information HUD at the top) where they would meet,
+// half the margin under it; never below the shown part's bottom. A map at the bottom keeps its place as before.
+inline Rect Below(const Rect &at, const Rect &away, const Rect &shown, int place) {
+  if (place != kPlaceTopLeft && place != kPlaceTopRight)
+    return at;
+  if (away.w <= 0 || away.h <= 0 || away.x >= at.x + at.w || at.x >= away.x + away.w || away.y >= at.y + at.h ||
+      at.y >= away.y + away.h)
+    return at;
+  const int gap = std::max(3, shown.h * 2 / 100);
+  Rect r = at;
+  r.y = std::max(shown.y, away.y - gap - at.h);
   return r;
 }
 

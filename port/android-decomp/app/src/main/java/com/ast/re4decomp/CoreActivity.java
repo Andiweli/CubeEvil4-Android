@@ -435,6 +435,8 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
   static final int FPS_PLACES = 5;
   private int fpsPlace;
   private WindowInsets fpsInsets;
+  // (1.2.11) the Information HUD's box last sent to the core (sendHudBox)
+  private final float[] hudBoxSent = new float[4];
   // the camera cutout's last line in the error log (cutoutInsets)
   private String cutoutLine = "";
   // the touch controls' B at the last touch event (benchTouch: a press ends the benchmark)
@@ -633,6 +635,8 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       placeFps();
       return insets;
     });
+    // (1.2.11) its box to the core: a minimap at the top keeps below it (CoreBridge.setMinimapAvoid)
+    fpsView.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> sendHudBox());
     showFps(fpsPlace(getSharedPreferences(GRAPHICS_PREFS, MODE_PRIVATE)));
     // the touch controls above everything
     touchControls = new TouchControls(this, input, touchMode(inputPrefs), touchHost);
@@ -728,6 +732,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       CoreBridge.setViewDistance(CoreBridge.VIEW_PERCENT[CoreBridge.viewDistance(g)]);
       CoreBridge.setMinimap(g.getBoolean("minimap", false));
       CoreBridge.setMinimapPickups(g.getInt(CoreMenu.MINIMAP_PICKUPS, 0));
+      CoreBridge.setMinimapPlace(CoreMenu.minimapPlace(g), CoreMenu.minimapSize(g));
       CoreBridge.setLaserColour(laserSight(getSharedPreferences(INPUT_PREFS, MODE_PRIVATE)));
       CoreBridge.setMerge(g.getBoolean("mergeDraws", false));
       CoreBridge.setFarCamera(getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).getBoolean(FAR_CAMERA, false));
@@ -1024,6 +1029,30 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
         battery, charge);
     fpsView.setText(InfoHud.styled(text, heat, InfoHud.heat(heatStatus, heatHeadroom), charge, b));
     fpsView.setVisibility(fpsPlace != 0 && menuSupported && !text.isEmpty() && !recording ? View.VISIBLE : View.GONE);
+    sendHudBox();
+  }
+
+  /**
+   * (1.2.11) The Information HUD's box as parts of the screen (the game's surface fills the window) to the core while
+   * it shows, else none: a minimap at a top place moves below it where they would meet (minimap_view.h re4mm::Below).
+   * Sent when it changes.
+   */
+  private void sendHudBox() {
+    final View parent = (View) fpsView.getParent();
+    float l = 0, t = 0, r = 0, b = 0;
+    if (parent != null && fpsView.getVisibility() == View.VISIBLE && parent.getWidth() > 0 && parent.getHeight() > 0
+        && fpsView.getWidth() > 0 && fpsView.getHeight() > 0) {
+      l = fpsView.getLeft() / (float) parent.getWidth();
+      t = fpsView.getTop() / (float) parent.getHeight();
+      r = fpsView.getRight() / (float) parent.getWidth();
+      b = fpsView.getBottom() / (float) parent.getHeight();
+    }
+    if (l == hudBoxSent[0] && t == hudBoxSent[1] && r == hudBoxSent[2] && b == hudBoxSent[3]) return;
+    hudBoxSent[0] = l;
+    hudBoxSent[1] = t;
+    hudBoxSent[2] = r;
+    hudBoxSent[3] = b;
+    CoreBridge.setMinimapAvoid(l, t, r, b);
   }
 
   /** (1.2.2) the HUD's temperature and battery read on their thread while it shows them (HudSensors; not in the

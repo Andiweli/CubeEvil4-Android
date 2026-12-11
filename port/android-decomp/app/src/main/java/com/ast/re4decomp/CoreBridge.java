@@ -327,6 +327,12 @@ public final class CoreBridge {
   /** The minimap's "Treasures and items" (1.1.6, Display): 0 off, 1 the room's treasures (gold), items (blue) and blue
    *  medallions, 2 also those hidden in closed chests, crates and enemies (rings; runtime/minimap.cpp). */
   public static native void setMinimapPickups(int mode);
+  /** The minimap's place and size (1.2.11, the project owner's decision 11.12.2026; minimap_view.h re4mm::Place):
+   *  place 0 bottom left (as always), 1 top left, 2 top right; size 0 small, 1 medium (as always), 2 large. */
+  public static native void setMinimapPlace(int place, int size);
+  /** (1.2.11) The Information HUD's box while it shows: its edges as parts of the screen's width and height from the
+   *  top left, all 0 while it is hidden; a minimap at a top place keeps below it (re4mm::Below). */
+  public static native void setMinimapAvoid(float left, float top, float right, float bottom);
   /** The laser sight's colour (CONTROLS, LASER SIGHT): 0 the game's red, 1 blue, 2 green, 3 yellow; (1.2.3) the aim
    *  sight in bits 4..7: 0 laser beam, 1 laser dot, 2 crosshair, 3 off (CoreActivity.laserSight). */
   public static native void setLaserColour(int colour);

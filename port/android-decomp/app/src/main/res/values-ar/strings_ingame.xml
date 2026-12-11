@@ -61,6 +61,13 @@
     <string name="ingame_minimap">خريطة مصغرة</string>
     <string name="ingame_minimap_pickups">الكنوز والعناصر</string>
     <string name="ingame_minimap_pickups_hidden">مع المخفية</string>
+    <string name="ingame_minimap_place">موضع الخريطة المصغرة</string>
+    <string name="ingame_minimap_size">حجم الخريطة المصغرة</string>
+    <string name="ingame_place_top_right">أعلى اليمين</string>
+    <string name="ingame_size_small">صغير</string>
+    <string name="ingame_size_medium">متوسط</string>
+    <string name="ingame_size_large">كبير</string>
+    <string name="ingame_minimap_place_help">موضع الخريطة المصغرة وحجمها: مكان الخريطة المصغرة ومدى كبرها. في الأعلى تنزل أسفل HUD المعلومات حيث سيتداخلان.</string>
     <string name="ingame_minimap_pickups_help">الكنوز والعناصر: تعرض الخريطة المصغرة كنوز الغرفة كنقاط ذهبية، والعناصر الأخرى (الذخيرة، الأعشاب، المال، المفاتيح) كنقاط زرقاء، والميداليات الزرقاء كحلقات زرقاء؛ تختفي النقطة عند التقاطها. مع المخفية: يظهر أيضًا ما لا يزال في الصناديق المغلقة والصناديق والبراميل غير المكسورة أو مع الأعداء، كحلقات. فقط عند تشغيل الخريطة المصغرة.</string>
     <string name="ingame_flares">وهج العدسة</string>
     <string name="ingame_flares_lens">وهج العدسة</string>

@@ -58,6 +58,13 @@
     <string name="ingame_minimap">Minimapa</string>
     <string name="ingame_minimap_pickups">Tesouros e itens</string>
     <string name="ingame_minimap_pickups_hidden">Com ocultos</string>
+    <string name="ingame_minimap_place">Posição do minimapa</string>
+    <string name="ingame_minimap_size">Tamanho do minimapa</string>
+    <string name="ingame_place_top_right">Canto superior direito</string>
+    <string name="ingame_size_small">Pequeno</string>
+    <string name="ingame_size_medium">Médio</string>
+    <string name="ingame_size_large">Grande</string>
+    <string name="ingame_minimap_place_help">Posição e tamanho do minimapa: onde o minimapa fica e o quanto é grande. Em cima, ele desce para baixo do HUD de informações onde os dois se tocariam.</string>
     <string name="ingame_minimap_pickups_help">Tesouros e itens: o minimapa mostra os tesouros da sala como pontos dourados, os outros itens (munição, ervas, dinheiro, chaves) como pontos azuis e os medalhões azuis como anéis azuis; um ponto some assim que você o pega. Com ocultos: também o que ainda espera em baús fechados, caixas e barris inteiros ou com inimigos, como anéis. Só com o minimapa ligado.</string>
     <string name="ingame_flares">Reflexos de lente</string>
     <string name="ingame_flares_lens">Reflexos de lente</string>

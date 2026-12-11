@@ -754,6 +754,11 @@ std::atomic<int> optMinimap{0};   // the menu's minimap (CoreBridge.setMinimap)
 std::atomic<int> optRecording{0};
 // 1.1.6: the minimap's "Treasures and items" (CoreBridge.setMinimapPickups): 0 off, 1 shown, 2 hidden ones too
 std::atomic<int> optMinimapPickups{0};
+// (1.2.11) the minimap's place and size (CoreBridge.setMinimapPlace, re4mm::Place): bottom left and medium as always
+std::atomic<int> optMinimapPlace{re4mm::kPlaceBottomLeft}, optMinimapSize{re4mm::kSizeMedium};
+// (1.2.11) the Information HUD's box on the screen while it shows (CoreBridge.setMinimapAvoid): its edges as parts of
+// the screen's width and height from the top left; a map at a top place moves below it (re4mm::Below)
+std::atomic<float> hudBoxLeft{0.0f}, hudBoxTop{0.0f}, hudBoxRight{0.0f}, hudBoxBottom{0.0f};
 std::atomic<int> optFlares{0};    // the menu's lens flares: 0 off, 1 lens flares, 2 halos + lens flares (CoreBridge.setFlares; or RE4_GX_FLARES=1)
 std::atomic<int> optCrt{0};       // the menu's CRT (CoreBridge.setCrt: 0 off, 1 light, 2 strong; or RE4_GX_CRT)
 std::atomic<int> optShadows{0};  // real-time shadows (CoreBridge.setShadows, RealtimeShadows.java)
@@ -2040,10 +2045,19 @@ bool minimapBuild(int format, unsigned xh, bool wide, re4gx::GxOverlay *out) {
   const int dotLineFirst = static_cast<int>(v.size() / 6);
   v.insert(v.end(), dotLines.begin(), dotLines.end());
   const int dotTriVerts = dotLineFirst - dotFirst, dotLineVerts = static_cast<int>(v.size() / 6) - dotLineFirst;
-  // its square at the bottom left of the game's HUD, mirroring the gauge at the bottom right in every format
+  // its square at the bottom left of the game's HUD, mirroring the gauge at the bottom right in every format; since
+  // 1.2.11 at the top left or right too, in three sizes (the menu), there below the Information HUD where they meet
   re4mm::Rect hud, pic;
   re4mm::PictureRects(format, width, height, static_cast<int>(xh), &hud, &pic, wide);
-  const re4mm::Rect at = re4mm::Place(hud, re4mm::Shown(format, hud, pic));
+  const re4mm::Rect shown = re4mm::Shown(format, hud, pic);
+  const int place = optMinimapPlace.load();
+  re4mm::Rect at = re4mm::Place(hud, shown, place, optMinimapSize.load());
+  const float boxL = hudBoxLeft.load(), boxT = hudBoxTop.load(), boxR = hudBoxRight.load(), boxB = hudBoxBottom.load();
+  if (boxR > boxL && boxB > boxT) {
+    const int x0 = static_cast<int>(boxL * width), x1 = static_cast<int>(boxR * width + 0.999f);
+    const int y0 = static_cast<int>((1.0f - boxB) * height), y1 = static_cast<int>((1.0f - boxT) * height + 0.999f);
+    at = re4mm::Below(at, {x0, y0, x1 - x0, y1 - y0}, shown, place);
+  }
   const int size = at.w;
   out->verts = v;
   // the disc, the outline and the ring, the dots and their rings (1.1.6), the arrow on top
@@ -2061,7 +2075,7 @@ bool minimapBuild(int format, unsigned xh, bool wide, re4gx::GxOverlay *out) {
   if (!minimap.logged || key != minimap.placeLogged) {
     minimap.logged = true;
     minimap.placeLogged = key;
-    LOG("minimap: drawn (%d x %d at %d %d, picture format %d)", size, size, at.x, at.y, format);
+    LOG("minimap: drawn (%d x %d at %d %d, picture format %d, place %d)", size, size, at.x, at.y, format, place);
   }
   return true;
 }
@@ -4718,6 +4732,30 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setDynamicCa
 extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setMinimap(JNIEnv *, jclass, jboolean on) {
   const int want = on ? 1 : 0;
   if (optMinimap.exchange(want) != want) LOG("minimap: %s", want ? "on" : "off");
+}
+
+// The minimap's place and size (1.2.11, the project owner's decision 11.12.2026; re4mm::Place): place 0 bottom left,
+// 1 top left, 2 top right; size 0 small, 1 medium, 2 large. Others: bottom left, medium.
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setMinimapPlace(JNIEnv *, jclass, jint place,
+                                                                                    jint size) {
+  const int p = place < 0 || place >= re4mm::kPlaces ? re4mm::kPlaceBottomLeft : static_cast<int>(place);
+  const int z = size < 0 || size >= re4mm::kSizes ? re4mm::kSizeMedium : static_cast<int>(size);
+  static const char *const kPlaceNames[] = {"bottom left", "top left", "top right"};
+  static const char *const kSizeNames[] = {"small", "medium", "large"};
+  if (optMinimapPlace.exchange(p) != p || optMinimapSize.exchange(z) != z)
+    LOG("minimap: %s, %s (the menu)", kPlaceNames[p], kSizeNames[z]);
+}
+
+// (1.2.11) The Information HUD's box (CoreActivity): its edges as parts of the screen from the top left; all 0 while it
+// is hidden. A map at a top place keeps below it.
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setMinimapAvoid(JNIEnv *, jclass, jfloat left,
+                                                                                    jfloat top, jfloat right,
+                                                                                    jfloat bottom) {
+  const bool box = right > left && bottom > top;
+  hudBoxLeft.store(box ? left : 0.0f);
+  hudBoxTop.store(box ? top : 0.0f);
+  hudBoxRight.store(box ? right : 0.0f);
+  hudBoxBottom.store(box ? bottom : 0.0f);
 }
 
 // Lens flares (the menu, wish of the project owner, 04.11.2026): a faint glow at the game's lights (GxRenderer::SetFlares);

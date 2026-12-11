@@ -4,8 +4,10 @@
 //
 //   g++ -O2 -std=c++17 -I app/src/main/cpp tools/minimap_place_check.cpp -o minimap_place_check
 //   minimap_place_check                         the table: formats x screens, checks
-//   minimap_place_check IN.ppm FORMAT OUT.ppm   the map's ring drawn into a screenshot (binary PPM, P6;
-//                                               FORMAT 6: "Native" with a wide picture)
+//   minimap_place_check IN.ppm FORMAT OUT.ppm [PLACE SIZE]
+//                                               the map's ring drawn into a screenshot (binary PPM, P6;
+//                                               FORMAT 6: "Native" with a wide picture; 1.2.11: PLACE 0 bottom left,
+//                                               1 top left, 2 top right, SIZE 0 small, 1 medium, 2 large)
 //
 // Checks per format and screen: the map inside the shown part of the picture (re4mm::Shown), in its bottom left
 // corner as far from the side as from the bottom (since 07.11.2026, the life gauge mirrors it at the bottom right),
@@ -124,11 +126,68 @@ int Table() {
         bad += !NativeRight(s[0], s[1], format, hud, pic);
     }
   }
+  // 1.2.11: every place and size (re4mm::Place) in every format and screen: inside the shown part, in its corner as
+  // far from the side as from the top or bottom, the size the share of the HUD's height (at most its width's share);
+  // bottom left and medium exactly the place above
+  int combos = 0, comboBad = 0;
+  for (const auto &s : screens)
+    for (int format : {1, 3, 0, 2, 5, 6}) {
+      re4mm::Rect hud, pic;
+      Rects(format, s[0], s[1], &hud, &pic);
+      const re4mm::Rect shown = re4mm::Shown(format == 6 ? 5 : format, hud, pic);
+      const re4mm::Rect old = re4mm::Place(hud, shown);
+      for (int place = 0; place < re4mm::kPlaces; place++)
+        for (int size = 0; size < re4mm::kSizes; size++) {
+          const re4mm::Rect at = re4mm::Place(hud, shown, place, size);
+          const int pct = re4mm::SizePercent(size);
+          const int side = place == re4mm::kPlaceTopRight ? shown.x + shown.w - (at.x + at.w) : at.x - shown.x;
+          const int edge = place == re4mm::kPlaceBottomLeft ? at.y - shown.y : shown.y + shown.h - (at.y + at.h);
+          const bool inside = at.x >= shown.x && at.y >= shown.y && at.x + at.w <= shown.x + shown.w &&
+                              at.y + at.h <= shown.y + shown.h;
+          const bool sized = at.w == at.h && at.w == std::max(48, std::min(hud.h * pct / 100, hud.w * pct / 90));
+          const bool same = place != 0 || size != 1 || (at.x == old.x && at.y == old.y && at.w == old.w);
+          const bool ok = inside && side == edge && side == std::max(6, shown.h * 4 / 100) && sized && same;
+          combos++;
+          if (!ok) {
+            comboBad++;
+            std::printf("place %d size %d %4dx%-4d %-9s map %d,%d size %d: %s%s%s%s\n", place, size, s[0], s[1],
+                        Name(format), at.x, at.y, at.w, inside ? "" : "OUTSIDE ", side == edge ? "" : "MARGINS ",
+                        sized ? "" : "SIZE ", same ? "" : "CHANGED");
+          }
+        }
+    }
+  std::printf("places x sizes: %d combinations, %d problems\n", combos, comboBad);
+  bad += comboBad;
+  // 1.2.11: re4mm::Below, the map at the top below the Information HUD where they meet (1920x1080 "16:9")
+  {
+    re4mm::Rect hud, pic;
+    Rects(0, 1920, 1080, &hud, &pic);
+    const re4mm::Rect shown = re4mm::Shown(0, hud, pic);
+    const re4mm::Rect info = {20, 1080 - 20 - 50, 420, 50};  // a line at the top left, 50 rows high
+    struct Case { int place; re4mm::Rect away; bool moves; const char *what; };
+    const Case cases[] = {
+        {1, info, true, "top left under a top left Information HUD"},
+        {2, info, false, "top right beside a top left Information HUD"},
+        {0, {20, 20, 420, 50}, false, "bottom left with a bottom left Information HUD: as before"},
+        {1, {0, 0, 0, 0}, false, "top left, Information HUD hidden"},
+        {2, {760, 1080 - 20 - 50, 1400, 50}, true, "top right under a long top centre Information HUD"},
+    };
+    for (const Case &c : cases) {
+      const re4mm::Rect at = re4mm::Place(hud, shown, c.place, 1), moved = re4mm::Below(at, c.away, shown, c.place);
+      // apart from it at the top; at the bottom the place of before, over it as before
+      const bool apart = c.place == 0 || c.away.w <= 0 || moved.y + moved.h <= c.away.y ||
+                         moved.x + moved.w <= c.away.x || moved.x >= c.away.x + c.away.w;
+      const bool ok = (moved.y != at.y) == c.moves && apart && moved.x == at.x && moved.y >= shown.y;
+      std::printf("%s Information HUD: %s (map top at row %d from the top)\n", ok ? "ok  " : "FAIL", c.what,
+                  1080 - (moved.y + moved.h));
+      bad += !ok;
+    }
+  }
   std::printf("%d problems\n", bad);
   return bad ? 1 : 0;
 }
 
-int Draw(const char *in, int format, const char *out) {
+int Draw(const char *in, int format, const char *out, int place = 0, int size = 1) {
   std::FILE *f = std::fopen(in, "rb");
   if (!f)
     return 1;
@@ -142,7 +201,7 @@ int Draw(const char *in, int format, const char *out) {
   std::fclose(f);
   re4mm::Rect hud, pic;
   Rects(format, w, h, &hud, &pic);
-  const re4mm::Rect at = re4mm::Place(hud, re4mm::Shown(format == 6 ? 5 : format, hud, pic));
+  const re4mm::Rect at = re4mm::Place(hud, re4mm::Shown(format == 6 ? 5 : format, hud, pic), place, size);
   const double cx = at.x + at.w / 2.0, cy = at.y + at.h / 2.0, r = at.w / 2.0;
   for (int y = 0; y < h; y++)
     for (int x = 0; x < w; x++) {
@@ -161,7 +220,8 @@ int Draw(const char *in, int format, const char *out) {
   std::fprintf(f, "P6 %d %d 255\n", w, h);
   std::fwrite(px.data(), 1, px.size(), f);
   std::fclose(f);
-  std::printf("%s: %s, map %d,%d size %d\n", out, Name(format), at.x, at.y, at.w);
+  std::printf("%s: %s, map %d,%d size %d, top left %d,%d\n", out, Name(format), at.x, at.y, at.w, at.x,
+              h - at.y - at.h);
   return 0;
 }
 
@@ -172,6 +232,8 @@ int main(int argc, char **argv) {
     return Table();
   if (argc == 4)
     return Draw(argv[1], std::atoi(argv[2]), argv[3]);
-  std::fprintf(stderr, "usage: minimap_place_check [IN.ppm FORMAT OUT.ppm]\n");
+  if (argc == 6)
+    return Draw(argv[1], std::atoi(argv[2]), argv[3], std::atoi(argv[4]), std::atoi(argv[5]));
+  std::fprintf(stderr, "usage: minimap_place_check [IN.ppm FORMAT OUT.ppm [PLACE SIZE]]\n");
   return 2;
 }

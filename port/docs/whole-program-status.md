@@ -1036,6 +1036,26 @@ Punkte); Entscheidung des Projektinhabers (11.12.2026): Minimap mit 3 festen Pos
 als blutroter Nebel (erst Bilder); Gecko-Codes, RetroAchievements und Fadenkreuz entfallen. Windows weiter angehalten;
 OUYA-Arbeit macht der OUYA-Chat des Projektinhabers, hier nur berichten.
 
+- **Minimap: Position und Größe** (Entscheidung des Projektinhabers, 11.12.2026: „wir nehmen die 3 festen Positionen
+  mit den 3 Größen“). Zwei Menüzeilen unter der Minimap (Display → Features, nur mit Minimap an): „Minimap position“
+  Bottom left (Standard, wie bisher) / Top left / Top right, „Minimap size“ Small 20 % / Medium 27 % (Standard, wie
+  bisher) / Large 35 % der HUD-Höhe (höchstens derselbe Anteil der Breite wie bisher, Medium 30 %); 11 Sprachen und ein
+  Hilfetext. `minimap_view.h` `re4mm::Place(hud, shown, place, size)`: in der gewählten Ecke des gezeigten Bildteils,
+  zur Seite so weit wie nach oben/unten (4 % der Höhe), in jedem Bildformat dieselbe Regel; unten rechts bleibt die Ecke der
+  Lebensanzeige. Oben rückt die Karte unter das Information HUD, wo sich beide treffen würden (`re4mm::Below`; die App
+  schickt dessen Kasten als Anteile des Bildschirms, `CoreBridge.setMinimapAvoid`); unten bleibt alles wie bisher
+  (auch die Überdeckung mit dem Information HUD „Bottom left“, die der Projektinhaber am 05.11.2026 mit dessen
+  Platzwahl gelöst hat). Neue Einstellungen `minimapPlace`, `minimapSize` (GRAPHICS_PREFS), `CoreBridge.setMinimapPlace`.
+  Geprüft am PC: `tools/minimap_place_check` (13 Bildschirme × 6 Formate): Standard pixelgleich wie 1.2.10 (Tabelle
+  identisch, Ring in r101 16:9 und Native 20:9 byte-gleich), 702 Kombinationen in ihrer Ecke im Bild, 5 Fälle des
+  Ausweichens; Bilder aller 9 Kombinationen in r101 (16:9 und Native) und der Menüzeilen in 11 Sprachen
+  (`CoreMenuShotTest`) in `builds\workthread-1.2.11\minimap`. Überdeckung oben: die Zeitanzeige des Spiels (r333) sitzt
+  oben in der Mitte, Boss-Leben (r10b, r228) gehören zur Lebensanzeige unten rechts, Untertitel und Hinweise unten;
+  der Medaillen-Zähler erscheint an der Medaille selbst (wie bisher auch unter der Karte möglich), Gegner-Lebensbalken
+  hängen an den Gegnern (wie bisher); kurze Hinweise (`ScreenNote`) und Benchmark-Zeile oben in der Mitte. Nicht
+  geprüft: Gerät, Touch-Steuerung (deren Tasten können oben über der Karte liegen; RetroTouch bleibt unberührt),
+  Schießstand r22c im laufenden Spiel.
+
 ## 1.2.10 (ab 10.12.2026, Branch `workthread-1210` auf 1.2.9 = 8646b025)
 
 versionName 1.2.10, versionCode 143, Releasetext `port/android-decomp/docs/releases/v1.2.10.md`. 1.2.9 ist seit

@@ -43,6 +43,8 @@ import java.util.Locale;
 final class CoreMenu extends Dialog {
   /** The minimap's "Treasures and items" (1.1.6, graphics settings): 0 off, 1 on, 2 with the hidden ones. */
   static final String MINIMAP_PICKUPS = "minimapPickups";
+  // (1.2.11) the minimap's place (0 bottom left, 1 top left, 2 top right) and size (0 small, 1 medium, 2 large)
+  static final String MINIMAP_PLACE = "minimapPlace", MINIMAP_SIZE = "minimapSize";
   interface Host {
     /** Picture options changed (the preferences hold them). */
     void graphicsChanged();
@@ -896,6 +898,16 @@ final class CoreMenu extends Dialog {
   static int colourLevel(SharedPreferences g) {
     return g.getInt(COLOUR_LEVEL, 1) >= 2 ? 2 : 1;
   }
+  /** (1.2.11) The minimap's place: 0 bottom left (the default, the place it always had), 1 top left, 2 top right. */
+  static int minimapPlace(SharedPreferences g) {
+    int p = g.getInt(MINIMAP_PLACE, 0);
+    return p >= 0 && p <= 2 ? p : 0;
+  }
+  /** (1.2.11) The minimap's size: 0 small, 1 medium (the default, the size it always had), 2 large. */
+  static int minimapSize(SharedPreferences g) {
+    int z = g.getInt(MINIMAP_SIZE, 1);
+    return z >= 0 && z <= 2 ? z : 1;
+  }
   private void toggleLabel(Button b, int label, boolean on) {
     b.setSelected(on);
     b.setText(twoLines(s(label), s(on ? R.string.ingame_on : R.string.ingame_off)));
@@ -1353,10 +1365,10 @@ final class CoreMenu extends Dialog {
     // (the fourth menu round) the side label "Features", the heading "Optional"
     LinearLayout features = labelledOptions(R.string.ingame_side_features);
     MenuLayout.Buttons topRow = buttonsRow(features);
-    final ArrowSelector[] pickups = new ArrowSelector[1];
+    final ArrowSelector[] pickups = new ArrowSelector[3];
     toggle(topRow, R.string.ingame_minimap, graphics.getBoolean("minimap", false), on -> {
       graphics.edit().putBoolean("minimap", on).apply(); CoreBridge.setMinimap(on);
-      if (pickups[0] != null) pickups[0].setEnabled(on);
+      for (ArrowSelector a : pickups) if (a != null) a.setEnabled(on);
     });
     // the minimap's "Treasures and items" beside it (1.1.6, wish of the project owner: treasures gold, items blue; the
     // project owner's layout: minimap | treasures and items, photo mode wide under them): Off, On, With hidden (closed
@@ -1366,7 +1378,20 @@ final class CoreMenu extends Dialog {
         s(R.string.ingame_on), s(R.string.ingame_minimap_pickups_hidden)}, pickNow, 0, mode -> {
           graphics.edit().putInt(MINIMAP_PICKUPS, mode).apply(); CoreBridge.setMinimapPickups(mode);
         });
-    pickups[0].setEnabled(graphics.getBoolean("minimap", false));
+    // (1.2.11, the project owner's decision 11.12.2026: three fixed places, three sizes) the minimap's place and size
+    // under it: Bottom left (as always), Top left, Top right; Small, Medium (as always), Large; only with the minimap on
+    MenuLayout.Buttons placeRow = buttonsRow(features);
+    pickups[1] = selector(placeRow, R.string.ingame_minimap_place, texts(new int[] {R.string.ingame_fps_bottom_left,
+        R.string.ingame_fps_top_left, R.string.ingame_place_top_right}), minimapPlace(graphics), 0, place -> {
+          graphics.edit().putInt(MINIMAP_PLACE, place).apply();
+          CoreBridge.setMinimapPlace(place, minimapSize(graphics));
+        });
+    pickups[2] = selector(placeRow, R.string.ingame_minimap_size, texts(new int[] {R.string.ingame_size_small,
+        R.string.ingame_size_medium, R.string.ingame_size_large}), minimapSize(graphics), 1, size -> {
+          graphics.edit().putInt(MINIMAP_SIZE, size).apply();
+          CoreBridge.setMinimapPlace(minimapPlace(graphics), size);
+        });
+    for (ArrowSelector a : pickups) a.setEnabled(graphics.getBoolean("minimap", false));
     // "Photo mode" (1.1.0, wish of the project owner, 19.11.2026): L3, the keyboard's P or this menu's button freeze the
     // game and free the camera (PhotoMode); since 1.1.6 the wide button under the minimap's row
     MenuLayout.Buttons photoRow = buttonsRow(features);
@@ -1412,6 +1437,7 @@ final class CoreMenu extends Dialog {
     parts.setVisibility(fpsNow != 0 ? View.VISIBLE : View.GONE);
     hudHelp.setVisibility(fpsNow != 0 ? View.VISIBLE : View.GONE);
     help(R.string.ingame_minimap_pickups_help);
+    help(R.string.ingame_minimap_place_help);
     help(R.string.ingame_skip_intro_help);
     help(R.string.ingame_photo_mode_help);
     help(R.string.ingame_recording_mode_help);
