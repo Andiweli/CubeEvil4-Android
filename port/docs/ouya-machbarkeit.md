@@ -1130,3 +1130,22 @@ versionName 1.2.10-OUYA wie die Haupt-App 1.2.10, versionCode 10. Auftrag des Pr
   `builds\workthread-1.2.10\pictures\brightness\ouya` (r100/r101/r207-ouya.png, oben alt, unten neu).
   Nicht geprüft: auf der OUYA, dem Retroid und mit einem echten PS2-Pad.
 
+### 1.2.11-OUYA (11.12.2026)
+
+versionName 1.2.11-OUYA wie die Haupt-App 1.2.11, versionCode 11. Auftrag des Projektinhabers über den Koordinator
+(11.12.2026, „Ja, OUYA auch“): aus der Haupt-App 1.2.11 nur der Mittelweg der Helligkeit; Minimap-Plätze, Blood Mist und
+das neue Bloom kommen nicht auf die OUYA (die OUYA hat kein Bloom, also auch keinen Ausgleich).
+
+- **Helligkeit, Mittelweg auf der hellen Seite** (ein Tester zu 1.2.10: „a bit blurry look“, die Mitteltöne flacher;
+  der Projektinhaber: „Mittelweg nur auf der hellen Seite“): `gx_gl2.cpp CopyProgramFor`, Schlüssel-Bit 128: über der
+  Mitte (Summe > 64, g > 1) die Hälfte der 1.2.10-Kurve 1 - (1 - c)^g und die Hälfte der GameCube-Verstärkung,
+  bei Weiß abgeschnitten, min(c · g, 1); unter der Mitte die 1.2.10-Kurve unverändert; 64 nimmt weiter den eigenen
+  Weg. Dieselbe Formel wie die Haupt-App 1.2.11 (`kCopyFs bright`, g > 1).
+
+- **Geprüft (11.12.2026, PC):** Renderer der OUYA (`gx_gl2_render`, Tegra-3-Weg, Mesa) gegen 1.2.10-OUYA (feb3498c),
+  r101, r100 und r207 (Debug-Start, kompakte Vertices), Werte -30/0/+25/+50 (Summe 34/64/89/114): bei -30 und 0 in
+  allen Bildern 0 Pixel anders. Über der Mitte liegt 1.2.11 zwischen 1.2.9 und 1.2.10 (Mittelwert r101 bei +50: 1.2.9
+  76,7, 1.2.10 69,5, 1.2.11 73,1; Kontrast als Streuung der Helligkeit: 51,7 / 44,9 / 48,3), rein weiße Pixel bei +50
+  weiter 0 (1.2.9: 3 457–3 643 je Bild). Bilder `builds\workthread-1.2.11\pictures\brightness\ouya`
+  (r100/r101/r207-ouya.png, Zeilen 1.2.9 / 1.2.10 / 1.2.11). Nicht geprüft: auf der OUYA.
+
