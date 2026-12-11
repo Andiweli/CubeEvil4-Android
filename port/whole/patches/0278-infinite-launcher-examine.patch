@@ -1,0 +1,61 @@
+# A bug of the prototype (a user's report, 11.12.2026: "There is a bug in the infinite launcher examine image, it
+# turns into a type of python bullet, revolver, handcannon or something similar"). The examine view of the Infinite
+# Launcher (item 0x6D; the merchant after a clear, or the app's cheat "Pick specials") reads SS/item/idm06d.bin / .tpl.
+# On the debug build's disc that is an older model, a revolver speed loader with six rounds (47974 / 32832 bytes); on
+# every retail disc (EU, US, Japanese, Korean, compared 11.12.2026) idm06d.bin / .tpl are byte for byte idm035.bin /
+# .tpl, the Rocket Launcher's, and the retail main.dol files' exam_info row for 0x6D (turned 5 degrees, camera divisor
+# 2.5, light 2; patch 0199) fits it, the prototype's (30 degrees, 1.1, light 4) the speed loader. With the debug
+# build's discs 0x6D now reads idm035 and takes the retail row: the examine view shows the Rocket Launcher as the final
+# game does. The retail discs are unchanged (the same files, the row as since patch 0199).
+--- a/src/Sscrn/ss_main.cpp
++++ b/src/Sscrn/ss_main.cpp
+@@ -477,6 +477,16 @@
+ }
+ 
+ extern "C" int re4_disc_release(void);  /* port: runtime/dvd.cpp (patch 0180) */
++extern "C" int re4_disc_retail(void);   /* port: runtime/dvd.cpp (patch 0278) */
++
++/* port (patch 0278, a bug of the prototype; a user's report 11.12.2026): the debug build's disc has under
++   SS/item/idm06d an older model for 0x6D (a revolver speed loader with six rounds, 47974 / 32832 bytes), so the
++   Infinite Launcher's examine view showed it; on every retail disc (EU, US, Japanese, Korean) idm06d.bin / .tpl are
++   byte for byte idm035.bin / .tpl, the Rocket Launcher's. With the debug build's discs 0x6D reads idm035. */
++static u16 examFile(u16 id)
++{
++    return id == 0x6D && !re4_disc_retail() ? 0x35 : id;
++}
+ 
+ /* port (patch 0180, a user's report 02.11.2026): after the exclusive tune-up (a level above the weapon's table
+    maximum) the retail releases' SsItemExamine::move shows the weapon's own text of it, messages 0x100.. of their
+@@ -555,7 +565,7 @@
+         if (info.type == 0xD) {
+             sprintf(name, "SS/item/cap%02d.bin", exam_id - 0xDB);
+         } else {
+-            sprintf(name, "SS/item/idm%03x.bin", exam_id);
++            sprintf(name, "SS/item/idm%03x.bin", examFile(exam_id));  /* port: patch 0278 */
+         }
+ #line 718 "D:/Bio4/Prog/ss_main.cpp"
+         exam_read_req = DVD_READ_N(name, wk->pItemBin, 0, 0, 0, 0x10);
+@@ -583,7 +593,7 @@
+         if (info.type == 0xD) {
+             sprintf(name2, "SS/item/cap%02d.tpl", exam_id - 0xDB);
+         } else {
+-            sprintf(name2, "SS/item/idm%03x.tpl", exam_id);
++            sprintf(name2, "SS/item/idm%03x.tpl", examFile(exam_id));  /* port: patch 0278 */
+         }
+ #line 751 "D:/Bio4/Prog/ss_main.cpp"
+         exam_read_req = DVD_READ_N(name2, wk->pItemTpl, 0, 0, 0, 0x10);
+--- a/src/game/examine.cpp
++++ b/src/game/examine.cpp
+@@ -411,8 +411,10 @@
+     }
+     /* PORT (patch 0199): the rows of the retail discs (EU, US and Japanese main.dol alike, read 04.11.2026): the
+        money chests 0x78 / 0x79 show larger (camera divisor 1.1 / 1.4, the prototype 0.8 / 1.1), 0x6D turned
+-       5 degrees, divisor 2.5, light 2. */
+-    if (re4_disc_retail()) {
++       5 degrees, divisor 2.5, light 2. Patch 0278 (a bug of the prototype): 0x6D's row also for the debug build's
++       discs, which show the Rocket Launcher's model for it now (ss_main.cpp examFile); the prototype's row (turned
++       30 degrees, divisor 1.1, light 4) was for its older model, a speed loader. */
++    if (re4_disc_retail() || id == 0x6D) {
+         static ITEM_EXAMINE_INFO retail[3] = {
+             { 0x6D, 0, { 0.0f, 0.0f, 5.0f }, 2.5f, 2, 0, 0 },
+             { 0x78, 0, { 20.0f, 0.0f, 0.0f }, 1.1f, 4, 0, 0 },
