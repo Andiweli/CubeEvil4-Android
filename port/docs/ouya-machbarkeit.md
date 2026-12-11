@@ -1149,3 +1149,20 @@ das neue Bloom kommen nicht auf die OUYA (die OUYA hat kein Bloom, also auch kei
   weiter 0 (1.2.9: 3 457–3 643 je Bild). Bilder `builds\workthread-1.2.11\pictures\brightness\ouya`
   (r100/r101/r207-ouya.png, Zeilen 1.2.9 / 1.2.10 / 1.2.11). Nicht geprüft: auf der OUYA.
 
+**Infinite Launcher in der Untersuchungsansicht, Patch 0278** (Nachtrag 11.12.2026, Projektinhaber über den
+Koordinator: „OUYA soll auch den Launcher-Fix bekommen“; aus der Haupt-App 382a8a41, die Patch-Datei unverändert, die
+OUYA hat 0180 und 0199 schon). Ein Fehler des Prototyps in den Disc-Daten: `SS/item/idm06d.bin/.tpl` (Gegenstand
+0x6D) ist auf der Prototyp-Disc ein älteres Modell, ein Schnelllader mit sechs Patronen (47974 Bytes, auch in
+`RE4-OUYA-Daten`); auf allen Verkaufs-Discs ist es Byte für Byte `idm035`, der Raketenwerfer. Mit den Discs des
+Debug-Builds liest die Untersuchungsansicht für 0x6D jetzt `idm035` und nimmt die `exam_info`-Zeile der Verkaufs-Discs
+(5°, Teiler 2,5, Licht 2); Verkaufs-Discs unverändert. Version bleibt 1.2.11-OUYA (versionCode 11).
+
+- **Geprüft (11.12.2026, PC):** OUYA-Baum mit 0278, i686 `-O2`: `--runtime-test` und `--core-test` 0 Fehler,
+  `check.sh` alle bestanden, `compare_frames` r100/r101 0 Bilder abweichend. Ablauf r10f, 0x6D per
+  `RE4_TEST_CASE_PUT` in den Koffer, Koffer offen (`RE4_TEST_SSCRN_OPEN`), zweimal unten, A, unten, A
+  („Examine“), Bild 500 nach frei, mit dem OUYA-Renderer gezeichnet: vorher (Prototyp-Disc, ohne 0278) liest das Spiel
+  `idm06d` und zeigt den Schnelllader, nachher `idm035` und den Raketenwerfer, im Modell pixelgleich zur EU-Disc
+  (Unterschiede nur Schrift und Kofferzeichen); EU-Disc vor und nach 0278 pixelgleich (liest weiter `idm06d`). Bild
+  `builds\workthread-1.2.11\pictures\infinite-launcher-ouya\infinite-launcher-ouya.png` (vorher / nachher / EU).
+  Nicht geprüft: auf der OUYA.
+
