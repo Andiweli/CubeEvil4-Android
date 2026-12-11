@@ -747,7 +747,7 @@
     <string name="ingame_achv_reset_yes">Atur ulang</string>
     <string name="ingame_achv_paused">Cheat aktif – pencapaian dijeda</string>
     <string name="ingame_achv_marked">Game ini ditandai (cheat sekali pakai, menu debug, atau start debug): game ini tidak mendapat pencapaian. Game baru mendapatkannya lagi.</string>
-    <string name="ingame_achv_help">Pencapaian milik perangkat ini, bukan milik data simpanan, dan ikut dalam Ekspor Data Game (.zip). Selama cheat yang mengubah game aktif, pencapaian dijeda (Bidikan stabil tidak menjedanya); tombol cheat sekali pakai, menu debug, atau start debug menandai game itu selamanya. Hanya cerita Leon yang dihitung. Pop-up menunggu sampai Anda bisa bergerak lagi; Suara memutar denting harta karun dari game.</string>
+    <string name="ingame_achv_help">Pencapaian milik perangkat ini, bukan milik data simpanan, dan ikut dalam Ekspor Data Game (.zip). Selama cheat di bagian Pemain, Senjata, atau Umum &amp; inventaris aktif, pencapaian dijeda (Bidikan stabil dan Kostum tidak menjedanya); tombol cheat sekali pakai di bagian itu, menu debug, atau start debug menandai game itu selamanya. Cheat di bagian Musuh dan lingkungan diizinkan dan tidak pernah menjedanya. Hanya cerita Leon, dimainkan sebagai Leon, yang dihitung. Pop-up menunggu sampai Anda bisa bergerak lagi; Suara memutar denting harta karun dari game.</string>
     <string name="ingame_achv_secret_text">Pencapaian rahasia. Terus bermain.</string>
     <string name="ingame_achv_group_progress">Kemajuan</string>
     <string name="ingame_achv_group_bosses">Bos</string>

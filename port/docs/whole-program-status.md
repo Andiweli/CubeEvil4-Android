@@ -1158,7 +1158,7 @@ OUYA-Arbeit macht der OUYA-Chat des Projektinhabers, hier nur berichten.
   dynamisches Fadenkreuz; dafür heißt dieser Stand 1.3.0). Nur die Android-App; OUYA und Windows unverändert.
   - Kern: `runtime/achievements.cpp` (Regeln, Zählen, Datei, Schnittstelle) und `runtime/achievements_state.h` (Zustand,
     Ziele, JSON ohne `std::string`, weil die Spielflags-Dateien `-std=gnu++11` ohne libc++-Teile bauen; Host-Test
-    `re4_achievements_test`, 28 Prüfungen, läuft in `whole_build.sh`). Die Liste liegt als `achievements.json` im
+    `re4_achievements_test`, 39 Prüfungen, läuft in `whole_build.sh`). Die Liste liegt als `achievements.json` im
     Datenordner (pro Gerät, nie im Spielstand: Weiterspielen, Laden oder Instant-Laden nimmt nichts zurück), atomar über
     `.tmp` geschrieben, eine unlesbare Datei wird zu `.bad` und die Liste beginnt leer. Format 1:
     `{"format":1,"unlocked":[[id,unixSec],…],"pending":[ids],"counters":{kills,heads,knife,suplex,treasures,spent,medals}}`.
@@ -1168,12 +1168,17 @@ OUYA-Arbeit macht der OUYA-Chat des Projektinhabers, hier nur berichten.
     Schatz-Klang-Stellen in `sce_at.cpp`, `merchant.cpp` und `ss_shop.cpp` (Kauf, Tuning), r22c Kronkorken-Satz, em21
     Hund aus der Falle, r20d Ende von Ashleys Teil; in `game.cpp` `gameInit` und die Spielschleife (`re4_achv_frame`)
     auf bestehenden Zeilen, weil die Byte-View-Stelle `game.cpp:1029` sonst aus dem ±40-Zeilen-Fenster rutscht.
-  - Regeln: nur Leons Geschichte (keine Extra-Spiele, kein Titel, keine Debug-Testräume). Solange ein Cheat an ist, der
-    das Spiel verändert, zählt und öffnet nichts: unendliche Gesundheit/Munition, One-Hit-Kills, Auto-QTE, Unsichtbar,
-    Zufallsgegenstände, andere Spielfigur, Stack items, Händler „alles“, Genickbruch (`kBlockingCheats`,
-    `re4_stack_items`, `re4_merchant_all`, `re4_neck_break_leon`); Steady Aim (Bit 31), Kostüm, Zufallsgegner, Mehr
-    Gegner und Berserker sperren nicht. Einmal-Knöpfe der Cheat-Seite (Geld, Koffer, Waffen und Gegenstände in den
-    Koffer, Extras, Munition auffüllen), das Debug-Menü und ein Debug-Start markieren das Spiel dauerhaft (Merker 0xC4
+  - Regeln: nur Leons Geschichte (keine Extra-Spiele, kein Titel, keine Debug-Testräume). Solange ein Cheat der
+    Cheat-Abschnitte Spieler, Waffen oder Allgemein und Inventar an ist, zählt und öffnet nichts (Wunsch des
+    Projektinhabers über den Koordinator, 11.12.2026, vor dem Push von 1.3.0: „Alle darunter inkl. GEGNER UND UMGEBUNG …
+    dürfen aktiv sein“): unendliche Gesundheit/Munition, One-Hit-Kills, Unsichtbar, Auto-QTE, Stack items, Händler
+    „alles“, dazu eine andere Spielfigur (Leons Geschichte als Leon gespielt) (`re4achv::cheatsBlock` in
+    `achievements_state.h`, im Host-Test geprüft, mit `re4_cheats_wanted`, `re4_stack_items`, `re4_merchant_all`).
+    Steady Aim (Bit 31), Kostüme, Berserker und nichts aus „Gegner und Umgebung“ oder darunter sperren (Zufallsgegenstände,
+    Zufallsgegner, Mehr Gegner, Lebensbalken, Bloody, Genickbruch, Mods); Zufallsgegenstände und Genickbruch sperrten bis
+    0268e07d. Einmal-Knöpfe der Cheat-Seite (alle in Waffen und Allgemein und Inventar: Waffen und Gegenstände in den
+    Koffer, Erste-Hilfe-Spray, Kräuter, Extras, Koffer, Geld, Munition auffüllen), das Debug-Menü und ein Debug-Start
+    markieren das Spiel dauerhaft (Merker 0xC4
     in `pG->pad_82ED[0]`, Art in `[1]`, wird mit dem Spielstand gespeichert): es bringt keine Erfolge mehr, ein neues
     Spiel wieder. Kopfschuss = Ganado (em10 0x10–0x20 außer 0x18), Trefferzone 5, Kugelwaffe; Messer = `m_Wep` 0x10.
   - Einblendung: die App fragt alle 250 ms (`kAchievements` = 59 über IPC, `re4_core_achievements` op 0 bis 4): Bit 0
@@ -1190,7 +1195,8 @@ OUYA-Arbeit macht der OUYA-Chat des Projektinhabers, hier nur berichten.
     24 blau / 25 rot, C8 66 × 48, nur im Speicher; sonst ein selbst gezeichneter Kelch), `AchievementViews`; `CoreMenu`:
     Abschnitt „Achievements“ auf der Hauptseite zwischen Instant save und Performance profile, Listen-Seite (Übersicht,
     Schalter Pop-ups/Sound, „Reset…“ rot mit Rückfrage, Gruppen, Fortschritt, Datum, gesperrte grau, geheime „???“ mit
-    Schloss), Zeile „Cheats on – achievements paused“ oben auf der Cheat-Seite (Steady Aim allein zeigt sie nicht);
+    Schloss), Zeile „Cheats on – achievements paused“ oben auf der Cheat-Seite (nur bei den sperrenden Cheats; Steady
+    Aim oder ein Cheat aus „Gegner und Umgebung“ allein zeigt sie nicht);
     Export Player Data (.zip) nimmt `achievements.json` mit, der Import führt zusammen, Delete All Data löscht sie.
     Neue Einstellungen `achievementPopups`, `achievementSound` (GAME_PREFS, Standard an). 11 Sprachen
     (`check_translations.py` ohne Fehler).

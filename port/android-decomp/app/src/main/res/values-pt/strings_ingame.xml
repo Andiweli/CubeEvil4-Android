@@ -755,7 +755,7 @@
     <string name="ingame_achv_reset_yes">Redefinir</string>
     <string name="ingame_achv_paused">Trapaças ativas – conquistas pausadas</string>
     <string name="ingame_achv_marked">Este jogo está marcado (uma trapaça de uso único, o menu de depuração ou um início de depuração): ele não ganha conquistas. Um novo jogo volta a ganhá-las.</string>
-    <string name="ingame_achv_help">As conquistas pertencem a este dispositivo, não a um jogo salvo, e vão junto com Exportar dados do jogo (.zip). Enquanto uma trapaça que muda o jogo estiver ativa, elas ficam pausadas (Mira firme não as pausa); um botão de trapaça de uso único, o menu de depuração ou um início de depuração marcam esse jogo para sempre. Só a história do Leon conta. O pop-up espera até você poder se mover de novo; Som toca o tilintar de tesouro do jogo.</string>
+    <string name="ingame_achv_help">As conquistas pertencem a este dispositivo, não a um jogo salvo, e vão junto com Exportar dados do jogo (.zip). Enquanto uma trapaça das seções Jogador, Armas ou Geral e inventário estiver ativa, elas ficam pausadas (Mira firme e Trajes não as pausam); um botão de trapaça de uso único dessas seções, o menu de depuração ou um início de depuração marcam esse jogo para sempre. As trapaças da seção Inimigos e ambiente são permitidas e nunca as pausam. Só a história do Leon conta, jogando como Leon. O pop-up espera até você poder se mover de novo; Som toca o tilintar de tesouro do jogo.</string>
     <string name="ingame_achv_secret_text">Uma conquista secreta. Continue jogando.</string>
     <string name="ingame_achv_group_progress">Progresso</string>
     <string name="ingame_achv_group_bosses">Chefes</string>

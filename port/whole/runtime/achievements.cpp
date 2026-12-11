@@ -26,15 +26,19 @@
 // The rules (the proposal's, Steady aim left out of them):
 //   - Leon's story only: nothing in Assignment Ada or The Mercenaries; the counters with Leon as the player (a
 //     stand-in of the cheat "Player character" blocks anyway).
-//   - While a game-changing cheat is on, nothing counts and nothing unlocks: infinite health, infinite ammo, one-hit
-//     kill, automatic QTEs, invisibility, random items, a stand-in player character, "Stack items", the merchant's
-//     "All weapons" / "All tune-ups", HUNK's neck break. Not: Steady aim, Random enemies, More enemies, Berserker,
-//     the costumes, Bloody mode. What spans a chapter (its end, the story's end, a boss, the caps, the dog, Ashley's
-//     part) also needs the chapter without them: one seen on since the chapter's start (or the game's load) blocks
-//     those until the next chapter.
-//   - A one-time cheat button (the weapons, the case, the pesetas, the picks, "Refill ammo", the extra games) used
-//     while a story game runs marks that save for good, and a marked save earns nothing more; so do the prototype's
-//     debug menu (SELECT held) and a new game started in another room than the opening by its debug start menu. The
+//   - While a cheat of the cheat page's sections PLAYER, WEAPONS or GENERAL & INVENTORY is on, nothing counts and
+//     nothing unlocks (the project owner, 11.12.2026, before 1.3.0's push: "Alle darunter inkl. GEGNER UND UMGEBUNG
+//     ... dürfen aktiv sein und die Erfolge werden dennoch gewertet"): infinite health, infinite ammo, invisibility,
+//     one-hit kill, automatic QTEs, "Stack items", the merchant's "All weapons" / "All tune-ups"; and a stand-in
+//     player character (Leon's story played as Leon). Not: Steady aim, the costumes, and nothing of ENEMIES &
+//     ENVIRONMENT or under it (random items, Random enemies, More enemies, the health bars, Bloody mode, HUNK's neck
+//     break, the mods), nor Berserker. The rule: re4achv::cheatsBlock (achievements_state.h, checked on the PC). What
+//     spans a chapter (its end, the story's end, a boss, the caps, the dog, Ashley's part) also needs the chapter
+//     without them: one seen on since the chapter's start (or the game's load) blocks those until the next chapter.
+//   - A one-time cheat button (WEAPONS: "Into the case"; GENERAL & INVENTORY: the First Aid Spray, the herbs, the extra
+//     games, the case, the pesetas, "Refill ammo"; no other section has one) used while a story game runs marks that
+//     save for good, and a marked save earns nothing more; so do the prototype's debug menu (SELECT held) and a new
+//     game started in another room than the opening by its debug start menu. The
 //     mark: GLOBAL_WK 0x82ED (0xC4) and 0x82EE (what: 1 a cheat button, 2 the debug menu, 4 a debug start), two of the
 //     three bytes the compiler leaves between ope_ow_type (a byte, sscrn.cpp stores it with stb) and ope_mdt_bits (a
 //     word): inside the saved block (0x4F80..0x8678), single bytes for the save's byte order (save_layout.inc),
@@ -82,7 +86,6 @@ const char* re4_data_dir(void);
 int re4_cheats_wanted(void);       // runtime/cheats.cpp
 int re4_stack_items(void);         // runtime/cheats.cpp (patch 0254)
 int re4_merchant_all(void);        // runtime/cheats.cpp (patch 0259)
-int re4_neck_break_leon(void);     // runtime/cheats.cpp (patch 0271)
 int re4_berserker_on(void);        // runtime/berserker.cpp
 int re4_hud_off_now(void);         // runtime/health_bars.cpp
 int re4_photo_mode_on(void);       // runtime/photo_mode.cpp
@@ -94,9 +97,6 @@ using re4achv::State;
 
 const u8 kMark = 0xC4;
 enum { kMarkButton = 1, kMarkDebugMenu = 2, kMarkDebugStart = 4 };
-
-// the cheat switches that block (runtime/cheats.cpp's bits; not 16 the extra games, 256 the costume, bit 31 Steady aim)
-const int kBlockingCheats = 1 | 2 | 4 | 8 | 512 | 1024 | (7 << 5);
 
 std::mutex gLock;
 State gState;
@@ -203,8 +203,7 @@ bool marked()
 
 bool blockingCheats()
 {
-    return (re4_cheats_wanted() & kBlockingCheats) != 0 || re4_stack_items() != 0 || re4_merchant_all() != 0 ||
-           re4_neck_break_leon() != 0;
+    return re4achv::cheatsBlock(re4_cheats_wanted(), re4_stack_items(), re4_merchant_all());
 }
 
 void unlocked(int id, const char* why)
