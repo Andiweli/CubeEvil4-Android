@@ -745,7 +745,7 @@
     <string name="ingame_achv_sound">声音</string>
     <string name="ingame_achv_reset">重置…</string>
     <string name="ingame_achv_reset_title">重置成就</string>
-    <string name="ingame_achv_reset_text">本设备上的全部 20 个成就及其计数都将重置。此操作无法撤销。</string>
+    <string name="ingame_achv_reset_text">本设备上的全部 %1$d 个成就及其计数都将重置。此操作无法撤销。</string>
     <string name="ingame_achv_reset_yes">重置</string>
     <string name="ingame_achv_paused">作弊已开启 – 成就已暂停</string>
     <string name="ingame_achv_marked">这局游戏已被标记（一次性作弊、调试菜单或调试启动）：它不会获得成就。新游戏会重新获得。</string>
@@ -756,6 +756,7 @@
     <string name="ingame_achv_group_skill">技巧</string>
     <string name="ingame_achv_group_collecting">收集</string>
     <string name="ingame_achv_group_special">特别</string>
+    <string name="ingame_achv_group_weapons">武器</string>
     <string name="ingame_backup_with_achievements">包含成就。</string>
     <string name="ingame_backup_achievements_imported">成就已导入：已解锁 %1$d / %2$d。</string>
     <string name="ingame_backup_achievements_bad">成就未导入：%1$s</string>
@@ -799,4 +800,24 @@
     <string name="ingame_achv_19_text">解救一位被困的朋友</string>
     <string name="ingame_achv_20">怒火中烧</string>
     <string name="ingame_achv_20_text">在 Berserker 难度下完成一章</string>
+    <string name="ingame_achv_21">制式配枪</string>
+    <string name="ingame_achv_21_text">用手枪击败 50 个敌人</string>
+    <string name="ingame_achv_22">一枪贯穿</string>
+    <string name="ingame_achv_22_text">用 Punisher 击败 50 个敌人</string>
+    <string name="ingame_achv_23">红毯</string>
+    <string name="ingame_achv_23_text">用 Red9 击败 50 个敌人</string>
+    <string name="ingame_achv_24">黑带</string>
+    <string name="ingame_achv_24_text">用 Blacktail 击败 50 个敌人</string>
+    <string name="ingame_achv_25">三连发</string>
+    <string name="ingame_achv_25_text">用 Matilda 击败 50 个敌人</string>
+    <string name="ingame_achv_26">幸运七</string>
+    <string name="ingame_achv_26_text">用 Killer7 击败 50 个敌人</string>
+    <string name="ingame_achv_27">大爆炸</string>
+    <string name="ingame_achv_27_text">用 Handcannon 击败 50 个敌人</string>
+    <string name="ingame_achv_28">抵近射击</string>
+    <string name="ingame_achv_28_text">用霰弹枪击败 50 个敌人</string>
+    <string name="ingame_achv_29">远射</string>
+    <string name="ingame_achv_29_text">用步枪击败 50 个敌人</string>
+    <string name="ingame_achv_30">枪林弹雨</string>
+    <string name="ingame_achv_30_text">用 TMP 击败 50 个敌人</string>
 </resources>

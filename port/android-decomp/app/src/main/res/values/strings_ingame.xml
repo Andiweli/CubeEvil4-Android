@@ -765,7 +765,7 @@
     <string name="ingame_achv_sound">Sound</string>
     <string name="ingame_achv_reset">Reset…</string>
     <string name="ingame_achv_reset_title">Reset achievements</string>
-    <string name="ingame_achv_reset_text">All 20 achievements and their counters are reset on this device. This cannot be undone.</string>
+    <string name="ingame_achv_reset_text">All %1$d achievements and their counters are reset on this device. This cannot be undone.</string>
     <string name="ingame_achv_reset_yes">Reset</string>
     <string name="ingame_achv_paused">Cheats on – achievements paused</string>
     <string name="ingame_achv_marked">This game is marked (a one-time cheat, the debug menu or a debug start): it earns no achievements. A new game earns them again.</string>
@@ -776,6 +776,7 @@
     <string name="ingame_achv_group_skill">Skill</string>
     <string name="ingame_achv_group_collecting">Collecting</string>
     <string name="ingame_achv_group_special">Special</string>
+    <string name="ingame_achv_group_weapons">Weapons</string>
     <string name="ingame_backup_with_achievements">With the achievements.</string>
     <string name="ingame_backup_achievements_imported">Achievements imported: %1$d of %2$d unlocked.</string>
     <string name="ingame_backup_achievements_bad">Achievements not imported: %1$s</string>
@@ -819,4 +820,24 @@
     <string name="ingame_achv_19_text">Free a trapped friend</string>
     <string name="ingame_achv_20">Seeing Red</string>
     <string name="ingame_achv_20_text">Finish a chapter on the Berserker difficulty</string>
+    <string name="ingame_achv_21">Standard Issue</string>
+    <string name="ingame_achv_21_text">Defeat 50 enemies with the Handgun</string>
+    <string name="ingame_achv_22">Straight Through</string>
+    <string name="ingame_achv_22_text">Defeat 50 enemies with the Punisher</string>
+    <string name="ingame_achv_23">Red Carpet</string>
+    <string name="ingame_achv_23_text">Defeat 50 enemies with the Red9</string>
+    <string name="ingame_achv_24">Black Belt</string>
+    <string name="ingame_achv_24_text">Defeat 50 enemies with the Blacktail</string>
+    <string name="ingame_achv_25">Three\'s a Crowd</string>
+    <string name="ingame_achv_25_text">Defeat 50 enemies with the Matilda</string>
+    <string name="ingame_achv_26">Lucky Seven</string>
+    <string name="ingame_achv_26_text">Defeat 50 enemies with the Killer7</string>
+    <string name="ingame_achv_27">Big Bang</string>
+    <string name="ingame_achv_27_text">Defeat 50 enemies with the Handcannon</string>
+    <string name="ingame_achv_28">Point Blank</string>
+    <string name="ingame_achv_28_text">Defeat 50 enemies with the Shotgun</string>
+    <string name="ingame_achv_29">Long Shot</string>
+    <string name="ingame_achv_29_text">Defeat 50 enemies with the Rifle</string>
+    <string name="ingame_achv_30">Spray and Pray</string>
+    <string name="ingame_achv_30_text">Defeat 50 enemies with the TMP</string>
 </resources>

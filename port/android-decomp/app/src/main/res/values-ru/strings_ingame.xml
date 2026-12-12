@@ -753,7 +753,7 @@
     <string name="ingame_achv_sound">Звук</string>
     <string name="ingame_achv_reset">Сбросить…</string>
     <string name="ingame_achv_reset_title">Сбросить достижения</string>
-    <string name="ingame_achv_reset_text">Все 20 достижений и их счётчики будут сброшены на этом устройстве. Это нельзя отменить.</string>
+    <string name="ingame_achv_reset_text">Все %1$d достижений и их счётчики будут сброшены на этом устройстве. Это нельзя отменить.</string>
     <string name="ingame_achv_reset_yes">Сбросить</string>
     <string name="ingame_achv_paused">Читы включены – достижения на паузе</string>
     <string name="ingame_achv_marked">Эта игра отмечена (одноразовый чит, отладочное меню или отладочный запуск): она не приносит достижений. Новая игра снова их приносит.</string>
@@ -764,6 +764,7 @@
     <string name="ingame_achv_group_skill">Мастерство</string>
     <string name="ingame_achv_group_collecting">Коллекция</string>
     <string name="ingame_achv_group_special">Особые</string>
+    <string name="ingame_achv_group_weapons">Оружие</string>
     <string name="ingame_backup_with_achievements">С достижениями.</string>
     <string name="ingame_backup_achievements_imported">Достижения импортированы: получено %1$d из %2$d.</string>
     <string name="ingame_backup_achievements_bad">Достижения не импортированы: %1$s</string>
@@ -807,4 +808,24 @@
     <string name="ingame_achv_19_text">Освободите попавшего в беду друга</string>
     <string name="ingame_achv_20">В ярости</string>
     <string name="ingame_achv_20_text">Пройдите главу на сложности Berserker</string>
+    <string name="ingame_achv_21">Табельное оружие</string>
+    <string name="ingame_achv_21_text">Победите 50 врагов из пистолета</string>
+    <string name="ingame_achv_22">Навылет</string>
+    <string name="ingame_achv_22_text">Победите 50 врагов из Punisher</string>
+    <string name="ingame_achv_23">Красная дорожка</string>
+    <string name="ingame_achv_23_text">Победите 50 врагов из Red9</string>
+    <string name="ingame_achv_24">Чёрный пояс</string>
+    <string name="ingame_achv_24_text">Победите 50 врагов из Blacktail</string>
+    <string name="ingame_achv_25">Третий лишний</string>
+    <string name="ingame_achv_25_text">Победите 50 врагов из Matilda</string>
+    <string name="ingame_achv_26">Счастливая семёрка</string>
+    <string name="ingame_achv_26_text">Победите 50 врагов из Killer7</string>
+    <string name="ingame_achv_27">Большой взрыв</string>
+    <string name="ingame_achv_27_text">Победите 50 врагов из Handcannon</string>
+    <string name="ingame_achv_28">В упор</string>
+    <string name="ingame_achv_28_text">Победите 50 врагов из дробовика</string>
+    <string name="ingame_achv_29">Дальний выстрел</string>
+    <string name="ingame_achv_29_text">Победите 50 врагов из винтовки</string>
+    <string name="ingame_achv_30">Шквал огня</string>
+    <string name="ingame_achv_30_text">Победите 50 врагов из TMP</string>
 </resources>

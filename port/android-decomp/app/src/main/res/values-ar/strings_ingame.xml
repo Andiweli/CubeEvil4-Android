@@ -764,7 +764,7 @@
     <string name="ingame_achv_sound">الصوت</string>
     <string name="ingame_achv_reset">إعادة تعيين…</string>
     <string name="ingame_achv_reset_title">إعادة تعيين الإنجازات</string>
-    <string name="ingame_achv_reset_text">ستُعاد تعيين الإنجازات العشرين وعدّاداتها على هذا الجهاز. لا يمكن التراجع عن ذلك.</string>
+    <string name="ingame_achv_reset_text">ستُعاد تعيين جميع الإنجازات (%1$d) وعدّاداتها على هذا الجهاز. لا يمكن التراجع عن ذلك.</string>
     <string name="ingame_achv_reset_yes">إعادة تعيين</string>
     <string name="ingame_achv_paused">الغش مفعّل – الإنجازات متوقفة مؤقتًا</string>
     <string name="ingame_achv_marked">هذه اللعبة مُعلَّمة (غش لمرة واحدة أو قائمة التصحيح أو بدء تصحيح): لا تمنح أي إنجازات. اللعبة الجديدة تمنحها من جديد.</string>
@@ -775,6 +775,7 @@
     <string name="ingame_achv_group_skill">المهارة</string>
     <string name="ingame_achv_group_collecting">الجمع</string>
     <string name="ingame_achv_group_special">خاصة</string>
+    <string name="ingame_achv_group_weapons">الأسلحة</string>
     <string name="ingame_backup_with_achievements">مع الإنجازات.</string>
     <string name="ingame_backup_achievements_imported">تم استيراد الإنجازات: تم فتح %1$d من %2$d.</string>
     <string name="ingame_backup_achievements_bad">لم يتم استيراد الإنجازات: %1$s</string>
@@ -818,4 +819,24 @@
     <string name="ingame_achv_19_text">حرّر صديقًا عالقًا</string>
     <string name="ingame_achv_20">رؤية الأحمر</string>
     <string name="ingame_achv_20_text">أنهِ فصلًا على الصعوبة Berserker</string>
+    <string name="ingame_achv_21">السلاح الرسمي</string>
+    <string name="ingame_achv_21_text">اهزم 50 عدوًا بالمسدس</string>
+    <string name="ingame_achv_22">اختراق تام</string>
+    <string name="ingame_achv_22_text">اهزم 50 عدوًا بسلاح ‏Punisher</string>
+    <string name="ingame_achv_23">السجادة الحمراء</string>
+    <string name="ingame_achv_23_text">اهزم 50 عدوًا بسلاح ‏Red9</string>
+    <string name="ingame_achv_24">الحزام الأسود</string>
+    <string name="ingame_achv_24_text">اهزم 50 عدوًا بسلاح ‏Blacktail</string>
+    <string name="ingame_achv_25">رشقة ثلاثية</string>
+    <string name="ingame_achv_25_text">اهزم 50 عدوًا بسلاح ‏Matilda</string>
+    <string name="ingame_achv_26">السبعة المحظوظة</string>
+    <string name="ingame_achv_26_text">اهزم 50 عدوًا بسلاح ‏Killer7</string>
+    <string name="ingame_achv_27">الانفجار العظيم</string>
+    <string name="ingame_achv_27_text">اهزم 50 عدوًا بسلاح ‏Handcannon</string>
+    <string name="ingame_achv_28">من مسافة الصفر</string>
+    <string name="ingame_achv_28_text">اهزم 50 عدوًا ببندقية الصيد</string>
+    <string name="ingame_achv_29">طلقة بعيدة</string>
+    <string name="ingame_achv_29_text">اهزم 50 عدوًا بالبندقية</string>
+    <string name="ingame_achv_30">وابل الرصاص</string>
+    <string name="ingame_achv_30_text">اهزم 50 عدوًا بسلاح ‏TMP</string>
 </resources>

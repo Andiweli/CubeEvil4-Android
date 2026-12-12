@@ -752,7 +752,7 @@
     <string name="ingame_achv_sound">Son</string>
     <string name="ingame_achv_reset">Réinitialiser…</string>
     <string name="ingame_achv_reset_title">Réinitialiser les succès</string>
-    <string name="ingame_achv_reset_text">Les 20 succès et leurs compteurs sont réinitialisés sur cet appareil. Impossible d’annuler.</string>
+    <string name="ingame_achv_reset_text">Les %1$d succès et leurs compteurs sont réinitialisés sur cet appareil. Impossible d’annuler.</string>
     <string name="ingame_achv_reset_yes">Réinitialiser</string>
     <string name="ingame_achv_paused">Triches actives – succès en pause</string>
     <string name="ingame_achv_marked">Cette partie est marquée (une triche ponctuelle, le menu de débogage ou un démarrage de débogage)\u00A0: elle ne rapporte aucun succès. Une nouvelle partie en rapporte de nouveau.</string>
@@ -763,6 +763,7 @@
     <string name="ingame_achv_group_skill">Adresse</string>
     <string name="ingame_achv_group_collecting">Collection</string>
     <string name="ingame_achv_group_special">Spécial</string>
+    <string name="ingame_achv_group_weapons">Armes</string>
     <string name="ingame_backup_with_achievements">Avec les succès.</string>
     <string name="ingame_backup_achievements_imported">Succès importés\u00A0: %1$d sur %2$d débloqués.</string>
     <string name="ingame_backup_achievements_bad">Succès non importés\u00A0: %1$s</string>
@@ -806,4 +807,24 @@
     <string name="ingame_achv_19_text">Libérez un ami pris au piège</string>
     <string name="ingame_achv_20">Voir rouge</string>
     <string name="ingame_achv_20_text">Terminez un chapitre en difficulté Berserker</string>
+    <string name="ingame_achv_21">Arme de service</string>
+    <string name="ingame_achv_21_text">Vainquez 50 ennemis au pistolet</string>
+    <string name="ingame_achv_22">De part en part</string>
+    <string name="ingame_achv_22_text">Vainquez 50 ennemis avec le Punisher</string>
+    <string name="ingame_achv_23">Tapis rouge</string>
+    <string name="ingame_achv_23_text">Vainquez 50 ennemis avec le Red9</string>
+    <string name="ingame_achv_24">Ceinture noire</string>
+    <string name="ingame_achv_24_text">Vainquez 50 ennemis avec le Blacktail</string>
+    <string name="ingame_achv_25">Jamais deux sans trois</string>
+    <string name="ingame_achv_25_text">Vainquez 50 ennemis avec le Matilda</string>
+    <string name="ingame_achv_26">Le sept gagnant</string>
+    <string name="ingame_achv_26_text">Vainquez 50 ennemis avec le Killer7</string>
+    <string name="ingame_achv_27">Big Bang</string>
+    <string name="ingame_achv_27_text">Vainquez 50 ennemis avec le Handcannon</string>
+    <string name="ingame_achv_28">À bout portant</string>
+    <string name="ingame_achv_28_text">Vainquez 50 ennemis au fusil à pompe</string>
+    <string name="ingame_achv_29">Longue portée</string>
+    <string name="ingame_achv_29_text">Vainquez 50 ennemis au fusil</string>
+    <string name="ingame_achv_30">Tirer dans le tas</string>
+    <string name="ingame_achv_30_text">Vainquez 50 ennemis avec le TMP</string>
 </resources>

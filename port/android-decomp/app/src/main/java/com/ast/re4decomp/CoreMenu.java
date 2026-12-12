@@ -1099,9 +1099,10 @@ final class CoreMenu extends Dialog {
 
   /**
    * The list page (the project owner: "Erfolgsseite als Liste"): the summary with its bar; in one row the switches
-   * "Pop-ups" and "Sound" and "Reset…" in the quiet red (it asks first); what blocks them now; the help; then the 20
+   * "Pop-ups" and "Sound" and "Reset…" in the quiet red (it asks first); what blocks them now; the help; then the 30
    * in their groups, each with the chalice (grey while locked, a lock for a secret one), its name ("???" while a secret
-   * one is locked), its text, the progress of a counted one and the date it was unlocked.
+   * one is locked), its text, the progress of a counted one and the date it was unlocked. The group "Weapons" (1.3.2)
+   * two to a row (the project owner's choice of 12.12.2026, "Layout B"; one on narrow screens, MenuLayout.Buttons).
    */
   private void achievements() {
     final Achievements.State st = achievementState();
@@ -1146,12 +1147,18 @@ final class CoreMenu extends Dialog {
     help(R.string.ingame_achv_help);
     for (int group = 0; group < Achievements.GROUP_NAMES.length; group++) {
       heading(Achievements.GROUP_NAMES[group]);
-      for (Achievements.Def d : Achievements.ALL) if (d.group == group) achievementRow(d, st, locale);
+      MenuLayout.Buttons grid = null;
+      if (group == Achievements.WEAPONS) {
+        // two to a row, each name and text on up to two lines (German's longer texts keep two columns)
+        grid = new MenuLayout.Buttons(getContext(), 2, 2);
+        body.addView(grid, new LinearLayout.LayoutParams(-1, -2));
+      }
+      for (Achievements.Def d : Achievements.ALL) if (d.group == group) achievementRow(d, st, locale, grid);
     }
   }
 
-  /** One of the list: focusable (the controller scrolls through them), not pressable. */
-  private void achievementRow(Achievements.Def d, Achievements.State st, Locale locale) {
+  /** One of the list: focusable (the controller scrolls through them), not pressable; into `grid` when given. */
+  private void achievementRow(Achievements.Def d, Achievements.State st, Locale locale, MenuLayout.Buttons grid) {
     final boolean open = st.when[d.id] != 0, hidden = d.secret && !open;
     LinearLayout row = row();
     StateListDrawable look = new StateListDrawable();
@@ -1205,6 +1212,7 @@ final class CoreMenu extends Dialog {
     }
     row.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
     row.setContentDescription(said);
+    if (grid != null) { grid.addButton(row); return; }
     LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(-1, -2);
     place.setMargins(dp(MenuLayout.GAP), dp(MenuLayout.GAP / 2 + 1), dp(MenuLayout.GAP), dp(MenuLayout.GAP / 2 + 1));
     body.addView(row, place);
@@ -1212,7 +1220,8 @@ final class CoreMenu extends Dialog {
 
   /** "Reset…": asks first (red, as "Delete All Data"), then all 20 and their counters go (the core, op 3). */
   private void askResetAchievements() {
-    redQuestion(s(R.string.ingame_achv_reset_title), s(R.string.ingame_achv_reset_text), s(R.string.ingame_achv_reset_yes),
+    redQuestion(s(R.string.ingame_achv_reset_title),
+        getContext().getString(R.string.ingame_achv_reset_text, Achievements.COUNT), s(R.string.ingame_achv_reset_yes),
         () -> {
           int r;
           try { r = CoreBridge.achievements(3, 0); } catch (UnsatisfiedLinkError e) { r = -1; }

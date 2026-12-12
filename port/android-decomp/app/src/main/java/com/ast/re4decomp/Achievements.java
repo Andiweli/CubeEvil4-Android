@@ -13,24 +13,27 @@ import java.util.regex.Pattern;
 /**
  * The own achievements (1.3.0; the project owner's decision of 11.12.2026: the 20 of the proposal, the game look for the
  * overlay, the list page, his rules; the cheats of PLAYER, WEAPONS and GENERAL & INVENTORY pause them, Steady aim too,
- * the costumes and ENEMIES AND WORLD not: runtime/achievements_state.h cheatsBlock). The core counts and unlocks them
- * (runtime/achievements.cpp, patch 0279) and keeps them in the data folder (achievements.json, never in a save); this
+ * the costumes and ENEMIES AND WORLD not: runtime/achievements_state.h cheatsBlock; 1.3.2, his decision of 12.12.2026:
+ * ten more, 50 enemies with each of ten weapons, the group "Weapons" two to a row, 30 in all). The core counts and
+ * unlocks them (runtime/achievements.cpp, patches 0279 and 0280) and keeps them in the data folder (achievements.json,
+ * never in a save); this
  * class knows their names, texts, groups and goals and reads the core's state (CoreBridge.achievementsState) for the
  * menu (CoreMenu: the main page's section, the list page) and the overlay (AchievementOverlay). The texts are the app
  * menu's (strings_ingame.xml, the device's language); the names are our own.
  */
 final class Achievements {
-  static final int COUNT = 20;
+  static final int COUNT = 30;
   /** The file in the data folder (the game's root), the core's; PlayerBackup carries it, PlayerWipe deletes it. */
   static final String FILE = "achievements.json";
   /** The app's switches (GAME_PREFS): the overlay, its sound (the game's treasure chime); both on by default. */
   static final String POPUPS = "achievementPopups", SOUND = "achievementSound";
 
-  static final int PROGRESS = 0, BOSSES = 1, SKILL = 2, COLLECTING = 3, SPECIAL = 4;
+  static final int PROGRESS = 0, BOSSES = 1, SKILL = 2, COLLECTING = 3, SPECIAL = 4, WEAPONS = 5;
   static final int[] GROUP_NAMES = {R.string.ingame_achv_group_progress, R.string.ingame_achv_group_bosses,
-      R.string.ingame_achv_group_skill, R.string.ingame_achv_group_collecting, R.string.ingame_achv_group_special};
+      R.string.ingame_achv_group_skill, R.string.ingame_achv_group_collecting, R.string.ingame_achv_group_special,
+      R.string.ingame_achv_group_weapons};
 
-  /** One achievement: its number (1..20), group, hard (the red chalice), secret ("???" until unlocked), counter and goal
+  /** One achievement: its number (1..30), group, hard (the red chalice), secret ("???" until unlocked), counter and goal
    *  (null, 0: none), name and text. */
   static final class Def {
     final int id, group;
@@ -67,6 +70,16 @@ final class Achievements {
       new Def(18, SPECIAL, false, false, null, 0, R.string.ingame_achv_18, R.string.ingame_achv_18_text),
       new Def(19, SPECIAL, false, true, null, 0, R.string.ingame_achv_19, R.string.ingame_achv_19_text),
       new Def(20, SPECIAL, true, false, null, 0, R.string.ingame_achv_20, R.string.ingame_achv_20_text),
+      new Def(21, WEAPONS, false, false, "w_handgun", 50, R.string.ingame_achv_21, R.string.ingame_achv_21_text),
+      new Def(22, WEAPONS, false, false, "w_punisher", 50, R.string.ingame_achv_22, R.string.ingame_achv_22_text),
+      new Def(23, WEAPONS, false, false, "w_red9", 50, R.string.ingame_achv_23, R.string.ingame_achv_23_text),
+      new Def(24, WEAPONS, false, false, "w_blacktail", 50, R.string.ingame_achv_24, R.string.ingame_achv_24_text),
+      new Def(25, WEAPONS, false, false, "w_matilda", 50, R.string.ingame_achv_25, R.string.ingame_achv_25_text),
+      new Def(26, WEAPONS, false, false, "w_killer7", 50, R.string.ingame_achv_26, R.string.ingame_achv_26_text),
+      new Def(27, WEAPONS, true, false, "w_handcannon", 50, R.string.ingame_achv_27, R.string.ingame_achv_27_text),
+      new Def(28, WEAPONS, false, false, "w_shotgun", 50, R.string.ingame_achv_28, R.string.ingame_achv_28_text),
+      new Def(29, WEAPONS, false, false, "w_rifle", 50, R.string.ingame_achv_29, R.string.ingame_achv_29_text),
+      new Def(30, WEAPONS, false, false, "w_tmp", 50, R.string.ingame_achv_30, R.string.ingame_achv_30_text),
   };
 
   static Def def(int id) { return id >= 1 && id <= COUNT ? ALL[id - 1] : null; }
@@ -156,7 +169,10 @@ final class Achievements {
   }
 
   /** The counters' names in the file's order (runtime/achievements_state.h). */
-  static final String[] COUNTERS = {"kills", "heads", "knife", "suplex", "treasures", "spent", "medals"};
+  static final String[] COUNTERS = {"kills", "heads", "knife", "suplex", "treasures", "spent", "medals",
+      // 1.3.2: the kills with each of the ten weapons (patch 0280: Leon's own hits only)
+      "w_handgun", "w_punisher", "w_red9", "w_blacktail", "w_matilda", "w_killer7", "w_handcannon", "w_shotgun",
+      "w_rifle", "w_tmp"};
 
   /** The file's text of `s` (format 1; none waits to be shown). */
   static String toJson(State s) {

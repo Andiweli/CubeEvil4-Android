@@ -743,7 +743,7 @@
     <string name="ingame_achv_sound">Suara</string>
     <string name="ingame_achv_reset">Atur ulang…</string>
     <string name="ingame_achv_reset_title">Atur ulang pencapaian</string>
-    <string name="ingame_achv_reset_text">Ke-20 pencapaian dan penghitungnya diatur ulang di perangkat ini. Ini tidak bisa dibatalkan.</string>
+    <string name="ingame_achv_reset_text">Ke-%1$d pencapaian dan penghitungnya diatur ulang di perangkat ini. Ini tidak bisa dibatalkan.</string>
     <string name="ingame_achv_reset_yes">Atur ulang</string>
     <string name="ingame_achv_paused">Cheat aktif – pencapaian dijeda</string>
     <string name="ingame_achv_marked">Game ini ditandai (cheat sekali pakai, menu debug, atau start debug): game ini tidak mendapat pencapaian. Game baru mendapatkannya lagi.</string>
@@ -754,6 +754,7 @@
     <string name="ingame_achv_group_skill">Keahlian</string>
     <string name="ingame_achv_group_collecting">Koleksi</string>
     <string name="ingame_achv_group_special">Spesial</string>
+    <string name="ingame_achv_group_weapons">Senjata</string>
     <string name="ingame_backup_with_achievements">Dengan pencapaian.</string>
     <string name="ingame_backup_achievements_imported">Pencapaian diimpor: %1$d dari %2$d terbuka.</string>
     <string name="ingame_backup_achievements_bad">Pencapaian tidak diimpor: %1$s</string>
@@ -797,4 +798,24 @@
     <string name="ingame_achv_19_text">Bebaskan teman yang terjebak</string>
     <string name="ingame_achv_20">Mata Merah</string>
     <string name="ingame_achv_20_text">Selesaikan satu bab di tingkat kesulitan Berserker</string>
+    <string name="ingame_achv_21">Senjata Dinas</string>
+    <string name="ingame_achv_21_text">Kalahkan 50 musuh dengan pistol</string>
+    <string name="ingame_achv_22">Tembus Langsung</string>
+    <string name="ingame_achv_22_text">Kalahkan 50 musuh dengan Punisher</string>
+    <string name="ingame_achv_23">Karpet Merah</string>
+    <string name="ingame_achv_23_text">Kalahkan 50 musuh dengan Red9</string>
+    <string name="ingame_achv_24">Sabuk Hitam</string>
+    <string name="ingame_achv_24_text">Kalahkan 50 musuh dengan Blacktail</string>
+    <string name="ingame_achv_25">Tiga Sekaligus</string>
+    <string name="ingame_achv_25_text">Kalahkan 50 musuh dengan Matilda</string>
+    <string name="ingame_achv_26">Tujuh Keberuntungan</string>
+    <string name="ingame_achv_26_text">Kalahkan 50 musuh dengan Killer7</string>
+    <string name="ingame_achv_27">Dentuman Besar</string>
+    <string name="ingame_achv_27_text">Kalahkan 50 musuh dengan Handcannon</string>
+    <string name="ingame_achv_28">Jarak Nol</string>
+    <string name="ingame_achv_28_text">Kalahkan 50 musuh dengan senapan gentel</string>
+    <string name="ingame_achv_29">Tembakan Jauh</string>
+    <string name="ingame_achv_29_text">Kalahkan 50 musuh dengan senapan</string>
+    <string name="ingame_achv_30">Hujan Peluru</string>
+    <string name="ingame_achv_30_text">Kalahkan 50 musuh dengan TMP</string>
 </resources>

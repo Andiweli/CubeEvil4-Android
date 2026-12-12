@@ -750,7 +750,7 @@
     <string name="ingame_achv_sound">Sonido</string>
     <string name="ingame_achv_reset">Restablecer…</string>
     <string name="ingame_achv_reset_title">Restablecer logros</string>
-    <string name="ingame_achv_reset_text">Los 20 logros y sus contadores se restablecen en este dispositivo. No se puede deshacer.</string>
+    <string name="ingame_achv_reset_text">Los %1$d logros y sus contadores se restablecen en este dispositivo. No se puede deshacer.</string>
     <string name="ingame_achv_reset_yes">Restablecer</string>
     <string name="ingame_achv_paused">Trucos activados – logros en pausa</string>
     <string name="ingame_achv_marked">Esta partida está marcada (un truco de un solo uso, el menú de depuración o un inicio de depuración): no consigue logros. Una partida nueva vuelve a conseguirlos.</string>
@@ -761,6 +761,7 @@
     <string name="ingame_achv_group_skill">Habilidad</string>
     <string name="ingame_achv_group_collecting">Colección</string>
     <string name="ingame_achv_group_special">Especial</string>
+    <string name="ingame_achv_group_weapons">Armas</string>
     <string name="ingame_backup_with_achievements">Con los logros.</string>
     <string name="ingame_backup_achievements_imported">Logros importados: %1$d de %2$d desbloqueados.</string>
     <string name="ingame_backup_achievements_bad">Logros no importados: %1$s</string>
@@ -804,4 +805,24 @@
     <string name="ingame_achv_19_text">Libera a un amigo atrapado</string>
     <string name="ingame_achv_20">Ver rojo</string>
     <string name="ingame_achv_20_text">Termina un capítulo en la dificultad Berserker</string>
+    <string name="ingame_achv_21">Arma reglamentaria</string>
+    <string name="ingame_achv_21_text">Derrota a 50 enemigos con la pistola</string>
+    <string name="ingame_achv_22">De lado a lado</string>
+    <string name="ingame_achv_22_text">Derrota a 50 enemigos con la Punisher</string>
+    <string name="ingame_achv_23">Alfombra roja</string>
+    <string name="ingame_achv_23_text">Derrota a 50 enemigos con la Red9</string>
+    <string name="ingame_achv_24">Cinturón negro</string>
+    <string name="ingame_achv_24_text">Derrota a 50 enemigos con la Blacktail</string>
+    <string name="ingame_achv_25">Tres son multitud</string>
+    <string name="ingame_achv_25_text">Derrota a 50 enemigos con la Matilda</string>
+    <string name="ingame_achv_26">El siete de la suerte</string>
+    <string name="ingame_achv_26_text">Derrota a 50 enemigos con la Killer7</string>
+    <string name="ingame_achv_27">Big Bang</string>
+    <string name="ingame_achv_27_text">Derrota a 50 enemigos con la Handcannon</string>
+    <string name="ingame_achv_28">A quemarropa</string>
+    <string name="ingame_achv_28_text">Derrota a 50 enemigos con la escopeta</string>
+    <string name="ingame_achv_29">Tiro lejano</string>
+    <string name="ingame_achv_29_text">Derrota a 50 enemigos con el rifle</string>
+    <string name="ingame_achv_30">Lluvia de balas</string>
+    <string name="ingame_achv_30_text">Derrota a 50 enemigos con la TMP</string>
 </resources>

@@ -750,7 +750,7 @@
     <string name="ingame_achv_sound">Suono</string>
     <string name="ingame_achv_reset">Azzera…</string>
     <string name="ingame_achv_reset_title">Azzera obiettivi</string>
-    <string name="ingame_achv_reset_text">Tutti i 20 obiettivi e i loro contatori vengono azzerati su questo dispositivo. Non si può annullare.</string>
+    <string name="ingame_achv_reset_text">Tutti i %1$d obiettivi e i loro contatori vengono azzerati su questo dispositivo. Non si può annullare.</string>
     <string name="ingame_achv_reset_yes">Azzera</string>
     <string name="ingame_achv_paused">Trucchi attivi – obiettivi in pausa</string>
     <string name="ingame_achv_marked">Questa partita è segnata (un trucco una tantum, il menu di debug o un avvio di debug): non ottiene obiettivi. Una nuova partita li ottiene di nuovo.</string>
@@ -761,6 +761,7 @@
     <string name="ingame_achv_group_skill">Abilità</string>
     <string name="ingame_achv_group_collecting">Collezione</string>
     <string name="ingame_achv_group_special">Speciali</string>
+    <string name="ingame_achv_group_weapons">Armi</string>
     <string name="ingame_backup_with_achievements">Con gli obiettivi.</string>
     <string name="ingame_backup_achievements_imported">Obiettivi importati: %1$d di %2$d sbloccati.</string>
     <string name="ingame_backup_achievements_bad">Obiettivi non importati: %1$s</string>
@@ -804,4 +805,24 @@
     <string name="ingame_achv_19_text">Libera un amico in trappola</string>
     <string name="ingame_achv_20">Vedere rosso</string>
     <string name="ingame_achv_20_text">Completa un capitolo con la difficoltà Berserker</string>
+    <string name="ingame_achv_21">Arma d\'ordinanza</string>
+    <string name="ingame_achv_21_text">Sconfiggi 50 nemici con la pistola</string>
+    <string name="ingame_achv_22">Da parte a parte</string>
+    <string name="ingame_achv_22_text">Sconfiggi 50 nemici con la Punisher</string>
+    <string name="ingame_achv_23">Tappeto rosso</string>
+    <string name="ingame_achv_23_text">Sconfiggi 50 nemici con la Red9</string>
+    <string name="ingame_achv_24">Cintura nera</string>
+    <string name="ingame_achv_24_text">Sconfiggi 50 nemici con la Blacktail</string>
+    <string name="ingame_achv_25">Non c\'è due senza tre</string>
+    <string name="ingame_achv_25_text">Sconfiggi 50 nemici con la Matilda</string>
+    <string name="ingame_achv_26">Sette fortunato</string>
+    <string name="ingame_achv_26_text">Sconfiggi 50 nemici con la Killer7</string>
+    <string name="ingame_achv_27">Big Bang</string>
+    <string name="ingame_achv_27_text">Sconfiggi 50 nemici con la Handcannon</string>
+    <string name="ingame_achv_28">A bruciapelo</string>
+    <string name="ingame_achv_28_text">Sconfiggi 50 nemici con il fucile a pompa</string>
+    <string name="ingame_achv_29">Tiro dalla distanza</string>
+    <string name="ingame_achv_29_text">Sconfiggi 50 nemici con il fucile</string>
+    <string name="ingame_achv_30">Pioggia di proiettili</string>
+    <string name="ingame_achv_30_text">Sconfiggi 50 nemici con il TMP</string>
 </resources>

@@ -18,6 +18,8 @@ import android.widget.TextView;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -1823,6 +1825,85 @@ public class CoreMenuLayoutTest {
           }
         }
       }
+  }
+
+  /** (1.3.2, the project owner's choice of 12.12.2026, "Layout B") the achievements page's group "Weapons": its ten two
+   *  to a row of equal cells, in their order, in every language at the usual font sizes on a phone's menu (737 dp: a
+   *  16:9 phone, 878 dp: Native 20:9, 960 dp), from the right in Arabic, nothing cut; the D-pad goes across a row and
+   *  back, down and up a column, and from the group above into the first row. Narrower windows (600, 480, 320 dp) may
+   *  give one to a row (MenuLayout.Buttons: a cell's name and text in at most two lines each), never cut. */
+  @Test public void achievementsWeaponsInTwoColumns() throws Exception {
+    CoreMenu.Host host = (CoreMenu.Host) Proxy.newProxyInstance(CoreMenu.Host.class.getClassLoader(),
+        new Class<?>[] {CoreMenu.Host.class}, (proxy, method, args) -> method.getReturnType() == boolean.class
+            ? Boolean.FALSE : method.getReturnType() == int.class ? 0 : method.getReturnType() == float.class ? (Object) 1f
+            : method.getReturnType() == double.class ? (Object) 60.0 : null);
+    Method show = CoreMenu.class.getDeclaredMethod("showPage", int.class, boolean.class); show.setAccessible(true);
+    Bridge.achievementsJson = null; Bridge.achievementsPoll = 0;
+    int[] names = {R.string.ingame_achv_21, R.string.ingame_achv_22, R.string.ingame_achv_23, R.string.ingame_achv_24,
+        R.string.ingame_achv_25, R.string.ingame_achv_26, R.string.ingame_achv_27, R.string.ingame_achv_28,
+        R.string.ingame_achv_29, R.string.ingame_achv_30};
+    List<String> folded = new ArrayList<>();
+    for (String language : new String[] {"en", "de", "es", "fr", "it", "pt", "ru", "ar", "zh", "hi", "in"})
+      for (float scale : new float[] {1f, 1.15f, 1.3f}) {
+        try (var controller = Robolectric.buildActivity(Activity.class).create()) {
+          Activity activity = controller.get();
+          Configuration config = new Configuration(activity.getResources().getConfiguration());
+          config.setLocale(Locale.forLanguageTag(language)); config.fontScale = scale;
+          activity.getResources().updateConfiguration(config, activity.getResources().getDisplayMetrics());
+          CoreMenu menu = new CoreMenu(activity, host, false, 1920, 1080);
+          show.invoke(menu, 8, false);
+          View root = (View) field(menu, "root");
+          root.setLayoutDirection(config.getLayoutDirection());
+          float density = activity.getResources().getDisplayMetrics().density;
+          for (int width : new int[] {737, 878, 960, 600, 480, 320}) {
+            measure(root, Math.round(width * density), Math.round(400 * density));
+            String where = language + "/" + scale + "/" + width;
+            View first = focusableOf(findText(root, activity.getString(names[0])));
+            assertNotNull(where, first);
+            assertTrue(where + ": in a grid", first.getParent() instanceof MenuLayout.Buttons);
+            MenuLayout.Buttons grid = (MenuLayout.Buttons) first.getParent();
+            assertEquals(where + ": the ten", 10, grid.getChildCount());
+            for (int i = 0; i < 10; i++)
+              assertTrue(where + ": in their order", hasText(grid.getChildAt(i), activity.getString(names[i])));
+            checkBounds(grid, where);
+            if (width < 737) {
+              if (grid.getColumnCount() < 2) folded.add(where);
+              continue;
+            }
+            assertEquals(where + ": two to a row", 2, grid.getColumnCount());
+            for (int i = 0; i < 10; i += 2) {
+              assertEquals(where + ": side by side", grid.getChildAt(i).getTop(), grid.getChildAt(i + 1).getTop());
+              assertEquals(where + ": equal cells", grid.getChildAt(i).getWidth(), grid.getChildAt(i + 1).getWidth(), 1);
+            }
+            boolean rtl = "ar".equals(language);
+            if (rtl) assertTrue(where + ": from the right", grid.getChildAt(0).getLeft() > grid.getChildAt(1).getLeft());
+            else assertTrue(where + ": from the left", grid.getChildAt(0).getLeft() < grid.getChildAt(1).getLeft());
+            int on = rtl ? View.FOCUS_LEFT : View.FOCUS_RIGHT, back = rtl ? View.FOCUS_RIGHT : View.FOCUS_LEFT;
+            android.view.FocusFinder find = android.view.FocusFinder.getInstance();
+            ViewGroup all = (ViewGroup) root;
+            for (int i = 0; i < 10; i += 2) {
+              assertSame(where + ": D-pad across " + i, grid.getChildAt(i + 1), find.findNextFocus(all, grid.getChildAt(i), on));
+              assertSame(where + ": D-pad back " + i, grid.getChildAt(i), find.findNextFocus(all, grid.getChildAt(i + 1), back));
+            }
+            for (int i = 0; i < 8; i++) {
+              assertSame(where + ": D-pad down " + i, grid.getChildAt(i + 2),
+                  find.findNextFocus(all, grid.getChildAt(i), View.FOCUS_DOWN));
+              assertSame(where + ": D-pad up " + (i + 2), grid.getChildAt(i),
+                  find.findNextFocus(all, grid.getChildAt(i + 2), View.FOCUS_UP));
+            }
+            View above = focusableOf(findText(root, activity.getString(R.string.ingame_achv_20)));
+            View into = find.findNextFocus(all, above, View.FOCUS_DOWN);
+            assertTrue(where + ": from the group above into the first row", into == grid.getChildAt(0)
+                || into == grid.getChildAt(1));
+          }
+        }
+      }
+    System.out.println("achievements' weapons: one to a row at " + (folded.isEmpty() ? "no width under 737 dp" : folded));
+  }
+
+  private static View focusableOf(View v) {
+    while (v != null && !v.isFocusable()) v = v.getParent() instanceof View ? (View) v.getParent() : null;
+    return v;
   }
 
   private static boolean hasText(View view, String text) {

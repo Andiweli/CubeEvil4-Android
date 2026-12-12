@@ -747,7 +747,7 @@
     <string name="ingame_achv_sound">Ton</string>
     <string name="ingame_achv_reset">Zurücksetzen…</string>
     <string name="ingame_achv_reset_title">Erfolge zurücksetzen</string>
-    <string name="ingame_achv_reset_text">Alle 20 Erfolge und ihre Zähler werden auf diesem Gerät zurückgesetzt. Das lässt sich nicht rückgängig machen.</string>
+    <string name="ingame_achv_reset_text">Alle %1$d Erfolge und ihre Zähler werden auf diesem Gerät zurückgesetzt. Das lässt sich nicht rückgängig machen.</string>
     <string name="ingame_achv_reset_yes">Zurücksetzen</string>
     <string name="ingame_achv_paused">Cheats an – Erfolge pausiert</string>
     <string name="ingame_achv_marked">Dieses Spiel ist markiert (ein einmaliger Cheat, das Debug-Menü oder ein Debug-Start): Es bringt keine Erfolge. Ein neues Spiel bringt sie wieder.</string>
@@ -758,6 +758,7 @@
     <string name="ingame_achv_group_skill">Können</string>
     <string name="ingame_achv_group_collecting">Sammeln</string>
     <string name="ingame_achv_group_special">Besonderes</string>
+    <string name="ingame_achv_group_weapons">Waffen</string>
     <string name="ingame_backup_with_achievements">Mit den Erfolgen.</string>
     <string name="ingame_backup_achievements_imported">Erfolge importiert: %1$d von %2$d freigeschaltet.</string>
     <string name="ingame_backup_achievements_bad">Erfolge nicht importiert: %1$s</string>
@@ -801,4 +802,24 @@
     <string name="ingame_achv_19_text">Befreie einen gefangenen Freund</string>
     <string name="ingame_achv_20">Rot sehen</string>
     <string name="ingame_achv_20_text">Beende ein Kapitel auf der Schwierigkeitsstufe Berserker</string>
+    <string name="ingame_achv_21">Dienstwaffe</string>
+    <string name="ingame_achv_21_text">Besiege 50 Gegner mit der Pistole</string>
+    <string name="ingame_achv_22">Glatter Durchschuss</string>
+    <string name="ingame_achv_22_text">Besiege 50 Gegner mit der Punisher</string>
+    <string name="ingame_achv_23">Roter Teppich</string>
+    <string name="ingame_achv_23_text">Besiege 50 Gegner mit der Red9</string>
+    <string name="ingame_achv_24">Schwarzer Gürtel</string>
+    <string name="ingame_achv_24_text">Besiege 50 Gegner mit der Blacktail</string>
+    <string name="ingame_achv_25">Dreierpack</string>
+    <string name="ingame_achv_25_text">Besiege 50 Gegner mit der Matilda</string>
+    <string name="ingame_achv_26">Glückssieben</string>
+    <string name="ingame_achv_26_text">Besiege 50 Gegner mit der Killer7</string>
+    <string name="ingame_achv_27">Urknall</string>
+    <string name="ingame_achv_27_text">Besiege 50 Gegner mit der Handcannon</string>
+    <string name="ingame_achv_28">Aus nächster Nähe</string>
+    <string name="ingame_achv_28_text">Besiege 50 Gegner mit der Schrotflinte</string>
+    <string name="ingame_achv_29">Aus der Ferne</string>
+    <string name="ingame_achv_29_text">Besiege 50 Gegner mit dem Gewehr</string>
+    <string name="ingame_achv_30">Kugelhagel</string>
+    <string name="ingame_achv_30_text">Besiege 50 Gegner mit der TMP</string>
 </resources>

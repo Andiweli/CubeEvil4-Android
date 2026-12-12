@@ -45,7 +45,9 @@ import org.robolectric.shadows.ShadowLooper;
  * rolling out, when it may show, the menu's section, list page and cheat-page line. Pictures for the project owner only
  * with RE4_ACHV_SHOTS ("base|lang|id|out" separated by ";": a game picture at the screen's size, the language, the
  * achievement, the PNG) and RE4_ACHV_MENU_SHOTS (a folder); RE4_ACHV_DISC names the player's own ss_item.dat for the
- * disc's chalice in them (read only into memory, as the app does).
+ * disc's chalice in them (read only into memory, as the app does). 1.3.2: the ten weapons' ones (30 in all), the group
+ * "Weapons" two to a row (CoreMenuLayoutTest.achievementsWeaponsInTwoColumns: every language, the D-pad), its pictures
+ * with RE4_ACHV_WEAPON_SHOTS (a folder).
  */
 @RunWith(org.robolectric.RobolectricTestRunner.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -98,14 +100,20 @@ public class AchievementsTest {
     assertNull(Achievements.parse("{\"format\":2,\"unlocked\":[]}"));
     assertNull(Achievements.parse(null));
     assertNull(Achievements.parse("hello"));
-    // numbers outside 1..20 are left out
-    assertEquals(1, Achievements.parse("{\"format\":1,\"unlocked\":[[0,5],[21,5],[3,7]],\"counters\":{}}").unlocked());
+    // numbers outside 1..30 are left out
+    Achievements.State more = Achievements.parse(
+        "{\"format\":1,\"unlocked\":[[0,5],[31,5],[3,7],[27,9]],\"counters\":{\"w_handcannon\":12}}");
+    assertEquals(2, more.unlocked());
+    assertEquals(9L, more.when[27]);
+    assertEquals(12L, more.counter("w_handcannon"));
+    assertEquals(0L, more.counter("w_tmp"));
   }
 
-  @Test public void theTwentyAreAsDecided() {
-    assertEquals(20, Achievements.ALL.length);
+  @Test public void theThirtyAreAsDecided() {
+    assertEquals(30, Achievements.ALL.length);
+    assertEquals(30, Achievements.COUNT);
     int secret = 0, hard = 0;
-    int[] groups = new int[5];
+    int[] groups = new int[Achievements.GROUP_NAMES.length];
     for (int i = 0; i < Achievements.ALL.length; i++) {
       Achievements.Def d = Achievements.ALL[i];
       assertEquals(i + 1, d.id);
@@ -114,17 +122,33 @@ public class AchievementsTest {
       groups[d.group]++;
     }
     assertEquals(3, secret);
-    assertEquals(4, hard);
+    assertEquals(5, hard);
     assertEquals(4, groups[Achievements.PROGRESS]);
     assertEquals(4, groups[Achievements.BOSSES]);
     assertEquals(6, groups[Achievements.SKILL]);
     assertEquals(3, groups[Achievements.COLLECTING]);
     assertEquals(3, groups[Achievements.SPECIAL]);
+    // 1.3.2 (the project owner, 12.12.2026): the ten weapons, 50 each, each its own counter (the core's names,
+    // runtime/achievements_state.h), the Handcannon's red
+    assertEquals(10, groups[Achievements.WEAPONS]);
+    String[] counters = {"w_handgun", "w_punisher", "w_red9", "w_blacktail", "w_matilda", "w_killer7", "w_handcannon",
+        "w_shotgun", "w_rifle", "w_tmp"};
+    for (int k = 0; k < 10; k++) {
+      Achievements.Def d = Achievements.def(21 + k);
+      assertEquals(Achievements.WEAPONS, d.group);
+      assertEquals(counters[k], d.counter);
+      assertEquals(50, d.goal);
+      assertFalse(d.secret);
+      assertEquals(d.id == 27, d.hard);
+      assertEquals(counters[k], Achievements.COUNTERS[7 + k]);
+    }
+    assertEquals(17, Achievements.COUNTERS.length);
   }
 
   @Test public void anImportTakesNothingAway() {
     String here = "{\"format\":1,\"unlocked\":[[1,200],[9,300]],\"counters\":{\"kills\":120,\"heads\":10}}";
-    String zip = "{\"format\":1,\"unlocked\":[[1,100],[4,400]],\"counters\":{\"kills\":80,\"heads\":40,\"spent\":7}}";
+    String zip = "{\"format\":1,\"unlocked\":[[1,100],[4,400]],\"counters\":{\"kills\":80,\"heads\":40,\"spent\":7,"
+        + "\"w_rifle\":33}}";
     Achievements.State joined = Achievements.parse(Achievements.merge(here, zip));
     assertEquals(3, joined.unlocked());
     assertEquals(100L, joined.when[1]);   // the earlier date
@@ -133,6 +157,7 @@ public class AchievementsTest {
     assertEquals(120L, joined.counter("kills"));  // each counter the larger
     assertEquals(40L, joined.counter("heads"));
     assertEquals(7L, joined.counter("spent"));
+    assertEquals(33L, joined.counter("w_rifle"));
     // nothing here yet (no core, no file): the ZIP's
     assertEquals(2, Achievements.parse(Achievements.merge(null, zip)).unlocked());
     // not the file
@@ -143,7 +168,8 @@ public class AchievementsTest {
     String text = Achievements.toJson(joined);
     assertTrue(text, text.startsWith("{\"format\":1,\"unlocked\":[[1,100],[4,400],[9,300]],\"pending\":[],"));
     assertTrue(text, text.contains("\"counters\":{\"kills\":120,\"heads\":40,\"knife\":0,\"suplex\":0,\"treasures\":0,"
-        + "\"spent\":7,\"medals\":0}}"));
+        + "\"spent\":7,\"medals\":0,\"w_handgun\":0,\"w_punisher\":0,\"w_red9\":0,\"w_blacktail\":0,\"w_matilda\":0,"
+        + "\"w_killer7\":0,\"w_handcannon\":0,\"w_shotgun\":0,\"w_rifle\":33,\"w_tmp\":0}}"));
   }
 
   // --- the chalice -------------------------------------------------------------------------------------------------
@@ -326,13 +352,18 @@ public class AchievementsTest {
       assertTrue(home.toString(), instant >= 0 && achievements > instant && profile > achievements);
       assertEquals(1, count(body(menu), AchievementViews.Entry.class));
       boolean line = false;
-      for (String t : home) line |= t.contains("7 / 20 unlocked") && t.contains("Last: Puppy Love");
+      for (String t : home) line |= t.contains("7 / 30 unlocked") && t.contains("Last: Puppy Love");
       assertTrue(home.toString(), line);
-      // the list page: 20 rows, the secret ones locked as "???" (19 is unlocked: its name)
+      // the list page: 30 rows, the secret ones locked as "???" (19 is unlocked: its name); the weapons' group last, its
+      // ten on the way at 0 / 50
       show(menu, 8);
       List<String> list = new ArrayList<>();
       texts(body(menu), list);
-      assertTrue(list.contains("PROGRESS") && list.contains("SPECIAL"));
+      assertTrue(list.contains("PROGRESS") && list.contains("SPECIAL") && list.contains("WEAPONS"));
+      assertTrue(list.indexOf("WEAPONS") > list.indexOf("SPECIAL"));
+      assertTrue(list.contains("Standard Issue") && list.contains("Spray and Pray") && list.contains("Big Bang"));
+      assertTrue(list.contains("Defeat 50 enemies with the Handcannon"));
+      assertEquals(list.toString(), 10, java.util.Collections.frequency(list, "0 / 50"));
       assertTrue(list.contains("Puppy Love"));
       assertFalse(list.contains("Pest Control"));
       assertEquals(2, java.util.Collections.frequency(list, "???"));
@@ -363,7 +394,7 @@ public class AchievementsTest {
       show(menu, 8);
       List<String> list = new ArrayList<>();
       texts(body(menu), list);
-      assertTrue(list.toString(), list.contains("0 / 20 unlocked"));
+      assertTrue(list.toString(), list.contains("0 / 30 unlocked"));
       assertEquals(3, java.util.Collections.frequency(list, "???"));
     }
   }
@@ -481,6 +512,46 @@ public class AchievementsTest {
         canvas.drawColor(0xff191f1c);
         root.draw(canvas);
         save(picture, new File(folder, "achievements-head-" + language + "-" + screen[0] + ".png"));
+      } finally {
+        Locale.setDefault(Locale.US);
+      }
+    }
+  }
+
+  // (1.3.2, pictures for the project owner) the weapons' group: some unlocked, the others on the way
+  static final String WEAPON_SAMPLE = "{\"format\":1,\"unlocked\":[[1,1796500000],[2,1796600000],[5,1796700000],"
+      + "[9,1796800000],[13,1796850000],[16,1796900000],[19,1797000000],[21,1797100000],[27,1797105000],[28,1797110000]],"
+      + "\"pending\":[],"
+      + "\"counters\":{\"kills\":212,\"heads\":37,\"knife\":12,\"suplex\":4,\"treasures\":30,\"spent\":213450,\"medals\":9,"
+      + "\"w_handgun\":50,\"w_punisher\":12,\"w_red9\":31,\"w_blacktail\":0,\"w_matilda\":0,\"w_killer7\":7,"
+      + "\"w_handcannon\":50,\"w_shotgun\":50,\"w_rifle\":26,\"w_tmp\":44},\"paused\":0,\"marked\":0}";
+
+  @Test public void weaponsAsPictures() throws Exception {
+    String folder = System.getenv("RE4_ACHV_WEAPON_SHOTS");
+    Assume.assumeTrue(folder != null && !folder.isEmpty());
+    discChalice();
+    CoreMenuLayoutTest.Bridge.achievementsJson = WEAPON_SAMPLE;
+    String only = System.getenv("RE4_ACHV_MENU_LANGUAGES");
+    String[] languages = only != null && !only.isEmpty() ? only.split(",") : new String[] {"de", "en"};
+    for (String language : languages) {
+      try (var controller = Robolectric.buildActivity(Activity.class).create()) {
+        Activity activity = controller.get();
+        Configuration config = new Configuration(activity.getResources().getConfiguration());
+        config.setLocale(Locale.forLanguageTag(language));
+        activity.getResources().updateConfiguration(config, activity.getResources().getDisplayMetrics());
+        CoreMenuLayoutTest.setVersion(activity, "1.3.2");
+        Locale.setDefault(Locale.forLanguageTag(language));
+        CoreMenu menu = menu(activity);
+        Field rootField = CoreMenu.class.getDeclaredField("root");
+        rootField.setAccessible(true);
+        ((View) rootField.get(menu)).setLayoutDirection(config.getLayoutDirection());
+        ViewGroup body = body(menu);
+        show(menu, 0);
+        picture(body, 900, new File(folder, language + "-main-page.png"), 0);
+        show(menu, 8);
+        picture(body, 900, new File(folder, language + "-list-page.png"), 0);
+        // a phone's window (16:9, 737 dp wide)
+        picture(body, 737, new File(folder, language + "-list-page-737dp.png"), 0);
       } finally {
         Locale.setDefault(Locale.US);
       }
