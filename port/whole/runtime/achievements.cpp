@@ -1,7 +1,8 @@
 // Own achievements (1.3.0; the project owner's decision of 11.12.2026: "Die Erfolge sehen klasse aus", the 20 of the
 // proposal builds\workthread-1.2.12-proposals\PROPOSAL-1.2.12.md, its rules, one-time cheats mark the game; Steady aim
 // first left out, then "Steady Aim soll auch sperren, sorry mein Fehler", the same day; nothing of other projects'
-// code). Compiled with the game's flags into libre4_main; patch 0279
+// code). 1.3.2 (the project owner's decision of 12.12.2026, "Ja, so bauen"): ten more, 50 enemies with each of ten
+// weapons, 30 in all, counted exactly (patch 0280). Compiled with the game's flags into libre4_main; patch 0279
 // calls re4_achv_event at the game's own places, the app asks re4_core_achievements (the overlay, the list page).
 //
 // What counts, read where the game itself does it (the same code with every disc: prototype, EU, US, JP, KR):
@@ -15,7 +16,12 @@
 //                       Boat", a giant 0x2B "Giant Slayer", the sewer's creature 0x2C "Pest Control", the old army
 //                       friend 0x39 in r31c "Old Comrade". The killing hit (the enemy's last registered damage,
 //                       cDmgInfo: the game keeps its kind and hit box after the hit is handled): the knife (kind 0x10)
-//                       "Clean Cut", a Ganado's head box (parts 5) by a bullet "Between the Eyes"
+//                       "Clean Cut", a Ganado's head box (parts 5) by a bullet "Between the Eyes"; the weapons
+//                       (1.3.2): the hit's kind with patch 0280's mark (Leon's own gun, 0x80 | the weapon; Luis's
+//                       Red9 in r11c has none) counts for the weapon: Handgun "Standard Issue", Punisher "Straight
+//                       Through", Red9 "Red Carpet", Blacktail "Black Belt", Matilda "Three's a Crowd", Killer7
+//                       "Lucky Seven", Handcannon "Big Bang", Shotgun "Point Blank", Rifle "Long Shot", TMP "Spray
+//                       and Pray", 50 each, every weapon only for itself (re4achv::weaponCounter)
 //   a suplex            em10FSAction, Leon's branch "Ring Time"
 //   the blue medallions stage.cpp, the count of the save's shot ones when it changes: 15 "Feeling Blue"
 //   a treasure          sceAtGetItem (sce_at.cpp), item types 5 and 0xC (the treasure chime): "Magpie"
@@ -54,10 +60,12 @@
 // adds its own (its menu, the recording mode); its sound is the game's own treasure chime (SndCall(0, 0x13),
 // sce_at.cpp), played here in the next game frame.
 //
-// The OUYA (coordinator, 11.12.2026): this file, achievements_state.h and patch 0279 go there unchanged; they need only
-// what both cores have (patches up to 0278 without 0277, health_bars.cpp, photo_mode.cpp, berserker.cpp, cheats.cpp).
+// The OUYA (coordinator, 11.12.2026): this file, achievements_state.h and patches 0279 and 0280 go there unchanged; they
+// need only what both cores have (patches up to 0278 without 0277, health_bars.cpp, photo_mode.cpp, berserker.cpp,
+// cheats.cpp; 0280 changes only em.cpp and pl_wep.cpp, as the OUYA's core has them).
 //
-//   RE4_ACHV_LOG=1   (the PC checks) a line for every enemy death (id, the hit's kind and box, counted or why not) and
+//   RE4_ACHV_LOG=1   (the PC checks) a line for every enemy death (id, the hit's kind, mark and box, counted or why
+//                    not, the weapon's counter) and
 //                    whenever the player starts or stops playing (when an overlay may show)
 //   RE4_ACHV_TEST=1  (the PC checks) a debug start in another room (RE4_START_ROOM) does not mark the game, and the
 //                    app's overlay is played here: the waiting ones taken one by one while the player plays
@@ -126,7 +134,9 @@ long long nowMs()
 const char* kNames[re4achv::kCount + 1] = {"",
     "Out of the Woods", "Her Turn Now", "Island Hopper", "Mission Accomplished", "Bigger Boat", "Giant Slayer",
     "Pest Control", "Old Comrade", "Hunting Season", "Between the Eyes", "Clean Cut", "Ring Time", "Steady Hands",
-    "Survivor's Pride", "Feeling Blue", "Magpie", "Big Spender", "Fairground Ace", "Puppy Love", "Seeing Red"};
+    "Survivor's Pride", "Feeling Blue", "Magpie", "Big Spender", "Fairground Ace", "Puppy Love", "Seeing Red",
+    "Standard Issue", "Straight Through", "Red Carpet", "Black Belt", "Three's a Crowd", "Lucky Seven", "Big Bang",
+    "Point Blank", "Long Shot", "Spray and Pray"};
 
 void path(char* out, size_t size, const char* suffix)
 {
@@ -155,10 +165,18 @@ void load()
         re4_log("achievements: %s unreadable, kept as achievements.json.bad; starting empty", file);
         return;
     }
-    re4_log("achievements: %s: %d of 20 unlocked, %d to show (kills %u, heads %u, knife %u, treasures %u, pesetas "
-            "spent %u)", file, gState.unlockedCount(), gState.pendingCount, (unsigned) gState.counter[re4achv::kKills],
+    re4_log("achievements: %s: %d of %d unlocked, %d to show (kills %u, heads %u, knife %u, treasures %u, pesetas "
+            "spent %u)", file, gState.unlockedCount(), (int) re4achv::kCount, gState.pendingCount,
+            (unsigned) gState.counter[re4achv::kKills],
             (unsigned) gState.counter[re4achv::kHeads], (unsigned) gState.counter[re4achv::kKnife],
             (unsigned) gState.counter[re4achv::kTreasures], (unsigned) gState.counter[re4achv::kSpent]);
+    re4_log("achievements: the weapons: handgun %u, punisher %u, red9 %u, blacktail %u, matilda %u, killer7 %u, "
+            "handcannon %u, shotgun %u, rifle %u, tmp %u", (unsigned) gState.counter[re4achv::kWHandgun],
+            (unsigned) gState.counter[re4achv::kWPunisher], (unsigned) gState.counter[re4achv::kWRed9],
+            (unsigned) gState.counter[re4achv::kWBlacktail], (unsigned) gState.counter[re4achv::kWMatilda],
+            (unsigned) gState.counter[re4achv::kWKiller7], (unsigned) gState.counter[re4achv::kWHandcannon],
+            (unsigned) gState.counter[re4achv::kWShotgun], (unsigned) gState.counter[re4achv::kWRifle],
+            (unsigned) gState.counter[re4achv::kWTmp]);
 }
 
 void loadOnce()
@@ -175,7 +193,7 @@ void save()
     path(tmp, sizeof(tmp), ".tmp");
     static char text[4096];
     int n = re4achv::toJson(gState, text, sizeof(text) - 1);
-    if (n < 0 || n >= (int) sizeof(text) - 1) n = 0;  // (never: 20 ids, 32 to show, 7 counters fit)
+    if (n < 0 || n >= (int) sizeof(text) - 1) n = 0;  // (never: 30 ids, 32 to show, 17 counters fit in ~1200)
     text[n++] = '\n';
     FILE* f = fopen(tmp, "wb");
     bool ok = n > 1 && f && fwrite(text, 1, (size_t) n, f) == (size_t) n;
@@ -211,8 +229,8 @@ void unlocked(int id, const char* why)
 {
     if (gState.unlock(id, (int64_t) time(nullptr))) {
         gDirty = true;
-        re4_log("achievements: unlocked %d \"%s\" (%s) in r%03x at frame %u, %d of 20", id, kNames[id], why,
-                (unsigned) pG->room_id, (unsigned) pG->Frame_cnt, gState.unlockedCount());
+        re4_log("achievements: unlocked %d \"%s\" (%s) in r%03x at frame %u, %d of %d", id, kNames[id], why,
+                (unsigned) pG->room_id, (unsigned) pG->Frame_cnt, gState.unlockedCount(), (int) re4achv::kCount);
         save();
     }
 }
@@ -223,9 +241,9 @@ void counted(re4achv::Counter c, uint32_t n, bool best = false)
     const int k = best ? gState.best(c, n, (int64_t) time(nullptr), ids) : gState.add(c, n, (int64_t) time(nullptr), ids);
     gDirty = true;
     for (int i = 0; i < k; i++) {
-        re4_log("achievements: unlocked %d \"%s\" (%s %u) in r%03x at frame %u, %d of 20", ids[i], kNames[ids[i]],
+        re4_log("achievements: unlocked %d \"%s\" (%s %u) in r%03x at frame %u, %d of %d", ids[i], kNames[ids[i]],
                 re4achv::kCounterNames[c], (unsigned) gState.counter[c], (unsigned) pG->room_id,
-                (unsigned) pG->Frame_cnt, gState.unlockedCount());
+                (unsigned) pG->Frame_cnt, gState.unlockedCount(), (int) re4achv::kCount);
     }
     if (k) save();
 }
@@ -244,20 +262,28 @@ bool bullet(int kind)
 void kill(const cEm* em, bool blocked, bool clean)
 {
     const int kind = em->dmg.m_Wep;
+    const int mark = em->dmg.m_Padding03;  // patch 0280: 0x80 | the weapon, Leon's own gun made the hit
+    const int weapon = re4achv::weaponCounter(kind, mark);
     const YARARE_INFO* box = em->dmg.m_pDamageYarare;
     const int part = box ? box->parts_no : -1;
     const bool leon = pG->pl_type == 0;
     const bool head = ganado(em->id) && part == 5 && bullet(kind);
     if (logOn()) {
-        re4_log("achievements: enemy 0x%02x died in r%03x at frame %u: hit kind 0x%02x, box %d, hit state %d/%d; %s",
-                em->id, (unsigned) pG->room_id, (unsigned) pG->Frame_cnt, kind, part, em->dmg.m_Flag, em->dmg.m_Timer,
+        re4_log("achievements: enemy 0x%02x died in r%03x at frame %u: hit kind 0x%02x, mark 0x%02x, box %d, hit state "
+                "%d/%d; %s%s%s", em->id, (unsigned) pG->room_id, (unsigned) pG->Frame_cnt, kind, mark, part,
+                em->dmg.m_Flag, em->dmg.m_Timer,
                 !leon ? "not Leon" : blocked ? (marked() ? "the save is marked" : "a cheat blocks")
-                : kind == 0x10 ? "counted, the knife" : head ? "counted, a head shot" : "counted");
+                : kind == 0x10 ? "counted, the knife" : head ? "counted, a head shot" : "counted",
+                !leon || blocked || weapon < 0 ? "" : ", weapon ", !leon || blocked || weapon < 0 ? ""
+                : re4achv::kCounterNames[weapon]);
     }
     if (!leon || blocked) {
         return;
     }
     counted(re4achv::kKills, 1);
+    if (weapon >= 0) {
+        counted((re4achv::Counter) weapon, 1);
+    }
     if (kind == 0x10) {
         counted(re4achv::kKnife, 1);
     }
