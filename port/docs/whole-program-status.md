@@ -1026,6 +1026,66 @@ Sprachpaket von rechts nach links, Regeln und Format in `sprachpakete.md` („Ar
   pixelgleich wie vorher. Die Speicherkarten-Frage beim Start bleibt englisch (wie beim Russischen). Nicht
   geprüft: Gerät, Disc 2, Ada/Söldner-Texte, Android-Import der ZIP.
 
+## 1.3.2 (ab 12.12.2026, Branch `update-13x` auf 1.3.1 = 7d56ea76)
+
+versionName 1.3.2, versionCode 146, Releasetext `port/android-decomp/docs/releases/v1.3.2.md`. Unter-Sitzung „Update
+1.3.x“ des Koordinators (Worktree RE4-wt116, WSL `~/re4-wt116`, Läufe in `~/u13x`), nur lokal; RE4-Fixed master per
+Fast-Forward, Push und Tags nur auf Wort des Projektinhabers über den Koordinator. OUYA und Windows unverändert.
+
+- **Zehn Waffen-Erfolge, 30 insgesamt** (Projektinhaber, 12.12.2026: „Basiserfolge wie ‚50 Gegner mit Waffe X
+  getötet‘“; dann „Nimm nur 10 Waffen, dann sind wir auf geraden 30. Wir nehmen: Handgun, Punisher, Red9, Blacktail,
+  Matilda, Killer7, Handcannon, Shotgun, Rifle, TMP. … Das Messer nimm nicht dazu.“; zum Vorschlag „Ja, so bauen“: zwei
+  Spalten, die Namen, roter Kelch für die Handcannon, exakte Zählung mit Patch 0280). Ids 21–30, je 50 Besiegte:
+  Standard Issue/Dienstwaffe (Pistole), Straight Through/Glatter Durchschuss (Punisher), Red Carpet/Roter Teppich
+  (Red9), Black Belt/Schwarzer Gürtel (Blacktail), Three's a Crowd/Dreierpack (Matilda), Lucky Seven/Glückssieben
+  (Killer7), Big Bang/Urknall (Handcannon, rot), Point Blank/Aus nächster Nähe (Schrotflinte), Long Shot/Aus der Ferne
+  (Gewehr), Spray and Pray/Kugelhagel (TMP). Jede Waffe zählt nur für sich (Riot Gun und Striker nicht für die
+  Schrotflinte, halbautomatisches Gewehr nicht fürs Gewehr, Chicago Typewriter nicht für die TMP); Varianten mit
+  derselben Waffennummer zählen mit (Punisher 0x21/0x22 und die freie 0x40 der Medaillen: 1; Killer7 0x2A/0x2B: 6; TMP
+  mit Schaft 0x30–0x33/0x3E: 0xB; Gewehr mit Zielfernrohr 0x2E/0x6B/0x99: 9; `item.cpp wep_info`). Dieselben Regeln wie
+  die anderen Zähler (nur Leon in seiner Geschichte, Cheat-Sperre, markierter Spielstand); neue Zähler beginnen bei 0,
+  Dateien von 1.3.0/1.3.1 lesen sich weiter (fehlende Zähler 0).
+  - **Patch 0280** (`em.cpp`, `pl_wep.cpp`): `cDmgInfo` merkt sich die Art des letzten Treffers (`m_Wep` = die
+    Waffennummer des Spiels), aber nicht, wer schoss; Luis schießt in r11c mit derselben Art 3 wie die Red9
+    (`pl14.cpp` `PlWepHitCheck2(0, …, 3, …)`). Das vierte Byte `m_Padding03` benutzt das Spiel nirgends (gesucht):
+    `cDmgInfo::set` (6 Argumente) löscht es, `PlWepHitCheck2` setzt es auf 0x80 | Waffe, wenn der Spieler übergeben
+    wird (nur Leons Waffen in `src/wep`, `src/wep17`; Luis, Explosionen, Gegner und Räume übergeben 0). Freigabe 0280:
+    in allen Branches und allen Ordnern auf PC und WSL war 0279 die höchste Nummer (12.12.2026 geprüft).
+  - Kern: `achievements_state.h` (kCount 30, 10 Zähler `w_handgun` … `w_tmp`, Ziele, `re4achv::weaponCounter(kind,
+    mark)`: zählt nur, wenn Markierung und Art dieselbe Waffe nennen), `achievements.cpp` (`kill()` zählt die Waffe,
+    Log „mark 0x..“ und „weapon w_…“, Logzeilen „von %d“ mit kCount). Host-Test 55 Prüfungen (vorher 41): jede der
+    zehn mit Markierung, ohne Markierung keine (Luis), fremde Markierung keine, Messer, Striker, Riot Gun,
+    halbautomatisches Gewehr, Chicago Typewriter, Broken Butterfly, Rakete, Mine, Granate keine; 50. Kill schaltet frei;
+    volle Datei passt in den 4096-Byte-Puffer; Datei von 1.3.1 und 1.3.2 lesen.
+  - App: `Achievements` (COUNT 30, Gruppe WEAPONS, 17 Zähler), Liste: Gruppe „Waffen“ zwei nebeneinander
+    (`MenuLayout.Buttons(…, 2, 2)`: Name und Text je bis zwei Zeilen; deutsche Texte bleiben zweispaltig),
+    Rücksetz-Frage mit `%1$d` statt einer festen 20 (alle 11 Sprachen), 21 neue Texte in 11 Sprachen
+    (`check_translations.py`: 792 Texte, alle Sprachen ok). `CoreMenuLayoutTest.achievementsWeaponsInTwoColumns`:
+    11 Sprachen, Schrift 1/1,15/1,3, bei 737/878/960 dp zwei Spalten gleicher Breite, in Reihenfolge, Arabisch von
+    rechts, nichts abgeschnitten, D-Pad quer hin und zurück, hoch und runter, aus der Gruppe darüber in die erste
+    Reihe; bei 600/480/320 dp bleiben es (nach der Schätzung von `Buttons`) ebenfalls zwei Spalten mit mehr Zeilen,
+    nichts abgeschnitten (so schmale Menüs hat kein Querformat-Handy).
+  - PC-Prüfung echter Schüsse (i686, Debug-Disc, r101 Dorf, Leon platziert, `RE4_TEST_WEAPON` mit endloser Munition,
+    Zielhilfe `RE4_TEST_AIM=2`, Zielen/Schießen/Nachladen per `RE4_PAD_FREE_SCRIPT`, Leben gehalten mit
+    `RE4_TEST_LIFE`, `RE4_ACHV_LOG=1`): Pistole 8 Tode (Art 0x02, Markierung 0x82, alle für w_handgun; mit Startstand
+    45 „Standard Issue“ beim 50.), Punisher 7 (0x01/0x81), Red9 12 (0x03/0x83), Blacktail 11 (0x04/0x84), Matilda 8
+    (0x11/0x91), Killer7 als Variante 0x2B 15 (0x06/0x86), Handcannon 14 (0x0F/0x8F; mit Startstand 47 „Big Bang“),
+    Schrotflinte 12 (0x07/0x87), TMP 6 (0x0B/0x8B); Riot Gun 17 (0x21/0xA1) und Striker 16 (0x08/0x88) zählen für
+    keine Waffe. Jeder Tod zählt weiter für „Hunting Season“. Hinweis zu 1.3.0: dort stehen „Pistole 0x01,
+    Schrotflinte 0x03“; das waren Testarten von `RE4_TEST_EM_KILL_KIND`, echte Schüsse tragen die Waffennummer (Pistole
+    2, Schrotflinte 7).
+  - Gewehr (Zielfernrohr ohne Zielhilfe; Leon die ganze Zeit im Visier, alle 50 Bilder ein Schuss, vier
+    Blickrichtungen): 18 Tode (0x09/0x89, w_rifle), davon 4 mit Typ 1 (0x6B, mit angebautem Zielfernrohr). Mit
+    `RE4_TEST_STUN` geht es nicht: dessen Nahkampf-Hinweis nimmt das A.
+  - Luis in r11c (Hütte, Belagerung mit `RE4_TEST_AT_EXEC=free+30:3` gestartet, Leon mit der Red9): 26 Tode, 14 von
+    Leon (0x03/0x83, w_red9), 11 von Luis (0x03/0x00: für „Hunting Season“ ja, für keine Waffe), ein Tritt (0x14,
+    keine Waffe); ohne Leons Schüsse 4 Tode durch Luis, keiner für die Red9.
+  - Gerät ungeprüft. Kern-Build nötig. Nächster freier Patch 0281. OUYA: Kernteil passt unverändert (Übergabe im
+    Notizordner des Koordinators, `achievements-ouya-port.md` Abschnitt 7, `achievements-weapons-ouya.diff`).
+  - Bilder (nur lokal, enthalten Spielgrafik): `builds\update-1.3.x\1.3.2` (`menu`: Haupt- und Erfolgsseite de/en,
+    900 dp und 737 dp; `overlay`: Einblendungen „Dienstwaffe“/„Standard Issue“ 16:9 und „Urknall“/„Big Bang“ mit rotem
+    Kelch 20:9), erzeugt von `AchievementsTest.weaponsAsPictures` (`RE4_ACHV_WEAPON_SHOTS`) und `overlayAsPictures`.
+
 ## 1.3.1 (ab 11.12.2026, Branch `workthread-131` auf 1.3.0 = dd6efc3a)
 
 versionName 1.3.1, versionCode 145, Releasetext `port/android-decomp/docs/releases/v1.3.1.md`. 1.3.0 ist veröffentlicht
