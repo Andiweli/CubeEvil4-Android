@@ -1,0 +1,32 @@
+# Port patch (1.3.2; the project owner's decision of 12.12.2026: ten weapon achievements, "Besiege 50 Gegner mit ...",
+# counted exactly: "Exakte Zählung mit Patch 0280"; a port feature, not a bug of the prototype). The damage info
+# (cDmgInfo, em.h) keeps the kind of the last hit (m_Wep) but not who made it: Luis's shots in r11c use the Red9's
+# kind 3 as well. Its fourth byte (m_Padding03) is never used by the game; the hit's registration (cDmgInfo::set)
+# clears it, and PlWepHitCheck2 marks it 0x80 | the weapon when the player's own gun made the hit (only Leon's weapons,
+# src/wep and src/wep17, pass the player; Luis, the blasts, the enemies and the rooms pass 0). EmSetDieCnt's
+# re4_achv_event (patch 0279) reads it with the kind (runtime/achievements.cpp). Nothing of the game's own behaviour
+# changes.
+--- a/src/game/em.cpp
++++ b/src/game/em.cpp
+@@ -437,6 +437,7 @@
+     m_Flag = flag | 1;
+     m_Timer = timer;
+     m_Wep = wep;
++    m_Padding03 = 0; /* port (patch 0280): not Leon's own hit until PlWepHitCheck2 marks it (runtime/achievements.cpp) */
+     m_PosFrom = *pos;
+     m_Dist = dist;
+     m_pDamageYarare = pYarare;
+--- a/src/game/pl_wep.cpp
++++ b/src/game/pl_wep.cpp
+@@ -350,6 +350,11 @@
+         }
+         if (!(dmg->m_Flag & 1)) {
+             dmg->set(0, 10, weapon_no, pPos, part->len, part);
++            /* port (patch 0280): Leon's own gun (only his weapons pass the player, Luis and the blasts pass 0) marks
++               the hit 0x80 | its weapon for the weapon achievements (runtime/achievements.cpp) */
++            if (pl != 0) {
++                dmg->m_Padding03 = (u8) (0x80 | weapon_no);
++            }
+             if (part->flag & YAT_FLAG_THROUGH) {
+                 dmg->m_Flag |= 0x20;
+             }

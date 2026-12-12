@@ -1,14 +1,17 @@
 // Own achievements (1.3.0; the project owner's decision of 11.12.2026: 20 own achievements with an overlay and a list in
-// the app menu, the rules of the proposal; the cheats' rule of the same day below): what is unlocked (with the time),
+// the app menu, the rules of the proposal; the cheats' rule of the same day below; 1.3.2, the decision of 12.12.2026:
+// ten more, 50 enemies with each of ten weapons, 30 in all): what is unlocked (with the time),
 // what is still to be shown, the counters and which cheats pause them, without the game. runtime/achievements.cpp
 // feeds it the game's events and keeps it in the app's files (achievements.json in the data folder, never inside a
 // save); tests/achievements_test.cpp checks it on the PC. The app reads the same text (CoreBridge.achievementsState, PlayerBackup) and shows the names and texts itself.
 //
 // The file (format 1), one line:
 //   {"format":1,"unlocked":[[id,seconds],...],"pending":[id,...],"counters":{"kills":n,"heads":n,"knife":n,
-//    "suplex":n,"treasures":n,"spent":n,"medals":n}}
+//    "suplex":n,"treasures":n,"spent":n,"medals":n,"w_handgun":n,"w_punisher":n,"w_red9":n,"w_blacktail":n,
+//    "w_matilda":n,"w_killer7":n,"w_handcannon":n,"w_shotgun":n,"w_rifle":n,"w_tmp":n}}
 // `seconds` the unlock's time since 1970 (UTC), `pending` the unlocked ones the overlay has not shown yet, in order.
-// Unknown keys are left out, a missing one is 0; ids outside 1..20 and repeated ones are dropped.
+// Unknown keys are left out, a missing one is 0 (a file of 1.3.0/1.3.1 reads with the weapons' counters at 0); ids
+// outside 1..30 and repeated ones are dropped.
 #pragma once
 
 #include <stdint.h>
@@ -17,17 +20,26 @@
 
 namespace re4achv {
 
-enum { kCount = 20, kMaxPending = 32 };
+enum { kCount = 30, kMaxPending = 32 };
 
 enum Id {
     kOutOfTheWoods = 1, kHerTurnNow, kIslandHopper, kMissionAccomplished, kBiggerBoat, kGiantSlayer, kPestControl,
     kOldComrade, kHuntingSeason, kBetweenTheEyes, kCleanCut, kRingTime, kSteadyHands, kSurvivorsPride, kFeelingBlue,
-    kMagpie, kBigSpender, kFairgroundAce, kPuppyLove, kSeeingRed
+    kMagpie, kBigSpender, kFairgroundAce, kPuppyLove, kSeeingRed,
+    // 1.3.2: 50 enemies with one weapon (its own counter)
+    kStandardIssue, kStraightThrough, kRedCarpet, kBlackBelt, kThreesACrowd, kLuckySeven, kBigBang, kPointBlank,
+    kLongShot, kSprayAndPray
 };
 
-enum Counter { kKills, kHeads, kKnife, kSuplex, kTreasures, kSpent, kMedals, kCounters };
+enum Counter {
+    kKills, kHeads, kKnife, kSuplex, kTreasures, kSpent, kMedals,
+    kWHandgun, kWPunisher, kWRed9, kWBlacktail, kWMatilda, kWKiller7, kWHandcannon, kWShotgun, kWRifle, kWTmp,
+    kCounters
+};
 
-static const char* const kCounterNames[kCounters] = {"kills", "heads", "knife", "suplex", "treasures", "spent", "medals"};
+static const char* const kCounterNames[kCounters] = {"kills", "heads", "knife", "suplex", "treasures", "spent", "medals",
+    "w_handgun", "w_punisher", "w_red9", "w_blacktail", "w_matilda", "w_killer7", "w_handcannon", "w_shotgun", "w_rifle",
+    "w_tmp"};
 
 // The achievements a counter unlocks and their goals (the app shows "n / goal" under them)
 struct Goal {
@@ -38,7 +50,37 @@ struct Goal {
 static const Goal kGoals[] = {
     {kKills, kHuntingSeason, 100}, {kHeads, kBetweenTheEyes, 50}, {kKnife, kCleanCut, 25}, {kSuplex, kRingTime, 10},
     {kTreasures, kMagpie, 30},     {kSpent, kBigSpender, 500000}, {kMedals, kFeelingBlue, 15},
+    {kWHandgun, kStandardIssue, 50}, {kWPunisher, kStraightThrough, 50}, {kWRed9, kRedCarpet, 50},
+    {kWBlacktail, kBlackBelt, 50},   {kWMatilda, kThreesACrowd, 50},     {kWKiller7, kLuckySeven, 50},
+    {kWHandcannon, kBigBang, 50},    {kWShotgun, kPointBlank, 50},       {kWRifle, kLongShot, 50},
+    {kWTmp, kSprayAndPray, 50},
 };
+
+// The weapon a kill counts for (1.3.2), -1: none. `kind` the enemy's last hit (cDmgInfo m_Wep, the game's weapon
+// number), `mark` its fourth byte (patch 0280: 0x80 | the weapon when Leon's own gun made that hit, 0 otherwise). Both
+// must agree: Luis's Red9 kind 3 in r11c carries no mark, and a later hit of another kind replaces the mark. The ten
+// weapons of the project owner (12.12.2026), each only for itself: their variants share the number (Punisher 0x21/0x22
+// and the medallions' free one 0x40: 1; Killer7 0x2A/0x2B: 6; the TMP with its stock: 0xB; the rifle with its scope: 9;
+// item.cpp wep_info). Not: the knife 0x10 (the owner: "Das Messer nimm nicht dazu"), the Broken Butterfly 5, the
+// Striker 8, the semi-auto rifle 0xA, the Chicago Typewriter 0xC, the Riot gun 0x21, the rocket 0xD, the mine 0xE,
+// the grenades.
+inline int weaponCounter(int kind, int mark)
+{
+    if (!(mark & 0x80) || (mark & 0x7F) != kind) return -1;
+    switch (kind) {
+    case 0x02: return kWHandgun;
+    case 0x01: return kWPunisher;
+    case 0x03: return kWRed9;
+    case 0x04: return kWBlacktail;
+    case 0x11: return kWMatilda;
+    case 0x06: return kWKiller7;
+    case 0x0F: return kWHandcannon;
+    case 0x07: return kWShotgun;
+    case 0x09: return kWRifle;
+    case 0x0B: return kWTmp;
+    }
+    return -1;
+}
 
 // The cheats that pause the achievements (the project owner, 11.12.2026: those of the cheat page's sections PLAYER,
 // WEAPONS and GENERAL & INVENTORY; ENEMIES & ENVIRONMENT and everything under it never do; then "Steady Aim soll auch
