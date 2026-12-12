@@ -129,12 +129,29 @@ public class AchievementsOuyaTest {
     // --- the file ------------------------------------------------------------------------------------------------
 
     @Test
-    public void nineteenWithoutSeeingRed() {
-        assertEquals(19, Achievements.ALL.length);
+    public void twentyNineWithoutSeeingRed() {
+        // 1..19 and (1.3.2-OUYA) the ten weapons 21..30; "Seeing Red" (20) left out
+        assertEquals(29, Achievements.ALL.length);
         assertEquals(Achievements.SHOWN, Achievements.ALL.length);
-        for (int i = 0; i < Achievements.ALL.length; i++)
-            assertEquals(i + 1, Achievements.ALL[i].id);
+        assertEquals(30, Achievements.COUNT);
+        for (int i = 0; i < Achievements.ALL.length; i++) {
+            assertEquals(i < 19 ? i + 1 : i + 2, Achievements.ALL[i].id);
+            assertTrue(Achievements.def(Achievements.ALL[i].id) == Achievements.ALL[i]);
+        }
+        String[] weapons = {"w_handgun", "w_punisher", "w_red9", "w_blacktail", "w_matilda", "w_killer7",
+                "w_handcannon", "w_shotgun", "w_rifle", "w_tmp"};
+        for (int id = 21; id <= 30; id++) {
+            Achievements.Def d = Achievements.def(id);
+            assertEquals(Achievements.WEAPONS, d.group);
+            assertEquals(weapons[id - 21], d.counter);
+            assertEquals(50, d.goal);
+            assertEquals(id == 27, d.hard);  // "Big Bang", the Handcannon: the red chalice
+            assertFalse(d.secret);
+        }
+        assertEquals(17, Achievements.COUNTERS.length);
+        assertEquals(Achievements.WEAPONS + 1, Achievements.GROUP_NAMES.length);
         assertNull(Achievements.def(20));
+        assertNull(Achievements.def(31));
         assertNull(Achievements.def(0));
         Achievements.State s = Achievements.parse(SAMPLE);
         assertNotNull(s);
@@ -148,6 +165,17 @@ public class AchievementsOuyaTest {
         assertEquals(.48f, Achievements.fraction(Achievements.def(11), s), 1e-6f);  // 12 / 25
         // an export gives the main app its 20 back
         assertTrue(Achievements.toJson(s).contains("[20,1797100000]"));
+        // a 1.3.0 file (no weapon counters) loads with them at 0; the weapons' counters and unlocks go through
+        assertEquals(0L, s.counter("w_handcannon"));
+        Achievements.State w = Achievements.parse("{\"format\":1,\"unlocked\":[[1,100],[27,900],[30,800]],"
+                + "\"counters\":{\"kills\":300,\"w_handcannon\":50,\"w_tmp\":61,\"w_red9\":12}}");
+        assertEquals(3, w.unlocked());
+        assertEquals(27, w.last());
+        assertEquals("12 / 50", Achievements.progress(Achievements.def(23), w, Locale.ENGLISH));
+        assertEquals(1f, Achievements.fraction(Achievements.def(30), w), 0f);
+        String back = Achievements.toJson(w);
+        assertTrue(back, back.contains("\"w_handcannon\":50") && back.contains("\"w_red9\":12"));
+        assertTrue(back, back.contains("[27,900]"));
     }
 
     @Test
@@ -454,9 +482,9 @@ public class AchievementsOuyaTest {
         assertEquals(1, count(body(menu), AchievementViews.Entry.class));
         boolean line = false;
         for (String t : home)
-            line |= t.contains("7 / 19 unlocked") && t.contains("Last: Puppy Love");
+            line |= t.contains("7 / 29 unlocked") && t.contains("Last: Puppy Love");
         assertTrue(home.toString(), line);
-        // the list page: 19 rows (no "Seeing Red"), the locked secret ones as "???"
+        // the list page: 29 rows (no "Seeing Red"), the locked secret ones as "???", the group "Weapons"
         show(menu, OuyaMenu.ACHIEVEMENTS);
         List<String> list = new ArrayList<String>();
         texts(body(menu), list);
@@ -467,13 +495,15 @@ public class AchievementsOuyaTest {
         assertFalse(list.contains("Pest Control"));
         assertEquals(2, Collections.frequency(list, "???"));
         assertTrue(list.contains("37 / 50"));
-        assertTrue(list.contains("7 / 19 unlocked"));
+        assertTrue(list.contains("7 / 29 unlocked"));
+        assertTrue(list.contains("WEAPONS") && list.contains("Big Bang") && list.contains("Spray and Pray"));
+        assertTrue(list.contains("Defeat 50 enemies with the Handcannon"));
         assertTrue(list.contains("Pop-ups · On") || list.toString().contains("Pop-ups"));
         assertTrue(list.contains("Reset…"));
         int rows = 0;
         for (Achievements.Def d : Achievements.ALL)
             rows += list.contains(d.secret && d.id != 19 ? "???" : activity.getString(d.name)) ? 1 : 0;
-        assertEquals(19, rows);
+        assertEquals(29, rows);
         // the cheat page: the line only while a game-changing cheat is on (bit 1) or the game is marked (bit 2)
         show(menu, OuyaMenu.CHEATS);
         List<String> cheats = new ArrayList<String>();
@@ -647,6 +677,96 @@ public class AchievementsOuyaTest {
         }
     }
 
+    /** The group "Weapons" (1.3.2-OUYA, the main app's layout B): two to a row, equally wide and high, the Handcannon's
+     *  red, mirrored in Arabic; the texts not cut (no line limit); the reset question names 29. */
+    @Test
+    public void theWeaponsTwoToARow() throws Exception {
+        Natives.state = "{\"format\":1,\"unlocked\":[[27,1797200000]],\"counters\":{\"w_red9\":12}}";
+        for (String language : new String[] {"en", "de", "ar", "ru"}) {
+            try {
+                RuntimeEnvironment.setQualifiers((language.equals("en") ? "" : language + "-")
+                        + "w960dp-h540dp-land-mdpi");
+                Locale.setDefault(new Locale(language));
+                Activity activity = Robolectric.buildActivity(Activity.class).create().get();
+                OuyaMenu menu = new OuyaMenu(activity, host());
+                show(menu, OuyaMenu.ACHIEVEMENTS);
+                ViewGroup body = body(menu);
+                body.measure(View.MeasureSpec.makeMeasureSpec(900, View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+                body.layout(0, 0, 900, body.getMeasuredHeight());
+                List<View> rows = new ArrayList<View>();
+                for (int id = 21; id <= 30; id++) {
+                    View row = rowOf(body, activity.getString(Achievements.def(id).name));
+                    assertNotNull(language + " " + id, row);
+                    rows.add(row);
+                }
+                for (int i = 0; i < 10; i += 2) {
+                    View first = rows.get(i), second = rows.get(i + 1);
+                    assertTrue(language, first.getParent() == second.getParent());
+                    assertEquals(language, 2, ((ViewGroup) first.getParent()).getChildCount());
+                    assertEquals(language, first.getTop(), second.getTop());
+                    assertEquals(language, first.getHeight(), second.getHeight());
+                    assertTrue(language, Math.abs(first.getWidth() - second.getWidth()) <= 1);
+                    assertTrue(language, first.getWidth() > 380);
+                    // left to right 21 | 22, right to left 22 | 21
+                    if (language.equals("ar"))
+                        assertTrue(language, second.getRight() <= first.getLeft());
+                    else
+                        assertTrue(language, first.getRight() <= second.getLeft());
+                    assertTrue(first.isFocusable() && second.isFocusable());
+                    if (i > 0)
+                        assertTrue(rows.get(i - 2).getParent() != first.getParent());
+                }
+                // the texts in full (no line limit, nothing ellipsized)
+                for (View row : rows)
+                    assertNoCut(row);
+                // the reset question names the OUYA's 29
+                switchOf(body, activity.getString(R.string.ingame_achv_reset)).performClick();
+                android.app.AlertDialog asked = (android.app.AlertDialog)
+                        org.robolectric.shadows.ShadowDialog.getLatestDialog();
+                String question = org.robolectric.Shadows.shadowOf(asked).getMessage().toString();
+                assertFalse(question, question.contains("%"));
+                assertTrue(question, question.contains(String.format(new Locale(language), "%d", 29)));
+                asked.dismiss();
+            } finally {
+                RuntimeEnvironment.setQualifiers("w960dp-h540dp-land-mdpi");
+                Locale.setDefault(Locale.US);
+            }
+        }
+        // the Handcannon's chalice red: the same one as the hard ones
+        assertTrue(Achievements.def(27).hard);
+    }
+
+    /** The row (an achievement's card) whose name is `name`. */
+    static View rowOf(View v, String name) {
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            if (g.isFocusable() && g.getContentDescription() != null
+                    && g.getContentDescription().toString().startsWith(name + ". "))
+                return g;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View r = rowOf(g.getChildAt(i), name);
+                if (r != null)
+                    return r;
+            }
+        }
+        return null;
+    }
+
+    static void assertNoCut(View v) {
+        if (v instanceof TextView) {
+            TextView t = (TextView) v;
+            assertNull(t.getText().toString(), t.getEllipsize());
+            assertEquals(t.getText().toString(), Integer.MAX_VALUE, t.getMaxLines());
+            if (t.getLayout() != null)
+                for (int l = 0; l < t.getLayout().getLineCount(); l++)
+                    assertEquals(t.getText().toString(), 0, t.getLayout().getEllipsisCount(l));
+        }
+        if (v instanceof ViewGroup)
+            for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++)
+                assertNoCut(((ViewGroup) v).getChildAt(i));
+    }
+
     @Test
     public void withoutTheGameNoneUnlocked() throws Exception {
         Activity activity = Robolectric.buildActivity(Activity.class).create().get();
@@ -654,7 +774,7 @@ public class AchievementsOuyaTest {
         show(menu, OuyaMenu.ACHIEVEMENTS);
         List<String> list = new ArrayList<String>();
         texts(body(menu), list);
-        assertTrue(list.toString(), list.contains("0 / 19 unlocked"));
+        assertTrue(list.toString(), list.contains("0 / 29 unlocked"));
         assertEquals(3, Collections.frequency(list, "???"));
     }
 

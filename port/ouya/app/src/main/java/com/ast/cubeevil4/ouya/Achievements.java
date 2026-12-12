@@ -22,14 +22,17 @@ import java.util.regex.Pattern;
  * <p>The OUYA has 19 of the main app's 20: "Seeing Red" (20, a chapter on the Berserker difficulty) is left out, the
  * OUYA has no Berserker (the coordinator's order of 11.12.2026). The core is the main app's, unchanged: number 20 stays
  * in the file (an import from the main app keeps it, an export gives it back), it is only never shown or counted here.
+ * 1.3.2-OUYA (the main app's 1.3.2, the owner's decision of 12.12.2026): ten more, 50 enemies with each of ten weapons
+ * (21..30, patch 0280: Leon's own hits), the group "Weapons" two to a row, the Handcannon's with the red chalice; 29 on
+ * the OUYA.
  */
 final class Achievements {
-    /** The core's numbers 1..20 (runtime/achievements_state.h): the arrays' size. */
-    static final int COUNT = 20;
+    /** The core's numbers 1..30 (runtime/achievements_state.h): the arrays' size. */
+    static final int COUNT = 30;
     /** "Seeing Red", the main app's Berserker one: not on the OUYA. */
     static final int BERSERKER = 20;
-    /** The OUYA's own: "x / 19". */
-    static final int SHOWN = 19;
+    /** The OUYA's own: "x / 29" (the core's 30 without "Seeing Red"). */
+    static final int SHOWN = 29;
     /** The file in the data folder (the game's root), the core's; the ZIP export carries it, "Delete All Data" deletes
      *  it. */
     static final String FILE = "achievements.json";
@@ -37,9 +40,10 @@ final class Achievements {
      *  default. */
     static final String POPUPS = "achievementPopups", SOUND = "achievementSound";
 
-    static final int PROGRESS = 0, BOSSES = 1, SKILL = 2, COLLECTING = 3, SPECIAL = 4;
+    static final int PROGRESS = 0, BOSSES = 1, SKILL = 2, COLLECTING = 3, SPECIAL = 4, WEAPONS = 5;
     static final int[] GROUP_NAMES = {R.string.ingame_achv_group_progress, R.string.ingame_achv_group_bosses,
-            R.string.ingame_achv_group_skill, R.string.ingame_achv_group_collecting, R.string.ingame_achv_group_special};
+            R.string.ingame_achv_group_skill, R.string.ingame_achv_group_collecting, R.string.ingame_achv_group_special,
+            R.string.ingame_achv_group_weapons};
 
     /** One achievement: its number, group, hard (the red chalice), secret ("???" until unlocked), counter and goal
      *  (null, 0: none), name and text. */
@@ -62,7 +66,7 @@ final class Achievements {
         }
     }
 
-    /** The OUYA's 19 in the order of their numbers (the core's runtime/achievements_state.h), without 20. */
+    /** The OUYA's 29 in the order of their numbers (the core's runtime/achievements_state.h), without 20. */
     static final Def[] ALL = {
             new Def(1, PROGRESS, false, false, null, 0, R.string.ingame_achv_1, R.string.ingame_achv_1_text),
             new Def(2, PROGRESS, false, false, null, 0, R.string.ingame_achv_2, R.string.ingame_achv_2_text),
@@ -83,10 +87,26 @@ final class Achievements {
             new Def(17, COLLECTING, false, false, "spent", 500000, R.string.ingame_achv_17, R.string.ingame_achv_17_text),
             new Def(18, SPECIAL, false, false, null, 0, R.string.ingame_achv_18, R.string.ingame_achv_18_text),
             new Def(19, SPECIAL, false, true, null, 0, R.string.ingame_achv_19, R.string.ingame_achv_19_text),
+            // 1.3.2-OUYA: 50 enemies with each of ten weapons (the main app's 21..30)
+            new Def(21, WEAPONS, false, false, "w_handgun", 50, R.string.ingame_achv_21, R.string.ingame_achv_21_text),
+            new Def(22, WEAPONS, false, false, "w_punisher", 50, R.string.ingame_achv_22, R.string.ingame_achv_22_text),
+            new Def(23, WEAPONS, false, false, "w_red9", 50, R.string.ingame_achv_23, R.string.ingame_achv_23_text),
+            new Def(24, WEAPONS, false, false, "w_blacktail", 50, R.string.ingame_achv_24, R.string.ingame_achv_24_text),
+            new Def(25, WEAPONS, false, false, "w_matilda", 50, R.string.ingame_achv_25, R.string.ingame_achv_25_text),
+            new Def(26, WEAPONS, false, false, "w_killer7", 50, R.string.ingame_achv_26, R.string.ingame_achv_26_text),
+            new Def(27, WEAPONS, true, false, "w_handcannon", 50, R.string.ingame_achv_27, R.string.ingame_achv_27_text),
+            new Def(28, WEAPONS, false, false, "w_shotgun", 50, R.string.ingame_achv_28, R.string.ingame_achv_28_text),
+            new Def(29, WEAPONS, false, false, "w_rifle", 50, R.string.ingame_achv_29, R.string.ingame_achv_29_text),
+            new Def(30, WEAPONS, false, false, "w_tmp", 50, R.string.ingame_achv_30, R.string.ingame_achv_30_text),
     };
 
-    /** One of the OUYA's 19, null for 20 (Berserker) and anything else. */
-    static Def def(int id) { return id >= 1 && id <= ALL.length ? ALL[id - 1] : null; }
+    /** One of the OUYA's 29, null for 20 (Berserker) and anything else. */
+    static Def def(int id) {
+        for (Def d : ALL)
+            if (d.id == id)
+                return d;
+        return null;
+    }
 
     /** The core's state (the file's text with "paused" and "marked"). */
     static final class State {
@@ -96,7 +116,7 @@ final class Achievements {
         /** A cheat blocks them now; the game is marked (a one-time cheat button, the debug menu or a debug start). */
         boolean paused, marked;
 
-        /** How many of the OUYA's 19 are unlocked (20 is not counted). */
+        /** How many of the OUYA's 29 are unlocked (20 is not counted). */
         int unlocked() {
             int n = 0;
             for (Def d : ALL)
@@ -110,7 +130,7 @@ final class Achievements {
             return v == null ? 0 : v;
         }
 
-        /** The last one of the 19 unlocked (0: none). */
+        /** The last one of the 29 unlocked (0: none). */
         int last() {
             int best = 0;
             for (Def d : ALL)
@@ -196,7 +216,10 @@ final class Achievements {
     }
 
     /** The counters' names in the file's order (runtime/achievements_state.h). */
-    static final String[] COUNTERS = {"kills", "heads", "knife", "suplex", "treasures", "spent", "medals"};
+    static final String[] COUNTERS = {"kills", "heads", "knife", "suplex", "treasures", "spent", "medals",
+            // 1.3.2-OUYA: the kills with each of the ten weapons (patch 0280: Leon's own hits only)
+            "w_handgun", "w_punisher", "w_red9", "w_blacktail", "w_matilda", "w_killer7", "w_handcannon", "w_shotgun",
+            "w_rifle", "w_tmp"};
 
     /** The file's text of `s` (format 1; none waits to be shown). All 20 numbers: a main app's 20 stays in it. */
     static String toJson(State s) {

@@ -1743,7 +1743,7 @@ final class OuyaMenu extends Dialog {
     }
 
     // --- ACHIEVEMENTS (1.3.0-OUYA, the main app's 1.3.0 CoreMenu; the project owner's decision of 11.12.2026: the main
-    // page's entry between the instant save and the pages, a list page; Achievements; 19, without "Seeing Red") -----
+    // page's entry between the instant save and the pages, a list page; Achievements; 19, without "Seeing Red"; 29 since 1.3.2-OUYA) -----
 
     /** The core's achievements now; none unlocked before the game runs. */
     private Achievements.State achievementState() {
@@ -1761,7 +1761,7 @@ final class OuyaMenu extends Dialog {
         return v;
     }
 
-    /** "7 / 19 unlocked · Last: Hunting Season" (only the count before the first one). */
+    /** "7 / 29 unlocked · Last: Hunting Season" (only the count before the first one). */
     private String achievementLine(Achievements.State st) {
         String count = getContext().getString(R.string.ingame_achv_summary, st.unlocked(), Achievements.SHOWN);
         int last = st.last();
@@ -1810,7 +1810,7 @@ final class OuyaMenu extends Dialog {
 
     /**
      * The list page (the main app's: "Erfolgsseite als Liste"): the summary with its bar; the switches "Pop-ups" and
-     * "Sound" and "Reset…" in the quiet red (it asks first); what blocks them now; the help; then the 19 in their
+     * "Sound" and "Reset…" in the quiet red (it asks first); what blocks them now; the help; then the 29 in their
      * groups, each with the chalice (grey while locked, a lock for a secret one), its name ("???" while a secret one is
      * locked), its text, the progress of a counted one and the date it was unlocked. The controller moves through the
      * rows (focusable, not pressable).
@@ -1879,14 +1879,24 @@ final class OuyaMenu extends Dialog {
         help(R.string.ingame_achv_help);
         for (int group = 0; group < Achievements.GROUP_NAMES.length; group++) {
             heading(Achievements.GROUP_NAMES[group]);
+            // the group "Weapons" (1.3.2-OUYA, the main app's layout B of 12.12.2026) two to a row, equally wide and
+            // high, mirrored right to left; the controller moves up/down and left/right between them
+            boolean two = group == Achievements.WEAPONS;
+            LinearLayout pair = null;
             for (Achievements.Def d : Achievements.ALL)
-                if (d.group == group)
-                    achievementRow(d, st, locale, rtl);
+                if (d.group == group) {
+                    if (two && (pair == null || pair.getChildCount() == 2)) {
+                        pair = buttonsRow();
+                        pair.setPadding(dp(GAP / 2), 0, dp(GAP / 2), 0);
+                    }
+                    achievementRow(d, st, locale, rtl, two ? pair : null);
+                }
         }
     }
 
-    /** One of the list: focusable (the controller scrolls through them), not pressable. */
-    private void achievementRow(Achievements.Def d, Achievements.State st, Locale locale, boolean rtl) {
+    /** One of the list: focusable (the controller scrolls through them), not pressable; into `pair` (two to a row)
+     *  when given. */
+    private void achievementRow(Achievements.Def d, Achievements.State st, Locale locale, boolean rtl, LinearLayout pair) {
         final boolean open = st.when[d.id] != 0, hidden = d.secret && !open;
         final int fill = open ? SURFACE : 0xff1c221e;
         LinearLayout row = row();
@@ -1963,6 +1973,12 @@ final class OuyaMenu extends Dialog {
             row.addView(words, wordsPlace);
         }
         row.setContentDescription(said);
+        if (pair != null) {
+            LinearLayout.LayoutParams half = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1);
+            half.setMargins(dp(GAP / 2), dp(GAP / 2 + 1), dp(GAP / 2), dp(GAP / 2 + 1));
+            pair.addView(row, rtl ? 0 : pair.getChildCount(), half);
+            return;
+        }
         LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         place.setMargins(dp(GAP), dp(GAP / 2 + 1), dp(GAP), dp(GAP / 2 + 1));
@@ -1974,7 +1990,7 @@ final class OuyaMenu extends Dialog {
     private void askResetAchievements() {
         android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(getContext())
                 .setTitle(R.string.ingame_achv_reset_title)
-                .setMessage(R.string.ingame_achv_reset_text)
+                .setMessage(getContext().getString(R.string.ingame_achv_reset_text, Achievements.SHOWN))
                 .setNegativeButton(R.string.ingame_wipe_cancel, null)
                 .setPositiveButton(R.string.ingame_achv_reset_yes, new android.content.DialogInterface.OnClickListener() {
                     @Override

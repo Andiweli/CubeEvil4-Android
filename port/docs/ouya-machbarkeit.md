@@ -1245,3 +1245,24 @@ fehlt, die OUYA hat keinen Berserker-Modus. Anzeige „x / 19“, 20 weder als o
   Seitenbeschriftungen der OUYA-Cheat-Seite benannt; `AchievementsOuyaTest.theCheatLineFollowsTheNewRule` liest die
   Maske aus `achievements_state.h`: Genickbruch allein keine Zeile, Steady Aim allein die Zeile.
 
+### 1.3.2-OUYA (12.12.2026)
+
+versionName 1.3.2-OUYA wie die Haupt-App 1.3.2, versionCode 12. Auftrag des Projektinhabers über den Koordinator
+(12.12.2026, „bitte OUYA auch noch bauen mit diesen anpassungen“): die zehn Waffen-Erfolge der Haupt-App (21–30, je 50
+Gegner mit Pistole, Punisher, Red9, Blacktail, Matilda, Killer7, Handcannon, Schrotflinte, Gewehr, TMP). Die
+Lichtkorrekturen der Haupt-App 1.3.1 kommen nicht auf die OUYA (nicht beauftragt; die OUYA hat kein Bloom).
+
+- **Kern** (Commit c92a7159): aus der Haupt-App d0b2d3b3 unverändert: Patch 0280 (`em.cpp` cDmgInfo::set leert das
+  ungenutzte Byte, `pl_wep.cpp` PlWepHitCheck2 markiert Leons eigene Treffer mit der Waffe; Luis' Schüsse in r11c
+  zählen nicht), `achievements_state.h` (30, zehn Zähler `w_handgun` … `w_tmp`), `tests/achievements_test.cpp`
+  (55 Prüfungen), `achievements.cpp` mit derselben Änderung und weiter der pthread-Sperre. Kern-Build nötig.
+- **App:** `Achievements.java` 30 im Kern, 29 auf der OUYA („Rot sehen“ bleibt weg), Gruppe „Waffen“ mit den zehn,
+  „Urknall“ (Handcannon) mit dem roten Kelch, 17 Zähler; `def(id)` sucht jetzt nach der Nummer (die Liste springt von
+  19 auf 21). Liste: die Gruppe „Waffen“ zwei nebeneinander wie in der Haupt-App (Layout B), gleich breit und hoch,
+  rechts nach links gespiegelt, Texte ohne Zeilenbegrenzung; mit dem Controller hoch/runter und links/rechts. Die
+  Frage von „Zurücksetzen…“ nennt die Zahl (`ingame_achv_reset_text` mit `%1$d`, die OUYA gibt 29). Texte
+  `ingame_achv_group_weapons`, `ingame_achv_21`…`30` (+ `_text`) und `ingame_achv_reset_text` in 11 Sprachen aus der
+  Haupt-App 9e8f8ae0.
+- **Geprüft (12.12.2026, PC):** siehe Bericht an den Koordinator; Bilder in
+  `builds\workthread-1.3.0\pictures\achievements-ouya-1.3.2`. Nicht geprüft: auf der OUYA, mit echtem Spielverlauf
+  (50 Gegner mit einer Waffe).

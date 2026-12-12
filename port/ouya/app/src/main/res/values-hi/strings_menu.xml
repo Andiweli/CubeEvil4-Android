@@ -268,7 +268,7 @@
     <string name="ingame_achv_sound">ध्वनि</string>
     <string name="ingame_achv_reset">रीसेट करें…</string>
     <string name="ingame_achv_reset_title">उपलब्धियाँ रीसेट करें</string>
-    <string name="ingame_achv_reset_text">इस डिवाइस पर सभी 19 उपलब्धियाँ और उनके काउंटर रीसेट हो जाएँगे। इसे वापस नहीं किया जा सकता।</string>
+    <string name="ingame_achv_reset_text">इस डिवाइस पर सभी %1$d उपलब्धियाँ और उनके काउंटर रीसेट हो जाएँगे। इसे वापस नहीं किया जा सकता।</string>
     <string name="ingame_achv_reset_yes">रीसेट करें</string>
     <string name="ingame_achv_paused">चीट्स चालू – उपलब्धियाँ रुकी हुई हैं</string>
     <string name="ingame_achv_marked">इस गेम पर निशान लगा है (एक बार का चीट, डीबग मेन्यू या डीबग स्टार्ट): इसमें कोई उपलब्धि नहीं मिलती। नया गेम फिर से उपलब्धियाँ देता है।</string>
@@ -320,5 +320,26 @@
     <string name="ingame_achv_18_text">शूटिंग गैलरी में बोतल के ढक्कनों का एक सेट पूरा करें</string>
     <string name="ingame_achv_19">पिल्ले का प्यार</string>
     <string name="ingame_achv_19_text">फँसे हुए दोस्त को आज़ाद करें</string>
+    <string name="ingame_achv_group_weapons">हथियार</string>
+    <string name="ingame_achv_21">सरकारी हथियार</string>
+    <string name="ingame_achv_21_text">हैंडगन से 50 दुश्मनों को हराएँ</string>
+    <string name="ingame_achv_22">आर-पार</string>
+    <string name="ingame_achv_22_text">Punisher से 50 दुश्मनों को हराएँ</string>
+    <string name="ingame_achv_23">रेड कार्पेट</string>
+    <string name="ingame_achv_23_text">Red9 से 50 दुश्मनों को हराएँ</string>
+    <string name="ingame_achv_24">ब्लैक बेल्ट</string>
+    <string name="ingame_achv_24_text">Blacktail से 50 दुश्मनों को हराएँ</string>
+    <string name="ingame_achv_25">तिकड़ी</string>
+    <string name="ingame_achv_25_text">Matilda से 50 दुश्मनों को हराएँ</string>
+    <string name="ingame_achv_26">भाग्यशाली सात</string>
+    <string name="ingame_achv_26_text">Killer7 से 50 दुश्मनों को हराएँ</string>
+    <string name="ingame_achv_27">बिग बैंग</string>
+    <string name="ingame_achv_27_text">Handcannon से 50 दुश्मनों को हराएँ</string>
+    <string name="ingame_achv_28">बिल्कुल पास से</string>
+    <string name="ingame_achv_28_text">शॉटगन से 50 दुश्मनों को हराएँ</string>
+    <string name="ingame_achv_29">दूर का निशाना</string>
+    <string name="ingame_achv_29_text">राइफ़ल से 50 दुश्मनों को हराएँ</string>
+    <string name="ingame_achv_30">गोलियों की बौछार</string>
+    <string name="ingame_achv_30_text">TMP से 50 दुश्मनों को हराएँ</string>
     <string name="ouya_gentle_qte_help">आसान QTE: Professional में क्विक-टाइम इवेंट उतना ही समय देते हैं और उतने ही दबाव माँगते हैं जितने Normal में; नुकसान और दुश्मन Professional जैसे ही रहते हैं।</string>
 </resources>
