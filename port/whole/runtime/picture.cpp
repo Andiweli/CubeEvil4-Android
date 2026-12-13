@@ -341,16 +341,34 @@ void stillHook(unsigned)
     // binoculars' black mask, an id system part in its 16:9 shape like the scope's, left the wide 3D visible at both
     // sides): STA_BINOCULAR is the player's binoculars (CameraControl::HoldBinocular, r101's look at the village)
     // and the event cuts through them (r10b's boat trip, r214's catapults); the app shows those in the 16:9 box
-    const bool wide = gViewAspectE4 && pG && pG->Rno0 == 3 && !still && !StaFlagChk(pG, STA_SCOPE_CAMERA) &&
-                      !StaFlagChk(pG, STA_BINOCULAR) && !re4_movie_playing();
+    const bool shown = gViewAspectE4 && pG && !still && !StaFlagChk(pG, STA_SCOPE_CAMERA) &&
+                       !StaFlagChk(pG, STA_BINOCULAR) && !re4_movie_playing();
+    const bool playWide = shown && pG->Rno0 == 3;
+    // (1.3.3, wish of the project owner, 13.12.2026: "Tür-Bild breit") the room change keeps the picture of the frame
+    // before it: Rno0 4 (game.cpp gameDoordemo: a door, continue after death, the tool menu's room jump) with the last
+    // 3D picture, the fade over it or the stop filter's copy of it (Filter09, m_door_fade_eff 0), then 1 and 2 (the
+    // next room loaded, set up and faded in, gameStageInit / gameRoomInit). Until 1.3.2 those frames were out of play:
+    // the door's last picture went into the 16:9 box with the narrow 4:3 view, the fades with bars at the sides. Wide
+    // when the frame before the room change was (a door opened while playing, the death screen); from a menu screen
+    // (loading at the typewriter, the option screen's retry, the room jump) still in the box. The picture's chunk is
+    // marked wide here: the stop filter's copy and the fades draw without the camera's projection (re4_view_load)
+    static bool beforeWide;  // the last frame before the room change drew wide
+    const bool roomChange = pG && (pG->Rno0 == 4 || pG->Rno0 == 1 || pG->Rno0 == 2);
+    const bool wide = roomChange ? beforeWide && shown : playWide;
+    if (!roomChange) {
+        beforeWide = playWide;
+    } else if (wide) {
+        gChunkAspect = gWideAspect;
+        re4_gx_wide(1);
+    }
     static int wideLast = -1;
     static unsigned wideChanges;
     if (gViewAspectE4 && (int) wide != wideLast && wideChanges < 40) {
         wideChanges++;
-        re4_log("picture: Native %s (r%03x%s%s%s%s)", wide ? "wide" : "in the 16:9 box", pG ? pG->room_id : 0,
+        re4_log("picture: Native %s (r%03x%s%s%s%s%s)", wide ? "wide" : "in the 16:9 box", pG ? pG->room_id : 0,
                 pG && StaFlagChk(pG, STA_SCOPE_CAMERA) ? ", scope" : "",
                 pG && StaFlagChk(pG, STA_BINOCULAR) ? ", binoculars" : "", re4_movie_playing() ? ", movie" : "",
-                still ? ", menu screen" : "");
+                still ? ", menu screen" : "", roomChange ? ", room change" : "");
     }
     wideLast = wide;
     gWideFrame = wide;

@@ -1389,10 +1389,11 @@ void playerLog(unsigned n, GLOBAL_WK* g)
                         (double) a.p[2].z, (double) a.p[3].x, (double) a.p[3].z,
                         w->id == SCEAT_ID_EXEC ? (w->pFunc ? ", room code" : ", no room code") : "");
                 if (w->id == SCEAT_ID_DOOR) {
-                    re4_log("at: no %u door to r%x%02x at (%.0f %.0f %.0f), key %u flag %u", (unsigned) w->no,
+                    // (1.3.3) and its fade (SceSys.m_door_fade_eff: 0 the stop filter, 1 the quick fade, 2 none)
+                    re4_log("at: no %u door to r%x%02x at (%.0f %.0f %.0f), key %u flag %u, fade %u", (unsigned) w->no,
                             (unsigned) w->door.next_stage_no, (unsigned) w->door.next_room_no,
                             (double) w->door.next_pos.x, (double) w->door.next_pos.y, (double) w->door.next_pos.z,
-                            (unsigned) w->door.key_id, (unsigned) w->door.key_flg);
+                            (unsigned) w->door.key_id, (unsigned) w->door.key_flg, (unsigned) w->door.fade_eff);
                 }
                 if (w->id == SCEAT_ID_ITEM) {
                     // the US r201 key in the picture (item 0xC3, area 0x80; report of 01.11.2026)
