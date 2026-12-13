@@ -2513,6 +2513,7 @@ void GxCore::SetShownRows(int top, int bottom) {
   this->shownTop.store(std::max(0, std::min(top, kEfbHeight)), std::memory_order_relaxed);
   this->shownBottom.store(std::max(0, std::min(bottom, kEfbHeight)), std::memory_order_relaxed);
 }
+void GxCore::SetSideEdges(bool on) { this->sideEdges.store(on, std::memory_order_relaxed); }
 int GxCore::Samples() const { return this->samples; }
 float GxCore::Anisotropy() const { return this->anisotropy; }
 float GxCore::MaxAnisotropy() const { return this->deviceAnisotropy; }

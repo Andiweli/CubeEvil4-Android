@@ -17,6 +17,9 @@
     <string name="ingame_43_no_bars">4:3</string>
     <string name="ingame_stretched">Étirée</string>
     <string name="ingame_native">Native</string>
+    <string name="ingame_side_edges">Bords latéraux</string>
+    <string name="ingame_side_edges_black">Noir</string>
+    <string name="ingame_side_edges_mirrored">Miroir</string>
     <string name="ingame_other_options">Autres options</string>
     <string name="ingame_laser_section">Viseur laser</string>
     <string name="ingame_laser_red">Par défaut (rouge)</string>
@@ -652,6 +655,7 @@
     <string name="ingame_upscaler_sgsr">SGSR (léger)</string>
     <string name="ingame_upscaler_fsr">FSR (fort)</string>
     <string name="ingame_upscaler_help">Mise à l\'échelle : comment l\'image du jeu est agrandie quand elle est plus petite que sa place à l\'écran (une résolution ci-dessus inférieure à celle de l\'écran). Non : l\'étirement simple et doux. SGSR (Qualcomm Snapdragon Game Super Resolution) : bords plus nets, peu de travail pour le téléphone ; recommandé. FSR (AMD FidelityFX Super Resolution 1) : le plus net, environ deux fois le travail de SGSR. Rien ne change quand l\'image est aussi grande que sa place, ni avec le filtre CRT.</string>
+    <string name="ingame_side_edges_help">Bords latéraux (avec Native, sur un écran plus large que 16:9) : les menus, les appels radio et les vidéos du jeu sont faits pour le 16:9 et restent dans un cadre 16:9 au centre. Miroir remplit les côtés avec le bord de l\'image, en miroir, doux et plus sombre ; Noir laisse des bandes noires. Le jeu et les cinématiques remplissent tout l\'écran dans les deux cas.</string>
     <!-- textures: Cheats &amp; Mods, HD textures (port/docs/textur-lader-plan.md) -->
     <string name="ingame_mods">Mods</string>
     <string name="ingame_hd_textures">Textures HD</string>

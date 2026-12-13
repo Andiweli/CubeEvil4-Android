@@ -15,6 +15,9 @@
     <string name="ingame_43_no_bars">4:3</string>
     <string name="ingame_stretched">Растянутое</string>
     <string name="ingame_native">Родное</string>
+    <string name="ingame_side_edges">Боковые края</string>
+    <string name="ingame_side_edges_black">Чёрные</string>
+    <string name="ingame_side_edges_mirrored">Зеркальные</string>
     <string name="ingame_other_options">Другие настройки</string>
     <string name="ingame_laser_section">Лазерный прицел</string>
     <string name="ingame_laser_red">По умолчанию (красный)</string>
@@ -653,6 +656,7 @@
     <string name="ingame_upscaler_sgsr">SGSR (лёгкий)</string>
     <string name="ingame_upscaler_fsr">FSR (сильный)</string>
     <string name="ingame_upscaler_help">Апскейлер: как увеличивается картинка игры, когда она меньше своего места на экране (разрешение выше ниже, чем у экрана). Выкл.: простое мягкое растяжение. SGSR (Qualcomm Snapdragon Game Super Resolution): более чёткие края, мало работы для телефона; рекомендуется. FSR (AMD FidelityFX Super Resolution 1): самый чёткий, примерно вдвое больше работы, чем SGSR. Ничего не меняется, если картинка такого же размера, как её место, и с фильтром CRT.</string>
+    <string name="ingame_side_edges_help">Боковые края (с «Родное» на экране шире 16:9): меню, радиопереговоры и видеоролики игры сделаны для 16:9 и остаются в рамке 16:9 посередине. «Зеркальные» заполняют стороны краем самого изображения — зеркально, мягко и темнее; «Чёрные» оставляют чёрные полосы. Игра и сцены в любом случае заполняют весь экран.</string>
     <!-- textures: Cheats &amp; Mods, HD textures (port/docs/textur-lader-plan.md) -->
     <string name="ingame_mods">Моды</string>
     <string name="ingame_hd_textures">HD-текстуры</string>

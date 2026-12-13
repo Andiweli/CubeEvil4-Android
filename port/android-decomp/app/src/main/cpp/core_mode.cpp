@@ -747,6 +747,8 @@ Bench bench;
 std::atomic<int> optDof{-1};  // the menu's depth of field (CoreBridge.setDof: 0 off, 1 light, 2 strong); -1 not set yet
 std::atomic<int> optDofStatic{0};  // its focus (CoreBridge.setDofStatic, 1.1.8): 0 "Dynamic" (the autofocus), 1 "Static"
 std::atomic<int> optFxaa{0};   // the menu's FXAA (CoreBridge.setFxaa)
+// (1.3.3) the menu's "Side edges" of "Native" (CoreBridge.setSideEdges): 1 Mirrored (the default), 0 Black
+std::atomic<int> optSideEdges{1};
 std::atomic<int> optSharpen{0};  // the menu's sharpening (CoreBridge.setSharpen: 0 off, 1 light, 2 strong)
 std::atomic<int> optUpscaler{0};  // the menu's upscaler (CoreBridge.setUpscaler: 0 off, 1 SGSR, 2 FSR; 1.1.0)
 std::atomic<int> optSharperText{1};  // "Sharper menu text" (CoreBridge.setSharperText; on by default)
@@ -3590,6 +3592,11 @@ bool drawGx() {
     gx->SetShownRows(native.top, native.top + native.rows);
   else
     gx->SetShownRows(crop ? 56 : 0, crop ? 392 : 1 << 16);
+  // (1.3.3, the project owner's choice of 13.12.2026) "Side edges: Mirrored": with "Native" the strips beside the 16:9
+  // box (a menu screen, a radio call, a movie, the scope on a screen wider than 16:9) from the picture's own edge,
+  // mirrored, soft, darker outwards; a picture over the whole screen has none (GxRenderer::SetSideEdges). Black in every
+  // other format, as before
+  gx->SetSideEdges(format == 5 && optSideEdges.load() != 0);
   // the game computes its 3D for 4:3 (camera.cpp) into 512 x 448 pixels that a television showed
   // as 10:7; in the exact 4:3 box of "4:3" the 3D is right. From 0.95 to 0.99.9 the flat draws were
   // drawn 15/14 wider there (GxRenderer::SetWiden) to keep the television's shape; but the boxes,
@@ -4799,6 +4806,12 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setFlares(JN
   const int want = mode < 0 ? 0 : mode > 2 ? 2 : static_cast<int>(mode);
   static const char *const kName[3] = {"off", "lens flares", "halos + lens flares"};
   if (optFlares.exchange(want) != want) LOG("lens flares: %s", kName[want]);
+}
+
+// (1.3.3) "Side edges" (the menu's display page, with "Native"): Mirrored (on, the default) or Black (off).
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setSideEdges(JNIEnv *, jclass, jboolean on) {
+  const int want = on ? 1 : 0;
+  if (optSideEdges.exchange(want) != want) LOG("side edges of Native: %s", want ? "mirrored" : "black");
 }
 
 // FXAA (the menu): an edge smoothing pass over every picture (GxRenderer::SetFxaa).

@@ -16,6 +16,9 @@
     <string name="ingame_43_no_bars">4:3</string>
     <string name="ingame_stretched">拉伸</string>
     <string name="ingame_native">原生</string>
+    <string name="ingame_side_edges">侧边</string>
+    <string name="ingame_side_edges_black">黑色</string>
+    <string name="ingame_side_edges_mirrored">镜像</string>
     <string name="ingame_other_options">其他选项</string>
     <string name="ingame_laser_section">激光瞄准器</string>
     <string name="ingame_laser_red">默认（红色）</string>
@@ -645,6 +648,7 @@
     <string name="ingame_upscaler_sgsr">SGSR（轻）</string>
     <string name="ingame_upscaler_fsr">FSR（强）</string>
     <string name="ingame_upscaler_help">放大算法：当游戏画面小于它在屏幕上的位置时（上面的分辨率低于屏幕的分辨率），画面如何放大。关：普通的柔和拉伸。SGSR（Qualcomm Snapdragon Game Super Resolution）：边缘更清晰，手机负担小；推荐。FSR（AMD FidelityFX Super Resolution 1）：最清晰，工作量约为 SGSR 的两倍。画面与其位置一样大时，或开启 CRT 滤镜时，没有变化。</string>
+    <string name="ingame_side_edges_help">侧边（在宽于 16:9 的屏幕上使用“原生”时）：游戏的菜单、无线电通话和影片是为 16:9 制作的，会保持在中间的 16:9 框内。镜像：用画面自身的边缘镜像填充两侧，柔和且更暗；黑色：保留黑边。游戏过程和过场动画在两种情况下都会填满整个屏幕。</string>
     <!-- textures: Cheats &amp; Mods, HD textures (port/docs/textur-lader-plan.md) -->
     <string name="ingame_mods">模组</string>
     <string name="ingame_hd_textures">高清纹理</string>

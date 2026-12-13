@@ -42,6 +42,8 @@
 // W x H pixels shows it in the menu's picture format (0 "16:9", 1 "4:3 (GC)", 2 "Stretched", 3 "4:3", 5 "Native";
 // the rows shown and the boxes of core_mode.cpp drawGx, minimap_view.h) as OUTPUT_DIR/<name>-screen.ppm. Native
 // wider than 16:9 needs the core's wide pictures (RE4_VIEW_ASPECT=0.75 x W/H, e.g. 1.6667 for 20:9).
+// RE4_GX_EDGES=1 (1.3.3): with "Native" the menu's "Side edges: Mirrored" (GxRenderer::SetSideEdges), the strips
+// beside the 16:9 box from the picture's own edge; without it black, as "Side edges: Black".
 //
 // RE4_GX_WORK=1: the GL work of each picture and the render thread's time by kind; with RE4_GX_MERGE=1
 // draws in a row that differ only in their matrices are merged into one draw call (GxRenderer::SetMerge):
@@ -318,6 +320,9 @@ int main(int argc, char **argv) {
       // RE4_GX_FOG_TINT=1|2: (1.3.0) Blood Mist, the fog blood red (SetFogTint)
       const char *fogTint = std::getenv("RE4_GX_FOG_TINT");
       renderer->SetFogTint(fogTint ? std::atoi(fogTint) : 0);
+      // RE4_GX_EDGES=1: (1.3.3) "Side edges: Mirrored" with "Native" (RE4_GX_SCREEN format 5), as drawGx sets it
+      const char *edges = std::getenv("RE4_GX_EDGES");
+      renderer->SetSideEdges(screenFormat == 5 && edges && *edges == '1');
       const char *fxaa = std::getenv("RE4_GX_FXAA");
       renderer->SetFxaa(fxaa && *fxaa == '1');
       const char *tv = std::getenv("RE4_GX_TV_FILTER");

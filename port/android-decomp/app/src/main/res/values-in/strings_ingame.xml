@@ -16,6 +16,9 @@
     <string name="ingame_43_no_bars">4:3</string>
     <string name="ingame_stretched">Direntangkan</string>
     <string name="ingame_native">Asli</string>
+    <string name="ingame_side_edges">Tepi samping</string>
+    <string name="ingame_side_edges_black">Hitam</string>
+    <string name="ingame_side_edges_mirrored">Cermin</string>
     <string name="ingame_other_options">Opsi lain</string>
     <string name="ingame_laser_section">Bidikan laser</string>
     <string name="ingame_laser_red">Bawaan (merah)</string>
@@ -643,6 +646,7 @@
     <string name="ingame_upscaler_sgsr">SGSR (ringan)</string>
     <string name="ingame_upscaler_fsr">FSR (kuat)</string>
     <string name="ingame_upscaler_help">Upscaler: cara gambar game diperbesar saat lebih kecil dari tempatnya di layar (resolusi di atas lebih rendah dari resolusi layar). Mati: peregangan biasa yang lembut. SGSR (Qualcomm Snapdragon Game Super Resolution): tepi lebih tajam, kerja ringan bagi ponsel; disarankan. FSR (AMD FidelityFX Super Resolution 1): paling tajam, sekitar dua kali kerja SGSR. Tidak ada yang berubah saat gambar sebesar tempatnya, juga dengan filter CRT.</string>
+    <string name="ingame_side_edges_help">Tepi samping (dengan Asli, pada layar yang lebih lebar dari 16:9): menu, panggilan radio, dan video game dibuat untuk 16:9 dan tetap di kotak 16:9 di tengah. Cermin mengisi sisi dengan tepi gambar itu sendiri, dicerminkan, lembut, dan lebih gelap; Hitam membiarkan bilah hitam. Permainan dan adegan tetap memenuhi seluruh layar.</string>
     <!-- textures: Cheats &amp; Mods, HD textures (port/docs/textur-lader-plan.md) -->
     <string name="ingame_mods">Mod</string>
     <string name="ingame_hd_textures">Tekstur HD</string>

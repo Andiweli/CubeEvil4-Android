@@ -19,6 +19,9 @@
     <string name="ingame_43_no_bars">4:3</string>
     <string name="ingame_stretched">ممتدة</string>
     <string name="ingame_native">أصلية</string>
+    <string name="ingame_side_edges">الحواف الجانبية</string>
+    <string name="ingame_side_edges_black">أسود</string>
+    <string name="ingame_side_edges_mirrored">معكوسة</string>
     <string name="ingame_other_options">خيارات أخرى</string>
     <string name="ingame_laser_section">منظار الليزر</string>
     <string name="ingame_laser_red">افتراضي (أحمر)</string>
@@ -664,6 +667,7 @@
     <string name="ingame_upscaler_sgsr">&#x200F;SGSR (خفيف)</string>
     <string name="ingame_upscaler_fsr">&#x200F;FSR (قوي)</string>
     <string name="ingame_upscaler_help">أداة التكبير: كيف تُكبَّر صورة اللعبة عندما تكون أصغر من مكانها على الشاشة (دقة أعلاه أقل من دقة الشاشة). إيقاف: التمديد البسيط الناعم. SGSR (Qualcomm Snapdragon Game Super Resolution): حواف أوضح، وعمل قليل على الهاتف؛ موصى به. FSR (AMD FidelityFX Super Resolution 1): الأوضح، ونحو ضعف عمل SGSR. لا يتغير شيء عندما تكون الصورة بحجم مكانها، ولا مع مرشح CRT.</string>
+    <string name="ingame_side_edges_help">الحواف الجانبية (مع «أصلية» على شاشة أعرض من 16:9): قوائم اللعبة ومكالمات اللاسلكي والأفلام مصنوعة لنسبة 16:9 وتبقى في إطار 16:9 في الوسط. «معكوسة» تملأ الجانبين بحافة الصورة نفسها، معكوسة وناعمة وأغمق؛ «أسود» يترك أشرطة سوداء. اللعب والمشاهد السينمائية تملأ الشاشة كلها في الحالتين.</string>
     <!-- textures: Cheats &amp; Mods, HD textures (port/docs/textur-lader-plan.md) -->
     <string name="ingame_mods">التعديلات</string>
     <string name="ingame_hd_textures">الأنسجة عالية الدقة</string>

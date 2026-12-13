@@ -286,6 +286,8 @@ final class CoreMenu extends Dialog {
   private final Runnable achvCheatWatch = this::refreshAchvCheatLine;
   // (1.2.2) under the resolution line: a fixed level with 60 FPS above the benchmark's 60 FPS level (showGraphics)
   private TextView above60Hint;
+  // (1.3.3) beside the picture format: the side edges of "Native" (showSideEdges)
+  private Button sideEdgesCell;
   // Cheats & Mods, HD textures (mods()): the pack's line, the import button (Cancel while it runs)
   private TextView hdStatus;
   private Button hdImport;
@@ -864,6 +866,11 @@ final class CoreMenu extends Dialog {
   static boolean dofStatic(SharedPreferences g) {
     return g.getBoolean(DOF_STATIC, false);
   }
+  /** "Side edges" of "Native" (1.3.3, CoreBridge.setSideEdges): Mirrored (true, the default) or Black. */
+  static final String SIDE_EDGES = "sideEdges";
+  static boolean sideEdges(SharedPreferences g) {
+    return g.getBoolean(SIDE_EDGES, true);
+  }
   /** "Sharper menu text" (1.0.0): the game's own menu words drawn sharper at high resolutions; on by default. */
   static final String SHARPER_TEXT = "sharperText";
   static boolean sharperText(SharedPreferences g) {
@@ -939,7 +946,7 @@ final class CoreMenu extends Dialog {
   private void showPage(int next, boolean focus) {
     if (working) return;
     scrollY[page] = scroll.getScrollY(); page = next; ++requestSerial;
-    body.removeAllViews(); graphicsLine = null; above60Hint = null; cardLine = null; exportAll = null; cheatStatus = null;
+    body.removeAllViews(); graphicsLine = null; above60Hint = null; sideEdgesCell = null; cardLine = null; exportAll = null; cheatStatus = null;
     achvCheatLine = null; main.removeCallbacks(achvCheatWatch);
     hdStatus = null; hdImport = null;
     bindingButtons = null; controllerButton = null; mapStatus = null;
@@ -1424,8 +1431,19 @@ final class CoreMenu extends Dialog {
     // benchmark, display resolution | upscaler), "Filtering" (MSAA | FXAA, texture filter | sharper menu text)
     LinearLayout resolution = labelledOptions(R.string.ingame_resolution);
     // "Native" (5, wish of the project owner, 07.11.2026): the screen's own aspect (core_mode.cpp, re4mm::Native)
-    graphicChoices(buttonsRow(resolution), R.string.ingame_picture, "aspect", new String[] {s(R.string.ingame_original_43), s(R.string.ingame_43_no_bars), "16:9", s(R.string.ingame_native), s(R.string.ingame_stretched)},
+    MenuLayout.Buttons pictureRow = buttonsRow(resolution);
+    graphicChoices(pictureRow, R.string.ingame_picture, "aspect", new String[] {s(R.string.ingame_original_43), s(R.string.ingame_43_no_bars), "16:9", s(R.string.ingame_native), s(R.string.ingame_stretched)},
         new int[] {1, 3, 0, 5, 2}, 0, Integer.MAX_VALUE);
+    // (1.3.3, the project owner's choice of 13.12.2026) beside it the side edges of "Native" on a screen wider than 16:9,
+    // as the focus beside the depth of field: Mirrored (the default) or Black, each press the other; lit while Mirrored
+    // and "Native" is the picture format (showGraphics), its help under the upscaler's
+    sideEdgesCell = cellAction(pictureRow, "", v -> {
+      boolean next = !sideEdges(graphics);
+      graphics.edit().putBoolean(SIDE_EDGES, next).apply();
+      CoreBridge.setSideEdges(next);
+      showSideEdges();
+    });
+    showSideEdges();
     into = buttonsRow(resolution);
     resolutionChoices();
     graphicsLine = groupText(resolution, ""); graphicsLine.setPadding(dp(MenuLayout.GAP), dp(4), dp(MenuLayout.GAP), dp(10));
@@ -1447,6 +1465,7 @@ final class CoreMenu extends Dialog {
         new int[] {0, 1, 2}, 0, Integer.MAX_VALUE);
     indentedHelp(s(R.string.ingame_output_res_help));
     indentedHelp(s(R.string.ingame_upscaler_help));
+    indentedHelp(s(R.string.ingame_side_edges_help));
     LinearLayout filtering = labelledOptions(R.string.ingame_side_filtering);
     MenuLayout.Buttons aaRow = buttonsRow(filtering);
     graphicChoices(aaRow, R.string.ingame_aa_msaa, "samples", new String[] {s(R.string.ingame_off), "2×", "4×"},
@@ -3472,6 +3491,15 @@ final class CoreMenu extends Dialog {
     return g.getBoolean("smooth60", false) && fixed && measured && chosen > cap ? cap : 0;
   }
 
+  /** (1.3.3) The side edges' cell: its value, lit while Mirrored with "Native" (it does nothing in the other formats). */
+  private void showSideEdges() {
+    if (sideEdgesCell == null) return;
+    boolean mirrored = sideEdges(graphics);
+    valueLabel(sideEdgesCell, R.string.ingame_side_edges,
+        mirrored ? R.string.ingame_side_edges_mirrored : R.string.ingame_side_edges_black,
+        mirrored && graphics.getInt("aspect", 0) == 5);
+  }
+
   /** The resolution the chosen level gives. */
   private void showGraphics() {
     int chosen = scaleHalves(graphics), halves = chosen;
@@ -3480,6 +3508,7 @@ final class CoreMenu extends Dialog {
       halves = dynamicTop(cap, autoScale(screenWidth, screenHeight));
     }
     int rows = pictureRows(graphics.getInt("aspect", 0), screenWidth, screenHeight);
+    showSideEdges();  // (1.3.3) lit only with "Native"
     // the numbers as digits 0..9 in every language (Locale.ROOT), the level with the language's separator
     if (graphicsLine == null) return;
     graphicsLine.setText(String.format(Locale.ROOT, s(chosen == 0 ? R.string.ingame_resolution_line_auto

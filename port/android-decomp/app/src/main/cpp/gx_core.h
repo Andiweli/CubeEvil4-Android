@@ -212,6 +212,9 @@ struct GxCore {
   // when its box on the screen is larger than the picture (not with the CRT, not for a movie)
   int upscaler = 0;
   unsigned upscalePasses = 0;
+  // (1.3.3) "Side edges: Mirrored" (GxRenderer::SetSideEdges): Present fills the strips beside a narrower box from the
+  // picture's own edge
+  std::atomic<bool> sideEdges{false};
   // PSone demake (GxRenderer::SetPsx): the 3D programs' key bit and point-sampled textures, and the last pass
   // over the display copy (a 320-wide grid, 15-bit colour with the PlayStation's 4 x 4 dither) into psxTex,
   // shown instead of it while psxShown
@@ -1049,6 +1052,7 @@ struct GxCore {
   // autofocus (the measurements start anew)
   float StaticFocus(bool &restart);
   void SetShownRows(int top, int bottom);
+  void SetSideEdges(bool on);
   void SetWiden(float factor);
   bool CanSkip(const Re4GxChunk &a, const Re4GxChunk &b) const;
   void Skip(const Re4GxChunk &a);

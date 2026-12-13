@@ -15,6 +15,9 @@
     <string name="ingame_43_no_bars">4:3</string>
     <string name="ingame_stretched">Allungata</string>
     <string name="ingame_native">Nativa</string>
+    <string name="ingame_side_edges">Bordi laterali</string>
+    <string name="ingame_side_edges_black">Nero</string>
+    <string name="ingame_side_edges_mirrored">Specchiato</string>
     <string name="ingame_other_options">Altre opzioni</string>
     <string name="ingame_laser_section">Mirino laser</string>
     <string name="ingame_laser_red">Predefinito (rosso)</string>
@@ -650,6 +653,7 @@
     <string name="ingame_upscaler_sgsr">SGSR (leggero)</string>
     <string name="ingame_upscaler_fsr">FSR (forte)</string>
     <string name="ingame_upscaler_help">Upscaler: come viene ingrandita l\'immagine del gioco quando è più piccola del suo posto sullo schermo (una risoluzione sopra inferiore a quella dello schermo). No: il semplice allungamento morbido. SGSR (Qualcomm Snapdragon Game Super Resolution): bordi più nitidi, poco lavoro per il telefono; consigliato. FSR (AMD FidelityFX Super Resolution 1): il più nitido, circa il doppio del lavoro di SGSR. Non cambia nulla quando l\'immagine è grande quanto il suo posto, né con il filtro CRT.</string>
+    <string name="ingame_side_edges_help">Bordi laterali (con Nativa, su uno schermo più largo di 16:9): i menu, le chiamate radio e i filmati del gioco sono fatti per il 16:9 e restano in un riquadro 16:9 al centro. Specchiato riempie i lati con il bordo dell\'immagine, specchiato, morbido e più scuro; Nero lascia bande nere. Il gioco e le scene riempiono tutto lo schermo in entrambi i casi.</string>
     <!-- textures: Cheats &amp; Mods, HD textures (port/docs/textur-lader-plan.md) -->
     <string name="ingame_mods">Mod</string>
     <string name="ingame_hd_textures">Texture HD</string>

@@ -15,6 +15,9 @@
     <string name="ingame_43_no_bars">4:3</string>
     <string name="ingame_stretched">Gestreckt</string>
     <string name="ingame_native">Nativ</string>
+    <string name="ingame_side_edges">Seitenränder</string>
+    <string name="ingame_side_edges_black">Schwarz</string>
+    <string name="ingame_side_edges_mirrored">Gespiegelt</string>
     <string name="ingame_other_options">Weitere Optionen</string>
     <string name="ingame_laser_section">Laservisier</string>
     <string name="ingame_laser_red">Standard (Rot)</string>
@@ -647,6 +650,7 @@
     <string name="ingame_upscaler_sgsr">SGSR (leicht)</string>
     <string name="ingame_upscaler_fsr">FSR (stark)</string>
     <string name="ingame_upscaler_help">Hochskalierer: wie das Bild des Spiels vergrößert wird, wenn es kleiner ist als sein Platz auf dem Bildschirm (eine Auflösung oben unter der des Bildschirms). Aus: das einfache, weiche Strecken. SGSR (Qualcomm Snapdragon Game Super Resolution): schärfere Kanten, wenig Arbeit für das Handy; empfohlen. FSR (AMD FidelityFX Super Resolution 1): am schärfsten, etwa doppelt so viel Arbeit wie SGSR. Nichts ändert sich, wenn das Bild so groß ist wie sein Platz, und mit dem CRT-Filter.</string>
+    <string name="ingame_side_edges_help">Seitenränder (mit Nativ auf einem Bildschirm breiter als 16:9): Menüs, Funksprüche und Filme des Spiels sind für 16:9 gemacht und bleiben in einem 16:9-Kasten in der Mitte. Gespiegelt füllt die Seiten mit dem Rand des Bildes, gespiegelt, weich und dunkler; Schwarz lässt schwarze Balken. Spielen und Zwischensequenzen füllen so oder so den ganzen Bildschirm.</string>
     <!-- textures: Cheats &amp; Mods, HD textures (port/docs/textur-lader-plan.md) -->
     <string name="ingame_mods">Mods</string>
     <string name="ingame_hd_textures">HD-Texturen</string>

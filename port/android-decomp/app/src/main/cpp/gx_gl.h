@@ -43,6 +43,7 @@ struct GxStats {
   unsigned sharpenPasses = 0;    // display copies sharpened (SetSharpen)
   unsigned colourPasses = 0;     // display copies graded (SetColour)
   unsigned crtPasses = 0;        // display copies made into the CRT's lines and glow (SetCrt)
+  unsigned edgePasses = 0;       // (1.3.3) pictures shown with mirrored side edges (SetSideEdges)
   unsigned bloomPasses = 0;      // pictures whose scene's bright parts glow (SetBloom)
   unsigned shadowPasses = 0;     // pictures with the real-time shadows (SetShadows)
   unsigned shadowTriangles = 0;  // the casters' triangles of the last of them (figures and objects)
@@ -400,6 +401,12 @@ public:
   // shown part instead of reading the rows outside it (a distortion near the edge read the black bars:
   // black waves at the bottom of the intro and under water). Default: all rows. Any thread.
   void SetShownRows(int top, int bottom);
+  // (1.3.3, the project owner's choice of 13.12.2026) "Side edges: Mirrored" of "Native": while on, Present fills the
+  // strips beside a box narrower than the screen (the box in the screen's middle: the 16:9 box of a menu screen, a radio
+  // call, a movie on a screen wider than 16:9) with the picture's own edge, mirrored at the box's side, soft and darker
+  // towards the screen's edge (gx_fixed_shaders.h kEdgeFs); off (the default here): black, as before. A box as wide as
+  // the screen has no strips. Any thread.
+  void SetSideEdges(bool on);
   // "4:3 (exact)" (the app menu, 29.10.2026): the game computes its 3D picture for 4:3 but its
   // 512 x 448 picture showed 10:7 on a television; shown in a 4:3 box the 3D is exact and the flat
   // draws of the whole screen (HUD, menus, text) would be narrower. They are drawn `factor` wider

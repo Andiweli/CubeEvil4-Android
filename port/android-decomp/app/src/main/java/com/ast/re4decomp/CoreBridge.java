@@ -372,6 +372,12 @@ public final class CoreBridge {
   public static native void setVkBandwidth(boolean on);
   /** FXAA: an edge smoothing pass over every finished picture. */
   public static native void setFxaa(boolean on);
+  /**
+   * "Side edges" (1.3.3, the project owner's choice of 13.12.2026): with "Native" on a screen wider than 16:9 the strips
+   * beside the 16:9 box (the game's menus, radio calls, movies) filled with the picture's own edge, mirrored, soft and
+   * darker (on, the default), or black (off).
+   */
+  public static native void setSideEdges(boolean on);
   /** Sharpen (0 off, 1 light, 2 strong): a contrast-adaptive sharpening of every picture after FXAA, not movies. */
   public static native void setSharpen(int level);
   /**

@@ -15,6 +15,9 @@
     <string name="ingame_43_no_bars">4:3</string>
     <string name="ingame_stretched">खींचा हुआ</string>
     <string name="ingame_native">नेटिव</string>
+    <string name="ingame_side_edges">साइड किनारे</string>
+    <string name="ingame_side_edges_black">काला</string>
+    <string name="ingame_side_edges_mirrored">प्रतिबिंबित</string>
     <string name="ingame_other_options">अन्य विकल्प</string>
     <string name="ingame_laser_section">लेज़र साइट</string>
     <string name="ingame_laser_red">डिफ़ॉल्ट (लाल)</string>
@@ -647,6 +650,7 @@
     <string name="ingame_upscaler_sgsr">SGSR (हल्का)</string>
     <string name="ingame_upscaler_fsr">FSR (तेज़)</string>
     <string name="ingame_upscaler_help">अपस्केलर: जब गेम की तस्वीर स्क्रीन पर अपनी जगह से छोटी हो (ऊपर का रेज़ोल्यूशन स्क्रीन से कम), तो उसे कैसे बड़ा किया जाए। बंद: सादा, नरम खिंचाव। SGSR (Qualcomm Snapdragon Game Super Resolution): ज़्यादा साफ़ किनारे, फ़ोन पर कम काम; अनुशंसित। FSR (AMD FidelityFX Super Resolution 1): सबसे साफ़, SGSR से लगभग दोगुना काम। जब तस्वीर अपनी जगह जितनी बड़ी हो, या CRT फ़िल्टर के साथ, कुछ नहीं बदलता।</string>
+    <string name="ingame_side_edges_help">साइड किनारे (नेटिव के साथ, 16:9 से चौड़ी स्क्रीन पर): गेम के मेनू, रेडियो कॉल और वीडियो 16:9 के लिए बने हैं और बीच में 16:9 के बॉक्स में रहते हैं। प्रतिबिंबित दोनों ओर को चित्र के अपने किनारे से भरता है, उलटा, नरम और गहरा; काला काली पट्टियाँ छोड़ता है। खेल और कटसीन दोनों ही तरह पूरी स्क्रीन भरते हैं।</string>
     <!-- textures: Cheats &amp; Mods, HD textures (port/docs/textur-lader-plan.md) -->
     <string name="ingame_mods">मॉड्स</string>
     <string name="ingame_hd_textures">HD टेक्सचर</string>

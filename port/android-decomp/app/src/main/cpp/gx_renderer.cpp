@@ -70,6 +70,7 @@ bool GxRenderer::TakeTexturesDropped() {
   return dropped;
 }
 void GxRenderer::SetShownRows(int top, int bottom) { impl_->SetShownRows(top, bottom); }
+void GxRenderer::SetSideEdges(bool on) { impl_->SetSideEdges(on); }
 void GxRenderer::SetWiden(float factor) { impl_->SetWiden(factor); }
 bool GxRenderer::CanSkip(const Re4GxChunk &a, const Re4GxChunk &b) const { return impl_->CanSkip(a, b); }
 void GxRenderer::Skip(const Re4GxChunk &a) { impl_->Skip(a); }

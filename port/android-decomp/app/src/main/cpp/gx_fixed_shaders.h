@@ -102,6 +102,50 @@ constexpr char kPresentFs[] = "#version 300 es\nprecision highp float;\n"
                                  "uniform sampler2D src;\nuniform vec2 rows;\nin vec2 vUv;\nout vec4 o;\n"
                                  "void main() { o = vec4(texture(src, vec2(vUv.x, rows.x + (1.0 - vUv.y) * rows.y)).rgb, 1.0); }\n";
 
+// (1.3.3, the project owner's choice of 13.12.2026: "Lösung D bei den Bildern (Rand gespiegelt, weich, dunkler)")
+// "Side edges: Mirrored" with "Native": a picture in the 16:9 box on a screen wider than 16:9 (the game's menu screens,
+// the radio calls, the movies, the scope) gets the strips beside the box filled with its own edge, mirrored at the
+// box's side, soft and darker towards the screen's edge, instead of black (GxCore::sideEdges). First the shown rows
+// into a small picture of kEdgeSmallW x kEdgeSmallH for the whole box (each texel the mean of 5 x 5 taps over its
+// part: a box filter, whatever the picture's scale), then each strip from it: mirrored at the box's side, a 3 x 3 tent
+// over its texels (about 1 % of the box's width each way: the mirrored letters of a menu cannot be read; the project
+// owner's draft was a little sharper, the coordinator asked for softer and darker), 0.55 as bright at the box, 0.23 at
+// the screen's edge (the draft 0.6 and 0.27). Black stays black: the scope's and the binoculars' masks give black.
+constexpr int kEdgeSmallW = 160, kEdgeSmallH = 90;
+// rows: the shown rows (offset, span; 0..1), row 0 at the top; the small picture's row 0 is the top as well
+constexpr char kEdgeSmallFs[] = "#version 300 es\nprecision highp float;\n"
+                                "uniform sampler2D src;\nuniform vec2 rows;\nin vec2 vUv;\nout vec4 o;\n"
+                                "void main() {\n"
+                                "  vec2 foot = vec2(1.0 / 160.0, rows.y / 90.0);\n"
+                                "  vec2 c = vec2(vUv.x, rows.x + vUv.y * rows.y);\n"
+                                "  vec3 s = vec3(0.0);\n"
+                                "  for (int j = 0; j < 5; j++)\n"
+                                "    for (int i = 0; i < 5; i++)\n"
+                                "      s += texture(src, c + (vec2(float(i), float(j)) - 2.0) * 0.2 * foot).rgb;\n"
+                                "  o = vec4(s / 25.0, 1.0);\n"
+                                "}\n";
+// a strip's colour from the small picture: u across the box (0..1 the box; below 0 the left strip, above 1 the right
+// one), v down it (0 the top), span the strip's width in the box's widths (the screen's edge at -span and 1 + span);
+// mirrored again beyond the far side of the box (a screen more than twice as wide as the box)
+#define RE4GX_EDGE_COLOUR                                                                                          \
+  "vec3 edgeColour(sampler2D small, float u, float v, float span) {\n"                                            \
+  "  float m = 1.0 - abs(1.0 - mod(abs(u), 2.0));\n"                                                              \
+  "  float t = clamp((u < 0.0 ? -u : u - 1.0) / max(span, 0.0001), 0.0, 1.0);\n"                                  \
+  "  vec2 d = vec2(1.0 / 160.0, 1.0 / 90.0), p = vec2(m, v);\n"                                                   \
+  "  vec3 c = 4.0 * texture(small, p).rgb;\n"                                                                     \
+  "  c += 2.0 * (texture(small, p + vec2(d.x, 0.0)).rgb + texture(small, p - vec2(d.x, 0.0)).rgb);\n"             \
+  "  c += 2.0 * (texture(small, p + vec2(0.0, d.y)).rgb + texture(small, p - vec2(0.0, d.y)).rgb);\n"             \
+  "  c += texture(small, p + d).rgb + texture(small, p - d).rgb;\n"                                               \
+  "  c += texture(small, p + vec2(d.x, -d.y)).rgb + texture(small, p + vec2(-d.x, d.y)).rgb;\n"                   \
+  "  return c / 16.0 * 0.55 * mix(1.0, 0.42, t);\n"                                                               \
+  "}\n"
+// a strip drawn as a quad (vUv 0..1 over the strip; GL: y up): strip.x the box's u at its left end, strip.y its width
+// in the box's widths. The Vulkan renderer turns the row ("1.0 - vUv.y" to "vUv.y": its y goes down)
+constexpr char kEdgeFs[] = "#version 300 es\nprecision highp float;\n"
+                           "uniform sampler2D small;\nuniform vec2 strip;\nin vec2 vUv;\nout vec4 o;\n" RE4GX_EDGE_COLOUR
+                           "void main() { o = vec4(edgeColour(small, strip.x + vUv.x * strip.y, 1.0 - vUv.y, strip.y), "
+                           "1.0); }\n";
+
 // d2: the EFB drawn back from the other set of textures, colour and depth texel for texel
 // (the depth as sampled, no arithmetic: the 24 bits come back as they were)
 constexpr char kRestoreFs[] = "#version 300 es\nprecision highp float;\n"

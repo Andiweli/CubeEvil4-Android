@@ -257,6 +257,25 @@ const char kClearFs[] = "#version 450\n"
                        "layout(location = 0) out vec4 o;\n"
                        "void main() { o = vec4(texture(src, vec2(vUv.x, rows.x + vUv.y * rows.y)).rgb, 1.0); }\n";
 
+// (1.3.3) the side edges' strips in the screen's pass (GxCore::sideEdges, gx_fixed_shaders.h kEdgeFs): the strip's
+// rectangle and the display's turn as kSwapVs, strip: the box's u at the strip's left end, its width in the box's widths
+[[maybe_unused]] const char kEdgeSwapVs[] = "#version 450\n"
+                       "layout(push_constant) uniform P { vec4 rect; vec4 rot; vec2 strip; };\n"
+                       "layout(location = 0) out vec2 vUv;\n"
+                       "void main() {\n"
+                       "  vec2 p = vec2(float(gl_VertexIndex & 1), float(gl_VertexIndex >> 1));\n"
+                       "  vUv = p;\n"
+                       "  vec2 q = mix(rect.xy, rect.zw, p);\n"
+                       "  gl_Position = vec4(rot.x * q.x + rot.y * q.y, rot.z * q.x + rot.w * q.y, 0.0, 1.0);\n"
+                       "}\n";
+[[maybe_unused]] const char kEdgeSwapFs[] =
+    "#version 450\n"
+    "layout(push_constant) uniform P { vec4 rect; vec4 rot; vec2 strip; };\n"
+    "layout(set = 0, binding = 0) uniform sampler2D small;\n"
+    "layout(location = 0) in vec2 vUv;\n"
+    "layout(location = 0) out vec4 o;\n" RE4GX_EDGE_COLOUR
+    "void main() { o = vec4(edgeColour(small, strip.x + vUv.x * strip.y, vUv.y, strip.y), 1.0); }\n";
+
 // The SPIR-V of every shader the device compiled (E8): <RE4_GX_PROGRAM_CACHE>/vk-spirv.bin, records of the shader
 // text's hash (FNV-1a over the compiler, the stage and the text), the word count and the words, appended as they
 // come; the index (hash to place) in memory, the words read when wanted. At most kMaxBytes on disk (a GX shader is
@@ -506,6 +525,11 @@ struct VkRenderer final : GxCore {
   Image upImg[2];
   Fixed upFx[3];
   bool upFailed[3] = {false, false, false};
+  // (1.3.3) "Side edges: Mirrored" (EdgeSmall, DrawEdges): the small picture of the box, its filter, the strips'
+  // pipelines for the screenshot's pass and the swapchain's, a failure (black edges then)
+  Image edgeImg;
+  Fixed edgeSmallFx, edgeShotFx, edgeSwapFx;
+  bool edgeFailed = false;
   // Colour and the CRT (0.99.9): the graded picture, the CRT's lines and glow; their pipelines (the CRT's screen: one
   // for the screenshot's pass, one for the swapchain's)
   Image colourImg, crtLineImg, crtGlowImg;
@@ -4391,6 +4415,57 @@ struct VkRenderer final : GxCore {
       *height = xfbHeight;
     return haveXfb ? xfbId : 0;
   }
+  // (1.3.3) "Side edges: Mirrored" (GxCore::sideEdges; GlRenderer::DrawEdges): the small picture of the box (x, w: the
+  // box across the screen, which is 2 x + w wide) from the shown picture `src` (its rows r0 + r1), outside a render pass
+  // (before the screen's); false when no strips are drawn (off, a box as wide as the screen, VISetBlack, no shader)
+  bool EdgeSmall(Image *src, float r0, float r1, int x, int w) {
+    if (!sideEdges.load(std::memory_order_relaxed) || edgeFailed || viBlack || !src || !src->view || x <= 0 || w <= 0)
+      return false;
+    if (!FilterProgram(edgeSmallFx, fixed::kQuadVs, fixed::kEdgeSmallFs, "side edges") ||
+        !FilterImage(edgeImg, fixed::kEdgeSmallW, fixed::kEdgeSmallH)) {
+      edgeFailed = true;  // black edges from now on
+      return false;
+    }
+    std::vector<std::uint8_t> pc(edgeSmallFx.constants.bytes, 0);
+    const float rows[2] = {r0, r1};
+    Put(pc, edgeSmallFx, "rows", rows);
+    Image *in[1] = {src};
+    FilterPass(edgeSmallFx, edgeImg, in, 1, pc);
+    stats.edgePasses++;
+    return true;
+  }
+  // the strips' pipeline for `rp` (the screenshot's pass: kEdgeFs with Vulkan's rows; the swapchain's: kEdgeSwapFs),
+  // made once
+  bool EdgeStripFx(Fixed &f, VkRenderPass rp, bool swap) {
+    if (f.pipeline)
+      return true;
+    if (edgeFailed || !rp)
+      return false;
+    std::string error;
+    const VkColorComponentFlags all = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT |
+                                      VK_COLOR_COMPONENT_A_BIT;
+    bool made;
+    if (swap) {
+      VkFixedLayout l;
+      l.constants = {{"rect", 0, 16}, {"rot", 16, 16}, {"strip", 32, 8}};
+      l.samplers = {"small"};
+      l.bytes = 48;
+      made = MakeFixed(f, kEdgeSwapVs, kEdgeSwapFs, rp, all, false, &error, true, &l);
+    } else {
+      std::string fs = fixed::kEdgeFs;
+      const std::string flip = "1.0 - vUv.y";
+      const std::size_t at = fs.find(flip);
+      if (at != std::string::npos)
+        fs.replace(at, flip.size(), "vUv.y");
+      made = MakeFixed(f, fixed::kQuadVs, fs, rp, all, false, &error);
+    }
+    if (made)
+      return true;
+    GXLOG("side edges (Vulkan): shader failed (black edges instead): %s", error.c_str());
+    FreeFixed(f);
+    edgeFailed = true;
+    return false;
+  }
   // the latest display copy into `target` (whose pass is begun), at (x, y, w, h) counted from its top left
   void DrawPresent(Image &target, int x, int y, int w, int h, unsigned top, unsigned rows) {
     const float lines = static_cast<float>(xfbHeight ? xfbHeight : 1);
@@ -4401,6 +4476,8 @@ struct VkRenderer final : GxCore {
     }
     // the upscaler (1.1.0): the picture at the box's size first, then shown 1:1
     Image *up = viBlack ? nullptr : Upscale(ShownImage(), r[0], r[1], w, h);
+    // (1.3.3) the side edges' small picture from the picture's rows (not the upscaled one)
+    const bool edges = EdgeSmall(ShownImage(), r[0], r[1], x, w) && EdgeStripFx(edgeShotFx, screenPass, false);
     if (up) {
       r[0] = 0.0f;
       r[1] = 1.0f;
@@ -4429,6 +4506,23 @@ struct VkRenderer final : GxCore {
       BindFixed(present, &view, &s, 1, pc);
     }
     vkCmdDraw(cb, 4, 1, 0, 0);
+    if (edges) {
+      // the strips beside the box (left: the box's u from -span to 0; right: from 1 to 1 + span)
+      const float span = static_cast<float>(x) / static_cast<float>(w);
+      const VkRect2D whole{{0, 0}, {target.width, target.height}};
+      vkCmdSetScissor(cb, 0, 1, &whole);
+      for (int side = 0; side < 2; side++) {
+        const VkViewport sv{side ? float(x + w) : 0.0f, float(y), float(x), float(h), 0.0f, 1.0f};
+        vkCmdSetViewport(cb, 0, 1, &sv);
+        std::vector<std::uint8_t> pc(edgeShotFx.constants.bytes, 0);
+        const float strip[2] = {side ? 1.0f : -span, span};
+        Put(pc, edgeShotFx, "strip", strip);
+        const VkImageView view = edgeImg.view;
+        const VkSampler s = linearClamp;
+        BindFixed(edgeShotFx, &view, &s, 1, pc);
+        vkCmdDraw(cb, 4, 1, 0, 0);
+      }
+    }
     // the overlay as on the screen (GL's screenshot has the minimap too)
     const VkViewport whole{0.0f, 0.0f, float(target.width), float(target.height), 0.0f, 1.0f};
     const VkRect2D all{{0, 0}, {target.width, target.height}};
@@ -4720,6 +4814,7 @@ struct VkRenderer final : GxCore {
         vkDestroyRenderPass(dev, swapPass, nullptr);
       FreeFixed(swapPresent);
       FreeFixed(crtSwapFx);
+      FreeFixed(edgeSwapFx);
       FreeOverlay();
       swapFormat = format.format;
       swapPass = MakePass(swapFormat, VK_FORMAT_UNDEFINED, VK_ATTACHMENT_LOAD_OP_CLEAR, VK_IMAGE_LAYOUT_UNDEFINED,
@@ -4840,6 +4935,15 @@ struct VkRenderer final : GxCore {
       up = Upscale(ShownImage(), part ? static_cast<float>(top) / lines : 0.0f,
                    part ? static_cast<float>(rows) / lines : 1.0f, w, h);
     }
+    // (1.3.3) the side edges' small picture from the picture's rows (not the upscaled one), before the screen's pass
+    bool edges = false;
+    if (!viBlack && screenW > 0 && screenH > 0) {
+      const float lines = static_cast<float>(xfbHeight ? xfbHeight : 1);
+      const bool part = rows && top + rows <= xfbHeight;
+      edges = EdgeSmall(ShownImage(), part ? static_cast<float>(top) / lines : 0.0f,
+                        part ? static_cast<float>(rows) / lines : 1.0f, x, w) &&
+              EdgeStripFx(edgeSwapFx, swapPass, true);
+    }
     EndPass();
     VkCommandBuffer cb = F().draw;
     auto rbi = Make<VkRenderPassBeginInfo>(VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO);
@@ -4890,6 +4994,21 @@ struct VkRenderer final : GxCore {
         BindFixed(swapPresent, &view, &linearClamp, 1, bytes);
       }
       vkCmdDraw(cb, 4, 1, 0, 0);
+      if (edges) {
+        // the strips beside the box (as the box: the app's screen, from the bottom left, as clip space; the box's u
+        // from -span to 0 at the left, from 1 to 1 + span at the right)
+        const float span = static_cast<float>(x) / static_cast<float>(w);
+        for (int side = 0; side < 2; side++) {
+          const float sx0 = side ? float(x + w) : 0.0f, sx1 = side ? W : float(x);
+          float e[12] = {2.0f * sx0 / W - 1.0f, pc[1], 2.0f * sx1 / W - 1.0f, pc[3], pc[4], pc[5], pc[6], pc[7],
+                         side ? 1.0f : -span, span, 0.0f, 0.0f};
+          std::vector<std::uint8_t> bytes(48);
+          std::memcpy(bytes.data(), e, 48);
+          const VkImageView view = edgeImg.view;
+          BindFixed(edgeSwapFx, &view, &linearClamp, 1, bytes);
+          vkCmdDraw(cb, 4, 1, 0, 0);
+        }
+      }
       DrawOverlay(cb, pc + 4, swapPass, overlayPipe, screenW, screenH);
     }
     EndPass();
@@ -5528,6 +5647,7 @@ struct VkRenderer final : GxCore {
       vkDestroyRenderPass(dev, swapPass, nullptr);
     swapPass = VK_NULL_HANDLE;
     FreeFixed(swapPresent);
+    FreeFixed(edgeSwapFx);
     FreeOverlay(true);
     for (VkSemaphore &s : acquireSem) {
       if (s)
@@ -5581,10 +5701,12 @@ struct VkRenderer final : GxCore {
     depthResolveFb = VK_NULL_HANDLE;
     FreeFixed(depthResolve);
     for (Image *img : {&fxaaImg, &sharpImg, &psxImg, &psxPrevImg, &colourImg, &crtLineImg, &crtGlowImg, &upImg[0],
-                       &upImg[1]})
+                       &upImg[1], &edgeImg})
       Destroy(*img);
     for (Fixed &f : upFx)
       FreeFixed(f);
+    for (Fixed *f : {&edgeSmallFx, &edgeShotFx})
+      FreeFixed(*f);
     for (Fixed *f : {&colourFx, &crtLineFx, &crtGlowFx, &crtShotFx, &crtSwapFx})
       FreeFixed(*f);
     colourShown = crtReady = false;
