@@ -1026,6 +1026,64 @@ Sprachpaket von rechts nach links, Regeln und Format in `sprachpakete.md` („Ar
   pixelgleich wie vorher. Die Speicherkarten-Frage beim Start bleibt englisch (wie beim Russischen). Nicht
   geprüft: Gerät, Disc 2, Ada/Söldner-Texte, Android-Import der ZIP.
 
+## 1.3.3 (ab 13.12.2026, Branch `update-133` auf 1.3.2 = 9e8f8ae0)
+
+versionName 1.3.3, versionCode 147, Releasetext `port/android-decomp/docs/releases/v1.3.3.md`. Unter-Sitzung „Update
+1.3.3“ des Koordinators (Worktree RE4-wt116, WSL `~/re4-wt116`, Läufe in `~/p133`), nur lokal; RE4-Fixed master per
+Fast-Forward, Push und Tags nur auf Wort des Projektinhabers über den Koordinator. OUYA und Windows unverändert, kein
+Patch (nächster freier bleibt 0281).
+
+Wunsch des Projektinhabers (13.12.2026): bei „Native“ auf Bildschirmen breiter als 16:9 Seitenbalken bei
+Raumwechseln, Zwischensequenzen und Bildschirmen wie der Schreibmaschine. Nach Bildern von fünf Wegen (A–E,
+`builds\update-1.3.3\raw`) seine Wahl: „Bitte "Tür-Bild breit" und Lösung D bei den Bildern (Rand gespiegelt,
+weich, dunkler)“.
+
+- **A, Tür-Bild breit** (`runtime/picture.cpp`, `stillHook`): bisher zeichnete nur das freie Spiel (Rno0 3) breit;
+  Rno0 4 (Türdemo, auch Weiterspielen nach dem Tod und der Raumsprung des Werkzeugmenüs), 1 (Raum laden) und 2
+  (Aufbau und Einblenden) fielen in den 16:9-Kasten. Jetzt behält der Raumwechsel das Format des Bildes davor
+  (`beforeWide`): aus dem freien Spiel breit (das Stehbild des Stopp-Filters Filter09, die Blenden und die ersten
+  Bilder des neuen Raums ohne Kasten; der Bildabschnitt wird mit `re4_gx_wide(1)` markiert, weil die Kopie des
+  Stopp-Filters und die Blenden ohne Kamera-Projektion zeichnen), aus einem Menübild (Laden an der Schreibmaschine,
+  „Retry“ im Optionsbild) weiter im Kasten wie bisher. Zielfernrohr, Fernglas, Filme und Stehbilder unverändert.
+  Logzeile „picture: Native wide (…, room change)“. `state_trace.cpp`: die Türzeile von `RE4_TRACE_AT` nennt die
+  Blende (`m_door_fade_eff`: 0 Stopp-Filter, 1 schnell, 2 keine); alle Türen von r100–r103 haben 0.
+  - PC (i686, EU-Disc, 20:9, `RE4_VIEW_ASPECT=1.6667`, Tür r100→r101 gegen 1.3.2 mit denselben Tasten): 85 Bilder
+    pixelgleich, alle vor der Tür; die Türbilder 2986–3011 breit (das weiße Einblenden des Stopp-Filters deckt den
+    ganzen Bildschirm). In r101 weichen einzelne Bilder um 0–57 Pixel ab (eine dünne Kante, Helligkeit im Mittel
+    0,1/255): Ursache sind die breit aufgebauten Bilder von Rno0 1/2 (ein Versuch nur mit Rno0 4 breit ergab
+    pixelgleiche r101-Bilder); behalten, damit Laden und Einblenden nicht kurz in den Kasten springen. Bilder einzeln
+    gerendert (je eigener Prozess) gleich; Unterschiede beim Rendern in Folge kamen vom Renderer-Zustand.
+  - Tod und Weiterspielen (`RE4_TEST_LIFE`, A gedrückt): Todesdemo, CONTINUE, Türdemo und Einblenden durchgehend
+    breit, ohne Kasten. „Retry“ im START-Menü: Menübild und Türdemo im Kasten, danach breit.
+  - 19,5:9 und 21:9: dieselbe Tür bei 19,5:9 (1950×900, `RE4_VIEW_ASPECT=1.625`) und 21:9 (2100×900, 1.75) mit
+    neuem Kern und mit 1.3.2: je 14 Bilder, alle außer den Türbildern pixelgleich, die Türbilder breit, der Anfang
+    von r101 35 bzw. 84 Pixel (dieselbe dünne Kante).
+- **D, gespiegelte Seitenränder** (`gx_fixed_shaders.h` `kEdgeSmallFs`/`kEdgeFs`/`RE4GX_EDGE_COLOUR`, `gx_gl.cpp`
+  `DrawEdges`, `gx_vk.cpp` `EdgeSmall`/`EdgeStripFx` + `kEdgeSwapVs/Fs`, `GxRenderer::SetSideEdges`): bei „Native“
+  zeichnet jedes Bild im 16:9-Kasten (Schreibmaschine, Funk, Menübilder, Filme, Zielfernrohr, Fernglas) die Streifen
+  daneben aus dem eigenen Rand: erst die gezeigten Zeilen in ein 160×90-Bild (5×5 Proben je Punkt), dann je Seite
+  gespiegelt an der Kastenkante (bei sehr breiten Bildschirmen wiederholt gespiegelt), 3×3 weichgezeichnet, am Kasten
+  0,55 hell, zum Bildschirmrand auf 0,23 (Entwurf 0,6/0,27: etwas weicher und dunkler, wie gewünscht; gespiegelte
+  Schrift der Schreibmaschine nicht lesbar). Breite Bilder (freies Spiel) zeichnen nichts davon. GLES: zwei Durchgänge
+  im Present nach dem Hauptbild; Vulkan: das kleine Bild als Filterdurchgang, die Streifen in derselben Render-Pass
+  wie das Hauptbild (Swapchain mit Drehung, auch im Bildschirmfoto-Weg `DrawPresent`). `GxStats::edgePasses`.
+  - Zielfernrohr (Gewehr in r100, `RE4_TEST_WEAPON=free+20:9`, R gehalten): die Maske ist schwarz, nur die Bildmitte
+    hell; am Rand spiegelt sich die dunkle Umgebung (Streifen im Mittel 8,7/255, an der Kastenkante etwa 23/255): fast
+    schwarz, daher keine Ausnahme. Das Fernglas hat dieselbe Maske (Filter0a), nicht eigens gerendert.
+- **Menü** (ANZEIGE, neben dem Bildformat): „Seitenränder: Gespiegelt / Schwarz“ (`CoreMenu.SIDE_EDGES`
+  „sideEdges“, Standard an), leuchtet nur bei „Native“, wirkt nur dort (`core_mode.cpp`: `format == 5 &&
+  optSideEdges`), Hilfetext darunter; `CoreBridge.setSideEdges`, gesetzt mit den anderen Bildwerten beim Start und nach
+  dem Menü. 4 Texte in 11 Sprachen (`check_translations.py`: 796 Texte, alle ok).
+- **Prüfungen:** freies Spiel mit „Gespiegelt“ pixelgleich wie 1.3.2 (5 Bilder vor der Tür, GLES und
+  Vulkan); Schreibmaschine und Funk bei 16:9, 4:3, 4:3 (GC) und Gestreckt mit und ohne `RE4_GX_EDGES` pixelgleich
+  (GLES und Vulkan); „Schwarz“ bei Native pixelgleich wie das Bild von 1.3.2 aus Teil 1; GLES gegen Vulkan bei 20:9,
+  19,5:9, 21:9 und 24:9: Schreibmaschine 0 Pixel über 2 %, Funk 19 (das rauschende Bild im Funkgerät). Gradle
+  `testCoreDebugUnitTest` 297 Tests, 0 Fehler (15 übersprungen: Bildtests ohne Umgebungsvariable), `lintCoreDebug`
+  0 Fehler, 186 Warnungen (keine im neuen Code); `CoreMenuShotTest` mit `RE4_MENU_SHOTS_NATIVE=1` (Bildformat
+  Native, damit „Seitenränder“ leuchtet).
+- Werkzeug: `gx_chunk_render` `RE4_GX_EDGES=1` (Gespiegelt bei Format 5). Bilder (nur lokal, enthalten Spielgrafik):
+  `builds\update-1.3.3\fertig`. Gerät ungeprüft. Kern-Build nötig (`picture.cpp`).
+
 ## 1.3.2 (ab 12.12.2026, Branch `update-13x` auf 1.3.1 = 7d56ea76)
 
 versionName 1.3.2, versionCode 146, Releasetext `port/android-decomp/docs/releases/v1.3.2.md`. Unter-Sitzung „Update
