@@ -63,8 +63,11 @@ final class SliderCell extends LinearLayout {
     bar = new SeekBar(context);
     bar.setFocusable(false);
     bar.setContentDescription(label);
-    bar.setProgressTintList(ColorStateList.valueOf(CoreMenu.GOLD));
-    bar.setThumbTintList(ColorStateList.valueOf(CoreMenu.GOLD));
+    // the bar golden, greyed while the slider cannot be used (1.3.4)
+    ColorStateList gold = new ColorStateList(new int[][] {new int[] {-android.R.attr.state_enabled}, new int[0]},
+        new int[] {CoreMenu.GREYED, CoreMenu.GOLD});
+    bar.setProgressTintList(gold);
+    bar.setThumbTintList(gold);
     addView(name, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     addView(value, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     addView(bar, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(22)));
@@ -85,6 +88,15 @@ final class SliderCell extends LinearLayout {
     bar.setMax(max);
     bar.setProgress(progress);
     value.setText(format.apply(bar.getProgress()));
+  }
+
+  /** The cell, its bar and its value together (1.3.4): off, the cell looks greyed and the controller's focus passes over
+   *  it (CoreMenu.MenuRoot). */
+  @Override public void setEnabled(boolean enabled) {
+    super.setEnabled(enabled);
+    bar.setEnabled(enabled);
+    value.setEnabled(enabled);
+    invalidate();
   }
 
   /** One step back (-1) or forward (+1); false at the end or while the bar is off. */

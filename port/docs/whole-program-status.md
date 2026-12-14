@@ -1137,6 +1137,19 @@ Verkaufsversion die Wahl des Projektinhabers: „Bitte Version D bei der Minimap
   Gradle core/sideload/car gebaut, `testCoreDebugUnitTest` 297 Tests, 0 Fehler (15 übersprungen; `FocusLookTest` 5/0),
   `lintCoreDebug` 0 Fehler, 186 Warnungen, `check_translations.py` ok; Nachher-Bilder (Robolectric, echte App)
   gleich den Bildern der Variante 2. OUYA: dieselben Werte über den OUYA-Chat.
+- **Gesperrte Knöpfe grau** (Nachtrag 14.12.2026, Test des Projektinhabers): „Der 'Speichern' Button bei
+  INSTANT-SPIELSTAND sollte aber disabled sein, also abgedunkelt oder ausgegraut und nicht in der Sepiafarbe.“ Ursache:
+  „Save“ ist absichtlich ausgewählt (die erste Handlung des Spielstands, seit 326f716c), und die Zustandsliste der Knöpfe
+  (`CoreMenu.style`) prüfte „ausgewählt“ vor „gesperrt“; gesperrt war er richtig (der Kern meldet `canSave` = 0 im
+  Titel, in Ereignissen, an unsicheren Orten). Neu: In `style`, `cellLook`, `quietRed`, `benchButton` und den
+  HUD-Kästchen kommt „gesperrt“ zuerst und zeigt einen schlichten Knopf (`SURFACE` #222a25, Rand `BORDER` #414b41,
+  Schrift `CoreMenu.GREYED` #70796f), nie die Sepia von „ausgewählt“ oder den Fokus; „Up to date“ bleibt grün, nur ohne
+  Fokus. Der Controller-Fokus überspringt Gesperrtes: `CoreMenu.MenuRoot` nimmt es aus der Fokussuche (Android 8+ tut
+  das selbst, Android 7 nicht; `FocusLookTest` prüft sdk 24 und 33). `SliderCell.setEnabled` sperrt Zelle, Balken und
+  Wert zusammen (Balken dann grau); der Gyro-Regler sperrt so die ganze Zelle. Betroffen waren: Save im Titel und in
+  Zwischensequenzen, die Minikarten-Auswahlen bei Minikarte aus, „Gyro from“, „Invert vertical“ und der
+  Empfindlichkeitsregler bei Gyro aus, die beiden „Zielen mit“ bei „Move and aim“, Schärfe/Kostüme/Waffen und das rote
+  „Löschen“ ohne Texturpaket. Bilder vorher/nachher: `builds\update-1.3.4\disabled-buttons`.
 - OUYA (`ouya-potatomode`, 1.3.2-OUYA): hat dieselbe Minikarte (`minimap_view.h`) und denselben Schießstand-Code;
   beides ließe sich übernehmen (Kopf + Hilfetexte, Patch 0281 + Kern vorbereiten). Nicht angefasst, Entscheidung des
   Projektinhabers.

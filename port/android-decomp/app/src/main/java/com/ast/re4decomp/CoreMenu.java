@@ -251,6 +251,8 @@ final class CoreMenu extends Dialog {
   // 14.12.2026, "Variante 2": GOLD the hue of the cube's light edges, as light as before; ACTIVE the brown of the
   // icon's dark rim; every contrast as before or better); until 1.3.3 the gold 0xffd7bc7d and the olive 0xff45432e
   static final int INK = 0xfff0eee5, MUTED = 0xffa6afa3, GOLD = 0xffe4b882, ACTIVE = 0xff583c28;
+  /** The text of a button that cannot be used now (greyed, as always). */
+  static final int GREYED = 0xff70796f;
   private final Host host;
   private final SharedPreferences graphics, input;
   private boolean tools;
@@ -315,7 +317,7 @@ final class CoreMenu extends Dialog {
     graphics = context.getSharedPreferences(CoreActivity.GRAPHICS_PREFS, Context.MODE_PRIVATE);
     input = context.getSharedPreferences(CoreActivity.INPUT_PREFS, Context.MODE_PRIVATE);
     requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
-    root = column();
+    root = new MenuRoot(context);
     root.setPadding(dp(20), dp(16), dp(20), dp(12));
     root.setBackground(shape(PANEL, BORDER, 10));
     back = button(s(R.string.ingame_return), v -> goBack());
@@ -369,6 +371,8 @@ final class CoreMenu extends Dialog {
     boolean older = state == AppUpdate.OLDER;
     int fill = older ? UPDATE_RED : UPDATE_GREEN, stroke = older ? UPDATE_RED_EDGE : UPDATE_GREEN_EDGE;
     StateListDrawable look = new StateListDrawable();
+    // "Up to date" cannot be pressed but keeps its green (it says something); never the focus's look
+    look.addState(new int[] {-android.R.attr.state_enabled}, shape(fill, stroke, 6));
     look.addState(new int[] {android.R.attr.state_focused}, focused());
     look.addState(new int[] {android.R.attr.state_pressed}, shape(fill, INK, 6));
     look.addState(new int[0], shape(fill, stroke, 6));
@@ -401,6 +405,10 @@ final class CoreMenu extends Dialog {
   private static void focusBox(SeekBar bar) { FocusLook.over(bar); }
   private void style(Button b) {
     StateListDrawable state = new StateListDrawable();
+    // (1.3.4, the project owner's test of 14.12.2026: "Save" at the title looked chosen) a button that cannot be used now
+    // looks like a plain one with greyed text, even when it is selected (Save, a locked choice): never the sepia of a
+    // selected one or the focus's look (MenuRoot keeps the controller's focus off it)
+    state.addState(new int[] {-android.R.attr.state_enabled}, disabledLook());
     // focused and selected: the focus's look with the selected one's golden text (the colours below)
     state.addState(new int[] {android.R.attr.state_focused}, focused());
     state.addState(new int[] {android.R.attr.state_pressed}, shape(ACTIVE, GOLD, 6));
@@ -408,9 +416,28 @@ final class CoreMenu extends Dialog {
     state.addState(new int[0], shape(SURFACE, BORDER, 6));
     b.setBackground(state); b.setAllCaps(false); b.setTextSize(16); b.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
     b.setTextColor(new ColorStateList(new int[][] {new int[] {-android.R.attr.state_enabled},
-        new int[] {android.R.attr.state_selected}, new int[0]}, new int[] {0xff70796f, GOLD, INK}));
+        new int[] {android.R.attr.state_selected}, new int[0]}, new int[] {GREYED, GOLD, INK}));
     b.setPadding(dp(12), dp(8), dp(12), dp(8)); b.setMinHeight(dp(48)); b.setMinimumHeight(dp(48));
     b.setMinWidth(0); b.setMinimumWidth(0); b.setId(View.generateViewId());
+  }
+  /** A button (a cell) that cannot be used now: the surface with its border, as an unselected one (style). */
+  private GradientDrawable disabledLook() { return shape(SURFACE, BORDER, 6); }
+  /** Text colours: `normal`, greyed while the button cannot be used, the focus's text while focused. */
+  private static ColorStateList greyedText(int normal) {
+    return FocusLook.text(new ColorStateList(new int[][] {new int[] {-android.R.attr.state_enabled}, new int[0]},
+        new int[] {GREYED, normal}));
+  }
+  /**
+   * The menu's frame (1.3.4): the controller's focus passes over a button, a choice or a slider that cannot be used
+   * now. Android 8 and later do so themselves; Android 7 would stop on it.
+   */
+  private static final class MenuRoot extends LinearLayout {
+    MenuRoot(Context context) { super(context); setOrientation(VERTICAL); }
+    @Override public void addFocusables(java.util.ArrayList<View> views, int direction, int focusableMode) {
+      int from = views.size();
+      super.addFocusables(views, direction, focusableMode);
+      for (int i = views.size() - 1; i >= from; i--) if (!views.get(i).isEnabled()) views.remove(i);
+    }
   }
   private Button button(String label, View.OnClickListener click) {
     Button b = new Button(getContext()); style(b); b.setText(label); b.setOnClickListener(click);
@@ -545,6 +572,7 @@ final class CoreMenu extends Dialog {
   /** A cell's look as the buttons': the focus's golden frame, else the surface with its border. */
   private StateListDrawable cellLook() {
     StateListDrawable state = new StateListDrawable();
+    state.addState(new int[] {-android.R.attr.state_enabled}, disabledLook());
     state.addState(new int[] {android.R.attr.state_focused}, focused());
     state.addState(new int[0], shape(SURFACE, BORDER, 6));
     return state;
@@ -1307,11 +1335,12 @@ final class CoreMenu extends Dialog {
   private Button benchButton() {
     Button bench = button(s(R.string.ingame_benchmark), v -> askBenchmark());
     StateListDrawable quiet = new StateListDrawable();
+    quiet.addState(new int[] {-android.R.attr.state_enabled}, disabledLook());
     quiet.addState(new int[] {android.R.attr.state_focused}, focused());
     quiet.addState(new int[] {android.R.attr.state_pressed}, shape(BENCH_GREEN, UPDATE_GREEN_EDGE, 6));
     quiet.addState(new int[0], shape(BENCH_GREEN, BENCH_GREEN_EDGE, 6));
     bench.setBackground(quiet);
-    bench.setTextColor(FocusLook.text(ColorStateList.valueOf(BENCH_TEXT)));
+    bench.setTextColor(greyedText(BENCH_TEXT));
     bench.setTypeface(Typeface.DEFAULT, Typeface.NORMAL);
     bench.setEnabled(host != null);
     return bench;
@@ -1692,6 +1721,7 @@ final class CoreMenu extends Dialog {
     box.setButtonTintList(new ColorStateList(new int[][] {new int[] {android.R.attr.state_checked}, new int[0]},
         new int[] {GOLD, MUTED}));
     StateListDrawable look = new StateListDrawable();
+    look.addState(new int[] {-android.R.attr.state_enabled}, disabledLook());
     look.addState(new int[] {android.R.attr.state_focused}, focused());
     look.addState(new int[] {android.R.attr.state_pressed}, shape(ACTIVE, GOLD, 6));
     look.addState(new int[0], shape(SURFACE, BORDER, 6));
@@ -1934,7 +1964,6 @@ final class CoreMenu extends Dialog {
           int degrees = Math.round(value);
           input.edit().putInt(CoreActivity.FOV_OFFSET, degrees).apply(); CoreBridge.setFov(degrees);
         }, CoreMenu::degrees);
-    view[1].setContentDescription(s(R.string.ingame_fov));
     // the laser sight's colour, beam and dot (wish of the project owner, 04.11.2026)
     MenuLayout.Buttons laserRow = buttonsRow(labelledOptions(R.string.ingame_laser_section));
     into = laserRow;
@@ -2004,7 +2033,8 @@ final class CoreMenu extends Dialog {
     Button toggle = toggle(row, label, on, toggled);
     SliderCell cell = sliderCell(row, title, Math.round((max - min) / step), Math.round((stored - min) / step),
         p -> format.of(min + p * step), p -> moved.accept(min + p * step));
-    return new View[] {toggle, cell.bar, cell.value};
+    // the cell, not only its bar: a slider that cannot be used now is greyed and the focus passes over it (1.3.4)
+    return new View[] {toggle, cell, cell.value};
   }
 
   /** The actions' names, in ActionMap's order. */
@@ -2576,11 +2606,13 @@ final class CoreMenu extends Dialog {
   /** The quiet red of "Delete All Data" (also "Delete texture pack", wish of the project owner, 17.11.2026). */
   private Button quietRed(Button b) {
     StateListDrawable quiet = new StateListDrawable();
+    // (1.3.4) "Delete texture pack" without a pack: greyed as every button that cannot be used, not red
+    quiet.addState(new int[] {-android.R.attr.state_enabled}, disabledLook());
     quiet.addState(new int[] {android.R.attr.state_focused}, focused());
     quiet.addState(new int[] {android.R.attr.state_pressed}, shape(WIPE_RED, UPDATE_RED_EDGE, 6));
     quiet.addState(new int[0], shape(WIPE_RED, WIPE_RED_EDGE, 6));
     b.setBackground(quiet);
-    b.setTextColor(FocusLook.text(ColorStateList.valueOf(WIPE_TEXT)));
+    b.setTextColor(greyedText(WIPE_TEXT));
     return b;
   }
 
