@@ -1,8 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the project owner's icon (1.3.4, 14.12.2026): the whole picture is the background layer (108 dp; cube and puddle
+     inside the 66 dp safe circle, so round, squircle, rounded-square and teardrop masks keep them whole), the foreground
+     stays empty (docs/icon/make_launcher_files.py) -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@color/launcher_background" />
-    <foreground>
-        <inset android:inset="16.666667%">
-            <bitmap android:src="@drawable/icon_cubeevil4" android:gravity="fill" />
-        </inset>
-    </foreground>
+    <background android:drawable="@drawable/icon_cubeevil4_layer" />
+    <foreground android:drawable="@android:color/transparent" />
 </adaptive-icon>

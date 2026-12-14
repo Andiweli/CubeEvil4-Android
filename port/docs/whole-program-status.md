@@ -1091,6 +1091,38 @@ Verkaufsversion die Wahl des Projektinhabers: „Bitte Version D bei der Minimap
 - Gradle `testCoreDebugUnitTest` 297 Tests, 0 Fehler (15 übersprungen wie bisher), `lintCoreDebug` 0 Fehler, 186
   Warnungen wie bei 1.3.3 (keine in den geänderten Zeilen). Bilder Schießstand (nur lokal):
   `builds\update-1.3.4\schiessbude`.
+- **Neues App-Symbol und TV-Banner** (Nachtrag 14.12.2026, Version bleibt 1.3.4 / 148). Google Play warnte am 14.12.
+  vor Identitätsdiebstahl („Impersonation“): das rote Symbol mit dem schwarzen Dornen-Wappen erinnert an Resident
+  Evil. Wahl des Projektinhabers: „bitte den der anderen KI, der gefällt mir wesentlich besser. bitte baue das icon und
+  den banner anbei in version 1.3.4 ein.“ Seine zwei Bilder (dunkelbrauner Würfel auf Pergament mit Blutlache, randlos,
+  1254×1254; Banner 1672×941 mit Pergament-Kachel, Umriss-Würfel, „CubeEvil4“ mit roter „4“ und „native port“) liegen
+  außerhalb des Repos in `builds\play-icon-drafts`; `port/android-decomp/docs/icon/make_launcher_files.py` macht daraus
+  (Lanczos in linearem Licht, README daneben):
+  - `drawable-nodpi/icon_cubeevil4.png` 512×512, das Bild wie es ist: Titel der Hauptseite im Menü (30 dp) und Symbol
+    unter Android 7 (`drawable/ic_launcher.xml`, quadratisch).
+  - `drawable-nodpi/icon_cubeevil4_layer.png` 512×512, die 108-dp-Ebene des adaptiven Symbols
+    (`drawable-v26/ic_launcher.xml`: Hintergrund = Bild, Vordergrund leer): das Bild auf 84 %, Würfel und Lache mittig
+    (31 von 1254 Pixeln nach oben), ihr fernster Punkt im 66-dp-Sicherheitskreis, so bleiben sie in runden, Squircle-,
+    abgerundet-quadratischen und Tropfen-Masken ganz; außen setzt sich der dunkle Bildrand geglättet fort (nur zu sehen,
+    wenn ein Launcher die ganzen 108 dp zeigt). Das Rot (`values/launcher_colors.xml`, #9A1B1C) ist entfernt. Alle
+    Varianten (core, sideload, car, classic) nehmen diese Hauptressourcen.
+  - `drawable-nodpi/tv_banner.png` 640×360 (vorher 320×180): Android TV zeigt Banner mit 160×90 dp, also 320×180 Pixel
+    auf einem 1080p-Fernseher (Dichte 2) und bis 640×360 bei Dichte 4; eine Datei in nodpi, scharf bis 4K-Oberflächen.
+    Inhalt wie vom Projektinhaber gemacht (rote „4“ bleibt); „native port“ ist bei 320×180 so gut lesbar wie im alten
+    Banner.
+  - Für Google Play (von Hand hochzuladen, nicht im Repo, in `builds\play-icon-drafts`): `play-hi-res-icon-512.png`
+    (32 bit, deckend, ohne eigene Rundung) und `play-tv-banner-1280x720.png` (24 bit wie Play es für TV-Banner verlangt;
+    Werte in 4er-Stufen, höchstens 2 von 255 daneben, unter der Körnung des Bildes: 0,94 statt 1,26 MB).
+  - Geprüft: Masken rund, Squircle, abgerundetes Quadrat, Tropfen und Android 7 bei 48 und 96 px auf hell und dunkel,
+    alt und neu, TV-Banner in echter Größe (720p, 1080p, fokussiert, 4K), Menütitel en/de/ar bei 1080p und das adaptive
+    Symbol aus den echten Ressourcen (Robolectric, Prüftest nicht im Repo; unter Android 7 ein BitmapDrawable):
+    `builds\update-1.3.4\icon`. Gradle: `assembleCoreDebug`, `assembleSideloadDebug`, `assembleCarDebug` gebaut (in
+    allen drei APKs dieselben drei Bilder, byte-gleich, Symbol `drawable-v26/ic_launcher.xml`, Banner
+    `tv_banner.png`, keine Farbe `launcher_background` mehr), `testCoreDebugUnitTest` 297 Tests, 0 Fehler (15
+    übersprungen), `lintCoreDebug` 0 Fehler, 186 Warnungen wie vorher (`MonochromeLauncherIcon` war schon da),
+    `check_translations.py` 796 Texte ok.
+    Nicht angefasst: OUYA (eigenes Symbol, nicht auf Play), der Texture Packer (`packer/`, eigene App, zeigt noch das
+    Wappen, rot auf dunkel). Kein Kern-Build für diesen Teil (1.3.4 als Ganzes braucht ihn wegen Patch 0281).
 - OUYA (`ouya-potatomode`, 1.3.2-OUYA): hat dieselbe Minikarte (`minimap_view.h`) und denselben Schießstand-Code;
   beides ließe sich übernehmen (Kopf + Hilfetexte, Patch 0281 + Kern vorbereiten). Nicht angefasst, Entscheidung des
   Projektinhabers.
