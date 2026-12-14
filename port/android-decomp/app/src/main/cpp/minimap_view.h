@@ -79,9 +79,12 @@ inline void Project(const float *edges, int n, const Pose &p, float radius, std:
 // 1.1.6 (the project owner: treasures and items on the minimap): the room's pickups (re4_core_room_pickups: x, z,
 // height, kind; kind & 7: 1 an item, 2 a treasure, 3 a blue medallion; | 8 hidden in a closed chest, a crate or an
 // enemy) as dots in the map's square, placed as Project places the outline. `mode` 1: what lies, hangs or waits in
-// the open; 2: the hidden ones too, as rings. Treasures gold, items blue, a medallion a blue ring round a white dot.
+// the open; 2: the hidden ones too, as crates. Treasures gold, items blue, a medallion a blue ring round a white dot.
 // Out of the map or more than 5 m above or below (not a medallion: they hang high): left out. Another storey fades as the outline does. Triangles into `tris`, lines into `lines`
 // (x y r g b a each).
+// 1.3.4 (a user's report: the rings of the hidden ones were hard to see on a phone while walking, lines of size/160
+// pixels, 1 pixel on GPUs without wide lines; the project owner chose the crate of four proposals): a hidden one is a
+// wood-coloured square with a soft dark rim and a dot of its content's colour, all triangles (the same on every GPU).
 inline void PickupDots(const float *picks, int n, const Pose &p, float radius, int mode, std::vector<float> &tris,
                        std::vector<float> &lines) {
   if (mode <= 0)
@@ -93,7 +96,35 @@ inline void PickupDots(const float *picks, int n, const Pose &p, float radius, i
     v.insert(v.end(), {x, y, c[0], c[1], c[2], a});
   };
   static const float gold[3] = {1.0f, 0.80f, 0.18f}, blue[3] = {0.36f, 0.66f, 1.0f}, white[3] = {0.95f, 0.97f, 1.0f},
-                     dark[3] = {0.0f, 0.0f, 0.0f};
+                     dark[3] = {0.0f, 0.0f, 0.0f}, wood[3] = {0.80f, 0.52f, 0.26f};
+  // a shape's outline as unit points (a circle of 12, a square), and a band between two of its sizes with an alpha at
+  // each edge (s0 0: a filled fan)
+  static float circX[12], circY[12];
+  static bool circMade = false;
+  if (!circMade) {
+    for (int k = 0; k < 12; k++) {
+      circX[k] = std::cos(6.2831853f * k / 12);
+      circY[k] = std::sin(6.2831853f * k / 12);
+    }
+    circMade = true;
+  }
+  static const float sqX[4] = {-1.0f, 1.0f, 1.0f, -1.0f}, sqY[4] = {1.0f, 1.0f, -1.0f, -1.0f};
+  auto band = [&](float cx, float cy, const float *ux, const float *uy, int m, float s0, float s1, const float *c,
+                  float a0, float a1) {
+    for (int k = 0; k < m; k++) {
+      const int j = (k + 1) % m;
+      const float ix0 = cx + ux[k] * s0, iy0 = cy + uy[k] * s0, ix1 = cx + ux[j] * s0, iy1 = cy + uy[j] * s0;
+      const float ox0 = cx + ux[k] * s1, oy0 = cy + uy[k] * s1, ox1 = cx + ux[j] * s1, oy1 = cy + uy[j] * s1;
+      put(tris, ix0, iy0, c, a0);
+      put(tris, ox0, oy0, c, a1);
+      put(tris, ox1, oy1, c, a1);
+      if (s0 > 0.0f) {
+        put(tris, ix0, iy0, c, a0);
+        put(tris, ox1, oy1, c, a1);
+        put(tris, ix1, iy1, c, a0);
+      }
+    }
+  };
   for (int i = 0; i < n; i++) {
     const float *e = picks + i * 4;
     const int kind = static_cast<int>(e[3]);
@@ -113,15 +144,21 @@ inline void PickupDots(const float *picks, int n, const Pose &p, float radius, i
       continue;
     const float alpha = dh <= 600.0f || medallion ? 1.0f : std::fmax(0.3f, 1.0f - (dh - 600.0f) / 3200.0f);
     const float *c = (kind & 7) == 2 ? gold : blue;
-    if (hidden || (kind & 7) == 3) {
-      // a ring (a hidden one; a medallion's round a white dot)
+    if (hidden) {
+      // a crate: the square (corners 1.25 x its radius out) on a soft dark rim, a darker edge, its content's dot
+      band(x, y, sqX, sqY, 4, 0.0f, r * 1.25f, dark, 0.6f * alpha, 0.0f);
+      band(x, y, sqX, sqY, 4, 0.0f, r * 0.92f, wood, alpha, alpha);
+      band(x, y, sqX, sqY, 4, r * 0.80f, r * 0.92f, dark, 0.45f * alpha, 0.45f * alpha);
+      band(x, y, circX, circY, 12, 0.0f, r * 0.42f, c, alpha, alpha);
+      continue;
+    }
+    if (medallion) {
+      // a medallion: a ring round a white dot
       for (int k = 0; k < kSides; k++) {
         const float a0 = 6.2831853f * k / kSides, a1 = 6.2831853f * (k + 1) / kSides;
-        put(lines, x + std::cos(a0) * r, y + std::sin(a0) * r, c, (hidden ? 0.8f : 1.0f) * alpha);
-        put(lines, x + std::cos(a1) * r, y + std::sin(a1) * r, c, (hidden ? 0.8f : 1.0f) * alpha);
+        put(lines, x + std::cos(a0) * r, y + std::sin(a0) * r, c, alpha);
+        put(lines, x + std::cos(a1) * r, y + std::sin(a1) * r, c, alpha);
       }
-      if ((kind & 7) != 3)
-        continue;
       c = white;
     }
     // a filled dot with a dark rim, so it stands out on the outline
