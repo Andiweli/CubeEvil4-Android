@@ -1123,6 +1123,20 @@ Verkaufsversion die Wahl des Projektinhabers: „Bitte Version D bei der Minimap
     `check_translations.py` 796 Texte ok.
     Nicht angefasst: OUYA (eigenes Symbol, nicht auf Play), der Texture Packer (`packer/`, eigene App, zeigt noch das
     Wappen, rot auf dunkel). Kein Kern-Build für diesen Teil (1.3.4 als Ganzes braucht ihn wegen Patch 0281).
+- **Menü in Sepia** (Nachtrag 14.12.2026): „kannst du die sepia/gelbtöne der buttons im ingame menu in der android und
+  OUYA version auch an den sepiaton des icons anpassen?“ Nach Bildern von zwei Varianten (`builds\update-1.3.4\menu-sepia`)
+  die Wahl des Projektinhabers: Variante 2. `CoreMenu.GOLD` #d7bc7d → #e4b882 (Farbton der hellen Würfelkanten, so hell
+  wie vorher), `CoreMenu.ACTIVE` (gewählter oder gedrückter Knopf) #45432e → #583c28 (Braun des dunklen Bildrands; das
+  Würfelbraun #5a3a2e wirkte rostrot, zu nah an den roten Knöpfen), Fokus `FocusLook.FILL` #7d661c → #89602f und
+  `FocusLook.EDGE` = `CoreMenu.GOLD`; die eigene Kopie in `BenchmarkFlow` nimmt jetzt `CoreMenu.GOLD`. Mit GOLD gehen
+  Regler (`SliderCell`), Pfeilauswahl (`ArrowSelector`) und Erfolgsbalken (`AchievementViews.FILL`). Kontraste (WCAG)
+  gleich oder besser: Gold auf dem Menügrund 9,07 → 9,15, Goldschrift auf gewähltem Knopf 5,43 → 5,49, Schrift auf
+  gewähltem Knopf 8,62 → 8,64, Schrift auf dem Fokus 4,77 → 4,78; die Regeln von `FocusLookTest` (nimmt jetzt
+  `CoreMenu.ACTIVE`) gelten weiter. Unverändert: grüne und rote Knöpfe, Erfolgsfarben (`FILL_DONE` #c9a85e, Meldung im
+  Spiel, Pokal, Rand offener Karten #5a5640), Minikarte, Touch-Rahmen und -Stile, die grüngrauen Grundfarben.
+  Gradle core/sideload/car gebaut, `testCoreDebugUnitTest` 297 Tests, 0 Fehler (15 übersprungen; `FocusLookTest` 5/0),
+  `lintCoreDebug` 0 Fehler, 186 Warnungen, `check_translations.py` ok; Nachher-Bilder (Robolectric, echte App)
+  gleich den Bildern der Variante 2. OUYA: dieselben Werte über den OUYA-Chat.
 - OUYA (`ouya-potatomode`, 1.3.2-OUYA): hat dieselbe Minikarte (`minimap_view.h`) und denselben Schießstand-Code;
   beides ließe sich übernehmen (Kopf + Hilfetexte, Patch 0281 + Kern vorbereiten). Nicht angefasst, Entscheidung des
   Projektinhabers.

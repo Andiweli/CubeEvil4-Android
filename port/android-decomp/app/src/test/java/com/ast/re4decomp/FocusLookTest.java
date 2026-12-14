@@ -89,7 +89,7 @@ public class FocusLookTest {
     // the new look: the fill untouched, clearly apart from a button and from a selected choice, the text readable on
     // it; the edge stays apart from the fill even if a phone recoloured it
     assertEquals("the focus's fill", FocusLook.FILL, forceDark(FocusLook.FILL));
-    double panel = lab(0xff222a25)[0], selected = lab(0xff45432e)[0], fill = lab(FocusLook.FILL)[0];
+    double panel = lab(0xff222a25)[0], selected = lab(CoreMenu.ACTIVE)[0], fill = lab(FocusLook.FILL)[0];
     assertTrue("fill lighter than a button", fill - panel >= 20);
     assertTrue("fill lighter than a selected choice", fill - selected >= 12);
     assertTrue("the edge over the fill", lab(FocusLook.EDGE)[0] - fill >= 25);
