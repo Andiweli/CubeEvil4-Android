@@ -1284,4 +1284,5 @@ der Haupt-App kommt nicht, Entscheidung des Projektinhabers). Auftrag des Projek
   1-Pixel-Linien der Tegra 3). Nur `re4mm::PickupDots` in der 1.2.10-Kopie von `minimap_view.h` (Diff der Haupt-App
   f5dc88db, die Plätze und Größen der Haupt-App kommen nicht mit); `ouya_app.cpp` unverändert (dieselbe Reihenfolge
   wie die Haupt-App: Kreis, Umriss, Gegenstände, Pfeil). Hilfetext `ingame_minimap_pickups_help` in 11 Sprachen.
+- **Neues App-Symbol** (Wunsch des Projektinhabers, 14.12.2026, wie die Haupt-App 1.3.4 nach der Play-Warnung „Identitätsdiebstahl“): `drawable-nodpi/icon.png` ist jetzt der dunkle Würfel auf altem Pergament (1:1 die Datei der Haupt-App `icon_cubeevil4.png`, 512×512); auch das Symbol vor „CubeEvil4 Potato Options“ im Menü. Die OUYA-Kachel `ouya_icon.png` ist lokal getauscht, bleibt aber wie bisher nur lokal (Capcom-Bild, skip-worktree).
 - **Geprüft:** siehe Bericht an den Koordinator; nicht geprüft: auf der OUYA selbst.
