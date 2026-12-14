@@ -458,6 +458,16 @@ public class AchievementsOuyaTest {
         }
     }
 
+    static void buttonsOf(View v, List<android.widget.Button> out) {
+        if (v instanceof android.widget.Button && v.getVisibility() == View.VISIBLE)
+            out.add((android.widget.Button) v);
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++)
+                buttonsOf(g.getChildAt(i), out);
+        }
+    }
+
     static int count(View v, Class<?> type) {
         int n = type.isInstance(v) ? 1 : 0;
         if (v instanceof ViewGroup) {
@@ -851,6 +861,22 @@ public class AchievementsOuyaTest {
                 Natives.poll = 2;
                 show(menu, OuyaMenu.CHEATS);
                 picture(body, 900, new File(folder, language + "-cheats-paused.png"), 420);
+                // (1.3.4-OUYA) the menu's sepia tones: the display page with its selected choices, one button
+                // focused (the OUYA's white focus frame) and one pressed
+                show(menu, OuyaMenu.DISPLAY);
+                List<android.widget.Button> buttons = new ArrayList<>();
+                buttonsOf(body, buttons);
+                android.widget.Button focus = null, press = null;
+                for (android.widget.Button b : buttons)
+                    if (!b.isSelected() && b.isEnabled()) {
+                        if (focus == null) focus = b; else if (press == null) press = b;
+                    }
+                if (focus != null) {
+                    focus.setFocusableInTouchMode(true);
+                    focus.requestFocus();
+                }
+                if (press != null) press.setPressed(true);
+                picture(body, 900, new File(folder, language + "-display-focus.png"), 540);
             } finally {
                 Locale.setDefault(Locale.US);
             }

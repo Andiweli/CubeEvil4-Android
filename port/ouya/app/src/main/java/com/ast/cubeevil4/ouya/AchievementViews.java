@@ -15,7 +15,7 @@ import android.widget.Button;
 final class AchievementViews {
     private AchievementViews() {}
 
-    static final int TRACK = 0xff343d35, FILL = 0xffd7bc7d, FILL_DONE = 0xffc9a85e;
+    static final int TRACK = 0xff343d35, FILL = 0xffe4b882, FILL_DONE = 0xffc9a85e;
 
     /** A bar from 0 to 1: the track dark, the part done gold; rounded. */
     static final class Bar extends View {

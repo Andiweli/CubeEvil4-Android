@@ -49,7 +49,7 @@ final class OuyaInstaller extends ScrollView {
 
     // the main app's colours (CoreMenu)
     private static final int PANEL = 0xff191f1c, SURFACE = 0xff222a25, BORDER = 0xff414b41;
-    private static final int INK = 0xfff0eee5, MUTED = 0xffa6afa3, GOLD = 0xffd7bc7d, ACTIVE = 0xff45432e;
+    private static final int INK = 0xfff0eee5, MUTED = 0xffa6afa3, GOLD = 0xffe4b882, ACTIVE = 0xff583c28;  // 1.3.4: the new icon's sepia
 
     /** A disc image of Resident Evil 4 found (other games' images are left out: the disc ID, wish of the project
      *  owner, 15.11.2026) */
