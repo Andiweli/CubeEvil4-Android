@@ -877,6 +877,21 @@ public class AchievementsOuyaTest {
                 }
                 if (press != null) press.setPressed(true);
                 picture(body, 900, new File(folder, language + "-display-focus.png"), 540);
+                // (1.3.4-OUYA) buttons that can't be used: the instant save on the title screen (can't save, can load)
+                // and in a game (both), "Treasures and items" (on) with the minimap off
+                Method instant = OuyaMenu.class.getDeclaredMethod("showInstant", long[].class);
+                instant.setAccessible(true);
+                show(menu, OuyaMenu.HOME);
+                instant.invoke(menu, (Object) new long[] {0, 1, 0, 1, 0x100, 1, 3600 * 60, 1765700000L, 0});
+                picture(body, 900, new File(folder, language + "-instant-title.png"), 170);
+                instant.invoke(menu, (Object) new long[] {0, 1, 1, 1, 0x100, 1, 3600 * 60, 1765700000L, 0});
+                picture(body, 900, new File(folder, language + "-instant-game.png"), 170);
+                Field prefs = OuyaMenu.class.getDeclaredField("prefs");
+                prefs.setAccessible(true);
+                ((android.content.SharedPreferences) prefs.get(menu)).edit().putBoolean("minimap", false)
+                        .putInt("minimapPickups", 1).commit();
+                show(menu, OuyaMenu.DISPLAY);
+                picture(body, 900, new File(folder, language + "-minimap-off.png"), 0);
             } finally {
                 Locale.setDefault(Locale.US);
             }

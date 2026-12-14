@@ -365,6 +365,7 @@ final class OuyaInstaller extends ScrollView {
             });
             b.setGravity(Gravity.CENTER);
             b.setEnabled(writable && chosen != null);
+            b.setFocusable(b.isEnabled());  // (1.3.4-OUYA) the controller skips what can't be used
             targets.addView(b, side());
             if (first == null && b.isEnabled())
                 first = b;

@@ -657,7 +657,7 @@ final class OuyaMenu extends Dialog {
                 boolean next = !map.isSelected();
                 toggleLabel(map, R.string.ingame_minimap, next);
                 prefs.edit().putBoolean(Settings.MINIMAP, next).apply();
-                picks.setEnabled(next);
+                usable(picks, next);
                 host.settingsChanged();
             }
         });
@@ -673,7 +673,7 @@ final class OuyaMenu extends Dialog {
         toggleLabel(map, R.string.ingame_minimap, Settings.minimap(prefs));
         int now = Settings.minimapPickups(prefs);
         picksLabel(picks, values[now], now != 0);
-        picks.setEnabled(Settings.minimap(prefs));
+        usable(picks, Settings.minimap(prefs));
         row.addView(map, cell());
         row.addView(picks, cell());
         help(R.string.ingame_minimap_pickups_help);
@@ -1177,7 +1177,7 @@ final class OuyaMenu extends Dialog {
             }
         });
         for (Button b : new Button[] {saveSlot, loadSlot}) {
-            b.setEnabled(false);
+            usable(b, false);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(170), ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.setMargins(dp(GAP), dp(GAP), dp(GAP), dp(GAP));
             slot.addView(b, lp);
@@ -1260,8 +1260,8 @@ final class OuyaMenu extends Dialog {
     }
 
     private void showInstant(long[] data) {
-        saveSlot.setEnabled(data[2] != 0);
-        loadSlot.setEnabled(data[3] != 0);
+        usable(saveSlot, data[2] != 0);  // the core: saving only while a game runs (not on the title screen)
+        usable(loadSlot, data[3] != 0);
         if (data[0] == -1) {
             showSlotStatus(R.string.ingame_instant_unavailable);
             return;
@@ -2067,6 +2067,14 @@ final class OuyaMenu extends Dialog {
         return d;
     }
 
+    /** (1.3.4-OUYA) `b` usable or not: a button that can't be used is also skipped by the controller's focus
+     *  (Android 4.1 would focus it); one that has the focus right now keeps it (only the white frame) */
+    private static void usable(Button b, boolean on) {
+        b.setEnabled(on);
+        if (on || !b.isFocused())
+            b.setFocusable(on);
+    }
+
     private GradientDrawable focused(int fill) {
         GradientDrawable d = shape(fill, INK, 6);
         d.setStroke(dp(2), INK);
@@ -2080,6 +2088,11 @@ final class OuyaMenu extends Dialog {
     /** A button's look (the main app's CoreMenu.style): `b` made a menu button with `label` and `click`. */
     private Button style(Button b, String label, View.OnClickListener click) {
         StateListDrawable state = new StateListDrawable();
+        // (1.3.4-OUYA, the project owner's report) a button that can't be used looks like a plain one, never with the
+        // sepia fill or gold frame of a selected one, even when it is selected (e.g. "Treasures and items" with the
+        // minimap off); its text grey (below); focused (Android 4.1 can focus it) only the white frame
+        state.addState(new int[] {-android.R.attr.state_enabled, android.R.attr.state_focused}, focused(SURFACE));
+        state.addState(new int[] {-android.R.attr.state_enabled}, shape(SURFACE, BORDER, 6));
         state.addState(new int[] {android.R.attr.state_focused, android.R.attr.state_selected}, focused(ACTIVE));
         state.addState(new int[] {android.R.attr.state_focused}, focused(SURFACE));
         state.addState(new int[] {android.R.attr.state_pressed}, shape(ACTIVE, GOLD, 6));
