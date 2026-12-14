@@ -1266,3 +1266,22 @@ Lichtkorrekturen der Haupt-App 1.3.1 kommen nicht auf die OUYA (nicht beauftragt
 - **Geprüft (12.12.2026, PC):** siehe Bericht an den Koordinator; Bilder in
   `builds\workthread-1.3.0\pictures\achievements-ouya-1.3.2`. Nicht geprüft: auf der OUYA, mit echtem Spielverlauf
   (50 Gegner mit einer Waffe).
+
+### 1.3.4-OUYA (14.12.2026)
+
+versionName 1.3.4-OUYA wie die Haupt-App 1.3.4, versionCode 13 (die OUYA lässt 1.3.3 aus: die breite Türen-Ansicht
+der Haupt-App kommt nicht, Entscheidung des Projektinhabers). Auftrag des Projektinhabers über den Koordinator
+(14.12.2026, „übernimm diese anpassungen aber auch gleich für ouya im ouya-subthread“), aus der Haupt-App f5dc88db und
+4ba9c9b3 (7eded0b7, Version und Releasetext der Haupt-App, nicht übernommen).
+
+- **Patch 0281** (Commit 47437c7f, `src/st2/r22c.cpp`, „a bug of the prototype“, byte-gleich zur Haupt-App, Blob
+  5b4fe4ee): Kronkorken, die man schon hat, bleiben während eines Besuchs der Schießbude im Koffer und kommen nicht
+  doppelt; während einer Runde ist die Doppeltür abgeschlossen; auf den Verkaufs-Discs fragt A an der Tür „Quit target
+  practice?“ (Ja beendet die Runde ohne Wertung und Kronkorken), auf der Debug-Disc beendet A dort die Runde sofort
+  (Wahl des Projektinhabers). Kern-Build nötig.
+- **Minikarte:** versteckte Gegenstände (geschlossene Truhen, heile Kisten und Fässer, Gegner) als kleine braune
+  Kisten mit goldenem oder blauem Punkt statt dünner Ringe, nur aus Dreiecken (auf jeder GPU gleich, auch bei
+  1-Pixel-Linien der Tegra 3). Nur `re4mm::PickupDots` in der 1.2.10-Kopie von `minimap_view.h` (Diff der Haupt-App
+  f5dc88db, die Plätze und Größen der Haupt-App kommen nicht mit); `ouya_app.cpp` unverändert (dieselbe Reihenfolge
+  wie die Haupt-App: Kreis, Umriss, Gegenstände, Pfeil). Hilfetext `ingame_minimap_pickups_help` in 11 Sprachen.
+- **Geprüft:** siehe Bericht an den Koordinator; nicht geprüft: auf der OUYA selbst.

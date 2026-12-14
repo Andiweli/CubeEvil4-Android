@@ -125,7 +125,7 @@
     <string name="ingame_minimap">Minimapa</string>
     <string name="ingame_minimap_pickups">Tesouros e itens</string>
     <string name="ingame_minimap_pickups_hidden">Com ocultos</string>
-    <string name="ingame_minimap_pickups_help">Tesouros e itens: o minimapa mostra os tesouros da sala como pontos dourados, os outros itens (munição, ervas, dinheiro, chaves) como pontos azuis e os medalhões azuis como anéis azuis; um ponto some assim que você o pega. Com ocultos: também o que ainda espera em baús fechados, caixas e barris inteiros ou com inimigos, como anéis. Só com o minimapa ligado.</string>
+    <string name="ingame_minimap_pickups_help">Tesouros e itens: o minimapa mostra os tesouros da sala como pontos dourados, os outros itens (munição, ervas, dinheiro, chaves) como pontos azuis e os medalhões azuis como anéis azuis; um ponto some assim que você o pega. Com ocultos: também o que ainda espera em baús fechados, caixas e barris inteiros ou com inimigos, como pequenos quadrados marrons com um ponto dourado ou azul. Só com o minimapa ligado.</string>
     <string name="ingame_side_features">Recursos</string>
     <string name="ingame_audio">Áudio</string>
     <string name="ingame_audio_summary">Música e efeitos sonoros</string>

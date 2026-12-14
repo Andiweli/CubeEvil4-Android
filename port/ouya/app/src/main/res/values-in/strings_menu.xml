@@ -125,7 +125,7 @@
     <string name="ingame_minimap">Peta mini</string>
     <string name="ingame_minimap_pickups">Harta dan item</string>
     <string name="ingame_minimap_pickups_hidden">Dengan tersembunyi</string>
-    <string name="ingame_minimap_pickups_help">Harta dan item: minimap menampilkan harta ruangan sebagai titik emas, item lain (amunisi, herba, uang, kunci) sebagai titik biru, dan medali biru sebagai cincin biru; titik hilang begitu kamu mengambilnya. Dengan tersembunyi: juga yang masih ada di peti tertutup, kotak dan tong yang belum pecah, atau dibawa musuh, sebagai cincin. Hanya saat minimap aktif.</string>
+    <string name="ingame_minimap_pickups_help">Harta dan item: minimap menampilkan harta ruangan sebagai titik emas, item lain (amunisi, herba, uang, kunci) sebagai titik biru, dan medali biru sebagai cincin biru; titik hilang begitu kamu mengambilnya. Dengan tersembunyi: juga yang masih ada di peti tertutup, kotak dan tong yang belum pecah, atau dibawa musuh, sebagai kotak cokelat kecil dengan titik emas atau biru. Hanya saat minimap aktif.</string>
     <string name="ingame_side_features">Fitur</string>
     <string name="ingame_audio">Audio</string>
     <string name="ingame_audio_summary">Musik &amp; efek suara</string>
