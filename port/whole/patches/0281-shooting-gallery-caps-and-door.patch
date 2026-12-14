@@ -1,0 +1,265 @@
+# Bugs of the prototype (Nov 2004 debug build; the code matches the GameCube SHA1) in the shooting gallery (room r22c),
+# fixed as the final game does them (US retail disc st2_4.rel compared instruction by instruction; EU and JP have the
+# same calls). A user's report of 14.12.2026 (1.3.3): only one cap after a round, the cap count does not rise, the
+# game does not stop when walking out through the door. Decision of the project owner 22.10.2026: prototype
+# bugs the final game does not have are fixed; 14.12.2026: both fixes, on the debug disc the door ends the game.
+# - Caps: a visit empties the case (ItemMgr.clear + set_range) and the prototype lost the caps the player owned: a
+#   visit gave owned caps again and the same cap several times (getCap asked the empty case), the second game and the
+#   special cap did not see them. The final game saves a mask of the owned caps (with the holder 0xA2) and item 0x49
+#   and gives them back into the range's case; getCap also skips the caps already won in this visit.
+# - Door: in a game the double door stayed open (the visit's doors are normal); the player could walk out and leave the
+#   visit at the exit door (gameEnd) while the game went on. The final game locks the double door for a game and has
+#   area 10 there: A asks "quit the game?" (message 18), yes ends the game at once (step 4, no result, no cap). The
+#   debug disc has no area 10 and no message 18: the area is made from area 9 and A ends the game without the question.
+--- a/src/st2/r22c.cpp
++++ b/src/st2/r22c.cpp
+@@ -125,6 +125,9 @@
+     ResultScreen result; // 0x130
+     IDSystem score2;     // 0x138  the floating score numbers
+     int scoreTimer[8];   // 0x188
++    u32 capMask;         // port (patch 0281): the final game's owned caps (bits 0..23), holder 0xA2 (31), item 0x49 (30)
++    int quitAt;          // port (patch 0281): the area at the double door during a game (the final game's area 10), -1 none
++    int quitAsk;         // port (patch 0281): 1 when the disc has it (and message 18 "quit?"); the debug disc has neither
+ };
+ 
+ 
+@@ -427,6 +430,10 @@
+ int countMark();
+ static void funcUfo();
+ void deleteAllMark();
++static void r22cCapSave();
++static void r22cCapRestore();
++static void r22cQuitInit();
++static void r22cGameDoors(int game);
+ void scoreRegist();
+ void setWepmanKilled();
+ void ScoreClear();
+@@ -470,6 +477,7 @@
+         r22c_work->door[0]->setCloseLock();
+         r22c_work->door[1]->setCloseLock();
+     }
++    r22cQuitInit();  /* port (patch 0281): the final game's area 10 at the double door ("quit the game?") */
+     SmdGetObjPtr(0)->be_flag &= ~2;
+     SmdGetObjPtr(1)->be_flag &= ~2;
+     SmdGetObjPtr(2)->be_flag &= ~2;
+@@ -687,7 +695,9 @@
+     for (i = 0; i < 5; i++) {
+         int id = tbl[(r + i) % 5];
+ 
+-        if (ItemMgr.num((u16) (id + 0xDB)) == 0) {
++        /* port (patch 0281, a bug of the prototype): as the final game, not a cap already won in this visit either
++           (it is given when the visit ends) */
++        if (ItemMgr.num((u16) (id + 0xDB)) == 0 && r22c_work->cap[id - 1] == 0) {
+             return (cObj*) tbl[(r + i) % 5];
+         }
+     }
+@@ -773,8 +783,10 @@
+         if (!(pG->Room_flg[0] & 0x80000000)) {
+             itemSave();
+         }
++        r22cCapSave();  /* port (patch 0281) */
+         ItemMgr.clear();
+         SubScreenWk.board_size = SubScreenWk.board_next = ItemMgr.set_range(0);
++        r22cCapRestore();  /* port (patch 0281): the caps, their holder and item 0x49 stay in the range's case */
+         pl->weaponRelease();
+         if (wep != 7 && wep != 0xB && wep != 0x13) {
+             wep = 7;
+@@ -790,8 +802,10 @@
+         if (!(pG->Room_flg[0] & 0x80000000)) {
+             itemSave();
+         }
++        r22cCapSave();  /* port (patch 0281) */
+         ItemMgr.clear();
+         SubScreenWk.board_size = SubScreenWk.board_next = ItemMgr.set_range(1);
++        r22cCapRestore();  /* port (patch 0281): the caps, their holder and item 0x49 stay in the range's case */
+         pl->weaponRelease();
+         if (wep != 2 && wep != 9 && wep != 0x13) {
+             wep = 2;
+@@ -873,11 +887,13 @@
+     SceEventStart(0);
+     FadeSetW(2, 5, 0, 0);
+     SceSleep(5);
++    r22cCapSave();  /* port (patch 0281) */
+     ItemMgr.clear();
+     SubScreenWk.board_size = SubScreenWk.board_next = (u8) r22c_work->itemSel;
+     ItemMgr.load(r22c_work->itemSaveBuf);
+     Mem_free(r22c_work->itemSaveBuf);
+     r22c_work->itemSaveBuf = 0;
++    r22cCapRestore();  /* port (patch 0281): what the range's case got in the visit (the holder, item 0x49) stays */
+     pl->weaponRelease();
+     pl->weaponLoad(r22c_work->wepNo, r22c_work->wepType);
+     pl->weaponInit();
+@@ -1046,6 +1062,9 @@
+     int zero = 0;
+     pG->Room_flg[0] &= ~0x40000000;
+     weaponSelect(r22c_work->wepSel);
++    pG->Room_flg[0] &= ~0x08000000;
++    r22cGameDoors(1);  /* port (patch 0281): the double door locked, "quit the game?" there (after weaponSelect: the
++                          visit's itemSave sets the doors normal) */
+     ItemMgr.reload();
+     r22c_work->timer = 0;
+     r22c_work->hits = 0;
+@@ -1243,6 +1262,9 @@
+         int n = countMark();
+ 
+         if (n == 0) {
++            if (r22c_work->quitAt >= 0) {
++                SceAtSetEnable(r22c_work->quitAt, 0);  /* port (patch 0281): as the final game, not while the result shows */
++            }
+             if (r22c_work->eat) {
+                 SmdGetObjPtr(3)->be_flag &= ~2;
+                 EatMgr.destroy(r22c_work->eat);
+@@ -1280,6 +1302,9 @@
+     case 3:
+         if (r22c_work->result.move(0)) {
+             r22c_work->resultStep = 0;
++            if (r22c_work->quitAt >= 0) {
++                SceAtSetEnable(r22c_work->quitAt, 1);  /* port (patch 0281): on again until shootEnd, as the final game */
++            }
+             r22c_work->step = 4;
+             r22c_work->result.quit();
+         }
+@@ -1296,7 +1321,9 @@
+     LightMgr.offKind(2);
+     SpfFlagOff(pG, SPF_KEY);
+     pG->Room_flg[0] &= ~0x20000000;
++    pG->Room_flg[0] &= ~0x08000000;  /* port (patch 0281) */
+     SceAtSetEnable(0, 1);
++    r22cGameDoors(0);  /* port (patch 0281): the double door normal again (the visit goes on), area 10 off */
+     SceExit();
+ }
+ 
+@@ -1392,6 +1419,133 @@
+         SceSleep(1);
+     }
+     pG->Room_flg[0] &= ~0x40000000;
++}
++
++// port (patch 0281, a bug of the prototype; the final game, US retail st2_4.rel at 0x4108 / 0x41d8, EU and JP the same):
++// the range's case (ItemMgr.clear + set_range when a visit starts or the weapon changes) lost the caps the player
++// already owned, so a visit gave them again (getCap asked the empty case) and the second game / special cap did not
++// see them. The final game keeps a mask of the owned caps 0xDC..0xF3 (with their holder 0xA2), and item 0x49, and
++// gives them back into the range's case. When the visit ends it does the same after loading the backed-up case; here
++// only what that case lacks (the backup has the caps already, and ItemMgr.get would count them twice).
++static void r22cCapSave()
++{
++    int i;
++
++    r22c_work->capMask = 0;
++    if (ItemMgr.num(0xA2) != 0) {
++        r22c_work->capMask |= 0x80000000;
++        for (i = 0; i < 24; i++) {
++            if (ItemMgr.num((u16) (i + 0xDC)) != 0) {
++                r22c_work->capMask |= 1u << i;
++            }
++        }
++    }
++    if (ItemMgr.num(0x49) != 0) {
++        r22c_work->capMask |= 0x40000000;
++    }
++}
++
++static void r22cCapRestore()
++{
++    int i;
++
++    if ((r22c_work->capMask & 0x80000000) && ItemMgr.num(0xA2) == 0) {
++        ItemMgr.get(0xA2, 0);
++    }
++    for (i = 0; i < 24; i++) {
++        if ((r22c_work->capMask & (1u << i)) && ItemMgr.num((u16) (i + 0xDC)) == 0) {
++            ItemMgr.get((u16) (i + 0xDC), 1);
++        }
++    }
++    if ((r22c_work->capMask & 0x40000000) && ItemMgr.num(0x49) == 0) {
++        ItemMgr.get(0x49, 0);
++    }
++}
++
++// port (patch 0281, a bug of the prototype): in a game the player could walk out through the open double door and
++// leave the visit at the exit door while the game went on. The final game locks the double door for the game (area 9
++// off, both doors setCloseLock) and has area 10 there (the same floor as area 9, the action button "open"): A asks
++// "quit the game?" (message 18) and yes ends the game at once, no result and no cap (step 4). The retail discs (EU, US,
++// JP) have area 10 and message 18; the debug disc has neither: there the area is made from area 9 and A at the door
++// ends the game without the question (the project owner's choice, 14.12.2026).
++static void r22c_quitGame()
++{
++    if (r22c_work->quitAsk) {
++        SceMesSet(18, 0, 1, 0x64, 336 - cMes.getLineGap(0) - cMes.getFontHeight(0) - 1);
++        if (SceMesGetSelection() != 1) {
++            return;
++        }
++    }
++    SceAtSetEnable(r22c_work->quitAt, 0);
++    SndCall(0, 4, 0, 0, 0, 0);
++    pG->Room_flg[0] |= 0x08000000;
++    deleteAllMark();
++    EffectEspDelete(0, ESP_CORE_KIND_MARK, 0, 0);
++    EffectEspgenDelete(0, ESP_CORE_KIND_MARK, 0);
++    EffectEfmDelete(0, ESP_CORE_KIND_MARK, 0);
++    r22c_work->timer = 0;
++    r22c_work->resultStep = 0;
++    r22c_work->step = 4;
++}
++
++static void r22cQuitInit()
++{
++    SCE_AT_DATA* w = SceAtPtr(10);
++    SCE_AT_DATA* door = SceAtPtr(9);
++
++    r22c_work->quitAt = -1;
++    r22c_work->quitAsk = 0;
++    if (w != 0) {
++        r22c_work->quitAt = 10;
++        r22c_work->quitAsk = 1;
++    } else if (door != 0 && r22c_work->door[0] != 0) {
++        /* the debug disc: an exec area like the retail discs' area 10 (area 9's floor, trigger 8 = the action button,
++           kind 0x10 "open"), made at run time on a door and then freed of it (its points are the room's) */
++        Vec pos[4];
++        int i;
++        int no;
++
++        for (i = 0; i < 4; i++) {
++            pos[i].x = door->area.xz4.p[i].x;
++            pos[i].y = door->area.xz4.floor;
++            pos[i].z = door->area.xz4.p[i].z;
++        }
++        no = SceAtCreateExecAt(r22c_work->door[0], pos, door->area.xz4.height, door->hit_type, 8, door->target_type,
++                               door->priority, 0.0f, 0.0f, 0x10, SCE_LEVEL10, (TaskFunc) r22c_quitGame, 0, 1);
++        w = no >= 0 ? SceAtPtr(no) : 0;
++        if (w != 0) {
++            w->pParent = 0;
++            w->area = door->area;
++            w->hit_dir_ang = door->hit_dir_ang;
++            w->hit_open_ang = door->hit_open_ang;
++            r22c_work->quitAt = no;
++        }
++    }
++    if (r22c_work->quitAt >= 0) {
++        SceAtDataSet_exec(r22c_work->quitAt, SCE_LEVEL10, 0, (TaskFunc) r22c_quitGame, 0, 1);
++        SceAtSetEnable(r22c_work->quitAt, 0);
++    }
++}
++
++// The final game's double door for a game (1: area 9 off, the doors locked, area 10 on) and after it (0: area 9 off,
++// the doors normal for the rest of the visit, area 10 off).
++static void r22cGameDoors(int game)
++{
++    int i;
++
++    SceAtSetEnable(9, 0);
++    for (i = 0; i < 2; i++) {
++        if (r22c_work->door[i] != 0) {
++            if (game) {
++                r22c_work->door[i]->setCloseLock();
++            } else {
++                r22c_work->door[i]->setNormal();
++            }
++        }
++    }
++    if (r22c_work->quitAt >= 0) {
++        SceAtSetEnable(r22c_work->quitAt, game);
++    }
+ }
+ 
+ // Knock down every live target (id 0x3E, types 0..9) when the game ends.
