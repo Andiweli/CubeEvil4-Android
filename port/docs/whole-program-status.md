@@ -625,6 +625,10 @@ gesetzt war; der GameCube hält dabei nicht an, x86 bricht ab (SIGFPE), ARMs Lau
 erreichbar: Set-Bonus-Meldung 0xE der Debug-Disc, wenn bei diesem Besuch keine Kappe gewonnen wurde. Die Ziffer zeigt
 jetzt 0.
 
+**Patch 0281** (1.3.4, `src/st2/r22c.cpp`, „a bug of the prototype“): vorhandene Kappen bleiben während eines Besuchs im
+Koffer (Maske wie im fertigen Spiel), keine Kappe doppelt; die Doppeltür ist während einer Runde abgeschlossen, A an der
+Tür fragt „Quit target practice?“ (Debug-Disc: beendet sofort). Einzelheiten im Abschnitt 1.3.4.
+
 Testhilfen (`runtime/state_trace.cpp`): `RE4_TEST_ITEM_GET="free+N:ID[,ID...]"` (Gegenstände geben, danach eine Zeile bei
 jeder Änderung des Szenario-Flag-Worts 1) und `RE4_TEST_AT_EXEC="free+N:NO[,…]"` (den Ablauf eines Auslösebereichs
 starten, wie `SceAtExecute`; der A-Knopf am Tresen griff nach dem Hinsetzen nicht).
@@ -1025,6 +1029,71 @@ Sprachpaket von rechts nach links, Regeln und Format in `sprachpakete.md` („Ar
   Kapitelende „حفظ؟ نعم / لا“; Bilder `builds/languages/arabic/` (außerhalb des Repos). Russisches Händlerbild
   pixelgleich wie vorher. Die Speicherkarten-Frage beim Start bleibt englisch (wie beim Russischen). Nicht
   geprüft: Gerät, Disc 2, Ada/Söldner-Texte, Android-Import der ZIP.
+
+## 1.3.4 (ab 14.12.2026, Branch `update-134` auf 1.3.3 = 6d8a183b)
+
+versionName 1.3.4, versionCode 148, Releasetext `port/android-decomp/docs/releases/v1.3.4.md`. Unter-Sitzung „Update
+1.3.4“ des Koordinators (Worktree RE4-wt116, WSL `~/re4-wt116`, Läufe in `~/p134`), nur lokal; RE4-Fixed master per
+Fast-Forward, Push und Tags nur auf Wort des Projektinhabers über den Koordinator. Patch 0281 (nächster freier 0282;
+die geparkte Kamera-Studie auf ihrem eigenen Zweig `fixed-camera-study` benutzt 0281 auch und wird später
+umnummeriert). OUYA und Windows unverändert. Kern-Build nötig (Patch 0281).
+
+Zwei Nutzerberichte (1.3.3): (1) die hohlen Ringe der versteckten Gegenstände auf der Minikarte sind schlecht zu
+sehen; (2) Schießstand: nur eine Kappe pro Runde, die Kappenzahl steigt nicht, die Runde hört beim Hinausgehen durch
+die Tür nicht auf. Nach Bildern von vier Zeichen (A–D, `builds\update-1.3.4\minimap`) und dem Vergleich mit der
+Verkaufsversion die Wahl des Projektinhabers: „Bitte Version D bei der Minimap. Tür Lösung wie von dir vorgeschlagen.“
+
+- **Minikarte, Version D** (`minimap_view.h` `PickupDots`, nur App): ein versteckter Gegenstand oder Schatz (Kiste,
+  Fass, geschlossene Truhe, bei einem Gegner; `kind | 8`) ist eine kleine Holzkiste: ein holzfarbenes Quadrat
+  (0,80/0,52/0,26) auf einem weichen dunklen Rand, mit dunkler Kante und einem Punkt in der Farbe des Inhalts (Gold für
+  Schätze, Blau für Gegenstände). Nur Dreiecke, daher auf jedem Grafikchip gleich, auch ohne breite Linien. Kein
+  Schalter; die Entwürfe A–C sind entfernt. Offene Schätze und Gegenstände und das Medaillon (Ring um einen weißen
+  Punkt) wie bisher. Hilfetext „Treasures and items“ in 11 Sprachen angepasst (`check_translations.py`: 796 Texte, ok).
+  - PC: `minimap_check` und `minimap_place_check` mit dem neuen Kopf gebaut, „--photo“ alle ok, 0 Probleme. Echtes
+    Zeichnen über eine Kopie von `gx_chunk_render` (nur Prüfung, nicht im Repo), die die Minikarte wie
+    `minimapDraw` (GLES) bzw. `SetOverlay` (Vulkan, lavapipe) über das Spielbild legt: r108 (hell) und r209 (dunkel),
+    1920×1080 und 1280×720, Linien `size/160` und 1 Pixel. Die Kisten sind in GLES und Vulkan gleich; Unterschiede
+    (0,1–1,3 % der Kartenpixel) nur auf Linien (Raumumriss, Ring), wie vorher. Bilder (nur lokal, enthalten
+    Spielgrafik): `builds\update-1.3.4\minimap\fertig`.
+- **Patch 0281** (`src/st2/r22c.cpp`, „a bug of the prototype“; Verkaufsversion US `st2_4.rel` Befehl für Befehl,
+  EU und JP mit denselben Aufrufen):
+  - Kappen: Ein Besuch leert den Koffer (`ItemMgr.clear` + `set_range`); der Prototyp vergaß dabei die schon
+    vorhandenen Kappen: dieselbe Kappe kam mehrmals, vorhandene noch einmal, Spiel B und die Sonderkappe sahen sie nicht.
+    Das fertige Spiel merkt sich die vorhandenen Kappen 0xDC–0xF3 (mit dem Halter 0xA2) und Gegenstand 0x49 als Maske
+    (US 0x4108/0x41d8, EU/JP 0x3aec/0x3bbc) und legt sie in den Koffer des Schießstands zurück, beim Waffenwechsel und
+    am Ende des Besuchs (dort nach dem Laden des gesicherten Koffers nur, was fehlt: `ItemMgr.get` würde stapelbare
+    Kappen sonst doppelt zählen). `getCap` überspringt auch die in diesem Besuch schon gewonnenen Kappen.
+  - Tür: Während einer Runde stand die Doppeltür offen (die Türen des Besuchs sind normal); man konnte hinaus und den
+    Besuch an der Ausgangstür beenden, während die Runde weiterlief. Wie im fertigen Spiel: `shootInit` schaltet
+    Bereich 9 aus, schließt beide Türen ab (`setCloseLock`) und Bereich 10 ein; `shootResult` schaltet Bereich 10 beim
+    Ergebnis aus (vor Schritt 4 wieder ein), `shootEnd` macht die Türen wieder normal und Bereich 10 aus. Bereich 10
+    (gleiche Fläche wie Bereich 9, A-Knopf „OPEN“) fragt Meldung 18 „Quit target practice?“; Ja beendet die Runde
+    sofort (Schritt 4, keine Wertung, keine Kappe). Die Verkaufs-Discs (EU, US, JP) haben Bereich 10 und Meldung 18,
+    die Debug-Disc beides nicht: dort entsteht der Bereich zur Laufzeit aus Bereich 9 (`SceAtCreateExecAt`, danach
+    ohne Elternmodell), A an der Tür beendet die Runde ohne Frage (Weg des Projektinhabers, 14.12.2026).
+  - `R22cWork` hat drei Felder mehr (Maske, Bereich, Frage); die Arbeitsdaten werden je Raum angelegt und nie
+    gespeichert: alte Spielstände unverändert.
+- **Geprüft am PC** (i686, Kern mit Prüfprotokoll-Patch, nur in den Läufen; Punkte auf mindestens 3500 gesetzt, damit
+  jede Runde eine Kappe gibt; Debug-, EU-, US- und JP-Disc): 0 Baufehler, Laufzeit- und Kerntests bestanden.
+  - Viele Runden in einem Besuch (40000 Bilder): Kappen 1, 5, 2, 3, 4, danach keine mehr, keine doppelt (1.3.3: 1, 5, 1,
+    2, 3, 3, 5, 5 …), auf allen vier Discs gleich.
+  - Mit Halter, Kappe 1 und 2 und Gegenstand 0x49 vor dem Besuch (ein älterer Spielstand; Debug und US): im Besuch
+    bleiben 1 und 2 im Koffer, die Runden geben 3, 4, 5, beim Hinausgehen liegen 1–5 je einmal im Koffer, Halter 1, 0x49
+    1.
+  - Ergebnistafel (US): „No. of Prizes“ 01, 02, 03 nach den Runden 1–3.
+  - Während einer Runde Türen abgeschlossen, Bereich 9 aus, Bereich 10 an; danach wieder normal. A an der Doppeltür in
+    Runde 2: Debug-Disc beendet sofort; EU, US und JP zeigen „Quit target practice? Yes / No“ (Bild US und EU), Ja
+    beendet die Runde ohne Kappe; danach Hinausgehen gibt nur die Kappe aus Runde 1.
+  - Hinausgehen nach einer Runde wie bisher (alle vier Discs): Kappe 1 in den Koffer, Halter 1, weiter nach r204.
+  - „No“ auf die Frage (US und EU, Bild mit dem Zeiger auf „No“): die Runde läuft weiter bis zu ihrem normalen Ende und
+    gibt dann eine neue Kappe (5).
+  - Nicht geprüft: die Kronkorken-Vitrine selbst (sie liest den Koffer; per Skript-Tasten am PC nicht erreicht), Gerät.
+- Gradle `testCoreDebugUnitTest` 297 Tests, 0 Fehler (15 übersprungen wie bisher), `lintCoreDebug` 0 Fehler, 186
+  Warnungen wie bei 1.3.3 (keine in den geänderten Zeilen). Bilder Schießstand (nur lokal):
+  `builds\update-1.3.4\schiessbude`.
+- OUYA (`ouya-potatomode`, 1.3.2-OUYA): hat dieselbe Minikarte (`minimap_view.h`) und denselben Schießstand-Code;
+  beides ließe sich übernehmen (Kopf + Hilfetexte, Patch 0281 + Kern vorbereiten). Nicht angefasst, Entscheidung des
+  Projektinhabers.
 
 ## 1.3.3 (ab 13.12.2026, Branch `update-133` auf 1.3.2 = 9e8f8ae0)
 
