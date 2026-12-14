@@ -1,4 +1,4 @@
-<img width="1000" height="333" alt="image" src="https://github.com/user-attachments/assets/e73dfdba-2372-4a4e-9c7e-b84dc76e619d" />
+<img width="1000" height="333" alt="image" src="https://github.com/user-attachments/assets/2c2525e1-6404-46de-a68e-0976e47a53bf" />
 
 # CubeEvil4
 
