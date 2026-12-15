@@ -822,4 +822,9 @@
     <string name="ingame_achv_29_text">Kalahkan 50 musuh dengan senapan</string>
     <string name="ingame_achv_30">Hujan Peluru</string>
     <string name="ingame_achv_30_text">Kalahkan 50 musuh dengan TMP</string>
+    <!-- MANAGEMENT -> App icon (1.3.5) -->
+    <string name="ingame_app_icon">Ikon aplikasi</string>
+    <string name="ingame_app_icon_help">Ikon CubeEvil4 di layar utama Anda. Game dimulai ulang untuk menggantinya; launcher mungkin perlu sebentar untuk menampilkan ikon baru.</string>
+    <string name="ingame_app_icon_number">Ikon aplikasi %1$d</string>
+    <string name="ingame_app_icon_text">Game dimulai ulang dengan ikon baru. Progres sejak penyimpanan terakhir akan hilang. Di beberapa launcher, ikon perlu diletakkan lagi di layar utama.</string>
 </resources>

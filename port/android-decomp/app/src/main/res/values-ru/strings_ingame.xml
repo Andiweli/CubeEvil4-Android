@@ -832,4 +832,9 @@
     <string name="ingame_achv_29_text">Победите 50 врагов из винтовки</string>
     <string name="ingame_achv_30">Шквал огня</string>
     <string name="ingame_achv_30_text">Победите 50 врагов из TMP</string>
+    <!-- MANAGEMENT -> App icon (1.3.5) -->
+    <string name="ingame_app_icon">Значок приложения</string>
+    <string name="ingame_app_icon_help">Значок CubeEvil4 на главном экране. Для смены игра перезапустится; лаунчеру может понадобиться немного времени, чтобы показать новый значок.</string>
+    <string name="ingame_app_icon_number">Значок приложения %1$d</string>
+    <string name="ingame_app_icon_text">Игра перезапустится с новым значком. Прогресс с последнего сохранения будет потерян. В некоторых лаунчерах значок придётся снова разместить на главном экране.</string>
 </resources>

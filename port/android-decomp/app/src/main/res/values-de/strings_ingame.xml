@@ -826,4 +826,9 @@
     <string name="ingame_achv_29_text">Besiege 50 Gegner mit dem Gewehr</string>
     <string name="ingame_achv_30">Kugelhagel</string>
     <string name="ingame_achv_30_text">Besiege 50 Gegner mit der TMP</string>
+    <!-- MANAGEMENT -> App icon (1.3.5) -->
+    <string name="ingame_app_icon">App-Symbol</string>
+    <string name="ingame_app_icon_help">Das Symbol von CubeEvil4 auf deinem Startbildschirm. Das Spiel startet dafür neu; dein Launcher braucht eventuell einen Moment, bis er das neue Symbol zeigt.</string>
+    <string name="ingame_app_icon_number">App-Symbol %1$d</string>
+    <string name="ingame_app_icon_text">Das Spiel startet mit dem neuen Symbol neu. Fortschritt seit dem letzten Speichern geht verloren. Bei manchen Launchern musst du das Symbol danach neu auf den Startbildschirm legen.</string>
 </resources>

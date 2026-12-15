@@ -824,4 +824,9 @@
     <string name="ingame_achv_29_text">用步枪击败 50 个敌人</string>
     <string name="ingame_achv_30">枪林弹雨</string>
     <string name="ingame_achv_30_text">用 TMP 击败 50 个敌人</string>
+    <!-- MANAGEMENT -> App icon (1.3.5) -->
+    <string name="ingame_app_icon">应用图标</string>
+    <string name="ingame_app_icon_help">主屏幕上 CubeEvil4 的图标。更换时游戏会重新启动；启动器可能需要片刻才会显示新图标。</string>
+    <string name="ingame_app_icon_number">应用图标 %1$d</string>
+    <string name="ingame_app_icon_text">游戏将以新图标重新启动。上次存档之后的进度将会丢失。在某些启动器上，需要重新把图标放到主屏幕上。</string>
 </resources>

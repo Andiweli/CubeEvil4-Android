@@ -33,6 +33,13 @@ tasks.configureEach { Task nativeTask ->
     }
 }
 
+// The app icon choice (MANAGEMENT -> App icon, 1.3.5): the flavours that get the project owner's three other icons
+// (src/iconChoice/res). A flavour left out keeps all four launcher entries AppIcon1 .. AppIcon4 (their names never change:
+// a player's chosen entry stays on), but each of them shows icon 1 and the menu hides the row (src/main/res/values/
+// app_icons.xml); the pictures are then not in its APK. Google Play's build is "car" (bundleCarRelease); "core" and
+// "sideload" are the GitHub releases.
+def ICON_CHOICE_FLAVOURS = ['classic', 'core', 'car', 'sideload']
+
 android {
     namespace 'com.ast.re4decomp'
     compileSdk 35
@@ -183,6 +190,8 @@ android {
             jniLibs.srcDirs = ['src/core/jniLibs']
             assets.srcDirs = ['src/core/assets']
         }
+        // (after the lines above, which set car's and sideload's folders anew)
+        ICON_CHOICE_FLAVOURS.each { getByName(it).res.srcDir 'src/iconChoice/res' }
     }
     externalNativeBuild { cmake { path file('src/main/cpp/CMakeLists.txt'); version '3.22.1' } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }

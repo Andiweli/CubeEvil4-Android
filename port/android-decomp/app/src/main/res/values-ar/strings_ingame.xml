@@ -843,4 +843,9 @@
     <string name="ingame_achv_29_text">اهزم 50 عدوًا بالبندقية</string>
     <string name="ingame_achv_30">وابل الرصاص</string>
     <string name="ingame_achv_30_text">اهزم 50 عدوًا بسلاح ‏TMP</string>
+    <!-- MANAGEMENT -> App icon (1.3.5) -->
+    <string name="ingame_app_icon">أيقونة التطبيق</string>
+    <string name="ingame_app_icon_help">أيقونة CubeEvil4 على شاشتك الرئيسية. يُعاد تشغيل اللعبة لتغييرها، وقد يحتاج المشغّل لحظة حتى يعرض الأيقونة الجديدة.</string>
+    <string name="ingame_app_icon_number">أيقونة التطبيق %1$d</string>
+    <string name="ingame_app_icon_text">سيُعاد تشغيل اللعبة بالأيقونة الجديدة. سيُفقد التقدم منذ آخر حفظ. في بعض المشغّلات يجب وضع الأيقونة على الشاشة الرئيسية من جديد.</string>
 </resources>

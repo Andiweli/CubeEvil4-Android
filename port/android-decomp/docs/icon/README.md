@@ -23,6 +23,27 @@ the repository, in the owner's `CubeEvil4\builds\play-icon-drafts`.
 
 The three app files go to `app/src/main/res/drawable-nodpi/`; every flavour (core, sideload, car, classic) uses them.
 
+## The app icon choice (since 1.3.5, 15.12.2026)
+
+The in-game menu (MANAGEMENT -> "App icon") offers four icons; the launcher shows the one chosen (four launcher
+entries `AppIcon1` .. `AppIcon4` of the manifest, exactly one on; `AppIcon.java`). Icon 1 stays the 1.3.4 picture
+above. Icons 2 .. 4 are the project owner's own pictures of 15.12.2026 (each 1254 x 1254, edge to edge; kept outside
+the repository, in the owner's `CubeEvil4\builds\app-icon-choice\owner-icons-2026-12-15`):
+
+2. a man in a fur-collared jacket with a pistol before a red moon and a church tower (`moon`),
+3. a bloody chainsaw blade, a windmill, figures in the mist (`chainsaw`),
+4. a dark thorny symbol around a cube on parchment (`emblem`).
+
+`make_choice_icons.py SRC_DIR OUT_DIR` (numpy, Pillow with WebP) makes per icon `icon_choice_<name>_layer.webp`
+(432 x 432, the adaptive icon's background layer: the main motif inside the 66 dp safe circle, the rim continued
+outwards as for icon 1, empty foreground) and `icon_choice_<name>.webp` (256 x 256, the layer's middle 72 dp: the
+launcher icon of Android 7 and the menu's preview). WebP with loss: about 170 KB for all three (as PNG over 1 MB).
+
+They live in `app/src/iconChoice/res` (with `ic_launcher_<name>.xml` and `values/app_icons.xml`), a folder only the
+flavours in `ICON_CHOICE_FLAVOURS` (`app/build.gradle`) get. A flavour left out keeps the four entries, but each shows
+icon 1 and the menu hides the row (`app/src/main/res/values/app_icons.xml`); the pictures are not in its APK. Since
+1.3.5 every flavour has the choice.
+
 ## Until 1.3.3 (18.10.2026 - 13.12.2026)
 
 Own drawing (18.10.2026), not Capcom artwork: a wire-frame cube with wings, side hooks, a

@@ -64,14 +64,56 @@
             android:exported="false" android:grantUriPermissions="true" />
         <!-- uiMode / keyboard / navigation: the car's day / night switch or a controller connected while discs are
              imported keeps the screen -->
+        <!-- the start screen keeps its name (scripts, LauncherRestartActivity and CoreActivity start it by it); its
+             launcher entry is one of the four AppIcon entries below (1.3.5) -->
         <activity android:name=".MainActivity" android:exported="true"
             android:configChanges="uiMode|keyboard|keyboardHidden|navigation">
+            <meta-data android:name="distractionOptimized" android:value="false" />
+        </activity>
+        <!-- The app icon of the player's choice (MANAGEMENT -> App icon, AppIcon, 1.3.5): one launcher entry each, in the
+             menu's order, exactly one of them on (AppIcon1, the default, from the start). Their names must never change:
+             Android keeps which one is on across updates, and an entry that is gone takes the icon with it. The same label
+             and the same TV banner. Icons 2 .. 4 come from res/values/app_icons.xml: the project owner's pictures in the
+             flavours with the choice (app/build.gradle, ICON_CHOICE_FLAVOURS), icon 1 in the others. -->
+        <activity-alias android:name=".AppIcon1" android:targetActivity=".MainActivity" android:exported="true"
+            android:enabled="true" android:icon="@drawable/ic_launcher" android:roundIcon="@drawable/ic_launcher"
+            android:banner="@drawable/tv_banner">
             <meta-data android:name="distractionOptimized" android:value="false" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+        <activity-alias android:name=".AppIcon2" android:targetActivity=".MainActivity" android:exported="true"
+            android:enabled="false" android:icon="@drawable/app_icon_2" android:roundIcon="@drawable/app_icon_2"
+            android:banner="@drawable/tv_banner">
+            <meta-data android:name="distractionOptimized" android:value="false" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".AppIcon3" android:targetActivity=".MainActivity" android:exported="true"
+            android:enabled="false" android:icon="@drawable/app_icon_3" android:roundIcon="@drawable/app_icon_3"
+            android:banner="@drawable/tv_banner">
+            <meta-data android:name="distractionOptimized" android:value="false" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".AppIcon4" android:targetActivity=".MainActivity" android:exported="true"
+            android:enabled="false" android:icon="@drawable/app_icon_4" android:roundIcon="@drawable/app_icon_4"
+            android:banner="@drawable/tv_banner">
+            <meta-data android:name="distractionOptimized" android:value="false" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
     </application>
 </manifest>

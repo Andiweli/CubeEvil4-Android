@@ -150,6 +150,9 @@ final class CoreMenu extends Dialog {
     default boolean recordingMode() { return false; }
     /** "Recording mode" switched (the host hides or shows the HUD's parts and tells the core). */
     default void recordingModeChanged(boolean on) { }
+    /** MANAGEMENT -> "App icon" (1.3.5) chose icon `index` (0 .. 3, the menu asked first):
+     *  the game restarts and the launcher's icon changes on the way (AppIcon, LauncherRestartActivity). */
+    default void appIconChanged(int index) { }
     /** The cheat "Costumes · Leon's jacket" (1.0): Leon keeps his brown jacket (CoreBridge.setLeonJacket). */
     void leonJacketChanged(boolean on);
     /** The European discs are imported: the home page offers "Game language". */
@@ -991,7 +994,8 @@ final class CoreMenu extends Dialog {
     // Optionen' nur auf der Hauptseite, bei den Subseiten bleiben die bestehenden Titel")
     title.setText(s(titles[page]));
     if (page == HOME) {
-      android.graphics.drawable.Drawable icon = getContext().getDrawable(R.drawable.icon_cubeevil4);
+      // the icon the launcher shows (MANAGEMENT -> App icon, 1.3.5)
+      android.graphics.drawable.Drawable icon = getContext().getDrawable(AppIcon.PREVIEWS[AppIcon.current(getContext())]);
       if (icon != null) icon.setBounds(0, 0, dp(30), dp(30));
       // (absolute sides by the language's direction: the relative ones stay unresolved on a title laid out before)
       boolean rtl = getContext().getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
@@ -2573,8 +2577,68 @@ final class CoreMenu extends Dialog {
       body.addView(why);
     }
     help(R.string.ingame_shader_prep_help);
+    appIconSection();
     sourceSection();
   }
+
+  /**
+   * "App icon" above "Source and updates" (1.3.5, the project owner's choice of 15.12.2026 after the study
+   * reports\app-icon-choice-2026-12.md): the four icons side by side as square cells (the picture with the rounded
+   * corners of a launcher tile), the one the launcher shows now lit as a chosen button; the controller's focus moves
+   * along them, A or a touch on another one asks first (the game restarts for it). Only in the flavours with the other
+   * icons and not on Android TV (AppIcon.offered).
+   */
+  private void appIconSection() {
+    if (!AppIcon.offered(getContext())) return;
+    heading(R.string.ingame_app_icon); help(R.string.ingame_app_icon_help);
+    MenuLayout.Buttons row = new MenuLayout.Buttons(getContext(), 4, 1);
+    body.addView(row, new LinearLayout.LayoutParams(-1, -2));
+    int current = AppIcon.current(getContext());
+    for (int i = 0; i < AppIcon.PREVIEWS.length; i++) {
+      final int index = i;
+      Button b = cellAction(row, "", v -> { if (index != AppIcon.current(getContext())) askAppIcon(index); });
+      b.setMinHeight(dp(72)); b.setMinimumHeight(dp(72));
+      // the cell's look (focus, chosen, plain, greyed: the buttons' background, FocusLookTest) with the picture over its
+      // middle
+      b.setForeground(iconPreview(AppIcon.PREVIEWS[i], 52));
+      b.setForegroundGravity(Gravity.CENTER);
+      b.setSelected(i == current);
+      // the game must be able to restart for it (as "Delete All Data")
+      b.setEnabled(host != null);
+      b.setContentDescription(getContext().getString(R.string.ingame_app_icon_number, i + 1) + ", "
+          + s(i == current ? R.string.ingame_on : R.string.ingame_off));
+    }
+  }
+
+  /** An app icon's picture for the menu: `sizeDp` square with the rounded corners of a launcher tile (22 %). */
+  private android.graphics.drawable.Drawable iconPreview(int picture, int sizeDp) {
+    int px = dp(sizeDp);
+    android.graphics.Bitmap whole = android.graphics.BitmapFactory.decodeResource(getContext().getResources(), picture);
+    android.graphics.Bitmap small = android.graphics.Bitmap.createScaledBitmap(whole, px, px, true);
+    android.graphics.Bitmap tile = android.graphics.Bitmap.createBitmap(px, px, android.graphics.Bitmap.Config.ARGB_8888);
+    android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+    paint.setShader(new android.graphics.BitmapShader(small, android.graphics.Shader.TileMode.CLAMP,
+        android.graphics.Shader.TileMode.CLAMP));
+    float r = px * 0.22f;
+    new android.graphics.Canvas(tile).drawRoundRect(0, 0, px, px, r, r, paint);
+    return new android.graphics.drawable.BitmapDrawable(getContext().getResources(), tile);
+  }
+
+  /** "Change the app icon?" with the new icon: the game restarts for it (progress not saved is lost), so the menu asks
+   *  first; the focus starts on "Cancel" as the other restarts' questions. */
+  private void askAppIcon(int index) {
+    AlertDialog dialog = new AlertDialog.Builder(getContext())
+        .setTitle(R.string.ingame_app_icon)
+        .setIcon(iconPreview(AppIcon.PREVIEWS[index], 40))
+        .setMessage(R.string.ingame_app_icon_text)
+        .setNegativeButton(R.string.ingame_cancel, null)
+        .setPositiveButton(R.string.ingame_restart, (d, w) -> { close(); host.appIconChanged(index); }).create();
+    dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_NEGATIVE).requestFocus());
+    lastAppIconQuestion = dialog;
+    Immersive.show(dialog);
+  }
+  /** The last "App icon" question, for the tests and the pictures. */
+  AlertDialog lastAppIconQuestion;
 
   /** "Source and updates" (wish of the project owner, 14.11.2026): the releases are on the same page; at the bottom
    *  of Management and, since 1.1.0, of the main page. */
