@@ -1152,15 +1152,16 @@ unverändert. Drei Punkte des Projektinhabers zum Fotomodus und zum Menü (15.12
   `CoreMenu.ACTIVE`) unverändert grün, 8/8. Bild vorher/nachher: `builds\update-1.3.5\menuefarben\vorher-nachher-de.png`.
   OUYA: eigener Commit auf `ouya-potatomode` (die Werte von 441a16bf zurück).
 - **Controller-Fokus helleres Oliv statt Gelb** (Wunsch des Projektinhabers 16.12.2026: „das gelb passt nicht zum sepia
-  von markierten buttons“; ein Grau wurde gezeigt und verworfen, gewählt Variante O3): `FocusLook.FILL` 0xff77664b
-  (statt 0xff7d661c), ein helleres, etwas wärmeres Oliv als der gewählte Knopf (`CoreMenu.ACTIVE` 0xff45432e);
-  `FocusLook.EDGE` bleibt `CoreMenu.GOLD` (der Rand der gewählten Knöpfe, beim Fokus 2 dp statt 1 dp). Werte: Füllung
-  L 44 (gewählter Knopf L 28, also +16; normaler Knopf L 16), Weiß auf der Füllung 4,77 : 1, Goldschrift (gewählt und
-  im Fokus) 3,01 : 1; Force-Dark lässt die Füllung stehen. Die Regeln von `FocusLookTest` lassen nur L 41 bis 45 zu
-  (+12 über dem gewählten Knopf, Goldrand nach Force-Dark 8 Stufen weg, Weiß ≥ 4,5 : 1). Unverändert: gewählte
-  Knöpfe, Gold, ausgegraute Knöpfe, der gedrückte Zustand (Oliv mit Goldrand, nicht der Fokus-Look). OUYA: Fokus ist
-  dort ein weißer Rahmen, nichts geändert. Bilder: `builds\update-1.3.5\fokus-oliv\oliv-varianten-de.png` und
-  `oliv-ausgegraut-de.png` (O1 #65634c, O2 #6e6b51, O3 #77664b); verworfenes Grau in `fokus-grau\`.
+  von markierten buttons“; ein Grau wurde gezeigt und verworfen; erst O3 0xff77664b gewählt und committet (e3285f41),
+  am selben Tag dann „Nimm doch O1“): `FocusLook.FILL` 0xff65634c (statt Gelb 0xff7d661c), das Oliv der gewählten
+  Knöpfe (`CoreMenu.ACTIVE` 0xff45432e), nur heller, gleicher Farbton; `FocusLook.EDGE` bleibt `CoreMenu.GOLD` (der
+  Rand der gewählten Knöpfe, beim Fokus 2 dp statt 1 dp). Werte: Füllung L 41,6 (gewählter Knopf L 28,1, also +13,5;
+  normaler Knopf L 16), Weiß auf der Füllung 5,25 : 1, Goldschrift (gewählt und im Fokus) 3,31 : 1; Force-Dark lässt
+  die Füllung stehen. O1 liegt nah an den Grenzen von `FocusLookTest`: +13,5 über dem gewählten Knopf (verlangt 12)
+  und 8,85 über dem Goldrand nach Force-Dark (L 32,7, verlangt 8); eine dunklere Füllung fiele durch. Unverändert:
+  gewählte Knöpfe, Gold, ausgegraute Knöpfe, der gedrückte Zustand (Oliv mit Goldrand, nicht der Fokus-Look). OUYA:
+  Fokus ist dort ein weißer Rahmen, nichts geändert. Bilder: `builds\update-1.3.5\fokus-oliv\oliv-varianten-de.png`
+  und `oliv-ausgegraut-de.png` (O1 #65634c, O2 #6e6b51, O3 #77664b); verworfenes Grau in `fokus-grau\`.
 
 ## 1.3.4 (ab 14.12.2026, Branch `update-134` auf 1.3.3 = 6d8a183b)
 
