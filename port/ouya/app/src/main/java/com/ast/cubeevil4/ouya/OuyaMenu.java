@@ -211,7 +211,9 @@ final class OuyaMenu extends Dialog {
 
     // the main app's colours (CoreMenu)
     private static final int PANEL = 0xff191f1c, SURFACE = 0xff222a25, BORDER = 0xff414b41;
-    private static final int INK = 0xfff0eee5, MUTED = 0xffa6afa3, GOLD = 0xffe4b882, ACTIVE = 0xff583c28;  // 1.3.4: the new icon's sepia
+    // the gold and the olive of 1.3.3 again (the project owner, 15.12.2026); 1.3.4-OUYA only had them in the sepia of
+    // its cube icon (GOLD 0xffe4b882, ACTIVE 0xff583c28)
+    private static final int INK = 0xfff0eee5, MUTED = 0xffa6afa3, GOLD = 0xffd7bc7d, ACTIVE = 0xff45432e;
     private static final int GAP = 7;  // dp around each button (MenuLayout.GAP)
 
     private final Host host;

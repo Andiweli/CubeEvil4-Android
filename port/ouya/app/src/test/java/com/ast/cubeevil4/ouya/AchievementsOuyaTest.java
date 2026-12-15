@@ -861,8 +861,8 @@ public class AchievementsOuyaTest {
                 Natives.poll = 2;
                 show(menu, OuyaMenu.CHEATS);
                 picture(body, 900, new File(folder, language + "-cheats-paused.png"), 420);
-                // (1.3.4-OUYA) the menu's sepia tones: the display page with its selected choices, one button
-                // focused (the OUYA's white focus frame) and one pressed
+                // the menu's colours: the display page with its selected choices, one button focused (the OUYA's
+                // white focus frame) and one pressed
                 show(menu, OuyaMenu.DISPLAY);
                 List<android.widget.Button> buttons = new ArrayList<>();
                 buttonsOf(body, buttons);
