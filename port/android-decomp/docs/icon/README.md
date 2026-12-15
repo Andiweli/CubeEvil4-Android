@@ -26,23 +26,29 @@ The three app files go to `app/src/main/res/drawable-nodpi/`; every flavour (cor
 ## The app icon choice (since 1.3.5, 15.12.2026)
 
 The in-game menu (MANAGEMENT -> "App icon") offers four icons; the launcher shows the one chosen (four launcher
-entries `AppIcon1` .. `AppIcon4` of the manifest, exactly one on; `AppIcon.java`). Icon 1 stays the 1.3.4 picture
-above. Icons 2 .. 4 are the project owner's own pictures of 15.12.2026 (each 1254 x 1254, edge to edge; kept outside
-the repository, in the owner's `CubeEvil4\builds\app-icon-choice\owner-icons-2026-12-15`):
+entries `AppIcon1` .. `AppIcon4` of the manifest, exactly one on; `AppIcon.java`). All four are the project owner's own
+pictures of 15.12.2026, only scaled, each icon the whole picture (kept outside the repository, in the owner's
+`CubeEvil4\builds\app-icon-choice`, folders `owner-icons-2026-12-15` and `owner-icons-2026-12-15-favorit`); the 1.3.4
+cube above left the choice (the owner, 15.12.2026). Their order (the owner, 16.12.2026), slot 1 being the default in
+every flavour and the app's own icon, is the table `app/src/iconChoice/res/values/app_icons.xml`:
 
-2. a man in a fur-collared jacket with a pistol before a red moon and a church tower (`moon`),
-3. a bloody chainsaw blade, a windmill, figures in the mist (`chainsaw`),
+1. a dark silhouette aiming a pistol, red light, red cubes and sparks (`silhouette`),
+2. a man in a fur-collared jacket in sepia with a pistol before the moon, figures in the mist (`sepiaman`),
+3. the same man before a red moon, a church, figures in the red mist (`redman`),
 4. a dark thorny symbol around a cube on parchment (`emblem`).
 
-`make_choice_icons.py SRC_DIR OUT_DIR` (numpy, Pillow with WebP) makes per icon `icon_choice_<name>_layer.webp`
-(432 x 432, the adaptive icon's background layer: the main motif inside the 66 dp safe circle, the rim continued
-outwards as for icon 1, empty foreground) and `icon_choice_<name>.webp` (256 x 256, the layer's middle 72 dp: the
-launcher icon of Android 7 and the menu's preview). WebP with loss: about 170 KB for all three (as PNG over 1 MB).
+The in-game menu keeps the same colours for every icon (the 1.3.4 sepia; the owner, 16.12.2026).
+
+`make_choice_icons.py SRC_DIR OUT_DIR` (numpy, Pillow with WebP) makes per picture `icon_choice_<name>_layer.webp`
+(432 x 432, the adaptive icon's background layer: the whole picture in the middle 72 dp, so round masks cut its
+corners; in the outer 18 dp its rim continued outwards as for the cube, empty foreground) and `icon_choice_<name>.webp`
+(256 x 256, the layer's middle 72 dp, so the whole picture: the launcher icon of Android 7 and the menu's preview).
+WebP with loss: about 140 KB for all four (as PNG over 1 MB).
 
 They live in `app/src/iconChoice/res` (with `ic_launcher_<name>.xml` and `values/app_icons.xml`), a folder only the
 flavours in `ICON_CHOICE_FLAVOURS` (`app/build.gradle`) get. A flavour left out keeps the four entries, but each shows
-icon 1 and the menu hides the row (`app/src/main/res/values/app_icons.xml`); the pictures are not in its APK. Since
-1.3.5 every flavour has the choice.
+the cube and the menu hides the row (`app/src/main/res/values/app_icons.xml`); the pictures are
+not in its APK. Since 1.3.5 every flavour has the choice.
 
 ## Until 1.3.3 (18.10.2026 - 13.12.2026)
 

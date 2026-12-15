@@ -1085,11 +1085,11 @@ unverändert. Drei Punkte des Projektinhabers zum Fotomodus und zum Menü (15.12
   im Kopf der Hauptseite folgt der Wahl. Manifest: `MainActivity` ohne Launcher-Filter (der Name bleibt für Skripte und
   Neustart), vier `activity-alias` `AppIcon1`–`AppIcon4` (MAIN/LAUNCHER/LEANBACK_LAUNCHER, gleiches Banner), genau
   einer an (`AppIcon.java`; Android merkt sich die Wahl über Updates). **Die Namen AppIcon1–4 dürfen sich nie mehr
-  ändern**, sonst verschwindet bei Nutzern das Symbol. Symbol 1 = das 1.3.4-Symbol; 2–4 = Bilder des Projektinhabers
-  (Mann mit Pistole vor rotem Mond, blutige Kettensäge mit Windrad, Dornen-Zeichen auf Pergament):
-  `docs/icon/make_choice_icons.py` macht je eine WebP-Hintergrundebene 432 px (Hauptmotiv im 66-dp-Kreis, leere
-  Vordergrundebene wie Symbol 1) und ein Quadrat 256 px (Android 7, Menü-Vorschau), zusammen 166 KB, in
-  `app/src/iconChoice/res`. Diesen Ordner bekommen nur die Flavors in `ICON_CHOICE_FLAVOURS` (`app/build.gradle`,
+  ändern**, sonst verschwindet bei Nutzern das Symbol. Stand 15.12. (erster Entwurf): Symbol 1 = das 1.3.4-Symbol,
+  2–4 = Bilder des Projektinhabers (Mann mit Pistole vor rotem Mond, blutige Kettensäge mit Windrad, Dornen-Zeichen auf
+  Pergament); seit 16.12. siehe unten „Endstand“. `docs/icon/make_choice_icons.py` macht je eine
+  WebP-Hintergrundebene 432 px (leere Vordergrundebene wie beim Würfel) und ein Quadrat 256 px (Android 7,
+  Menü-Vorschau) in `app/src/iconChoice/res`. Diesen Ordner bekommen nur die Flavors in `ICON_CHOICE_FLAVOURS` (`app/build.gradle`,
   vorerst alle); ein Flavor ohne ihn behält die vier Eingänge, alle mit Symbol 1, und blendet die Zeile aus
   (`app/src/main/res/values/app_icons.xml`). Auf Android TV ausgeblendet (Banner für alle gleich). Texte in 11
   Sprachen (4 neue, 800 Texte). Die Entwürfe A/B/C der Studie sind nicht drin.
@@ -1105,9 +1105,27 @@ unverändert. Drei Punkte des Projektinhabers zum Fotomodus und zum Menü (15.12
     Symbole auf dem Startbildschirm. Bilder: `builds\update-1.3.5\app-icon-choice`. **Nicht geprüft:** echte Geräte,
     andere Launcher, Android 7, Android TV, Auto; den Neustart-Knopf selbst nur im Bildtest (der Kern läuft im
     Emulator nicht).
-  - Google Play: die Play-Variante ist `car` (`bundleCarRelease`). Die Symbole 2–4 zeigen Motive, die an das
-    Originalspiel erinnern; vor einem Play-Upload `car` aus `ICON_CHOICE_FLAVOURS` nehmen (Entscheidung des
-    Projektinhabers offen).
+  - Google Play: die Play-Variante ist `car` (`bundleCarRelease`). Die Symbole zeigen Motive, die an das
+    Originalspiel erinnern; nimmt man `car` aus `ICON_CHOICE_FLAVOURS`, zeigt sie wieder nur den Würfel ohne Auswahl.
+    Der Projektinhaber hat am 15.12. entschieden: Symbol 1 ist auch bei Play der Standard.
+  - **Endstand 16.12.2026** (Entscheidungen des Projektinhabers 15./16.12., Unter-Sitzung „Update 1.3.4“, nicht auf
+    Geräten geprüft):
+    - Vier neue Bilder des Projektinhabers (15.12.), Reihenfolge 1 dunkelrote Silhouette mit Pistole und roten Würfeln
+      (Standard), 2 Mann in Sepia vor dem Mond, 3 derselbe Mann vor rotem Mond, 4 Dornen-Zeichen um einen Würfel auf
+      Pergament. Die Kettensäge ist raus, der 1.3.4-Würfel ist nicht mehr in der Auswahl („C: Würfel fällt weg“).
+    - Die Reihenfolge steht in EINER Tabelle, `app/src/iconChoice/res/values/app_icons.xml` (Platz N = `AppIconN`,
+      je Platz Startsymbol und Vorschau); tauschen heißt ganze Plätze tauschen, die Namen `AppIcon1`–`4` bleiben.
+      Platz 1 ist in jeder Variante (auch `car`/Play) der Standard und auch das Symbol der App selbst
+      (`android:icon` der `application` = `@drawable/app_icon_1`: Einstellungen → Apps, App-Info).
+    - Jedes Symbol zeigt das ganze Bild, nur verkleinert (Wunsch des Projektinhabers 16.12.: „mehr Rand“):
+      Ebene = 1,5 × Bildseite um die Mitte, die sichtbaren 72 dp sind genau das Bild, die äußeren 18 dp der weich
+      fortgesetzte Rand; runde Launcher schneiden die Ecken ab. 8 WebP-Dateien, zusammen 137 KB.
+    - Menüfarben bleiben für alle Symbole die Sepia von 1.3.4 (Projektinhaber 16.12.: „belassen wir so wie sie jetzt
+      gerade sind“); ein Entwurf mit Farben je Symbol (`MenuTheme`) wurde verworfen und nicht committet.
+    - Der Würfel bleibt nur als Ersatz für eine Variante ohne Auswahl (`app/src/main/res/values/app_icons.xml`, heute
+      keine), als Vorlage des Texture-Packer-Symbols, im Android-TV-Banner und als OUYA-Kachel.
+    - Bilder: `builds\update-1.3.5\icons-final` (Masken DE/EN). Die Originalbilder bessert der Projektinhaber noch aus
+      (Übergänge); danach neu erzeugen mit `make_choice_icons.py`, eigener kleiner Commit.
 
 ## 1.3.4 (ab 14.12.2026, Branch `update-134` auf 1.3.3 = 6d8a183b)
 

@@ -1,16 +1,17 @@
-# The three other app icons of the in-game menu's choice (MANAGEMENT -> "App icon", 1.3.5), made from the project
-# owner's own pictures of 15.12.2026 (each 1254 x 1254, sRGB, edge to edge; kept outside the repository, in the owner's
-# CubeEvil4\builds\app-icon-choice\owner-icons-2026-12-15). Icon 1, the default, stays the 1.3.4 picture
-# (make_launcher_files.py). Needs numpy and Pillow (with WebP).
-# usage: python make_choice_icons.py SRC_DIR OUT_DIR
-#   OUT_DIR gets per icon (for app/src/iconChoice/res/drawable-nodpi):
+# The app icons of the in-game menu's choice (MANAGEMENT -> "App icon", 1.3.5), made from the project owner's own pictures
+# of 15.12.2026 (sRGB, edge to edge; kept outside the repository, in the owner's CubeEvil4\builds\app-icon-choice:
+# owner-icons-2026-12-15 and owner-icons-2026-12-15-favorit). Only scaled: nothing drawn into them, nothing cut away. Which picture is which icon of the menu (its order, the default) is not decided here but in
+# app/src/iconChoice/res/values/app_icons.xml (by the names below).
+# The 1.3.4 cube is made by make_launcher_files.py. Needs numpy and Pillow (with WebP).
+# usage: python make_choice_icons.py SRC_DIR OUT_DIR      (SRC_DIR: the owner's app-icon-choice folder)
+#   OUT_DIR gets per picture (for app/src/iconChoice/res/drawable-nodpi):
 #     icon_choice_<name>_layer.webp  432 x 432 (108 dp at density 4): the adaptive icon's background layer, the
-#                                    foreground stays empty (as icon 1). The picture scaled and placed so its main motif
-#                                    sits inside the 66 dp safe circle (round, squircle, rounded-square and teardrop
-#                                    masks keep it); where the 108 dp reach beyond the picture, its rim continues
+#                                    foreground stays empty (as the cube's). The WHOLE picture fills the middle 72 dp
+#                                    (the owner, 16.12.2026: "die icons haben ja alle zusammen mehr rand": no zoom on a
+#                                    face); round masks cut its four corners. In the outer 18 dp its rim continues
 #                                    outwards, smoothed (seen only when a launcher animation shows the whole 108 dp)
-#     icon_choice_<name>.webp        256 x 256: the layer's middle 72 dp (what a square mask shows), the launcher icon of
-#                                    Android 7 and the menu's preview
+#     icon_choice_<name>.webp        256 x 256: the layer's middle 72 dp, so the whole picture (what a square mask
+#                                    shows), the launcher icon of Android 7 and the menu's preview
 #   WebP with loss (quality 86), about 25-60 KB a file: the pictures are paintings, as PNG they would be 5-8 times larger
 import sys, os
 import numpy as np
@@ -18,18 +19,18 @@ from PIL import Image, ImageFilter
 
 src, out = sys.argv[1], sys.argv[2]
 
-# name, the owner's file, the 108 dp layer as a square of the picture: centre (x, y) and side, in the picture's pixels
-# (a side larger than 1254 makes the picture smaller than the layer; the parts beyond it get the smoothed rim)
-ICONS = [
-    # icon 2: a man in a fur-collared jacket with a pistol before a red moon, a church tower, figures in the mist;
-    # face and pistol (x 520-890, y 190-670) inside the safe circle
-    ("moon", "E14D2D19-9BC9-4678-A400-DBC51D6E8E40.png", 690, 470, 1300),
-    # icon 3: a bloody chainsaw blade across the picture, a windmill, figures in the mist; the blade's middle and the
-    # nearest figures in the middle, the whole blade within the visible 72 dp
-    ("chainsaw", "0BD5A3DE-AFED-4F15-AB6C-2BE5EF1D47E5.png", 660, 560, 1420),
-    # icon 4: a dark thorny symbol around a cube on parchment; the whole symbol (x 110-1140, y 185-1195) inside the
-    # round mask's 72 dp circle
-    ("emblem", "57AC4EFE-6280-4A89-AA00-749BBDDC3864.png", 627, 690, 1900),
+# name and the owner's file (in SRC_DIR); each picture is square. The 108 dp layer is a square of 1.5 times the
+# picture's side around its centre, so the visible 72 dp are exactly the picture.
+ICONS = [   # in the menu's order of 16.12.2026 (the order itself is app_icons.xml's)
+    # a dark silhouette aiming a pistol at the viewer, red light on hair and jacket, red cubes and sparks (2000 px)
+    ("silhouette", "owner-icons-2026-12-15-favorit/4-silhouette-wuerfel-rot.jpg"),
+    # a man in a fur-collared jacket in sepia, his back half turned, pistol raised, before the moon, a church tower,
+    # figures in the mist (1254 px)
+    ("sepiaman", "owner-icons-2026-12-15/E14D2D19-9BC9-4678-A400-DBC51D6E8E40.png"),
+    # the same man before a red moon, a church, figures in the red mist (1254 px)
+    ("redman", "owner-icons-2026-12-15-favorit/1-rot-mann-mond.webp"),
+    # a dark thorny symbol around a cube on parchment (1254 px)
+    ("emblem", "owner-icons-2026-12-15/57AC4EFE-6280-4A89-AA00-749BBDDC3864.png"),
 ]
 LAYER, SQUARE, QUALITY = 432, 256, 86
 
@@ -76,8 +77,11 @@ def save(im, name):
     print(name, im.size, os.path.getsize(p), "bytes")
 
 os.makedirs(out, exist_ok=True)
-for name, file, cx, cy, side in ICONS:
+for name, file in ICONS:
     pic = Image.open(os.path.join(src, file)).convert("RGB")
+    W, H = pic.size
+    assert W == H, f"{file}: not square"
+    cx, cy, side = W / 2, H / 2, round(1.5 * W)     # 1254 px: 1881, 2000 px: 3000
     big = layer_of(pic, cx, cy, side)
     save(resize(big, (LAYER, LAYER)), f"icon_choice_{name}_layer.webp")
     m = side / 6                                    # 18 of 108 dp on each side

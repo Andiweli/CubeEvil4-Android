@@ -18,8 +18,8 @@
     <!-- largeHeap: on 64 bit the core takes MEM1 from ART's large object space
          (core_mode.cpp holdMem1InLargeObjectSpace), for a moment with up to
          about 250 MB of arrays that count as Java memory -->
-    <application android:largeHeap="true" android:name=".Re4Application" android:label="@string/app_label" android:icon="@drawable/ic_launcher"
-        android:roundIcon="@drawable/ic_launcher"
+    <application android:largeHeap="true" android:name=".Re4Application" android:label="@string/app_label" android:icon="@drawable/app_icon_1"
+        android:roundIcon="@drawable/app_icon_1"
         android:banner="@drawable/tv_banner"
         android:theme="@style/AppTheme" android:allowBackup="false"
         android:isGame="true" android:appCategory="game" android:supportsRtl="true"
@@ -71,12 +71,14 @@
             <meta-data android:name="distractionOptimized" android:value="false" />
         </activity>
         <!-- The app icon of the player's choice (MANAGEMENT -> App icon, AppIcon, 1.3.5): one launcher entry each, in the
-             menu's order, exactly one of them on (AppIcon1, the default, from the start). Their names must never change:
-             Android keeps which one is on across updates, and an entry that is gone takes the icon with it. The same label
-             and the same TV banner. Icons 2 .. 4 come from res/values/app_icons.xml: the project owner's pictures in the
-             flavours with the choice (app/build.gradle, ICON_CHOICE_FLAVOURS), icon 1 in the others. -->
+             menu's order, exactly one of them on (AppIcon1, the default in every flavour, from the start; the app's own icon
+             above is icon 1 as well). Their names must never change: Android keeps which one is on across updates, and an
+             entry that is gone takes the icon with it. The same label and the same TV banner. The icons come from
+             res/values/app_icons.xml: the project owner's pictures in the flavours with the choice (app/build.gradle,
+             ICON_CHOICE_FLAVOURS, all four today; their order in app/src/iconChoice/res/values/app_icons.xml), the 1.3.4
+             cube in a flavour without it. -->
         <activity-alias android:name=".AppIcon1" android:targetActivity=".MainActivity" android:exported="true"
-            android:enabled="true" android:icon="@drawable/ic_launcher" android:roundIcon="@drawable/ic_launcher"
+            android:enabled="true" android:icon="@drawable/app_icon_1" android:roundIcon="@drawable/app_icon_1"
             android:banner="@drawable/tv_banner">
             <meta-data android:name="distractionOptimized" android:value="false" />
             <intent-filter>

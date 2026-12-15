@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 7.x (no adaptive icons): the middle 72 dp of the layer, square (docs/icon/make_choice_icons.py) -->
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:src="@drawable/icon_choice_silhouette"
+    android:gravity="fill" />

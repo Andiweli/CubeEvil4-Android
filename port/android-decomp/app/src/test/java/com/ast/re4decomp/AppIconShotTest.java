@@ -203,12 +203,12 @@ public class AppIconShotTest {
   }
 
   /** The manifest: four entries of the start screen in the menu's order, only the first on from the start, each with
-   *  its own icon (icons 2 .. 4 through res/values/app_icons.xml), all with the launcher's and the TV's category. */
+   *  its own icon (app_icon_N), all with the launcher's and the TV's category; the app's own icon is icon 1's. */
   @Test public void fourLauncherEntries() throws Exception {
     try (var controller = Robolectric.buildActivity(Activity.class).create()) {
       Activity a = controller.get();
       PackageManager pm = a.getPackageManager();
-      int[] icons = {R.drawable.ic_launcher, R.drawable.app_icon_2, R.drawable.app_icon_3, R.drawable.app_icon_4};
+      int[] icons = {R.drawable.app_icon_1, R.drawable.app_icon_2, R.drawable.app_icon_3, R.drawable.app_icon_4};
       for (int i = 0; i < AppIcon.ALIASES.length; i++) {
         assertEquals("com.ast.re4decomp.AppIcon" + (i + 1), AppIcon.ALIASES[i]);
         ActivityInfo info = pm.getActivityInfo(AppIcon.entry(a, i), PackageManager.MATCH_DISABLED_COMPONENTS);
@@ -218,6 +218,8 @@ public class AppIconShotTest {
             a.getResources().getResourceEntryName(resolved(a, info.icon)));
         assertEquals(AppIcon.ALIASES[i], R.drawable.tv_banner, info.banner);
       }
+      assertEquals("the app's icon: the default's", a.getResources().getResourceEntryName(resolved(a, R.drawable.app_icon_1)),
+          a.getResources().getResourceEntryName(resolved(a, a.getApplicationInfo().icon)));
       // the launcher finds exactly the entry that is on
       for (int pick : new int[] {0, 2}) {
         AppIcon.switchTo(a, pick);
@@ -236,8 +238,8 @@ public class AppIconShotTest {
     return v.resourceId != 0 ? v.resourceId : id;
   }
 
-  /** This flavour (core) has the choice: the menu's previews are icon 1's picture (512) and the owner's three (256,
-   *  each its own); the launcher icons of entries 2 .. 4 are theirs, not icon 1's. */
+  /** This flavour (core) has the choice: the menu's previews are the owner's four pictures (256, each its own); the
+   *  launcher icons of all four entries are theirs, not the 1.3.4 cube's. */
   @Test public void theOwnersPictures() {
     try (var controller = Robolectric.buildActivity(Activity.class).create()) {
       Activity a = controller.get();
@@ -247,27 +249,28 @@ public class AppIconShotTest {
       for (int i = 0; i < AppIcon.PREVIEWS.length; i++) {
         Bitmap b = BitmapFactory.decodeResource(a.getResources(), AppIcon.PREVIEWS[i]);
         assertNotNull("preview " + (i + 1), b);
-        assertEquals("preview " + (i + 1), i == 0 ? 512 : 256, b.getWidth());
+        assertEquals("preview " + (i + 1), 256, b.getWidth());
         assertEquals(b.getWidth(), b.getHeight());
         int c = b.getPixel(b.getWidth() / 2, b.getHeight() / 3);
         assertTrue("preview " + (i + 1) + " differs from the others", !middles.contains(c));
         middles.add(c);
       }
-      for (int id : new int[] {R.drawable.app_icon_2, R.drawable.app_icon_3, R.drawable.app_icon_4}) {
+      for (int id : new int[] {R.drawable.app_icon_1, R.drawable.app_icon_2, R.drawable.app_icon_3, R.drawable.app_icon_4}) {
         assertTrue(a.getResources().getResourceName(id), a.getDrawable(id).getConstantState()
             != a.getDrawable(R.drawable.ic_launcher).getConstantState());
       }
     }
   }
 
-  /** The switch for a flavour without the other icons (app/build.gradle ICON_CHOICE_FLAVOURS): main's values show icon
-   *  1 for every entry and hide the row; src/iconChoice's values (only in the listed flavours) override exactly these. */
+  /** The switch for a flavour without the owner's icons (app/build.gradle ICON_CHOICE_FLAVOURS): main's values show the
+   *  1.3.4 cube for every entry and hide the row; src/iconChoice's values (only in the listed flavours)
+   *  override exactly these. */
   @Test public void flavoursWithoutTheChoice() throws Exception {
     String main = new String(Files.readAllBytes(new File("src/main/res/values/app_icons.xml").toPath()), StandardCharsets.UTF_8);
     String choice = new String(Files.readAllBytes(new File("src/iconChoice/res/values/app_icons.xml").toPath()), StandardCharsets.UTF_8);
     assertTrue(main.contains("<bool name=\"app_icon_choice\">false</bool>"));
     assertTrue(choice.contains("<bool name=\"app_icon_choice\">true</bool>"));
-    for (int n = 2; n <= 4; n++) {
+    for (int n = 1; n <= 4; n++) {
       assertTrue(main.contains("<drawable name=\"app_icon_" + n + "\">@drawable/ic_launcher</drawable>"));
       assertTrue(main.contains("<drawable name=\"app_icon_preview_" + n + "\">@drawable/icon_cubeevil4</drawable>"));
       assertTrue(choice.contains("<drawable name=\"app_icon_" + n + "\">"));

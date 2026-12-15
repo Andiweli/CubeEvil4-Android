@@ -1,13 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The app icon choice (MANAGEMENT -> App icon, 1.3.5), as a flavour without the other icons has it: the manifest's four
-     launcher entries AppIcon1 .. AppIcon4 stay (their names never change), but each shows icon 1, and the menu hides the
-     row. The flavours with the choice get app/src/iconChoice/res on top (app/build.gradle, ICON_CHOICE_FLAVOURS), which
-     overrides these values with the project owner's three other icons. -->
+<!-- The app icon choice (MANAGEMENT -> App icon, 1.3.5), as a flavour without the project owner's pictures would have
+     it: the manifest's four launcher entries AppIcon1 .. AppIcon4 stay (their names never change), but each shows the
+     1.3.4 cube, and the menu hides the row. No flavour is like that today (app/build.gradle, ICON_CHOICE_FLAVOURS lists
+     all four): they get app/src/iconChoice/res on top, whose app_icons.xml is the table of the owner's pictures and
+     overrides these. Taking a flavour out of that list gives it the cube again, without pictures. -->
 <resources>
     <bool name="app_icon_choice">false</bool>
+    <drawable name="app_icon_1">@drawable/ic_launcher</drawable>
     <drawable name="app_icon_2">@drawable/ic_launcher</drawable>
     <drawable name="app_icon_3">@drawable/ic_launcher</drawable>
     <drawable name="app_icon_4">@drawable/ic_launcher</drawable>
+    <drawable name="app_icon_preview_1">@drawable/icon_cubeevil4</drawable>
     <drawable name="app_icon_preview_2">@drawable/icon_cubeevil4</drawable>
     <drawable name="app_icon_preview_3">@drawable/icon_cubeevil4</drawable>
     <drawable name="app_icon_preview_4">@drawable/icon_cubeevil4</drawable>

@@ -21,9 +21,10 @@ import java.util.List;
  * LauncherRestartActivity's process after the game's process has gone, which then opens the game again through the
  * new entry, as the launcher would.
  *
- * Icons 2 .. 4 are the project owner's pictures only in the flavours with the choice (app/build.gradle,
- * ICON_CHOICE_FLAVOURS: res/values/app_icons.xml of app/src/iconChoice); in the others all four entries show icon 1 and
- * the menu hides the row (R.bool.app_icon_choice).
+ * The icons are the project owner's pictures only in the flavours with the choice (app/build.gradle,
+ * ICON_CHOICE_FLAVOURS: res/values/app_icons.xml of app/src/iconChoice, the table of their order); in the others all
+ * four entries show the 1.3.4 cube and the menu hides the row (R.bool.app_icon_choice). Icon 1 is the default in every
+ * flavour (the owner, 15.12.2026: the cube left the choice).
  */
 final class AppIcon {
   private AppIcon() {}
@@ -31,8 +32,8 @@ final class AppIcon {
   /** The entries' names (manifest; never renamed: Android keeps which one is on by its name). */
   static final String[] ALIASES = {"com.ast.re4decomp.AppIcon1", "com.ast.re4decomp.AppIcon2",
       "com.ast.re4decomp.AppIcon3", "com.ast.re4decomp.AppIcon4"};
-  /** The menu's previews: icon 1's whole picture, the others' square of Android 7. */
-  static final int[] PREVIEWS = {R.drawable.icon_cubeevil4, R.drawable.app_icon_preview_2,
+  /** The menu's previews (the whole picture, the launcher icon of Android 7), slot by slot (res/values/app_icons.xml). */
+  static final int[] PREVIEWS = {R.drawable.app_icon_preview_1, R.drawable.app_icon_preview_2,
       R.drawable.app_icon_preview_3, R.drawable.app_icon_preview_4};
   /** LauncherRestartActivity: the icon to switch to (0 .. 3) before the game opens again. */
   static final String NEW_ICON = "newAppIcon";
