@@ -1030,6 +1030,37 @@ Sprachpaket von rechts nach links, Regeln und Format in `sprachpakete.md` („Ar
   pixelgleich wie vorher. Die Speicherkarten-Frage beim Start bleibt englisch (wie beim Russischen). Nicht
   geprüft: Gerät, Disc 2, Ada/Söldner-Texte, Android-Import der ZIP.
 
+## 1.3.5 (ab 15.12.2026, Branch `update-135` auf 1.3.4 = 2a7c187d)
+
+versionName 1.3.5, versionCode 149, Releasetext `port/android-decomp/docs/releases/v1.3.5.md`. Unter-Sitzung „Update
+1.3.4“ des Koordinators (Worktree RE4-wt116), nur lokal; RE4-Fixed übernimmt der Koordinator, Push und Tags nur auf
+Wort des Projektinhabers. Nur Java (kein Kern-Build, kein Patch; nächster freier bleibt 0282). OUYA und Windows
+unverändert. Drei Punkte des Projektinhabers zum Fotomodus und zum Menü (15.12.2026):
+
+- **Fotomodus: rechter Stick dreht wieder seitwärts** („Im Fotomodus geht das Drehen mit R3 links/rechts nicht
+  mehr“). Seit 1.2.2 (f28386c4, „Turn Leon with mouse / look area“ auch mit dem rechten Stick) nimmt `CoreInput.pad()`
+  bei eingeschaltetem „Turn Leon“ das Seitwärts des rechten Sticks für Leons Drehung und schickt der Kamera 0; der
+  Fotomodus liest `pad()` selbst, und `CoreActivity` dreht Leon im Fotomodus nicht, also ging das Seitwärts verloren
+  (Neigen blieb). Die Ausnahme „im Menü“ griff nicht, weil der Fotomodus das Menü-Bit des Kerns nicht setzt. Neu:
+  `CoreInput.setPhotoMode` (der Fotomodus setzt es beim Start, nimmt es beim Ende zurück): kein Drehen von Leon, kein
+  Zielen von „Move and aim“, „Controller aim with“ und der alternativen Steuerung, kein Einrasten von L, R und B
+  (eingerastete Tasten behalten ihren Stand für das Spiel danach; mit „Latch L and R“ tat bisher jeder zweite Druck
+  auf L/R im Fotomodus nichts). Touch, Tastatur und Maus gehen eigene Wege (`PhotoMode`) und bleiben gleich. Test
+  `PhotoSticksTest`.
+- **Menü: Zurück landet auf dem Knopf, von dem man kam** („beim Zurückgehen … nicht wieder oben anfangen“). `goBack`
+  setzte den Fokus schon auf den Seitenknopf und die Liste auf ihre alte Stelle (seit 326f716c), aber die Abfrage des
+  Instant-Spielstands, die beim Aufbau der Hauptseite läuft (`CoreMenu.instant`), merkte sich den Fokus, den Android
+  beim Abbau der Seite auf die Titelleiste gelegt hatte, und gab ihn nach ihrer Antwort dorthin zurück; der nächste
+  Druck aufs Steuerkreuz begann oben. Jetzt gibt sie den Fokus nur an „Save“ oder „Load“ zurück (die Knöpfe, die sie
+  sperrt). Gilt für alle Ebenen (Hauptseite ↔ Seiten, Controls ↔ Button Mapping), mit Controller und Touch; Test
+  `MenuBackTest` (jede Seite, Controller- und Touch-Modus: Fokus und Rollstelle).
+- **Fotomodus: L/R für die Tiefenschärfe** („die könnten die Effekte vor- und zurückschalten (Tiefenschärfe aus >
+  leicht > stark, in statisch)“): offen, Rückfrage mit Bildern (`builds\update-1.3.5\fotomodus-lr`). Heute schalten
+  L/R des GameCube (am Retroid L2/R2) die Kameraeffekte, R1 ist Z (Gegner ein/aus), L1 ohne Funktion.
+- OUYA (`ouya-potatomode`, 1.3.4-OUYA = 5799817d), nur gelesen: kein Fotomodus (Punkte 1 und 2 entfallen). Im Menü
+  setzt `OuyaMenu.goBack` den Fokus schon auf den Seitenknopf; die Liste springt dabei nach oben und rollt nur so weit,
+  dass der Knopf sichtbar ist (nicht genau an die alte Stelle). Nicht geändert.
+
 ## 1.3.4 (ab 14.12.2026, Branch `update-134` auf 1.3.3 = 6d8a183b)
 
 versionName 1.3.4, versionCode 148, Releasetext `port/android-decomp/docs/releases/v1.3.4.md`. Unter-Sitzung „Update
