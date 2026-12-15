@@ -1,7 +1,8 @@
 // The achievements' state without the game (1.3.0, runtime/achievements_state.h): the counters' goals, the list the
 // overlay shows (in order, each once), the file's text both ways, what a damaged or foreign file gives, and which cheats
 // pause them; 1.3.2: the ten weapons' achievements (which hit counts for which weapon, patch 0280's mark), a file of
-// 1.3.0/1.3.1 read.
+// 1.3.0/1.3.1 read; 15.12.2026: "Steady Hands" (13) retired, "Limited Healing" (31): the healing items, the save's byte
+// through chapters, continues, loads and cheats.
 // port/tools/whole_build.sh runs it with the host tests.
 #include "achievements_state.h"
 
@@ -45,7 +46,9 @@ int main()
         State s;
         check(s.unlock(kBiggerBoat, 10) && s.unlock(kOutOfTheWoods, 11) && !s.unlock(kBiggerBoat, 12),
               "an unlocked one does not unlock again");
-        check(!s.unlock(0, 1) && !s.unlock(31, 1), "ids outside 1..30");
+        check(!s.unlock(0, 1) && !s.unlock(32, 1), "ids outside 1..31");
+        check(!s.unlock(kRetiredSteadyHands, 1) && !s.unlocked(13) && kRetiredSteadyHands == 13 && !known(13),
+              "the retired 13 never unlocks");
         check(s.pendingCount == 2 && s.take() == kBiggerBoat && s.take() == kOutOfTheWoods && s.take() == 0,
               "two at once are shown one after the other");
         check(s.unlockedCount() == 2, "taken off the list, still unlocked");
@@ -129,14 +132,15 @@ int main()
         check(s.unlocked(kBigBang) && kBigBang == 27 && kStandardIssue == 21 && kSprayAndPray == 30, "the numbers 21..30");
         // a full file still fits the core's buffer (runtime/achievements.cpp save: 4096)
         State f;
-        for (int id = 1; id <= kCount; id++) f.unlock(id, 1797100000 + id);
+        for (int id = 1; id <= kMaxId; id++) f.unlock(id, 1797100000 + id);
         for (int c = 0; c < kCounters; c++) f.counter[c] = 4000000000u;
         char buf[4096];
         const int len = toJson(f, buf, sizeof(buf), ",\"paused\":0,\"marked\":0");
-        check(len > 0 && len < 2000 && f.pendingCount == kCount, "30 unlocked, 30 to show, every counter full: fits");
+        check(len > 0 && len < 2000 && f.pendingCount == kCount && f.unlockedCount() == kCount,
+              "30 unlocked (1..31 without 13), 30 to show, every counter full: fits");
         State r;
         check(fromJson(buf, (size_t) len, &r) && r.unlockedCount() == kCount && r.counter[kWTmp] == 4000000000u &&
-                  r.pendingCount == kCount && r.pending[29] == kSprayAndPray,
+                  r.pendingCount == kCount && r.pending[29] == kLimitedHealing && r.pending[12] == kSurvivorsPride,
               "and reads back");
         // a file of 1.3.0/1.3.1: no weapons' counters, read with them at 0; one of 1.3.2 keeps 21..30
         const char* old = "{\"format\":1,\"unlocked\":[[9,5]],\"pending\":[],\"counters\":{\"kills\":120,\"heads\":3,"
@@ -149,6 +153,67 @@ int main()
         check(fromJson(now, strlen(now), &r) && r.unlocked(kBigBang) && r.unlocked(kStandardIssue) &&
                   r.pendingCount == 1 && r.counter[kWRed9] == 3 && r.counter[kWHandcannon] == 50 && r.counter[kKills] == 2,
               "a file of 1.3.2");
+    }
+    // 15.12.2026: "Steady Hands" retired. An old file's unlock of 13 (and 13 waiting to be shown) is dropped when read
+    // and gone when written; 31 reads and writes; the count stays 30
+    {
+        const char* old = "{\"format\":1,\"unlocked\":[[13,5],[14,6],[31,7]],\"pending\":[13,31],\"counters\":{\"kills\":1}}";
+        State r;
+        check(fromJson(old, strlen(old), &r) && !r.unlocked(13) && r.when[13] == 0 && r.unlocked(kSurvivorsPride) &&
+                  r.unlocked(kLimitedHealing) && r.unlockedCount() == 2,
+              "an old unlock of 13 is ignored, 31 kept");
+        check(r.pendingCount == 1 && r.pending[0] == kLimitedHealing, "13 never waits to be shown");
+        char buf[4096];
+        toJson(r, buf, sizeof(buf));
+        check(strstr(buf, "[13,") == nullptr && strstr(buf, "[31,7]") != nullptr && strstr(buf, "\"pending\":[31]"),
+              "written without 13");
+        check(kLimitedHealing == 31 && kCount == 30 && kMaxId == 31, "31 in 13's place, 30 in all");
+    }
+    // "Limited Healing": the healing items (cItemMgr::use's: the spray, the green herb and its mixes, the eggs, the fish)
+    {
+        const int heal[] = {0x05, 0x06, 0x08, 0x09, 0x0A, 0x12, 0x13, 0x14, 0x15, 0x16, 0x95, 0x97};
+        bool all = true;
+        for (int id : heal) all = all && healingItem(id);
+        check(all, "the spray, the green herb, the five mixes with green, the three eggs, the two fish");
+        // the red herb 0x19, the yellow 0x1C (not usable alone), the grenades 0x01/0x02/0x0E, a key 0x3B, ammo 0x04,
+        // a treasure 0x60, the Handcannon's ammo 0x1A, item 0
+        const int not_[] = {0x19, 0x1C, 0x01, 0x02, 0x0E, 0x3B, 0x04, 0x60, 0x1A, 0x00, 0x96, 0x07};
+        all = true;
+        for (int id : not_) all = all && !healingItem(id);
+        check(all, "red and yellow herb alone, grenades, keys, ammo, treasures are not");
+    }
+    // the save's byte through a game
+    {
+        uint8_t b = 0;  // a new game: the block is cleared
+        b = healGameStart(b, 0);
+        check(b == kHealTracked && healEarned(b), "a new game in 1-1: counted from the start, nothing used");
+        b = healUsed(b);
+        b = healUsed(b);
+        check((b & kHealCount) == 2 && healEarned(b), "two in a chapter: still possible");
+        const uint8_t continuePoint = b;  // the game's continue save (room entry) keeps the byte with the case
+        b = healUsed(b);
+        check((b & kHealCount) == 3 && (b & kHealOver) && !healEarned(b), "a 3rd in the chapter loses it");
+        b = continuePoint;  // death and continue (GameContinue reloads the save block)
+        check(healEarned(b) && (b & kHealCount) == 2, "a continue takes the 3rd back with the case");
+        b = healChapterEnd(b, true);
+        check(b == kHealTracked && healEarned(b), "the chapter's end: the next starts at 0");
+        b = healUsed(healUsed(b));
+        b = healChapterEnd(b, true);
+        b = healUsed(healUsed(healUsed(healUsed(b))));
+        check((b & kHealCount) == 3 && !healEarned(b), "4 in a chapter: lost, the count stops at 3");
+        b = healChapterEnd(b, true);
+        check((b & kHealOver) && !healEarned(b) && (b & kHealCount) == 0, "lost for good, also in later chapters");
+        b = healGameStart(b, 5);
+        check(!healEarned(b), "a load of that save: still lost");
+    }
+    {
+        uint8_t b = healGameStart(0, 0);
+        b = healChapterEnd(healUsed(b), false);
+        check((b & kHealCheat) && !healEarned(b), "a chapter with a blocking cheat loses it");
+        check(!healEarned(healGameStart(0, 3)), "a save of an older version past 1-1 (byte 0): not counted, never earned");
+        check(healEarned(healGameStart(0, 0)), "a save of an older version in 1-1: counted from there");
+        check(healEarned(healGameStart(kHealTracked | 1, 7)), "a save of this version later on keeps its count");
+        check(healUsed(kHealTracked | 3) == (kHealTracked | kHealOver | 3), "the count stops at 3");
     }
     // which cheats pause them (the project owner, 11.12.2026): PLAYER (Steady aim too: "Steady Aim soll auch sperren"),
     // WEAPONS, GENERAL & INVENTORY do, the costumes not, ENEMIES & ENVIRONMENT and below never (runtime/cheats.cpp's
