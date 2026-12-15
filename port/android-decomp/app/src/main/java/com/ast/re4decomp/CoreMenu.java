@@ -3399,8 +3399,12 @@ final class CoreMenu extends Dialog {
   private void instant(int operation) {
     if (working) return;
     final int serial = ++requestSerial;
-    // Disabling a focused button drops the controller focus; remember it and give it back afterwards.
-    final View focused = getCurrentFocus();
+    // Disabling a focused button drops the controller focus; remember it and give it back afterwards. Only Save's or
+    // Load's (1.3.5, the project owner's test of 15.12.2026): the check as the main page opens found the focus on the
+    // title bar (Android's own after the page's buttons went) and took it back there from the button of the page the
+    // player came from (goBack), so the next press of the D-pad started at the top
+    final View current = getCurrentFocus();
+    final View focused = current == saveSlot || current == loadSlot ? current : null;
     working = true; saveSlot.setEnabled(false); loadSlot.setEnabled(false);
     showSlotStatus(operation == 0 ? R.string.ingame_instant_checking : R.string.ingame_instant_working);
     new Thread(() -> {
