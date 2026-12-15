@@ -13,7 +13,7 @@ import android.view.Window;
 import android.widget.Button;
 
 /**
- * The controller's focus in the app's own windows: one golden look on every phone (0.99.11, a user's report with a
+ * The controller's focus in the app's own windows: one look on every phone (0.99.11, a user's report with a
  * Xiaomi on Android 11: moving through the app menu with a controller showed only a faint dark frame; the Retroid
  * showed the button golden).
  *
@@ -24,18 +24,20 @@ import android.widget.Button;
  *
  * Now (1) the app's windows say no to it: the app's theme (`forceDarkAllowed` false, Android 10 and later) and each of
  * its dialogs' and the game's window (`View.setForceDarkAllowed(false)` on the window's top view, which holds for all
- * views in it); (2) the focus is a golden fill (L 44) with the menu's gold as a 2 dp edge: the fill is under L 55, which
+ * views in it); (2) the focus is a filled box (L 44) with the menu's gold as a 2 dp edge: the fill is under L 55, which
  * that recolouring leaves as it is, should a phone not listen to the no (the edge would then only be darker). A
- * selected choice keeps its look (the dark olive fill, a 1 dp golden edge, golden text), so in a row of choices the
- * selected one and the focused one stay apart. Every button of the app menu, its pages, its questions, the
- * benchmark's popups and the game's messages has it, the coloured ones (update, benchmark, warning) too; the sliders
- * show it as the golden box around them.
+ * selected choice keeps its look (the dark olive fill, a 1 dp golden edge, golden text; the focus is a lighter olive
+ * than it with an edge twice as wide), so in a row of choices the selected one and the focused one stay apart. Every
+ * button of the app menu, its pages, its questions, the benchmark's popups and the game's messages has it, the coloured
+ * ones (update, benchmark, warning) too; the sliders show it as the box around them.
  */
 final class FocusLook {
-  /** The focus: the golden fill (L 44, left alone by force dark; the menu's ink on it 4.8 : 1) and the edge, the menu's
-   *  gold (FocusLookTest); as in 1.3.3 again since 1.3.5 (the project owner's wish of 15.12.2026; 1.3.4 only had the
-   *  sepia fill 0xff89602f with its gold 0xffe4b882). */
-  static final int FILL = 0xff7d661c, EDGE = CoreMenu.GOLD;
+  /** The focus: a lighter, slightly warmer olive than a selected button's (L 44 against its L 28, left alone by force
+   *  dark; the menu's ink on it 4.8 : 1, a selected button's gold text 3.0 : 1) and the edge, the menu's gold, as on a
+   *  selected button (FocusLookTest). The project owner's choice of 16.12.2026 for 1.3.5 (the yellow did not go with
+   *  the selected buttons; a grey was tried and dropped). Until 1.3.5 the yellow 0xff7d661c (1.3.4 only: the sepia
+   *  0xff89602f with its gold 0xffe4b882). */
+  static final int FILL = 0xff77664b, EDGE = CoreMenu.GOLD;
   /** The edge's width and the corners as the menu's buttons. */
   static final int EDGE_DP = 2, RADIUS_DP = 6;
   /** The text on a focused button (the menu's ink). */

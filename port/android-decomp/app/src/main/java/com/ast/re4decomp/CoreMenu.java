@@ -400,10 +400,10 @@ final class CoreMenu extends Dialog {
     GradientDrawable d = new GradientDrawable(); d.setColor(fill); d.setCornerRadius(dp(radius));
     d.setStroke(dp(1), stroke); return d;
   }
-  /** The controller's focus, the same golden look on every button and every phone (FocusLook, 0.99.11; before a
+  /** The controller's focus, the same look on every button and every phone (FocusLook, 0.99.11; before a
    *  white frame, which Android's dark mode for apps turned almost black on a Xiaomi). */
   private GradientDrawable focused() { return FocusLook.focused(getContext()); }
-  /** A slider: the golden box of the focus around it while it has the focus (FocusLook). */
+  /** A slider: the focus's box around it while it has the focus (FocusLook). */
   private static void focusBox(SeekBar bar) { FocusLook.over(bar); }
   private void style(Button b) {
     StateListDrawable state = new StateListDrawable();
@@ -571,7 +571,7 @@ final class CoreMenu extends Dialog {
     parent.addButton(cell);
     return cell;
   }
-  /** A cell's look as the buttons': the focus's golden frame, else the surface with its border. */
+  /** A cell's look as the buttons': the focus's box, else the surface with its border. */
   private StateListDrawable cellLook() {
     StateListDrawable state = new StateListDrawable();
     state.addState(new int[] {-android.R.attr.state_enabled}, disabledLook());

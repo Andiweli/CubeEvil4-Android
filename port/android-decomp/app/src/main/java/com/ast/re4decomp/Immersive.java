@@ -44,7 +44,7 @@ final class Immersive {
   }
 
   /** Shows `dialog` in the game's full screen (instead of dialog.show()) and with the app's focus look (FocusLook:
-   *  no force dark, Android's own buttons of an alert golden while focused); returns it. */
+   *  no force dark, Android's own buttons of an alert with the focus's look while focused); returns it. */
   static <T extends Dialog> T show(T dialog) {
     final Window window = dialog.getWindow();
     if (window == null) { dialog.show(); FocusLook.afterShow(dialog); return dialog; }

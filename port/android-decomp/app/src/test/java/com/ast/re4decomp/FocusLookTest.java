@@ -30,9 +30,9 @@ import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowDialog;
 
 /**
- * The controller's focus is golden on every button of the app menu, its pages, its questions and popups, and Android's
- * dark mode for apps ("force dark") cannot darken it (0.99.11, a user's Xiaomi with Android 11 showed only a faint dark
- * frame; FocusLook).
+ * The controller's focus looks the same on every button of the app menu, its pages, its questions and popups, and
+ * Android's dark mode for apps ("force dark") cannot darken it (0.99.11, a user's Xiaomi with Android 11 showed only a
+ * faint dark frame; FocusLook).
  */
 @RunWith(org.robolectric.RobolectricTestRunner.class)
 @Config(sdk = 33, application = Application.class, shadows = CoreMenuLayoutTest.Bridge.class)
@@ -110,13 +110,13 @@ public class FocusLookTest {
     return ((GradientDrawable) focused).getColor().getDefaultColor();
   }
 
-  /** Every button and slider under `view` that can take the focus: the golden focus, the text in ink. */
+  /** Every button and slider under `view` that can take the focus: the focus's fill, the text in ink. */
   private static int check(View view, String where) {
     int n = 0;
     if (view.getVisibility() != View.VISIBLE) return 0;
     if ((view instanceof Button || view instanceof SeekBar) && view.isFocusable()) {
       String name = where + " " + (view instanceof Button ? "\"" + ((Button) view).getText() + "\"" : "slider");
-      assertEquals(name + ": golden focus", FocusLook.FILL, focusedFill(view));
+      assertEquals(name + ": the focus's fill", FocusLook.FILL, focusedFill(view));
       if (view instanceof Button && !view.isSelected())
         assertEquals(name + ": its text in ink while focused", FocusLook.TEXT,
             ((Button) view).getTextColors().getColorForState(FOCUSED, 0));
@@ -135,7 +135,7 @@ public class FocusLookTest {
             : method.getReturnType() == double.class ? (Object) 60.0 : null);
   }
 
-  @Test public void everyButtonAndSliderOfTheMenuIsGoldenWhenFocused() throws Exception {
+  @Test public void everyButtonAndSliderOfTheMenuHasTheFocusLookWhenFocused() throws Exception {
     try (var controller = Robolectric.buildActivity(Activity.class).setup()) {
       CoreMenu menu = new CoreMenu(controller.get(), host(), true, 1920, 1080);
       Immersive.show(menu);
@@ -218,7 +218,7 @@ public class FocusLookTest {
   }
 
   /** No focused look of a button in the app's windows without FocusLook (a new one would be white again). */
-  @Test public void everyFocusedLookIsTheGoldenOne() throws Exception {
+  @Test public void everyFocusedLookIsTheAppsOne() throws Exception {
     for (String name : new String[] {"CoreMenu", "BenchmarkFlow", "CoreActivity"}) {
       File source = new File("src/main/java/com/ast/re4decomp/" + name + ".java");
       if (!source.exists()) source = new File("app/" + source.getPath());
