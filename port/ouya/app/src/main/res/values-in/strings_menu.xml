@@ -340,5 +340,7 @@
     <string name="ingame_achv_30_text">Kalahkan 50 musuh dengan TMP</string>
     <string name="ingame_achv_31">Penyembuhan Terbatas</string>
     <string name="ingame_achv_31_text">Tamatkan permainan dengan memakai paling banyak 2 item penyembuh per bab</string>
+    <string name="ingame_achv_32">Kentang Sofa</string>
+    <string name="ingame_achv_32_text">Capai 2 jam waktu bermain dalam satu permainan</string>
     <string name="ouya_gentle_qte_help">QTE Lebih Ringan: di Professional, event quick-time memberi waktu dan meminta jumlah tekanan sama seperti di Normal; kerusakan dan musuh tetap seperti Professional.</string>
 </resources>

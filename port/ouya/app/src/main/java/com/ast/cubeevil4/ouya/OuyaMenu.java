@@ -1745,7 +1745,7 @@ final class OuyaMenu extends Dialog {
     }
 
     // --- ACHIEVEMENTS (1.3.0-OUYA, the main app's 1.3.0 CoreMenu; the project owner's decision of 11.12.2026: the main
-    // page's entry between the instant save and the pages, a list page; Achievements; 19, without "Seeing Red"; 29 since 1.3.2-OUYA) -----
+    // page's entry between the instant save and the pages, a list page; Achievements; 19, without "Seeing Red"; 29 since 1.3.2-OUYA, 30 since 1.3.5-OUYA) -----
 
     /** The core's achievements now; none unlocked before the game runs. */
     private Achievements.State achievementState() {
@@ -1763,7 +1763,7 @@ final class OuyaMenu extends Dialog {
         return v;
     }
 
-    /** "7 / 29 unlocked · Last: Hunting Season" (only the count before the first one). */
+    /** "7 / 30 unlocked · Last: Hunting Season" (only the count before the first one). */
     private String achievementLine(Achievements.State st) {
         String count = getContext().getString(R.string.ingame_achv_summary, st.unlocked(), Achievements.SHOWN);
         int last = st.last();
@@ -1812,7 +1812,7 @@ final class OuyaMenu extends Dialog {
 
     /**
      * The list page (the main app's: "Erfolgsseite als Liste"): the summary with its bar; the switches "Pop-ups" and
-     * "Sound" and "Reset…" in the quiet red (it asks first); what blocks them now; the help; then the 29 in their
+     * "Sound" and "Reset…" in the quiet red (it asks first); what blocks them now; the help; then the 30 in their
      * groups, each with the chalice (grey while locked, a lock for a secret one), its name ("???" while a secret one is
      * locked), its text, the progress of a counted one and the date it was unlocked. The controller moves through the
      * rows (focusable, not pressable).

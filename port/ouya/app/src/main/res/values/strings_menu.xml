@@ -341,5 +341,7 @@
     <string name="ingame_achv_30_text">Defeat 50 enemies with the TMP</string>
     <string name="ingame_achv_31">Limited Healing</string>
     <string name="ingame_achv_31_text">Complete the game using no more than 2 healing items per chapter</string>
+    <string name="ingame_achv_32">Couch Potato</string>
+    <string name="ingame_achv_32_text">Reach 2 hours of play time in one game</string>
     <string name="ouya_gentle_qte_help">Gentler QTEs: in Professional the quick-time events give as much time and need as many presses as in Normal; damage and enemies stay Professional\'s.</string>
 </resources>

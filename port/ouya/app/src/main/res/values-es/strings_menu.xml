@@ -342,5 +342,7 @@
     <string name="ingame_achv_30_text">Derrota a 50 enemigos con la TMP</string>
     <string name="ingame_achv_31">Curación limitada</string>
     <string name="ingame_achv_31_text">Completa el juego usando como máximo 2 objetos curativos por capítulo</string>
+    <string name="ingame_achv_32">Patata de sofá</string>
+    <string name="ingame_achv_32_text">Alcanza 2 horas de tiempo de juego en una partida</string>
     <string name="ouya_gentle_qte_help">QTE más suaves: en Professional, los eventos de botones dan tanto tiempo y piden tantas pulsaciones como en Normal; el daño y los enemigos siguen como en Professional.</string>
 </resources>

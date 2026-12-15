@@ -340,5 +340,7 @@
     <string name="ingame_achv_30_text">用 TMP 击败 50 个敌人</string>
     <string name="ingame_achv_31">有限治疗</string>
     <string name="ingame_achv_31_text">每章最多使用 2 个治疗道具，完成游戏</string>
+    <string name="ingame_achv_32">沙发土豆</string>
+    <string name="ingame_achv_32_text">在一局游戏中累计 2 小时游戏时间</string>
     <string name="ouya_gentle_qte_help">更宽松的 QTE：在 Professional 难度下，快速反应事件给出与 Normal 相同的时间和所需按键次数；伤害和敌人仍保持 Professional。</string>
 </resources>

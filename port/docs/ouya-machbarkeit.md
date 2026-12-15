@@ -1311,3 +1311,19 @@ Symbolwahl kommt später mit eigener Nummer; der Testzweig `ouya-icon-filter-tes
   Änderung). Test `limitedHealingTakesSteadyHandsPlace`.
 - **Geprüft (16.12.2026, PC):** siehe Bericht an den Koordinator; Bilder in
   `builds\update-1.3.6\limited-healing\ouya`. Nicht geprüft: auf der OUYA selbst, das Story-Ende im Spiel.
+- **„Couch Potato“ (32), nur OUYA** (Wahl des Projektinhabers 16.12.2026: „wir nehmen "couch potato" aber nicht 10
+  stunden sondern 2 stunden“; damit wieder 30 auf der OUYA; die Haupt-App bleibt bei 30 ohne 32): 2 Stunden Spielzeit in
+  einem Spiel. Gezählt wird die eigene Spielzeit des Spiels (`GetGameTime`, `main_sub.cpp`: die gespeicherte
+  `play_time` und der laufende Teil seit `InitGameTime`/`SetGameTime`, echte Sekunden, die Zeit des Speichern-Bildschirms;
+  Continue behält sie, Laden bringt die des Spielstands, die Zeit im App-Menü zählt nicht). Kern (f7fba93b, kein Patch):
+  `re4_achv_frame` prüft einmal pro Sekunde (alle 60 Bilder) im Spiel ab 2:00:00; nie in einem markierten Spiel, und
+  wie die Ereignisse nicht, solange ein sperrender Cheat seit Kapitelbeginn an war (`gTaint`; dann im nächsten Kapitel).
+  `kMaxId` 32, `kCount` 31 (was der Kern kennt), Test 77 Prüfungen; PC-Schalter `RE4_TEST_PLAY_TIME="free+N:SEC"`.
+  App: `COUNT` 32, `SHOWN` 30, Def 32 in „Besonderes“ nach 19 (normaler Kelch, nicht geheim, kein Zähler), Texte
+  `ingame_achv_32*` in 11 Sprachen (nur OUYA, in `tools/menu_strings_management.json`), Tests
+  `couchPotatoIsTheOuyasOwn`, Bildtest `couchPotatoAsPictures` (`RE4_ACHV_COUCH_SHOTS`). Ein Export zur Haupt-App
+  verliert die 32 dort (sie kennt sie nicht). Geprüft am PC (Debug-Discs, r106): 7195 s gesetzt → nach wenigen
+  Sekunden freigeschaltet, einmal; 7000 s → nichts; markiertes Spiel mit 7300 s → nichts. Kern für Android 4.1
+  (android-16) 0 Fehler, 114 Module, 47 Stubs wie erwartet. Bilder in `builds\update-1.3.6\couch-potato-ouya`, OK
+  des Projektinhabers 16.12.2026 („Couch Potato OK“, auch der Text). Nicht geprüft: auf der OUYA selbst, echte 2
+  Stunden Spiel. Tester-Changelog 1.3.5-OUYA: New „Couch Potato“, Changed: mit ihm wieder 30 auf der OUYA.

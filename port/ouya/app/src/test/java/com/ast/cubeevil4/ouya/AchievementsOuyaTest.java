@@ -129,14 +129,16 @@ public class AchievementsOuyaTest {
     // --- the file ------------------------------------------------------------------------------------------------
 
     @Test
-    public void twentyNineWithoutSeeingRed() {
-        // 1..19 and (1.3.2-OUYA) the ten weapons 21..30; "Seeing Red" (20) left out
-        assertEquals(29, Achievements.ALL.length);
+    public void thirtyWithoutSeeingRed() {
+        // 1..19 and (1.3.2-OUYA) the ten weapons 21..30; "Seeing Red" (20) left out; (1.3.5-OUYA) "Couch Potato" (32)
+        assertEquals(30, Achievements.ALL.length);
         assertEquals(Achievements.SHOWN, Achievements.ALL.length);
-        assertEquals(31, Achievements.COUNT);
+        assertEquals(32, Achievements.COUNT);
+        int[] order = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 31, 14, 15, 16, 17, 18, 19, 32, 21, 22, 23, 24, 25, 26, 27,
+                28, 29, 30};
         for (int i = 0; i < Achievements.ALL.length; i++) {
-            // (1.3.5-OUYA) "Limited Healing" (31) in the retired 13's place
-            assertEquals(i == 12 ? 31 : i < 19 ? i + 1 : i + 2, Achievements.ALL[i].id);
+            // (1.3.5-OUYA) "Limited Healing" (31) in the retired 13's place, "Couch Potato" (32) after 19
+            assertEquals(order[i], Achievements.ALL[i].id);
             assertTrue(Achievements.def(Achievements.ALL[i].id) == Achievements.ALL[i]);
         }
         String[] weapons = {"w_handgun", "w_punisher", "w_red9", "w_blacktail", "w_matilda", "w_killer7",
@@ -153,7 +155,7 @@ public class AchievementsOuyaTest {
         assertEquals(Achievements.WEAPONS + 1, Achievements.GROUP_NAMES.length);
         assertNull(Achievements.def(20));
         assertNull(Achievements.def(13));
-        assertNull(Achievements.def(32));
+        assertNull(Achievements.def(33));
         assertNull(Achievements.def(0));
         Achievements.State s = Achievements.parse(SAMPLE);
         assertNotNull(s);
@@ -181,7 +183,7 @@ public class AchievementsOuyaTest {
     }
 
     // (1.3.5-OUYA, the main app's change of 15./16.12.2026) "Limited Healing" (31) in "Steady Hands"' (13) place: red,
-    // not secret, no counter; an old unlock of 13 is dropped everywhere (read, export, import); still 29
+    // not secret, no counter; an old unlock of 13 is dropped everywhere (read, export, import); 29, 30 with 32
     @Test
     public void limitedHealingTakesSteadyHandsPlace() {
         Achievements.Def d = Achievements.def(31);
@@ -208,12 +210,41 @@ public class AchievementsOuyaTest {
         Achievements.State j = Achievements.parse(joined);
         assertEquals(3, j.unlocked());
         assertEquals(90L, j.when[31]);
-        // all of the core's 1..31: 29 on the OUYA (without 13 and 20)
+        // all of the core's 1..32: 30 on the OUYA (without 13 and 20)
         StringBuilder all = new StringBuilder("{\"format\":1,\"unlocked\":[");
-        for (int id = 1; id <= 31; id++) all.append(id == 1 ? "" : ",").append('[').append(id).append(',').append(id).append(']');
+        for (int id = 1; id <= 32; id++) all.append(id == 1 ? "" : ",").append('[').append(id).append(',').append(id).append(']');
         Achievements.State full = Achievements.parse(all.append("],\"counters\":{}}").toString());
         assertEquals(Achievements.SHOWN, full.unlocked());
-        assertEquals(31, full.last());
+        assertEquals(32, full.last());
+    }
+
+    // (1.3.5-OUYA, the owner's choice of 16.12.2026) "Couch Potato" (32), the OUYA's own: 2 hours of the game's play
+    // time (the core); in "Special" after 19, the normal chalice, not secret, no counter; read, written and joined
+    @Test
+    public void couchPotatoIsTheOuyasOwn() {
+        Achievements.Def d = Achievements.def(32);
+        assertNotNull(d);
+        assertEquals(Achievements.SPECIAL, d.group);
+        assertFalse(d.hard);
+        assertFalse(d.secret);
+        assertNull(d.counter);
+        assertEquals(0, d.goal);
+        assertEquals(R.string.ingame_achv_32, d.name);
+        assertEquals(R.string.ingame_achv_32_text, d.text);
+        assertEquals(19, Achievements.ALL[18].id);
+        assertEquals(32, Achievements.ALL[19].id);
+        assertEquals(21, Achievements.ALL[20].id);
+        Achievements.State s = Achievements.parse("{\"format\":1,\"unlocked\":[[1,10],[32,20]],\"pending\":[32],"
+                + "\"counters\":{}}");
+        assertEquals(2, s.unlocked());
+        assertEquals(32, s.last());
+        assertTrue(Achievements.toJson(s), Achievements.toJson(s).contains("[1,10],[32,20]"));
+        Achievements.State j = Achievements.parse(Achievements.merge("{\"format\":1,\"unlocked\":[[32,30]],"
+                + "\"counters\":{}}", "{\"format\":1,\"unlocked\":[[32,25],[4,5]],\"counters\":{}}"));
+        assertEquals(25L, j.when[32]);
+        assertEquals(2, j.unlocked());
+        assertEquals("", Achievements.progress(d, s, Locale.ENGLISH));
+        assertEquals("Couch Potato", org.robolectric.RuntimeEnvironment.getApplication().getString(d.name));
     }
 
     @Test
@@ -530,9 +561,9 @@ public class AchievementsOuyaTest {
         assertEquals(1, count(body(menu), AchievementViews.Entry.class));
         boolean line = false;
         for (String t : home)
-            line |= t.contains("7 / 29 unlocked") && t.contains("Last: Puppy Love");
+            line |= t.contains("7 / 30 unlocked") && t.contains("Last: Puppy Love");
         assertTrue(home.toString(), line);
-        // the list page: 29 rows (no "Seeing Red"), the locked secret ones as "???", the group "Weapons"
+        // the list page: 30 rows (no "Seeing Red"), the locked secret ones as "???", the group "Weapons"
         show(menu, OuyaMenu.ACHIEVEMENTS);
         List<String> list = new ArrayList<String>();
         texts(body(menu), list);
@@ -543,7 +574,8 @@ public class AchievementsOuyaTest {
         assertFalse(list.contains("Pest Control"));
         assertEquals(2, Collections.frequency(list, "???"));
         assertTrue(list.contains("37 / 50"));
-        assertTrue(list.contains("7 / 29 unlocked"));
+        assertTrue(list.contains("7 / 30 unlocked"));
+        assertTrue(list.contains("Couch Potato") && list.contains("Reach 2 hours of play time in one game"));
         assertTrue(list.contains("WEAPONS") && list.contains("Big Bang") && list.contains("Spray and Pray"));
         assertTrue(list.contains("Defeat 50 enemies with the Handcannon"));
         assertTrue(list.contains("Pop-ups · On") || list.toString().contains("Pop-ups"));
@@ -551,7 +583,7 @@ public class AchievementsOuyaTest {
         int rows = 0;
         for (Achievements.Def d : Achievements.ALL)
             rows += list.contains(d.secret && d.id != 19 ? "???" : activity.getString(d.name)) ? 1 : 0;
-        assertEquals(29, rows);
+        assertEquals(30, rows);
         // the cheat page: the line only while a game-changing cheat is on (bit 1) or the game is marked (bit 2)
         show(menu, OuyaMenu.CHEATS);
         List<String> cheats = new ArrayList<String>();
@@ -726,7 +758,7 @@ public class AchievementsOuyaTest {
     }
 
     /** The group "Weapons" (1.3.2-OUYA, the main app's layout B): two to a row, equally wide and high, the Handcannon's
-     *  red, mirrored in Arabic; the texts not cut (no line limit); the reset question names 29. */
+     *  red, mirrored in Arabic; the texts not cut (no line limit); the reset question names 30. */
     @Test
     public void theWeaponsTwoToARow() throws Exception {
         Natives.state = "{\"format\":1,\"unlocked\":[[27,1797200000]],\"counters\":{\"w_red9\":12}}";
@@ -768,13 +800,13 @@ public class AchievementsOuyaTest {
                 // the texts in full (no line limit, nothing ellipsized)
                 for (View row : rows)
                     assertNoCut(row);
-                // the reset question names the OUYA's 29
+                // the reset question names the OUYA's 30
                 switchOf(body, activity.getString(R.string.ingame_achv_reset)).performClick();
                 android.app.AlertDialog asked = (android.app.AlertDialog)
                         org.robolectric.shadows.ShadowDialog.getLatestDialog();
                 String question = org.robolectric.Shadows.shadowOf(asked).getMessage().toString();
                 assertFalse(question, question.contains("%"));
-                assertTrue(question, question.contains(String.format(new Locale(language), "%d", 29)));
+                assertTrue(question, question.contains(String.format(new Locale(language), "%d", 30)));
                 asked.dismiss();
             } finally {
                 RuntimeEnvironment.setQualifiers("w960dp-h540dp-land-mdpi");
@@ -822,7 +854,7 @@ public class AchievementsOuyaTest {
         show(menu, OuyaMenu.ACHIEVEMENTS);
         List<String> list = new ArrayList<String>();
         texts(body(menu), list);
-        assertTrue(list.toString(), list.contains("0 / 29 unlocked"));
+        assertTrue(list.toString(), list.contains("0 / 30 unlocked"));
         assertEquals(3, Collections.frequency(list, "???"));
     }
 
@@ -934,6 +966,58 @@ public class AchievementsOuyaTest {
                 Locale.setDefault(Locale.US);
             }
         }
+    }
+
+    /** (1.3.5-OUYA) "Couch Potato" for the owner: the menu's entry, the list page and the group "Special" (from its
+     *  heading to "Couch Potato"), locked and unlocked, English and German, into RE4_ACHV_COUCH_SHOTS. */
+    @Test
+    public void couchPotatoAsPictures() throws Exception {
+        String folder = System.getenv("RE4_ACHV_COUCH_SHOTS");
+        Assume.assumeTrue(folder != null && !folder.isEmpty());
+        discChalice();
+        for (String language : new String[] {"en", "de"}) {
+            for (boolean on : new boolean[] {false, true}) {
+                try {
+                    RuntimeEnvironment.setQualifiers((language.equals("en") ? "" : language + "-")
+                            + "w960dp-h540dp-land-mdpi");
+                    Locale.setDefault(new Locale(language));
+                    Natives.state = on ? SAMPLE.replace("[20,1797100000]]", "[20,1797100000],[32,1797200000]]")
+                            : SAMPLE;
+                    Natives.poll = 0;
+                    Activity activity = Robolectric.buildActivity(Activity.class).create().get();
+                    OuyaMenu menu = new OuyaMenu(activity, host());
+                    ViewGroup body = body(menu);
+                    body.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);  // Android 4.1 has none
+                    String name = language + (on ? "-unlocked" : "-locked");
+                    show(menu, OuyaMenu.HOME);
+                    picture(body, 900, new File(folder, name + "-main-page.png"), 0);
+                    show(menu, OuyaMenu.ACHIEVEMENTS);
+                    picture(body, 900, new File(folder, name + "-list-page.png"), 0);
+                    // the group "Special": from Fairground Ace's row (18) to Couch Potato's (32), with a margin
+                    View from = rowOf(body, activity.getString(Achievements.def(18).name));
+                    View to = rowOf(body, activity.getString(Achievements.def(32).name));
+                    assertNotNull(from);
+                    assertNotNull(to);
+                    int top = topIn(from, body) - 60, bottom = topIn(to, body) + to.getHeight() + 12;
+                    Bitmap all = BitmapFactory.decodeFile(new File(folder, name + "-list-page.png").getPath());
+                    top = Math.max(0, top);
+                    bottom = Math.min(all.getHeight(), bottom);
+                    save(Bitmap.createBitmap(all, 0, top, all.getWidth(), bottom - top),
+                            new File(folder, name + "-special.png"));
+                } finally {
+                    Locale.setDefault(Locale.US);
+                    RuntimeEnvironment.setQualifiers("w960dp-h540dp-land-mdpi");
+                }
+            }
+        }
+    }
+
+    /** `v`'s top in `ancestor`'s pixels. */
+    private static int topIn(View v, View ancestor) {
+        int top = 0;
+        for (View at = v; at != null && at != ancestor; at = (View) at.getParent())
+            top += at.getTop();
+        return top;
     }
 
     /** The page's body `width` wide (all of it, or its top `height` pixels), on the menu's panel colour. */

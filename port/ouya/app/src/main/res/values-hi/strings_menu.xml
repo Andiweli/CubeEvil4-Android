@@ -341,5 +341,7 @@
     <string name="ingame_achv_30_text">TMP से 50 दुश्मनों को हराएँ</string>
     <string name="ingame_achv_31">सीमित इलाज</string>
     <string name="ingame_achv_31_text">हर अध्याय में 2 से ज़्यादा उपचार आइटम इस्तेमाल किए बिना गेम पूरा करें</string>
+    <string name="ingame_achv_32">काउच पोटैटो</string>
+    <string name="ingame_achv_32_text">एक ही गेम में 2 घंटे खेलें</string>
     <string name="ouya_gentle_qte_help">आसान QTE: Professional में क्विक-टाइम इवेंट उतना ही समय देते हैं और उतने ही दबाव माँगते हैं जितने Normal में; नुकसान और दुश्मन Professional जैसे ही रहते हैं।</string>
 </resources>

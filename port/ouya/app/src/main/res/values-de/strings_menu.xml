@@ -341,5 +341,7 @@
     <string name="ingame_achv_30_text">Besiege 50 Gegner mit der TMP</string>
     <string name="ingame_achv_31">Begrenzte Heilung</string>
     <string name="ingame_achv_31_text">Beende das Spiel mit höchstens 2 Heilmitteln pro Kapitel</string>
+    <string name="ingame_achv_32">Couch-Potato</string>
+    <string name="ingame_achv_32_text">Erreiche 2 Stunden Spielzeit in einem Spiel</string>
     <string name="ouya_gentle_qte_help">Sanftere QTEs: In Professional lassen die Tastenaufforderungen so viel Zeit und brauchen so viele Drücke wie in Normal; Schaden und Gegner bleiben wie in Professional.</string>
 </resources>

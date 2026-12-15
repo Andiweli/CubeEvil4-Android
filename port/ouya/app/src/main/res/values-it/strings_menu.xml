@@ -342,5 +342,7 @@
     <string name="ingame_achv_30_text">Sconfiggi 50 nemici con il TMP</string>
     <string name="ingame_achv_31">Cure limitate</string>
     <string name="ingame_achv_31_text">Completa il gioco usando al massimo 2 oggetti curativi per capitolo</string>
+    <string name="ingame_achv_32">Patata da divano</string>
+    <string name="ingame_achv_32_text">Raggiungi 2 ore di tempo di gioco in una partita</string>
     <string name="ouya_gentle_qte_help">QTE più facili: in Professional gli eventi a pulsante danno lo stesso tempo e chiedono le stesse pressioni di Normal; danni e nemici restano quelli di Professional.</string>
 </resources>

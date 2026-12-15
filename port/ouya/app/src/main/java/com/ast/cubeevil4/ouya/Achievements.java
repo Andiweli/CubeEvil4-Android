@@ -26,17 +26,19 @@ import java.util.regex.Pattern;
  * (21..30, patch 0280: Leon's own hits), the group "Weapons" two to a row, the Handcannon's with the red chalice; 29 on
  * the OUYA. 1.3.5-OUYA (the main app's change, the owner's decision of 15./16.12.2026): "Limited Healing" (31, patch
  * 0282) in "Steady Hands"' (13) place; 13 is retired: an old unlock of it is dropped when read, so it is never shown,
- * counted, exported or imported. Still 29 on the OUYA.
+ * counted, exported or imported. Still 29 on the OUYA. Then (the owner's choice of 16.12.2026, OUYA only) "Couch
+ * Potato" (32): 2 hours of the game's play time in one game (the core, no patch), in "Special"; 30 on the OUYA again.
+ * The main app has no 32 (an import there drops it).
  */
 final class Achievements {
-    /** The core's highest number (runtime/achievements_state.h kMaxId, 1..31): the arrays' size. */
-    static final int COUNT = 31;
+    /** The core's highest number (runtime/achievements_state.h kMaxId, 1..32): the arrays' size. */
+    static final int COUNT = 32;
     /** "Steady Hands", retired (1.3.5-OUYA): never read, written or shown. */
     static final int RETIRED = 13;
     /** "Seeing Red", the main app's Berserker one: not on the OUYA. */
     static final int BERSERKER = 20;
-    /** The OUYA's own: "x / 29" (the core's 30 without "Seeing Red"). */
-    static final int SHOWN = 29;
+    /** The OUYA's own: "x / 30" (the core's 31 without "Seeing Red"). */
+    static final int SHOWN = 30;
     /** The file in the data folder (the game's root), the core's; the ZIP export carries it, "Delete All Data" deletes
      *  it. */
     static final String FILE = "achievements.json";
@@ -70,8 +72,8 @@ final class Achievements {
         }
     }
 
-    /** The OUYA's 29 in the order of their numbers (the core's runtime/achievements_state.h), without 20, "Limited
-     *  Healing" (31) in the retired 13's place. */
+    /** The OUYA's 30 in the order of their numbers (the core's runtime/achievements_state.h), without 20, "Limited
+     *  Healing" (31) in the retired 13's place, "Couch Potato" (32) after 19 in "Special". */
     static final Def[] ALL = {
             new Def(1, PROGRESS, false, false, null, 0, R.string.ingame_achv_1, R.string.ingame_achv_1_text),
             new Def(2, PROGRESS, false, false, null, 0, R.string.ingame_achv_2, R.string.ingame_achv_2_text),
@@ -92,6 +94,8 @@ final class Achievements {
             new Def(17, COLLECTING, false, false, "spent", 500000, R.string.ingame_achv_17, R.string.ingame_achv_17_text),
             new Def(18, SPECIAL, false, false, null, 0, R.string.ingame_achv_18, R.string.ingame_achv_18_text),
             new Def(19, SPECIAL, false, true, null, 0, R.string.ingame_achv_19, R.string.ingame_achv_19_text),
+            // 1.3.5-OUYA: the OUYA's own (the couch console, the Potato version)
+            new Def(32, SPECIAL, false, false, null, 0, R.string.ingame_achv_32, R.string.ingame_achv_32_text),
             // 1.3.2-OUYA: 50 enemies with each of ten weapons (the main app's 21..30)
             new Def(21, WEAPONS, false, false, "w_handgun", 50, R.string.ingame_achv_21, R.string.ingame_achv_21_text),
             new Def(22, WEAPONS, false, false, "w_punisher", 50, R.string.ingame_achv_22, R.string.ingame_achv_22_text),
@@ -105,7 +109,7 @@ final class Achievements {
             new Def(30, WEAPONS, false, false, "w_tmp", 50, R.string.ingame_achv_30, R.string.ingame_achv_30_text),
     };
 
-    /** One of the OUYA's 29, null for 20 (Berserker), the retired 13 and anything else. */
+    /** One of the OUYA's 30, null for 20 (Berserker), the retired 13 and anything else. */
     static Def def(int id) {
         for (Def d : ALL)
             if (d.id == id)
@@ -121,7 +125,7 @@ final class Achievements {
         /** A cheat blocks them now; the game is marked (a one-time cheat button, the debug menu or a debug start). */
         boolean paused, marked;
 
-        /** How many of the OUYA's 29 are unlocked (20 is not counted). */
+        /** How many of the OUYA's 30 are unlocked (20 is not counted). */
         int unlocked() {
             int n = 0;
             for (Def d : ALL)
@@ -135,7 +139,7 @@ final class Achievements {
             return v == null ? 0 : v;
         }
 
-        /** The last one of the 29 unlocked (0: none). */
+        /** The last one of the 30 unlocked (0: none). */
         int last() {
             int best = 0;
             for (Def d : ALL)

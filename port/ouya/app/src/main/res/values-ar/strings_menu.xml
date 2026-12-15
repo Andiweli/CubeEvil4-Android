@@ -345,5 +345,7 @@
     <string name="ingame_achv_30_text">اهزم 50 عدوًا بسلاح ‏TMP</string>
     <string name="ingame_achv_31">علاج محدود</string>
     <string name="ingame_achv_31_text">أكمل اللعبة دون استخدام أكثر من عنصرَي علاج في كل فصل</string>
+    <string name="ingame_achv_32">بطاطس الأريكة</string>
+    <string name="ingame_achv_32_text">اقضِ ساعتين من وقت اللعب في لعبة واحدة</string>
     <string name="ouya_gentle_qte_help">أحداث QTE أسهل: في Professional تمنح أحداث الأزرار السريعة الوقت نفسه وتطلب عدد الضغطات نفسه كما في Normal؛ ويبقى الضرر والأعداء كما في Professional.</string>
 </resources>

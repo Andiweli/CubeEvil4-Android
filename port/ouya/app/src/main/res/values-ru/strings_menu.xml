@@ -343,5 +343,7 @@
     <string name="ingame_achv_30_text">Победите 50 врагов из TMP</string>
     <string name="ingame_achv_31">Ограниченное лечение</string>
     <string name="ingame_achv_31_text">Пройдите игру, используя не больше 2 лечебных предметов за главу</string>
+    <string name="ingame_achv_32">Диванная картошка</string>
+    <string name="ingame_achv_32_text">Наберите 2 часа игрового времени в одной игре</string>
     <string name="ouya_gentle_qte_help">Мягкие QTE: в Professional события с кнопками дают столько же времени и требуют столько же нажатий, как в Normal; урон и враги остаются как в Professional.</string>
 </resources>
