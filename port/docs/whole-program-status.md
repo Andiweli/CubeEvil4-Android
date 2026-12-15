@@ -1060,6 +1060,39 @@ unverändert. Drei Punkte des Projektinhabers zum Fotomodus und zum Menü (15.12
 - OUYA (`ouya-potatomode`, 1.3.4-OUYA = 5799817d), nur gelesen: kein Fotomodus (Punkte 1 und 2 entfallen). Im Menü
   setzt `OuyaMenu.goBack` den Fokus schon auf den Seitenknopf; die Liste springt dabei nach oben und rollt nur so weit,
   dass der Knopf sichtbar ist (nicht genau an die alte Stelle). Nicht geändert.
+- **App-Symbol wählen** (Wunsch des Projektinhabers 15.12.2026, Reihenfolge 1–4 von ihm, nach der Studie
+  `reports\app-icon-choice-2026-12.md`; Branch `app-icon-choice`, Worktree RE4-iconchoice, Commit 5dbd06c6 auf
+  2a7c187d, vom Koordinator in update-135 gemergt (6770addb); nur App, kein Kern-Build): Im App-Menü unter MANAGEMENT über „Source and updates“ der Abschnitt „App icon“
+  mit vier Feldern in einer Reihe (Vorschau mit Launcher-Ecken; das aktive leuchtet wie ein gewählter Knopf,
+  Controller-Fokus wie überall, ausgegraut, wenn kein Neustart möglich ist). Ein anderes Symbol fragt zuerst (Fokus auf
+  „Cancel“), „Restart“ startet das Spiel neu wie „Shader-Speicher leeren“: `LauncherRestartActivity` (eigener Prozess,
+  das Spiel ist beendet) schaltet den Launcher-Eingang um und öffnet das Spiel über den neuen Eingang. Das kleine Symbol
+  im Kopf der Hauptseite folgt der Wahl. Manifest: `MainActivity` ohne Launcher-Filter (der Name bleibt für Skripte und
+  Neustart), vier `activity-alias` `AppIcon1`–`AppIcon4` (MAIN/LAUNCHER/LEANBACK_LAUNCHER, gleiches Banner), genau
+  einer an (`AppIcon.java`; Android merkt sich die Wahl über Updates). **Die Namen AppIcon1–4 dürfen sich nie mehr
+  ändern**, sonst verschwindet bei Nutzern das Symbol. Symbol 1 = das 1.3.4-Symbol; 2–4 = Bilder des Projektinhabers
+  (Mann mit Pistole vor rotem Mond, blutige Kettensäge mit Windrad, Dornen-Zeichen auf Pergament):
+  `docs/icon/make_choice_icons.py` macht je eine WebP-Hintergrundebene 432 px (Hauptmotiv im 66-dp-Kreis, leere
+  Vordergrundebene wie Symbol 1) und ein Quadrat 256 px (Android 7, Menü-Vorschau), zusammen 166 KB, in
+  `app/src/iconChoice/res`. Diesen Ordner bekommen nur die Flavors in `ICON_CHOICE_FLAVOURS` (`app/build.gradle`,
+  vorerst alle); ein Flavor ohne ihn behält die vier Eingänge, alle mit Symbol 1, und blendet die Zeile aus
+  (`app/src/main/res/values/app_icons.xml`). Auf Android TV ausgeblendet (Banner für alle gleich). Texte in 11
+  Sprachen (4 neue, 800 Texte). Die Entwürfe A/B/C der Studie sind nicht drin.
+  - Emulator (Android 16, Pixel-Launcher): Ausschalten des Eingangs, über den das Spiel lief, schließt es sofort (auch
+    mit DONT_KILL_APP), deshalb nur im Neustart-Helfer; das Symbol auf dem Startbildschirm behält seinen Platz und
+    zeigt nach etwa 1 s das neue Bild; ein Tipp startet über den neuen Eingang, ein zweiter holt dieselbe Aufgabe nach
+    vorn; das Update von einem Eingang auf vier behält das Symbol.
+  - Geprüft (Windows, Gradle mit dem JBR von Android Studio): `testCoreDebugUnitTest` 305 Tests, 0 Fehler,
+    15 übersprungen (neu `AppIconShotTest`: Zeile, Rückfrage, Umschalten, vier Eingänge im Manifest, Bilder des
+    Inhabers, Flavor-Schalter); `assembleCoreDebug`, `assembleSideloadDebug`, `assembleCarDebug` (je 12 Symbol-Dateien,
+    166 KB); `lintCoreDebug`/`lintSideloadDebug`/`lintCarDebug` 0 Fehler (187/186/188 Warnungen; in den geänderten
+    Stellen nur „seit dem“ in der deutschen Rückfrage, Fehlalarm); `check_translations.py` ok; x86_64-Emulator-Build installiert, alle vier
+    Symbole auf dem Startbildschirm. Bilder: `builds\update-1.3.5\app-icon-choice`. **Nicht geprüft:** echte Geräte,
+    andere Launcher, Android 7, Android TV, Auto; den Neustart-Knopf selbst nur im Bildtest (der Kern läuft im
+    Emulator nicht).
+  - Google Play: die Play-Variante ist `car` (`bundleCarRelease`). Die Symbole 2–4 zeigen Motive, die an das
+    Originalspiel erinnern; vor einem Play-Upload `car` aus `ICON_CHOICE_FLAVOURS` nehmen (Entscheidung des
+    Projektinhabers offen).
 
 ## 1.3.4 (ab 14.12.2026, Branch `update-134` auf 1.3.3 = 6d8a183b)
 
