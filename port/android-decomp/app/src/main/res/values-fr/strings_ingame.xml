@@ -831,4 +831,9 @@
     <string name="ingame_achv_29_text">Vainquez 50 ennemis au fusil</string>
     <string name="ingame_achv_30">Tirer dans le tas</string>
     <string name="ingame_achv_30_text">Vainquez 50 ennemis avec le TMP</string>
+    <!-- MANAGEMENT -> App icon (1.3.5) -->
+    <string name="ingame_app_icon">Icône de l’app</string>
+    <string name="ingame_app_icon_help">L’icône de CubeEvil4 sur votre écran d’accueil. Le jeu redémarre pour la changer\u00A0; votre lanceur peut mettre un instant à afficher la nouvelle icône.</string>
+    <string name="ingame_app_icon_number">Icône de l’app %1$d</string>
+    <string name="ingame_app_icon_text">Le jeu redémarre avec la nouvelle icône. La progression depuis la dernière sauvegarde est perdue. Sur certains lanceurs, il faut replacer l’icône sur l’écran d’accueil.</string>
 </resources>

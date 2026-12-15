@@ -1284,12 +1284,14 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
    * The menu's renderer (vulkan-bauplan.md E7): it takes a new process (the renderer and its surface are chosen at the
    * start), so the game ends as with quit(), and LauncherRestartActivity ends this process and opens the game again.
    */
-  private void restartIntoGame(String why) {
+  private void restartIntoGame(String why) { restartIntoGame(why, -1); }
+  /** `appIcon` >= 0 (MANAGEMENT -> App icon, 1.3.5): the launcher's icon changes on the way (AppIcon). */
+  private void restartIntoGame(String why, int appIcon) {
     Log.i(TAG, "the app restarts into the game (" + why + ")");
     clearVulkanMark("the app restarts");
     CoreLog.stop();
     startActivity(new Intent(this, LauncherRestartActivity.class)
-        .putExtra(LauncherRestartActivity.GAME_PID, Process.myPid())
+        .putExtra(LauncherRestartActivity.GAME_PID, Process.myPid()).putExtra(AppIcon.NEW_ICON, appIcon)
         .putExtra(LauncherRestartActivity.BACK_TO_GAME, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
     finishAndRemoveTask();
     new Handler(Looper.getMainLooper()).postDelayed(() -> System.exit(0), 3000);
@@ -1831,6 +1833,8 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       ShaderCache.requestClear(CoreActivity.this);
       restartIntoGame("shader cache cleared");
     }
+
+    @Override public void appIconChanged(int index) { restartIntoGame("app icon " + index, index); }
 
     @Override public void rendererChanged(boolean on) {
       getSharedPreferences(GRAPHICS_PREFS, MODE_PRIVATE).edit().putString(RENDERER, on ? "vulkan" : "gles")

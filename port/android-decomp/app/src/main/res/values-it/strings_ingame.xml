@@ -829,4 +829,9 @@
     <string name="ingame_achv_29_text">Sconfiggi 50 nemici con il fucile</string>
     <string name="ingame_achv_30">Pioggia di proiettili</string>
     <string name="ingame_achv_30_text">Sconfiggi 50 nemici con il TMP</string>
+    <!-- MANAGEMENT -> App icon (1.3.5) -->
+    <string name="ingame_app_icon">Icona dell\'app</string>
+    <string name="ingame_app_icon_help">L\'icona di CubeEvil4 nella schermata Home. Il gioco si riavvia per cambiarla; il launcher può impiegare un momento a mostrare la nuova icona.</string>
+    <string name="ingame_app_icon_number">Icona dell\'app %1$d</string>
+    <string name="ingame_app_icon_text">Il gioco si riavvia con la nuova icona. I progressi dall\'ultimo salvataggio vanno persi. Con alcuni launcher bisogna rimettere l\'icona nella schermata Home.</string>
 </resources>

@@ -33,8 +33,17 @@ public final class LauncherRestartActivity extends Activity {
       for (int i = 0; i < WAIT_STEPS && proc.exists(); i++) SystemClock.sleep(20);
     }
     final boolean toGame = getIntent().getBooleanExtra(BACK_TO_GAME, false);
-    startActivity(new Intent(this, MainActivity.class).putExtra(MainActivity.SHOW_LAUNCHER, !toGame)
-        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+    // a new app icon (MANAGEMENT -> App icon, 1.3.5) is switched here, with the game's process gone, and the game
+    // opens again through the new icon's entry as the launcher would open it (AppIcon)
+    int icon = getIntent().getIntExtra(AppIcon.NEW_ICON, -1);
+    if (icon >= 0 && icon < AppIcon.ALIASES.length) {
+      AppIcon.switchTo(this, icon);
+      startActivity(AppIcon.launchIntent(this).putExtra(MainActivity.SHOW_LAUNCHER, !toGame)
+          .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK));
+    } else {
+      startActivity(new Intent(this, MainActivity.class).putExtra(MainActivity.SHOW_LAUNCHER, !toGame)
+          .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+    }
     finish();
     overridePendingTransition(0, 0);
     Runtime.getRuntime().exit(0);

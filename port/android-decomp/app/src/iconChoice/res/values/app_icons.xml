@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app icon choice (MANAGEMENT -> App icon, 1.3.5): the project owner's three other icons. This folder belongs to
+     the flavours listed in app/build.gradle (ICON_CHOICE_FLAVOURS); it overrides app/src/main/res/values/app_icons.xml,
+     where every entry shows icon 1 and the menu hides the row. -->
+<resources>
+    <bool name="app_icon_choice">true</bool>
+    <!-- launcher icons of the manifest's entries AppIcon2 .. AppIcon4 -->
+    <drawable name="app_icon_2">@drawable/ic_launcher_moon</drawable>
+    <drawable name="app_icon_3">@drawable/ic_launcher_chainsaw</drawable>
+    <drawable name="app_icon_4">@drawable/ic_launcher_emblem</drawable>
+    <!-- the menu's previews (the square of Android 7) -->
+    <drawable name="app_icon_preview_2">@drawable/icon_choice_moon</drawable>
+    <drawable name="app_icon_preview_3">@drawable/icon_choice_chainsaw</drawable>
+    <drawable name="app_icon_preview_4">@drawable/icon_choice_emblem</drawable>
+</resources>
