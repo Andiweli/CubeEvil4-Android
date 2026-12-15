@@ -1030,6 +1030,45 @@ Sprachpaket von rechts nach links, Regeln und Format in `sprachpakete.md` („Ar
   pixelgleich wie vorher. Die Speicherkarten-Frage beim Start bleibt englisch (wie beim Russischen). Nicht
   geprüft: Gerät, Disc 2, Ada/Söldner-Texte, Android-Import der ZIP.
 
+## Erfolg „Limited Healing“ (ab 15.12.2026, Branch `achv-limited-healing` auf 1.3.5 = 0738f46c; Version offen)
+
+Wunsch des Projektinhabers über den Koordinator (15.12.2026): „Steady Hands“ (13) raus, dafür „Limited Healing – Complete
+the game using no more than 2 healing items per chapter“. Unter-Sitzung „Update 1.3.x“ (Worktree `RE4-achvheal`, WSL
+`~/re4-achv`, Läufe in `~/heal`), nur lokal; ob 1.3.5 oder 1.3.6 entscheidet der Koordinator. OUYA unverändert.
+Kern-Build nötig (Patch 0282). Nächster freier Patch 0283.
+
+- **Patch 0282** (`src/game/item.cpp`, Port-Funktion, kein Fehler des Prototyps): `cItemMgr::use` meldet jeden
+  verbrauchten Gegenstand an `re4_achv_event(12, id)`, an der einen Stelle, die alle Wege nehmen (Koffer „Benutzen“,
+  „Benutzen“ beim Aufheben in `sce_at.cpp`, Ashley aus dem Koffer heilen in `ss_pzzl.cpp`). Eine Heilung bei voller
+  Lebensenergie, Granaten und nicht verbrauchte Gegenstände kommen dort nicht vorbei. Das Spiel selbst ändert sich nicht.
+- **Was zählt** (`re4achv::healingItem`): Erste-Hilfe-Spray 0x05, grünes Kraut 0x06, alle Mischungen mit Grün 0x12–0x16,
+  Eier 0x08/0x09/0x0A, Schwarzbarsch 0x95/0x97; für Leon oder Ashley. Nicht: Mischen, rotes/gelbes Kraut allein (nicht
+  benutzbar), ein fehlgeschlagener Versuch.
+- **Zähler im Spielstand**: das freie Byte GLOBAL_WK `pad_82ED[2]` (0x82EF, im Speicherblock, Einzelbyte in
+  `save_layout.inc`; [0]/[1] sind Markierung und Grund der Erfolge): Bits 0–1 die Zahl dieses Kapitels (bis 3), 0x20 ein
+  Kapitel mit sperrendem Cheat, 0x40 gezählt seit Kapitel 1-1, 0x80 ein Kapitel mit mehr als 2. Dadurch gehen Continue,
+  „Retry“ und Laden mit dem Koffer zurück. Neues Spiel (Kapitel 0) setzt 0x40; ein Spielstand einer älteren Version nach
+  1-1 hat 0x00 und kann den Erfolg nicht mehr holen. Kapitelende (Ereignis 1, vor dem Kapitel-Speichern): Zahl auf 0,
+  sperrender Cheat → 0x20. Story-Ende (Ereignis 2): frei, wenn sauber und Byte = nur 0x40 (+Zahl).
+- **Id 31** an der Stelle von 13 (Gruppe SKILL, roter Kelch, nicht geheim, kein Balken); 13 stillgelegt: nie mehr
+  freigeschaltet, beim Lesen von `achievements.json`, beim Import (.zip) und in der Warteliste verworfen, beim Schreiben
+  weggelassen; weiter 30 Erfolge (`kCount` 30, `kMaxId` 31; App `COUNT` 30, `MAX_ID` 31, `def()` sucht die Id).
+  Texte „ingame_achv_13*“ in allen 11 Sprachen entfernt, „ingame_achv_31*“ neu.
+- Testschalter `RE4_TEST_ITEM_USE` nimmt jetzt bis zu acht Einträge, „/A“ = für Ashley; das Log zeigt Lebensenergie.
+- Geprüft (16.12.2026): Host-Test `achievements_test` 75 Prüfungen ohne Fehler (13 stillgelegt, alte Datei mit 13,
+  Heilmittel-Liste, Byte durch Kapitel, Continue, Laden, Cheat, alte Spielstände). PC-Prüfung i686 mit Debug-Discs
+  (`~/heal`): Lauf A Debug-Start r106 (Kapitel 1-1, 0x40), grünes Kraut/Spray/Ei = 1/2/3, beim dritten 0xC3 „lost“;
+  „Retry“ (GameContinue(1)) bringt den Stand des Raumanfangs zurück, braunes Ei = 1 (0x41); rotes Kraut allein nicht
+  benutzbar, nicht gezählt; Speichern Datei 1. Lauf B: Datei 1 im Titel geladen = 0x41, goldenes Ei = 2, Bereich 2 von
+  r106 (`r106_Event`, `SceSetChapterEnd(0, 3)`) = Kapitelende „2 healing items“, danach 0x40, das Kapitel-Speichern
+  des Spiels läuft. App: 316 Unit-Tests ohne Fehler (16 übersprungen = Bildertests), Lint ohne Befund in den
+  geänderten Dateien, `check_translations.py` ok. **Nicht geprüft**: das Story-Ende (r333) mit Freischalten von 31
+  (nur im Host-Test), Ashley heilen (kein Raum mit ihr im Lauf), Aufheben mit „Benutzen“, ein ganzes Kapitel
+  gespielt, der Retroid/ein Gerät, die Verkaufs-Discs.
+- Bilder für den Projektinhaber: `builds\update-1.3.6\limited-healing\` (Liste gesperrt/freigeschaltet DE/EN, Pop-up;
+  ohne Spieldaten: der Kelch ist die eigene Zeichnung der App). Der sichtbare Teil (App-Liste, Texte) wird erst nach
+  seinem OK committet.
+
 ## 1.3.5 (ab 15.12.2026, Branch `update-135` auf 1.3.4 = 2a7c187d)
 
 versionName 1.3.5, versionCode 149, Releasetext `port/android-decomp/docs/releases/v1.3.5.md`. Unter-Sitzung „Update

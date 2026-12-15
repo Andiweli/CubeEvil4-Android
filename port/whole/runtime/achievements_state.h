@@ -1,6 +1,7 @@
 // Own achievements (1.3.0; the project owner's decision of 11.12.2026: 20 own achievements with an overlay and a list in
 // the app menu, the rules of the proposal; the cheats' rule of the same day below; 1.3.2, the decision of 12.12.2026:
-// ten more, 50 enemies with each of ten weapons, 30 in all): what is unlocked (with the time),
+// ten more, 50 enemies with each of ten weapons, 30 in all; 15.12.2026: "Steady Hands" (13) out, "Limited Healing" (31)
+// in its place, still 30): what is unlocked (with the time),
 // what is still to be shown, the counters and which cheats pause them, without the game. runtime/achievements.cpp
 // feeds it the game's events and keeps it in the app's files (achievements.json in the data folder, never inside a
 // save); tests/achievements_test.cpp checks it on the PC. The app reads the same text (CoreBridge.achievementsState, PlayerBackup) and shows the names and texts itself.
@@ -11,7 +12,8 @@
 //    "w_matilda":n,"w_killer7":n,"w_handcannon":n,"w_shotgun":n,"w_rifle":n,"w_tmp":n}}
 // `seconds` the unlock's time since 1970 (UTC), `pending` the unlocked ones the overlay has not shown yet, in order.
 // Unknown keys are left out, a missing one is 0 (a file of 1.3.0/1.3.1 reads with the weapons' counters at 0); ids
-// outside 1..30 and repeated ones are dropped.
+// outside 1..31, the retired 13 (an old "Steady Hands": ignored, never shown, gone at the next write) and repeated
+// ones are dropped.
 #pragma once
 
 #include <stdint.h>
@@ -20,16 +22,23 @@
 
 namespace re4achv {
 
-enum { kCount = 30, kMaxPending = 32 };
+// kCount: how many there are (the app's "n / 30"); kMaxId: the highest number (13 is retired, 31 took its place)
+enum { kCount = 30, kMaxId = 31, kMaxPending = 32 };
 
 enum Id {
     kOutOfTheWoods = 1, kHerTurnNow, kIslandHopper, kMissionAccomplished, kBiggerBoat, kGiantSlayer, kPestControl,
-    kOldComrade, kHuntingSeason, kBetweenTheEyes, kCleanCut, kRingTime, kSteadyHands, kSurvivorsPride, kFeelingBlue,
-    kMagpie, kBigSpender, kFairgroundAce, kPuppyLove, kSeeingRed,
+    kOldComrade, kHuntingSeason, kBetweenTheEyes, kCleanCut, kRingTime,
+    kRetiredSteadyHands,  // 13: "Steady Hands" (80 % hits in a chapter), out since 15.12.2026; never unlocked again
+    kSurvivorsPride, kFeelingBlue, kMagpie, kBigSpender, kFairgroundAce, kPuppyLove, kSeeingRed,
     // 1.3.2: 50 enemies with one weapon (its own counter)
     kStandardIssue, kStraightThrough, kRedCarpet, kBlackBelt, kThreesACrowd, kLuckySeven, kBigBang, kPointBlank,
-    kLongShot, kSprayAndPray
+    kLongShot, kSprayAndPray,
+    // 15.12.2026, in Steady Hands' place: the story with at most 2 healing items a chapter (heal* below)
+    kLimitedHealing
 };
+
+// An achievement that exists (1..31 without the retired 13)
+inline bool known(int id) { return id >= 1 && id <= kMaxId && id != kRetiredSteadyHands; }
 
 enum Counter {
     kKills, kHeads, kKnife, kSuplex, kTreasures, kSpent, kMedals,
@@ -98,24 +107,73 @@ inline bool cheatsBlock(int cheatBits, int stackItems, int merchantAll)
     return ((uint32_t) cheatBits & kBlockingCheatBits) != 0 || stackItems != 0 || merchantAll != 0;
 }
 
+// "Limited Healing" (the project owner, 15.12.2026: "Complete the game using no more than 2 healing items per
+// chapter"). Its state is one byte of the game's save block (runtime/achievements.cpp: GLOBAL_WK pad_82ED[2], the
+// alignment byte after the achievements' mark in [0] and [1]), so it goes with the game: a continue or a retry takes
+// it back with the case, a load takes the save's, a new game (and a new round) starts it at 0.
+//   bits 0-1  the healing items used in this chapter (stops at 3)
+//   0x20      a chapter ended with a blocking cheat seen (or the save marked): this game cannot earn it
+//   0x40      counted from the first chapter on (set while no chapter has ended: a new game, a new round, a save in
+//             1-1); a save of an older version past 1-1 never had its chapters counted
+//   0x80      a chapter with more than 2: this game cannot earn it
+enum : uint8_t { kHealCount = 0x03, kHealCheat = 0x20, kHealTracked = 0x40, kHealOver = 0x80 };
+enum { kHealLimit = 2 };
+
+// The items cItemMgr::use heals with (item.cpp; patch 0282 reports every item used): the First Aid Spray 0x05, the
+// Green Herb 0x06, the eggs 0x08/0x09/0x0A, the mixes with green G+G 0x12, G+G+G 0x13, G+R 0x14, G+R+Y 0x15, G+Y 0x16,
+// the Black Bass 0x95 and 0x97 (L). Not: combining, the red and the yellow herb alone (not usable), keys, grenades.
+inline bool healingItem(int id)
+{
+    switch (id) {
+    case 0x05: case 0x06: case 0x08: case 0x09: case 0x0A: case 0x12: case 0x13: case 0x14: case 0x15: case 0x16:
+    case 0x95: case 0x97:
+        return true;
+    }
+    return false;
+}
+
+// One healing item used (Leon's or Ashley's life, from the case or when picked up)
+inline uint8_t healUsed(uint8_t b)
+{
+    const int n = (b & kHealCount) < 3 ? (b & kHealCount) + 1 : 3;
+    b = (uint8_t) ((b & ~kHealCount) | n);
+    return n > kHealLimit ? (uint8_t) (b | kHealOver) : b;
+}
+
+// A chapter's end (SceChapterEnd): the next one starts at 0; `clean`: no blocking cheat seen in it, not marked
+inline uint8_t healChapterEnd(uint8_t b, bool clean)
+{
+    b = (uint8_t) (b & ~kHealCount);
+    return clean ? b : (uint8_t) (b | kHealCheat);
+}
+
+// The game started or loaded (gameInit): `chaptersEnded` GLOBAL_WK chapter (0 in 1-1)
+inline uint8_t healGameStart(uint8_t b, int chaptersEnded)
+{
+    return chaptersEnded == 0 ? (uint8_t) (b | kHealTracked) : b;
+}
+
+// At the story's end: earned
+inline bool healEarned(uint8_t b) { return (b & (kHealTracked | kHealOver | kHealCheat)) == kHealTracked; }
+
 struct State {
-    int64_t when[kCount + 1] = {};  // the unlock's time (seconds since 1970), 0: locked
+    int64_t when[kMaxId + 1] = {};  // the unlock's time (seconds since 1970), 0: locked
     uint32_t counter[kCounters] = {};
     int pending[kMaxPending] = {};
     int pendingCount = 0;
 
-    bool unlocked(int id) const { return id >= 1 && id <= kCount && when[id] != 0; }
+    bool unlocked(int id) const { return known(id) && when[id] != 0; }
     int unlockedCount() const
     {
         int n = 0;
-        for (int id = 1; id <= kCount; id++) n += unlocked(id) ? 1 : 0;
+        for (int id = 1; id <= kMaxId; id++) n += unlocked(id) ? 1 : 0;
         return n;
     }
 
     // Unlocks `id` at `now` (seconds; at least 1): true when it was locked. The overlay shows it later (pending).
     bool unlock(int id, int64_t now)
     {
-        if (id < 1 || id > kCount || when[id] != 0) return false;
+        if (!known(id) || when[id] != 0) return false;
         when[id] = now > 0 ? now : 1;
         if (pendingCount < kMaxPending) pending[pendingCount++] = id;
         return true;
@@ -182,8 +240,8 @@ inline int toJson(const State& s, char* out, size_t size, const char* extra = ""
     Writer put = {out, size, 0};
     put("%s", "{\"format\":1,\"unlocked\":[");
     bool first = true;
-    for (int id = 1; id <= kCount; id++) {
-        if (!s.when[id]) continue;
+    for (int id = 1; id <= kMaxId; id++) {
+        if (!known(id) || !s.when[id]) continue;
         put("%s[%d,%lld]", first ? "" : ",", id, (long long) s.when[id]);
         first = false;
     }
@@ -264,7 +322,7 @@ inline bool fromJson(const char* text, size_t size, State* s)
                 s->clear();
                 return false;
             }
-            if (id >= 1 && id <= kCount && when > 0) s->when[id] = when;
+            if (known((int) id) && when > 0) s->when[id] = when;
             expect(p, end, ',');
         }
     }
@@ -277,7 +335,7 @@ inline bool fromJson(const char* text, size_t size, State* s)
             }
             bool seen = false;
             for (int k = 0; k < s->pendingCount; k++) seen = seen || s->pending[k] == id;
-            if (id >= 1 && id <= kCount && s->when[id] && !seen && s->pendingCount < kMaxPending) {
+            if (known((int) id) && s->when[id] && !seen && s->pendingCount < kMaxPending) {
                 s->pending[s->pendingCount++] = (int) id;
             }
             expect(p, end, ',');

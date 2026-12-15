@@ -1,0 +1,17 @@
+# Port patch (15.12.2026; the project owner through the coordinator: "Limited Healing – Complete the game using no more
+# than 2 healing items per chapter", in "Steady Hands"' place; a port feature, not a bug of the prototype). Every item
+# cItemMgr::use (item.cpp) uses up is reported to re4_achv_event (kind 12, its id) at the one place all of them pass:
+# the case's "use", "use" when picking one up (sce_at.cpp), Ashley healed from the case (ss_pzzl.cpp). A heal that fails
+# on a full life returns before it (nothing is used), and so do the grenades and the items that are not used up.
+# runtime/achievements.cpp counts the healing ones (re4achv::healingItem) in the save's own byte. Nothing of the game's
+# own behaviour changes.
+--- a/src/game/item.cpp
++++ b/src/game/item.cpp
+@@ -2164,6 +2164,7 @@
+         }
+         break;
+     }
++    { void re4_achv_event(int, int, const void*); re4_achv_event(12, p->id, 0); } /* port (patch 0282): an item used up (runtime/achievements.cpp counts the healing ones) */
+     p->num--;
+ chk:
+     if (p->num == 0) {

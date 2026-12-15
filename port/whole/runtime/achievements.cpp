@@ -2,15 +2,25 @@
 // proposal builds\workthread-1.2.12-proposals\PROPOSAL-1.2.12.md, its rules, one-time cheats mark the game; Steady aim
 // first left out, then "Steady Aim soll auch sperren, sorry mein Fehler", the same day; nothing of other projects'
 // code). 1.3.2 (the project owner's decision of 12.12.2026, "Ja, so bauen"): ten more, 50 enemies with each of ten
-// weapons, 30 in all, counted exactly (patch 0280). Compiled with the game's flags into libre4_main; patch 0279
-// calls re4_achv_event at the game's own places, the app asks re4_core_achievements (the overlay, the list page).
+// weapons, 30 in all, counted exactly (patch 0280). 15.12.2026 (the project owner through the coordinator: "steady hands
+// nimm raus stattdessen"): "Steady Hands" (13) retired, "Limited Healing" (31) in its place, still 30 (patch 0282).
+// Compiled with the game's flags into libre4_main; patch 0279 calls re4_achv_event at the game's own places, the app
+// asks re4_core_achievements (the overlay, the list page).
 //
 // What counts, read where the game itself does it (the same code with every disc: prototype, EU, US, JP, KR):
 //   a chapter's end     SceChapterEnd (sce_com.cpp), the section just ended (CHAPTER_NO), before the game clears
 //                       its chapter counters: 1-3 and later "Out of the Woods", 4-4 and later "Island Hopper",
-//                       30 shots or more with 80 % hits "Steady Hands", Berserker on "Seeing Red"
+//                       Berserker on "Seeing Red"; the healing items' count starts again (below). ("Steady Hands",
+//                       30 shots or more with 80 % hits, is retired since 15.12.2026)
 //   the story's end     r333 after the results (game_cnt + 1): "Mission Accomplished", the game's continue counter
-//                       (g_continue_cnt) at 5 or less "Survivor's Pride"
+//                       (g_continue_cnt) at 5 or less "Survivor's Pride", at most 2 healing items in every chapter
+//                       "Limited Healing"
+//   a healing item      cItemMgr::use (item.cpp, patch 0282: every item used, from the case, when picked up, for Leon
+//                       or for Ashley; re4achv::healingItem: the spray, the green herb and its mixes, the eggs, the
+//                       fish): the count of this chapter in the save (GLOBAL_WK pad_82ED[2], re4achv::heal*), so a
+//                       continue, a retry or a load puts it back with the case; a 3rd in a chapter loses "Limited
+//                       Healing" for this game, so does a chapter with a blocking cheat, and a save of an older
+//                       version past chapter 1-1 cannot earn it (its chapters were never counted)
 //   an enemy's death    EmSetDieCnt (em_set.cpp): every enemy death the game counts for its results ("enemies
 //                       killed"; the animals are never counted). The bosses by their id: the lake's 0x2F "Bigger
 //                       Boat", a giant 0x2B "Giant Slayer", the sewer's creature 0x2C "Pest Control", the old army
@@ -48,7 +58,8 @@
 //     game started in another room than the opening by its debug start menu. The
 //     mark: GLOBAL_WK 0x82ED (0xC4) and 0x82EE (what: 1 a cheat button, 2 the debug menu, 4 a debug start), two of the
 //     three bytes the compiler leaves between ope_ow_type (a byte, sscrn.cpp stores it with stb) and ope_mdt_bits (a
-//     word): inside the saved block (0x4F80..0x8678), single bytes for the save's byte order (save_layout.inc),
+//     word; the third, 0x82EF, holds "Limited Healing"'s count since 15.12.2026): inside the saved block
+//     (0x4F80..0x8678), single bytes for the save's byte order (save_layout.inc),
 //     cleared for a new game by SubScreenGameInit (gameInit, before a load puts the save's back). No code of the debug
 //     build reads them; the retail binaries were not searched, but the bytes lie in the same alignment gap there.
 //   - The state lives in the app's files (achievements.json in the data folder: what is unlocked with its time,
@@ -62,10 +73,10 @@
 //
 // The OUYA (coordinator, 11.12.2026): this file, achievements_state.h and patches 0279 and 0280 go there unchanged; they
 // need only what both cores have (patches up to 0278 without 0277, health_bars.cpp, photo_mode.cpp, berserker.cpp,
-// cheats.cpp; 0280 changes only em.cpp and pl_wep.cpp, as the OUYA's core has them).
+// cheats.cpp; 0280 changes only em.cpp and pl_wep.cpp, 0282 only item.cpp, as the OUYA's core has them).
 //
 //   RE4_ACHV_LOG=1   (the PC checks) a line for every enemy death (id, the hit's kind, mark and box, counted or why
-//                    not, the weapon's counter) and
+//                    not, the weapon's counter), every healing item used (the save's byte) and
 //                    whenever the player starts or stops playing (when an overlay may show)
 //   RE4_ACHV_TEST=1  (the PC checks) a debug start in another room (RE4_START_ROOM) does not mark the game, and the
 //                    app's overlay is played here: the waiting ones taken one by one while the player plays
@@ -85,6 +96,7 @@
 #include "global.h"
 #include "em.h"
 #include "sce.h"
+#include "item.h"
 #include "snd.h"
 
 extern GLOBAL_WK* pG;
@@ -131,12 +143,18 @@ long long nowMs()
     return (long long) t.tv_sec * 1000 + t.tv_nsec / 1000000;
 }
 
-const char* kNames[re4achv::kCount + 1] = {"",
+const char* kNames[re4achv::kMaxId + 1] = {"",
     "Out of the Woods", "Her Turn Now", "Island Hopper", "Mission Accomplished", "Bigger Boat", "Giant Slayer",
-    "Pest Control", "Old Comrade", "Hunting Season", "Between the Eyes", "Clean Cut", "Ring Time", "Steady Hands",
-    "Survivor's Pride", "Feeling Blue", "Magpie", "Big Spender", "Fairground Ace", "Puppy Love", "Seeing Red",
-    "Standard Issue", "Straight Through", "Red Carpet", "Black Belt", "Three's a Crowd", "Lucky Seven", "Big Bang",
-    "Point Blank", "Long Shot", "Spray and Pray"};
+    "Pest Control", "Old Comrade", "Hunting Season", "Between the Eyes", "Clean Cut", "Ring Time",
+    "(retired: Steady Hands)", "Survivor's Pride", "Feeling Blue", "Magpie", "Big Spender", "Fairground Ace",
+    "Puppy Love", "Seeing Red", "Standard Issue", "Straight Through", "Red Carpet", "Black Belt", "Three's a Crowd",
+    "Lucky Seven", "Big Bang", "Point Blank", "Long Shot", "Spray and Pray", "Limited Healing"};
+
+// "Limited Healing"'s byte in the save block (re4achv::heal*)
+u8& healByte()
+{
+    return pG->pad_82ED[2];
+}
 
 void path(char* out, size_t size, const char* suffix)
 {
@@ -193,7 +211,7 @@ void save()
     path(tmp, sizeof(tmp), ".tmp");
     static char text[4096];
     int n = re4achv::toJson(gState, text, sizeof(text) - 1);
-    if (n < 0 || n >= (int) sizeof(text) - 1) n = 0;  // (never: 30 ids, 32 to show, 17 counters fit in ~1200)
+    if (n < 0 || n >= (int) sizeof(text) - 1) n = 0;  // (never: 30 ids, 32 to show, 17 counters fit in ~1300)
     text[n++] = '\n';
     FILE* f = fopen(tmp, "wb");
     bool ok = n > 1 && f && fwrite(text, 1, (size_t) n, f) == (size_t) n;
@@ -218,6 +236,15 @@ bool storyGame()
 bool marked()
 {
     return pG && pG->pad_82ED[0] == kMark;
+}
+
+// "Limited Healing"'s byte in words (the log)
+const char* healWhy(u8 b)
+{
+    return (b & re4achv::kHealOver) ? "lost: a chapter with more than 2"
+        : (b & re4achv::kHealCheat) ? "lost: a chapter with a cheat"
+        : !(b & re4achv::kHealTracked) ? "not counted from chapter 1-1"
+        : "still possible";
 }
 
 bool blockingCheats()
@@ -339,9 +366,11 @@ void re4_achv_event(int kind, int value, const void* p)
         // start menu's line "DEBUG GAME" with its preset, which the app takes without showing the menu)
         const unsigned room = (unsigned) pG->stage_no << 8 | pG->room_no;
         const bool fresh = SysFlagChk(pG, SYS_NEW_GAME) && !SysFlagChk(pG, SYS_LOAD_GAME);
-        re4_log("achievements: %s in r%03x (jump point %d), %s%s", fresh ? "a new game" : "a game loaded", room,
-                pG->JumpPoint, extraGame() ? "an extra game" : "Leon's story",
-                marked() ? ", the save is marked (no achievements)" : "");
+        healByte() = re4achv::healGameStart(healByte(), pG->chapter);
+        re4_log("achievements: %s in r%03x (jump point %d), %s%s; healing 0x%02x (%d this chapter, %s)",
+                fresh ? "a new game" : "a game loaded", room, pG->JumpPoint, extraGame() ? "an extra game" : "Leon's story",
+                marked() ? ", the save is marked (no achievements)" : "", (unsigned) healByte(),
+                healByte() & re4achv::kHealCount, healWhy(healByte()));
         if (fresh && storyGame() && ((room != 0x120 && room != 0x100) || pG->JumpPoint != 0)) {
             if (testRoomStart()) {
                 re4_log("achievements: started in another room, not marked (RE4_ACHV_TEST=1)");
@@ -361,26 +390,31 @@ void re4_achv_event(int kind, int value, const void* p)
     switch (kind) {
     case 1: {  // SceChapterEnd: `value` the section that ended (CHAPTER_NO)
         const unsigned shots = pG->c_shot_cnt, hits = pG->c_hit_cnt;
-        re4_log("achievements: chapter end %d in r%03x: hits %u of %u shots%s%s", value, (unsigned) pG->room_id, hits,
-                shots, re4_berserker_on() ? ", Berserker" : "",
+        re4_log("achievements: chapter end %d in r%03x: hits %u of %u shots, %d healing items%s%s", value,
+                (unsigned) pG->room_id, hits, shots, healByte() & re4achv::kHealCount,
+                re4_berserker_on() ? ", Berserker" : "",
                 clean ? "" : blocked ? (marked() ? ", the save is marked" : ", a cheat blocks") : ", a cheat was on");
         if (clean) {
             if (value >= CHAPTER_1_3) unlocked(re4achv::kOutOfTheWoods, "chapter 1 finished");
             if (value >= CHAPTER_4_4) unlocked(re4achv::kIslandHopper, "chapter 5 reached");
-            if (shots >= 30 && (unsigned long long) hits * 100 >= (unsigned long long) shots * 80) {
-                unlocked(re4achv::kSteadyHands, "80 % hits in a chapter");
-            }
             if (re4_berserker_on()) unlocked(re4achv::kSeeingRed, "a chapter in Berserker mode");
         }
+        // before the game's chapter save (GameSave.save(pSaveData, 2)): the next chapter's continue point starts at 0
+        healByte() = re4achv::healChapterEnd(healByte(), clean);
+        re4_log("achievements: healing 0x%02x for the next chapter (%s)", (unsigned) healByte(), healWhy(healByte()));
         gTaint = blockingCheats();
         break;
     }
     case 2:  // r333: the story's end, after the results
-        re4_log("achievements: the story's end, %u continues%s", (unsigned) pG->g_continue_cnt,
+        re4_log("achievements: the story's end, %u continues, healing 0x%02x (%s)%s", (unsigned) pG->g_continue_cnt,
+                (unsigned) healByte(), healWhy(healByte()),
                 clean ? "" : blocked ? ", blocked" : ", a cheat was on in the chapter");
         if (clean) {
             unlocked(re4achv::kMissionAccomplished, "the story's end");
             if (pG->g_continue_cnt <= 5) unlocked(re4achv::kSurvivorsPride, "the story with 5 continues or fewer");
+            if (re4achv::healEarned(healByte())) {
+                unlocked(re4achv::kLimitedHealing, "the story with at most 2 healing items a chapter");
+            }
         }
         break;
     case 3:  // EmSetDieCnt
@@ -406,6 +440,15 @@ void re4_achv_event(int kind, int value, const void* p)
         break;
     case 10:  // r20d: the end of Ashley's part
         if (clean) unlocked(re4achv::kHerTurnNow, "Ashley's part");
+        break;
+    case 12:  // patch 0282, cItemMgr::use: `value` the item used (a heal that failed on a full life never comes here)
+        if (re4achv::healingItem(value)) {
+            healByte() = re4achv::healUsed(healByte());
+            re4_log("achievements: healing item 0x%02x used for %s in r%03x at frame %u: %d this chapter, 0x%02x (%s)",
+                    value, ItemMgr.getToWhom() == 0 ? "the player" : "the partner", (unsigned) pG->room_id,
+                    (unsigned) pG->Frame_cnt, healByte() & re4achv::kHealCount, (unsigned) healByte(),
+                    healWhy(healByte()));
+        }
         break;
     }
 }
