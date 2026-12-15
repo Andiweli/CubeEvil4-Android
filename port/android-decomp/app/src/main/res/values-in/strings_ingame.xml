@@ -92,7 +92,7 @@
     <string name="ingame_skip_intro">Lewati intro</string>
     <string name="ingame_skip_intro_help">Lewati intro: saat mulai, game langsung ke menu judul tanpa logo dan peringatan kesehatan (mulai saat berikutnya dijalankan).</string>
     <string name="ingame_photo_mode">Mode foto</string>
-    <string name="ingame_photo_mode_help">Mode foto: L3 (tekan stik kiri) di kontroler, P di keyboard, atau tombol \"Mode foto\" di atas menu ini membekukan permainan dan membebaskan kamera; kamera bisa bergerak ke seluruh ruangan dan berhenti di dinding. HUD, Leon, Ashley, dan musuh bisa disembunyikan satu per satu, L dan R mengganti efek kamera. Dalam mode foto, SELECT membuka menu ini untuk filter dan efek. Jika ini aktif, L3 dan P dipakai mode foto. Tidak tersedia saat adegan, film, menu, atau menyimpan. Ambil gambar dengan tangkapan layar perangkatmu.</string>
+    <string name="ingame_photo_mode_help">Mode foto: L3 (tekan stik kiri) di kontroler, P di keyboard, atau tombol \"Mode foto\" di atas menu ini membekukan permainan dan membebaskan kamera; kamera bisa bergerak ke seluruh ruangan dan berhenti di dinding. HUD, Leon, Ashley, dan musuh bisa disembunyikan satu per satu, L2 dan R2 mengganti efek kamera, L1 dan R1 kedalaman bidang. Dalam mode foto, SELECT membuka menu ini untuk filter dan efek. Jika ini aktif, L3 dan P dipakai mode foto. Tidak tersedia saat adegan, film, menu, atau menyimpan. Ambil gambar dengan tangkapan layar perangkatmu.</string>
     <string name="ingame_recording_mode">Mode rekam</string>
     <string name="ingame_recording_mode_help">Mode rekam: menyembunyikan HUD untuk rekaman bersih sementara kamu terus bermain: pengukur nyawa dengan amunisi, petunjuk aksi (buka, bicara, panjat …), HUD informasi, label ganti senjata cepat, peta mini, bar nyawa musuh, dan pesan singkat. Kontrol sentuh menjadi tak terlihat tetapi tetap berfungsi di tempatnya. Bidikan, laser, petunjuk QTE, subtitle, dan semua menu tetap ada. Tidak ada pengaturan yang berubah. Mati lagi di setiap awal; Pemetaan Tombol punya \"Mode rekam aktif/nonaktif\" untuk satu tombol. Rekam dengan perekam layar perangkatmu.</string>
     <string name="ingame_photo_title">Mode foto</string>
@@ -100,9 +100,9 @@
     <string name="ingame_photo_leon">Leon</string>
     <string name="ingame_photo_partner">Ashley</string>
     <string name="ingame_photo_enemies">Musuh</string>
-    <string name="ingame_photo_hint_pad">Stik kiri: gerak · Stik kanan: putar, miringkan · D-pad: naik/turun · L/R: efek kamera · X HUD · Y Leon · A Ashley · Z musuh · START atur ulang · SELECT menu · B atau L3 keluar</string>
-    <string name="ingame_photo_hint_keys">WASD: gerak · Mouse: lihat · E/Q: naik/turun · Shift cepat · Alt lambat · Roda atau 5/6: efek kamera · 1 HUD · 2 Leon · 3 Ashley · 4 musuh · R atur ulang · F1 menu · Esc atau P keluar</string>
-    <string name="ingame_photo_hint_touch">Separuh kiri: geser untuk bergerak · Separuh kanan: geser untuk melihat · Jari kedua: naik/turun · ◆: efek kamera · Ketuk: tampilkan ini · ✕ keluar</string>
+    <string name="ingame_photo_hint_pad">Stik kiri: gerak · Stik kanan: putar, miringkan · D-pad: naik/turun · L2/R2: efek kamera · L1/R1: kedalaman bidang · X HUD · Y Leon · A Ashley · R3 musuh · START atur ulang · SELECT menu · B atau L3 keluar</string>
+    <string name="ingame_photo_hint_keys">WASD: gerak · Mouse: lihat · E/Q: naik/turun · Shift cepat · Alt lambat · Roda atau 5/6: efek kamera · 7/8: kedalaman bidang · 1 HUD · 2 Leon · 3 Ashley · 4 musuh · R atur ulang · F1 menu · Esc atau P keluar</string>
+    <string name="ingame_photo_hint_touch">Separuh kiri: geser untuk bergerak · Separuh kanan: geser untuk melihat · Jari kedua: naik/turun · ◆: efek kamera · ◐: kedalaman bidang · Ketuk: tampilkan ini · ✕ keluar</string>
     <string name="ingame_photo_not_here">Mode foto tidak tersedia di sini (adegan, film, menu, menyimpan).</string>
     <string name="ingame_photo_start">Mode foto</string>
     <string name="ingame_photo_fx_normal">Normal</string>

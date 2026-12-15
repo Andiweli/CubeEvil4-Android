@@ -1416,6 +1416,17 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     }
 
     @Override public void photoInput(boolean on) { input.setPhotoMode(on); }
+
+    @Override public int menuDof() {
+      SharedPreferences g = getSharedPreferences(GRAPHICS_PREFS, MODE_PRIVATE);
+      return CoreMenu.dofLevel(g) | (CoreMenu.dofStatic(g) ? PhotoMode.DOF_STATIC : 0);
+    }
+
+    @Override public void dof(int level) {
+      SharedPreferences g = getSharedPreferences(GRAPHICS_PREFS, MODE_PRIVATE);
+      CoreBridge.setDof(level >= 0 ? level : CoreMenu.dofLevel(g));
+      CoreBridge.setDofStatic(level >= 0 || CoreMenu.dofStatic(g));
+    }
   };
 
   private void openMenu() {
@@ -1437,6 +1448,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     menu.setOnDismissListener(d -> {
       menu = null;
       releaseAll();
+      if (photo != null && photo.active()) photo.menuClosed();
       if (resumed && !touchEditing) {
         CoreBridge.pause(false, 0);
         audio.start();
@@ -3077,6 +3089,12 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       if (keyboard) {
         photo.keyboardKey(code, down, first);
       } else if (e.getRepeatCount() == 0 && (controller(e) || KeyEvent.isGamepadButton(code))) {
+        // (1.3.5) L1 and R1 step the depth of field, R3 hides the enemies (R1's Z did that before)
+        if (code == KeyEvent.KEYCODE_BUTTON_L1 || code == KeyEvent.KEYCODE_BUTTON_R1
+            || code == KeyEvent.KEYCODE_BUTTON_THUMBR) {
+          if (first) photo.photoButton(code);
+          return true;
+        }
         input.key(e.getDeviceId(), code, down);
         photo.padKey();
       }

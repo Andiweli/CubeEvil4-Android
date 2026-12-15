@@ -91,7 +91,7 @@
     <string name="ingame_skip_intro">Salta l’intro</string>
     <string name="ingame_skip_intro_help">Salta l’intro: all’avvio il gioco va subito al menu del titolo, senza i loghi e l’avviso sulla salute (dal prossimo avvio).</string>
     <string name="ingame_photo_mode">Modalità foto</string>
-    <string name="ingame_photo_mode_help">Modalità foto: L3 (premere lo stick sinistro) sul controller, P sulla tastiera o il pulsante «Modalità foto» in alto in questo menu blocca il gioco e libera la telecamera; si muove per tutta la stanza e si ferma ai muri. HUD, Leon, Ashley e i nemici si possono nascondere uno per uno, L e R cambiano gli effetti della telecamera. In modalità foto SELECT apre questo menu per filtri ed effetti. Con questa opzione attiva, L3 e P appartengono alla modalità foto. Non durante scene, filmati, menu o salvataggi. Scatta la foto con lo screenshot del tuo dispositivo.</string>
+    <string name="ingame_photo_mode_help">Modalità foto: L3 (premere lo stick sinistro) sul controller, P sulla tastiera o il pulsante «Modalità foto» in alto in questo menu blocca il gioco e libera la telecamera; si muove per tutta la stanza e si ferma ai muri. HUD, Leon, Ashley e i nemici si possono nascondere uno per uno, L2 e R2 cambiano gli effetti della telecamera, L1 e R1 la profondità di campo. In modalità foto SELECT apre questo menu per filtri ed effetti. Con questa opzione attiva, L3 e P appartengono alla modalità foto. Non durante scene, filmati, menu o salvataggi. Scatta la foto con lo screenshot del tuo dispositivo.</string>
     <string name="ingame_recording_mode">Modalità registrazione</string>
     <string name="ingame_recording_mode_help">Modalità registrazione: nasconde l\'HUD per registrazioni pulite mentre continui a giocare: l\'indicatore della vita con le munizioni, i suggerimenti di azione (apri, parla, arrampicati …), l\'HUD informazioni, l\'indicazione del cambio rapido dell\'arma, la minimappa, le barre della vita dei nemici e i messaggi brevi. I comandi touch diventano invisibili ma continuano a funzionare al loro posto. Il mirino, il laser, i suggerimenti dei QTE, i sottotitoli e tutti i menu restano. Nessuna impostazione cambia. Di nuovo disattivata a ogni avvio; nell\'assegnazione tasti c\'è «Attiva/disattiva modalità registrazione» per un tasto. Registra con la registrazione dello schermo del tuo dispositivo.</string>
     <string name="ingame_photo_title">Modalità foto</string>
@@ -99,9 +99,9 @@
     <string name="ingame_photo_leon">Leon</string>
     <string name="ingame_photo_partner">Ashley</string>
     <string name="ingame_photo_enemies">Nemici</string>
-    <string name="ingame_photo_hint_pad">Stick sinistro: muovi · Stick destro: ruota, inclina · Croce direzionale: su/giù · L/R: effetto telecamera · X HUD · Y Leon · A Ashley · Z nemici · START ripristina · SELECT menu · B o L3 esci</string>
-    <string name="ingame_photo_hint_keys">WASD: muovi · Mouse: guarda · E/Q: su/giù · Shift veloce · Alt lento · Rotellina o 5/6: effetto telecamera · 1 HUD · 2 Leon · 3 Ashley · 4 nemici · R ripristina · F1 menu · Esc o P esci</string>
-    <string name="ingame_photo_hint_touch">Metà sinistra: trascina per muovere · Metà destra: trascina per guardare · Secondo dito: su/giù · ◆: effetto telecamera · Tocco: mostra questo · ✕ esci</string>
+    <string name="ingame_photo_hint_pad">Stick sinistro: muovi · Stick destro: ruota, inclina · Croce direzionale: su/giù · L2/R2: effetto telecamera · L1/R1: profondità di campo · X HUD · Y Leon · A Ashley · R3 nemici · START ripristina · SELECT menu · B o L3 esci</string>
+    <string name="ingame_photo_hint_keys">WASD: muovi · Mouse: guarda · E/Q: su/giù · Shift veloce · Alt lento · Rotellina o 5/6: effetto telecamera · 7/8: profondità di campo · 1 HUD · 2 Leon · 3 Ashley · 4 nemici · R ripristina · F1 menu · Esc o P esci</string>
+    <string name="ingame_photo_hint_touch">Metà sinistra: trascina per muovere · Metà destra: trascina per guardare · Secondo dito: su/giù · ◆: effetto telecamera · ◐: profondità di campo · Tocco: mostra questo · ✕ esci</string>
     <string name="ingame_photo_not_here">La modalità foto non è disponibile qui (scene, filmati, menu, salvataggio).</string>
     <string name="ingame_photo_start">Modalità foto</string>
     <string name="ingame_photo_fx_normal">Normale</string>

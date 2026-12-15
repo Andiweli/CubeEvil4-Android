@@ -100,7 +100,7 @@
     <string name="ingame_skip_intro">Skip intro</string>
     <string name="ingame_skip_intro_help">Skip intro: at the start the game goes straight to its title menu, without the logos and the health warning (from the next start).</string>
     <string name="ingame_photo_mode">Photo mode</string>
-    <string name="ingame_photo_mode_help">Photo mode: L3 (press the left stick) on a controller, P on a keyboard, or the \"Photo mode\" button at the top of this menu freezes the game and frees the camera; it moves through the whole room and stops at walls. The HUD, Leon, Ashley and the enemies can be hidden one by one, L and R switch camera effects. In photo mode SELECT opens this menu for filters and effects. With this on, L3 and P belong to photo mode. Not in cutscenes, films, menus or while saving. Take the picture with your device\'s screenshot.</string>
+    <string name="ingame_photo_mode_help">Photo mode: L3 (press the left stick) on a controller, P on a keyboard, or the \"Photo mode\" button at the top of this menu freezes the game and frees the camera; it moves through the whole room and stops at walls. The HUD, Leon, Ashley and the enemies can be hidden one by one, L2 and R2 switch camera effects, L1 and R1 the depth of field. In photo mode SELECT opens this menu for filters and effects. With this on, L3 and P belong to photo mode. Not in cutscenes, films, menus or while saving. Take the picture with your device\'s screenshot.</string>
     <string name="ingame_recording_mode">Recording mode</string>
     <string name="ingame_recording_mode_help">Recording mode: hides the HUD for clean recordings while you play on: the life gauge with the ammo, the action prompts (open, talk, climb …), the Information HUD, the quick weapon switch\'s label, the minimap, the enemy health bars and short notes. The touch controls turn invisible but keep working in their places. The crosshair, the laser, the QTE prompts, the subtitles and all menus stay. No setting changes. Off again at every start; the Button Mapping has \"Recording Mode On/Off\" for a key. Record with your device\'s screen recording.</string>
     <string name="ingame_photo_title">Photo mode</string>
@@ -108,9 +108,9 @@
     <string name="ingame_photo_leon">Leon</string>
     <string name="ingame_photo_partner">Ashley</string>
     <string name="ingame_photo_enemies">Enemies</string>
-    <string name="ingame_photo_hint_pad">Left stick: move · Right stick: turn, tilt · D-pad: up/down · L/R: camera effect · X HUD · Y Leon · A Ashley · Z enemies · START reset · SELECT menu · B or L3 exit</string>
-    <string name="ingame_photo_hint_keys">WASD: move · Mouse: look · E/Q: up/down · Shift fast · Alt slow · Wheel or 5/6: camera effect · 1 HUD · 2 Leon · 3 Ashley · 4 enemies · R reset · F1 menu · Esc or P exit</string>
-    <string name="ingame_photo_hint_touch">Left half: drag to move · Right half: drag to look · Second finger: up/down · ◆: camera effect · Tap: show this · ✕ exit</string>
+    <string name="ingame_photo_hint_pad">Left stick: move · Right stick: turn, tilt · D-pad: up/down · L2/R2: camera effect · L1/R1: depth of field · X HUD · Y Leon · A Ashley · R3 enemies · START reset · SELECT menu · B or L3 exit</string>
+    <string name="ingame_photo_hint_keys">WASD: move · Mouse: look · E/Q: up/down · Shift fast · Alt slow · Wheel or 5/6: camera effect · 7/8: depth of field · 1 HUD · 2 Leon · 3 Ashley · 4 enemies · R reset · F1 menu · Esc or P exit</string>
+    <string name="ingame_photo_hint_touch">Left half: drag to move · Right half: drag to look · Second finger: up/down · ◆: camera effect · ◐: depth of field · Tap: show this · ✕ exit</string>
     <string name="ingame_photo_not_here">Photo mode is not available here (cutscenes, films, menus, saving).</string>
     <string name="ingame_photo_start">Photo mode</string>
     <string name="ingame_photo_fx_normal">Normal</string>

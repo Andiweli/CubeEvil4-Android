@@ -1053,10 +1053,25 @@ unverändert. Drei Punkte des Projektinhabers zum Fotomodus und zum Menü (15.12
   beim Abbau der Seite auf die Titelleiste gelegt hatte, und gab ihn nach ihrer Antwort dorthin zurück; der nächste
   Druck aufs Steuerkreuz begann oben. Jetzt gibt sie den Fokus nur an „Save“ oder „Load“ zurück (die Knöpfe, die sie
   sperrt). Gilt für alle Ebenen (Hauptseite ↔ Seiten, Controls ↔ Button Mapping), mit Controller und Touch; Test
-  `MenuBackTest` (jede Seite, Controller- und Touch-Modus: Fokus und Rollstelle).
-- **Fotomodus: L/R für die Tiefenschärfe** („die könnten die Effekte vor- und zurückschalten (Tiefenschärfe aus >
-  leicht > stark, in statisch)“): offen, Rückfrage mit Bildern (`builds\update-1.3.5\fotomodus-lr`). Heute schalten
-  L/R des GameCube (am Retroid L2/R2) die Kameraeffekte, R1 ist Z (Gegner ein/aus), L1 ohne Funktion.
+  `MenuBackTest` (jede Seite, Controller- und Touch-Modus: Fokus und Rollstelle; seit der Symbolwahl auch MANAGEMENT
+  mit dem Fokus auf einem Symbol der Zeile „App icon“: nach „Cancel“ der Rückfrage wieder auf dem Symbol, mit Zurück
+  auf „Management“ an derselben Rollstelle).
+- **Fotomodus: L1/R1 für die Tiefenschärfe** („die könnten die Effekte vor- und zurückschalten (Tiefenschärfe aus >
+  leicht > stark, in statisch)“). Bis 1.3.4 schalteten L/R des GameCube (am Retroid L2/R2) die Kameraeffekte, R1 war Z
+  (Gegner ein/aus), L1 ohne Funktion. Nach Bildern von drei Wegen (A–C, `builds\update-1.3.5\fotomodus-lr`) wählte
+  der Projektinhaber „A“: L1/R1 schalten die Tiefenschärfe zurück/vor, reihum Aus → Leicht → Stark, mit statischem
+  Fokus, ausgehend von der Stufe des Menüs; „Gegner ein/aus“ wandert von R1 auf R3 (rechten Stick drücken); L2/R2
+  bleiben die Kameraeffekte. `CoreActivity` gibt L1, R1 und R3 im Fotomodus an `PhotoMode.photoButton`, nie an die
+  Tasten des Spiels (gleich welche Belegung). Dazu ein Knopf „◐ Tiefenschärfe: Aus/Leicht/Stark“ in der Leiste oben
+  (antippen: nächste Stufe) und die Tasten 7/8 der Tastatur; passt die Leiste nicht neben den Schließen-Knopf (4:3,
+  lange Sprachen), rücken die letzten Knöpfe in eine zweite Zeile (16:9: alle 11 Sprachen einzeilig, Bilder
+  `alle-sprachen-16x9-leiste.png` und `alle-sprachen-4x3-leiste.png`). Die Stufe gilt nur im Fotomodus (`CoreBridge.setDof`,
+  `setDofStatic(true)`); an seinem Ende kommen Stufe und Fokus des Menüs zurück, und ändert man die Tiefenschärfe im
+  App-Menü über dem Fotomodus, gilt ab da die des Menüs (`PhotoMode.menuClosed`). Die Tiefenschärfe zeichnet der
+  Bildfilter des Spiels (Filter01 in `FilterTrans`, Teil von Trans, das im Fotomodus weiterläuft): nach dem Code auch im
+  Fotomodus sichtbar, auf dem Gerät nicht geprüft. Knopfhilfe (Controller, Tastatur, Touch) und Hilfetext des Menüs in
+  allen 11 Sprachen; Tests `PhotoDofTest` (Stufen, R3, Rückkehr zur Menü-Stufe, Hilfetexte aller Sprachen), Bilder
+  DE/EN `builds\update-1.3.5\fotomodus-lr\fertig`.
 - OUYA (`ouya-potatomode`, 1.3.4-OUYA = 5799817d), nur gelesen: kein Fotomodus (Punkte 1 und 2 entfallen). Im Menü
   setzt `OuyaMenu.goBack` den Fokus schon auf den Seitenknopf; die Liste springt dabei nach oben und rollt nur so weit,
   dass der Knopf sichtbar ist (nicht genau an die alte Stelle). Nicht geändert.

@@ -30,9 +30,14 @@ import java.util.Set;
  * (a drag like a stick), the right half looks, a second finger goes up and down, a tap brings the overlay back.
  * <p>Controller: left stick moves, right stick turns and tilts, D-pad up/down rises and sinks (swapped after the
  * owner's device test of 19.11.2026), L and R the camera effect (before and next), X HUD, Y Leon,
- * A Ashley, Z enemies, START the camera back, B (or SELECT) leaves. Keyboard: WASD or the arrows move, the mouse looks,
- * E/Space up, Q/C down, Shift fast, Alt slow, 1-4 the switches, 5/6 or the wheel the effect, R back, Esc or P leaves;
- * SELECT (F1) opens the app menu over the standing picture (filters, effects), photo mode goes on after it.
+ * A Ashley, Z enemies, START the camera back, B (or SELECT) leaves. Since 1.3.5 (the project owner's choice "A" of
+ * 15.12.2026) the controller's L1 and R1 step the depth of field (off, light, strong; the static focus) and R3 hides the
+ * enemies (R1 was their Z): CoreActivity gives the three keys to photoButton, never to the game's buttons. Keyboard:
+ * WASD or the arrows move, the mouse looks, E/Space up, Q/C down, Shift fast, Alt slow, 1-4 the switches, 5/6 or the
+ * wheel the effect, 7/8 the depth of field, R back, Esc or P leaves; touch: the chips, the depth of field's the next
+ * level. SELECT (F1) opens the app menu over the standing picture (filters, effects), photo mode goes on after it; a
+ * change of the depth of field there wins over photo mode's (menuClosed), and photo mode's ends with it (the menu's
+ * again).
  */
 final class PhotoMode {
   interface Host {
@@ -44,7 +49,15 @@ final class PhotoMode {
     void touchControlsHidden(boolean hidden);
     /** Photo mode on or off for the controllers' input (CoreInput.setPhotoMode: the sticks as they are). */
     void photoInput(boolean on);
+    /** The menu's depth of field now: its level (0 off, 1 light, 2 strong) | DOF_STATIC with the static focus. */
+    int menuDof();
+    /** The depth of field to the picture: a level with the static focus, or (level -1) the menu's again. */
+    void dof(int level);
   }
+
+  /** menuDof's static focus. */
+  static final int DOF_STATIC = 4;
+  private static final int[] DOF_NAMES = {R.string.ingame_off, R.string.ingame_dof_light, R.string.ingame_dof_strong};
 
   static final int HUD = 1, LEON = 2, PARTNER = 4, ENEMIES = 8;
   /** The camera effects (runtime/photo_mode.cpp kFx*): normal, wide angle, telephoto, dolly zoom, Dutch angle, orbit. */
@@ -66,6 +79,9 @@ final class PhotoMode {
   private int lastButtons;
   private int effect;
   private boolean lastL, lastR;
+  // (1.3.5, the project owner's wish of 15.12.2026) the depth of field photo mode chose: -1 none (the menu's stands),
+  // else off, light, strong with the static focus, until photo mode ends or the menu over it changes its own
+  private int dof = -1, dofMenu;
   private int kind = PAD;
   private final Set<Integer> keys = new HashSet<>();
   private float yawDelta, pitchDelta;  // radians, from the mouse and a finger, sent with the next tick
@@ -125,6 +141,8 @@ final class PhotoMode {
     view.setVisibility(View.GONE);
     host.touchControlsHidden(false);
     host.photoInput(false);
+    if (dof >= 0) host.dof(-1);
+    dof = -1;
     host.releaseAll();
     Log.i(TAG, "photo mode: " + why);
   }
@@ -148,6 +166,27 @@ final class PhotoMode {
     shownAt = SystemClock.uptimeMillis();
     view.invalidate();
   }
+
+  /** The depth of field one level up (+1) or down (-1), round: off, light, strong (with the static focus). */
+  void dofStep(int step) {
+    int now = dof >= 0 ? dof : host.menuDof() & 3;
+    if (dof < 0) dofMenu = host.menuDof();
+    dof = (now + step + 3) % 3;
+    host.dof(dof);
+    if (lines++ < 40) Log.i(TAG, "photo mode: depth of field " + dof);
+    show();
+  }
+
+  /** The app menu over photo mode closed: a change of its depth of field there wins over photo mode's. */
+  void menuClosed() {
+    if (dof >= 0 && host.menuDof() != dofMenu) {
+      dof = -1;
+      show();
+    }
+  }
+
+  /** The level the chip shows: photo mode's or the menu's. */
+  private int dofShown() { return dof >= 0 ? dof : host.menuDof() & 3; }
 
   /** The next (+1) or the one before (-1) camera effect. */
   void effect(int step) {
@@ -187,6 +226,8 @@ final class PhotoMode {
       case KeyEvent.KEYCODE_R: reset = true; show(); return;
       case KeyEvent.KEYCODE_5: effect(-1); return;
       case KeyEvent.KEYCODE_6: effect(1); return;
+      case KeyEvent.KEYCODE_7: dofStep(-1); return;
+      case KeyEvent.KEYCODE_8: dofStep(1); return;
       case KeyEvent.KEYCODE_H: show(); return;
       default: break;
     }
@@ -201,6 +242,14 @@ final class PhotoMode {
 
   /** A controller's button went down or up (CoreInput has it): the tick reads the buttons. */
   void padKey() { kind = PAD; }
+
+  /** (1.3.5) A controller's L1, R1 or R3 went down: photo mode's own (the depth of field, the enemies). */
+  void photoButton(int code) {
+    kind = PAD;
+    if (code == KeyEvent.KEYCODE_BUTTON_L1) dofStep(-1);
+    else if (code == KeyEvent.KEYCODE_BUTTON_R1) dofStep(1);
+    else if (code == KeyEvent.KEYCODE_BUTTON_THUMBR) toggle(ENEMIES);
+  }
 
   private boolean held(int... codes) {
     for (int c : codes) if (keys.contains(c)) return true;
@@ -310,7 +359,9 @@ final class PhotoMode {
   private final class Overlay extends View {
     private final Paint box = new Paint(Paint.ANTI_ALIAS_FLAG), chip = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint text = new TextPaint(Paint.ANTI_ALIAS_FLAG), small = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-    private final RectF[] chips = {new RectF(), new RectF(), new RectF(), new RectF(), new RectF()};
+    private final RectF[] chips = {new RectF(), new RectF(), new RectF(), new RectF(), new RectF(), new RectF()};
+    private final float[] widths = new float[6];
+    private final String[] chipLabels = new String[6];
     private final RectF close = new RectF();
     private final int[] bits = {HUD, LEON, PARTNER, ENEMIES};
     private final int[] labels = {R.string.ingame_photo_hud, R.string.ingame_photo_leon, R.string.ingame_photo_partner,
@@ -349,34 +400,45 @@ final class PhotoMode {
       // the title and the switches
       String title = getResources().getString(R.string.ingame_photo_title);
       float x = 16 * d, y = 16 * d;
-      float cw = text.measureText(title) + 2 * pad;
       float chipH = 30 * d;
-      float[] widths = new float[5];
       String fxLabel = "◆ " + getResources().getString(EFFECT_NAMES[effect]);
-      for (int i = 0; i < 5; i++) {
-        widths[i] = small.measureText(i < 4 ? "○ " + getResources().getString(labels[i]) : fxLabel) + 2 * pad;
-        cw += widths[i] + gap;
+      int dofNow = dofShown();
+      String dofLabel = "◐ " + getResources().getString(R.string.ingame_dof) + ": "
+          + getResources().getString(DOF_NAMES[dofNow]);
+      for (int i = 0; i < 6; i++) {
+        chipLabels[i] = i < 4 ? ((mask & bits[i]) != 0 ? "○ " : "● ") + getResources().getString(labels[i])
+            : i == 4 ? fxLabel : dofLabel;
+        widths[i] = small.measureText(i < 4 ? "○ " + getResources().getString(labels[i]) : chipLabels[i]) + 2 * pad;
       }
-      canvas.drawRoundRect(new RectF(x, y, x + cw + gap, y + chipH + 2 * gap), 10 * d, 10 * d, box);
+      // the chips in a row after the title; (1.3.5) one that would reach the close button begins a row below (a 4:3
+      // handheld, a long language: the depth of field made the row longer)
       float tx = x + pad, ty = y + gap + chipH / 2 - (text.ascent() + text.descent()) / 2;
-      canvas.drawText(title, tx, ty, text);
-      float cx = tx + text.measureText(title) + pad + gap;
-      for (int i = 0; i < 4; i++) {
-        boolean hiddenNow = (mask & bits[i]) != 0;
-        chips[i].set(cx, y + gap, cx + widths[i], y + gap + chipH);
-        chip.setColor(hiddenNow ? 0xFF555555 : 0xFF2E7D32);
-        chip.setAlpha(Math.round(alpha * 0xE0));
-        canvas.drawRoundRect(chips[i], chipH / 2, chipH / 2, chip);
-        String label = (hiddenNow ? "○ " : "● ") + getResources().getString(labels[i]);
-        canvas.drawText(label, cx + pad, y + gap + chipH / 2 - (small.ascent() + small.descent()) / 2, small);
+      float first = tx + text.measureText(title) + pad + gap, limit = w - 16 * d - 40 * d - 2 * gap;
+      float cx = first, right = first, bottom = y + gap + chipH;
+      int row = 0;
+      for (int i = 0; i < 6; i++) {
+        if (i > 0 && cx + widths[i] > limit) {
+          cx = first;
+          row++;
+        }
+        float top = y + gap + row * (chipH + gap);
+        chips[i].set(cx, top, cx + widths[i], top + chipH);
+        right = Math.max(right, chips[i].right);
+        bottom = Math.max(bottom, chips[i].bottom);
         cx += widths[i] + gap;
       }
-      // the camera effect (a tap: the next one)
-      chips[4].set(cx, y + gap, cx + widths[4], y + gap + chipH);
-      chip.setColor(effect == 0 ? 0xFF555555 : 0xFF1E5AA8);
-      chip.setAlpha(Math.round(alpha * 0xE0));
-      canvas.drawRoundRect(chips[4], chipH / 2, chipH / 2, chip);
-      canvas.drawText(fxLabel, cx + pad, y + gap + chipH / 2 - (small.ascent() + small.descent()) / 2, small);
+      canvas.drawRoundRect(new RectF(x, y, right + gap, bottom + gap), 10 * d, 10 * d, box);
+      canvas.drawText(title, tx, ty, text);
+      for (int i = 0; i < 6; i++) {
+        // the switches green while shown; the camera effect (a tap: the next one) and the depth of field (a tap: the
+        // next level) blue unless normal and off
+        boolean grey = i < 4 ? (mask & bits[i]) != 0 : i == 4 ? effect == 0 : dofNow == 0;
+        chip.setColor(grey ? 0xFF555555 : i < 4 ? 0xFF2E7D32 : 0xFF1E5AA8);
+        chip.setAlpha(Math.round(alpha * 0xE0));
+        canvas.drawRoundRect(chips[i], chipH / 2, chipH / 2, chip);
+        canvas.drawText(chipLabels[i], chips[i].left + pad,
+            chips[i].centerY() - (small.ascent() + small.descent()) / 2, small);
+      }
       // the close button (any input: it is the touch way out, harmless otherwise)
       float r = 20 * d;
       close.set(w - 16 * d - 2 * r, 16 * d, w - 16 * d, 16 * d + 2 * r);
@@ -431,6 +493,10 @@ final class PhotoMode {
             }
             if (chips[4].contains(x, y)) {
               effect(1);
+              return true;
+            }
+            if (chips[5].contains(x, y)) {
+              dofStep(1);
               return true;
             }
           }

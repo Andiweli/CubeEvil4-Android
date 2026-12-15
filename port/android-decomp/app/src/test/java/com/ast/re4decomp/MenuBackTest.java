@@ -6,6 +6,7 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.Application;
 import android.view.View;
 import android.view.ViewGroup;
@@ -24,13 +25,14 @@ import org.robolectric.annotation.Config;
  * oben anfangen, sondern an der Stelle, wo man ins Untermenü gegangen ist"): the focus on the button that opened the
  * page and the list where it stood, with a controller and with touch, on every level (the main page's pages, the button
  * mapping under the controls). The cause: the save slot's check as the main page opens gave the focus back to the title
- * bar (CoreMenu.instant), where Android had put it while the page's buttons went.
+ * bar (CoreMenu.instant), where Android had put it while the page's buttons went. Also with the focus on a cell of
+ * MANAGEMENT's "App icon" row (1.3.5) after its question was cancelled.
  */
 @RunWith(org.robolectric.RobolectricTestRunner.class)
 @Config(sdk = 33, application = Application.class, shadows = CoreMenuLayoutTest.Bridge.class,
     qualifiers = "w960dp-h540dp-land-xhdpi")
 public class MenuBackTest {
-  private static final int HOME = 0, CONTROLS = 3, CONTROLLER = 7;
+  private static final int HOME = 0, CONTROLS = 3, MANAGEMENT = 6, CONTROLLER = 7;
   private static final int[] PAGES = {1, 2, 3, 4, 5, 6, 8};  // the main page's: Display .. Management, Achievements
 
   static Object field(Object o, String name) throws Exception {
@@ -125,5 +127,66 @@ public class MenuBackTest {
 
   @Test public void withTouchTheListGoesBackToWhereThePageOpened() throws Exception {
     everyLevel(true);
+  }
+
+  /** MANAGEMENT's "App icon" cell `n` (0 .. 3) by its description. */
+  static Button iconCell(CoreMenu menu, int n) throws Exception {
+    String name = menu.getContext().getString(R.string.ingame_app_icon_number, n + 1) + ",";
+    ViewGroup body = (ViewGroup) field(menu, "body");
+    ArrayList<View> f = new ArrayList<>();
+    body.addFocusables(f, View.FOCUS_DOWN, View.FOCUSABLES_ALL);
+    for (View v : f) {
+      CharSequence d = v.getContentDescription();
+      if (v instanceof Button && d != null && d.toString().startsWith(name)) return (Button) v;
+    }
+    return null;
+  }
+
+  /** On an icon of "App icon", its question cancelled: the focus on that icon again, then back as from any page. */
+  @Test public void theAppIconRowsQuestionAndTheWayBack() throws Exception {
+    for (boolean touch : new boolean[] {false, true}) {
+      try (var controller = Robolectric.buildActivity(Activity.class).setup()) {
+        CoreMenu menu = AchievementsTest.menu(controller.get());
+        Immersive.show(menu);
+        settle(menu);
+        touchMode(menu, touch);
+        ScrollView scroll = (ScrollView) field(menu, "scroll");
+        Method goBack = CoreMenu.class.getDeclaredMethod("goBack"); goBack.setAccessible(true);
+        Button opener = ((Button[]) field(menu, "navigation"))[MANAGEMENT];
+        if (!touch) opener.requestFocus();
+        settle(menu);
+        int y = scroll.getScrollY();
+        opener.performClick();
+        settle(menu);
+        // not the icon the launcher shows now (that one asks nothing)
+        Button cell = iconCell(menu, AppIcon.current(controller.get()) == 2 ? 1 : 2);
+        assertTrue("the row (core)", cell != null && cell.isEnabled());
+        if (touch) {
+          int top = 0;
+          for (View v = cell; v != scroll; v = (View) v.getParent()) top += v.getTop();
+          scroll.scrollTo(0, Math.max(0, top - 120));
+        } else {
+          cell.requestFocus();
+          assertTrue(cell.isFocused());
+        }
+        settle(menu);
+        int inPage = scroll.getScrollY();
+        cell.performClick();
+        settle(menu);
+        AlertDialog question = menu.lastAppIconQuestion;
+        assertTrue("asked first", question != null && question.isShowing());
+        question.getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
+        settle(menu);
+        assertFalse(question.isShowing());
+        if (!touch) assertSame("the focus on the icon again", cell, menu.getCurrentFocus());
+        assertEquals("the page where it stood", inPage, scroll.getScrollY());
+        goBack.invoke(menu);
+        settle(menu);
+        if (!touch) assertSame("back on Management", ((Button[]) field(menu, "navigation"))[MANAGEMENT],
+            menu.getCurrentFocus());
+        assertEquals("the main page where it stood", y, scroll.getScrollY());
+        menu.dismiss();
+      }
+    }
   }
 }
