@@ -1,7 +1,8 @@
 // Own achievements (1.3.0; the project owner's decision of 11.12.2026: 20 own achievements with an overlay and a list in
 // the app menu, the rules of the proposal; the cheats' rule of the same day below; 1.3.2, the decision of 12.12.2026:
 // ten more, 50 enemies with each of ten weapons, 30 in all; 15.12.2026: "Steady Hands" (13) out, "Limited Healing" (31)
-// in its place, still 30): what is unlocked (with the time),
+// in its place, still 30; OUYA only, 16.12.2026: "Couch Potato" (32), 2 hours of the game's play time, so the OUYA
+// has 30 too (it never shows "Seeing Red", 20); the main app has no 32): what is unlocked (with the time),
 // what is still to be shown, the counters and which cheats pause them, without the game. runtime/achievements.cpp
 // feeds it the game's events and keeps it in the app's files (achievements.json in the data folder, never inside a
 // save); tests/achievements_test.cpp checks it on the PC. The app reads the same text (CoreBridge.achievementsState, PlayerBackup) and shows the names and texts itself.
@@ -12,7 +13,7 @@
 //    "w_matilda":n,"w_killer7":n,"w_handcannon":n,"w_shotgun":n,"w_rifle":n,"w_tmp":n}}
 // `seconds` the unlock's time since 1970 (UTC), `pending` the unlocked ones the overlay has not shown yet, in order.
 // Unknown keys are left out, a missing one is 0 (a file of 1.3.0/1.3.1 reads with the weapons' counters at 0); ids
-// outside 1..31, the retired 13 (an old "Steady Hands": ignored, never shown, gone at the next write) and repeated
+// outside 1..32, the retired 13 (an old "Steady Hands": ignored, never shown, gone at the next write) and repeated
 // ones are dropped.
 #pragma once
 
@@ -22,8 +23,9 @@
 
 namespace re4achv {
 
-// kCount: how many there are (the app's "n / 30"); kMaxId: the highest number (13 is retired, 31 took its place)
-enum { kCount = 30, kMaxId = 31, kMaxPending = 32 };
+// kCount: how many the core knows (1..32 without 13; the OUYA app shows 30 of them, without 20); kMaxId: the highest
+// number (13 is retired, 31 took its place; 32 the OUYA's own)
+enum { kCount = 31, kMaxId = 32, kMaxPending = 32 };
 
 enum Id {
     kOutOfTheWoods = 1, kHerTurnNow, kIslandHopper, kMissionAccomplished, kBiggerBoat, kGiantSlayer, kPestControl,
@@ -34,10 +36,13 @@ enum Id {
     kStandardIssue, kStraightThrough, kRedCarpet, kBlackBelt, kThreesACrowd, kLuckySeven, kBigBang, kPointBlank,
     kLongShot, kSprayAndPray,
     // 15.12.2026, in Steady Hands' place: the story with at most 2 healing items a chapter (heal* below)
-    kLimitedHealing
+    kLimitedHealing,
+    // OUYA only (16.12.2026): the game's play time of one game (GetGameTime) at 2 hours, kCouchSeconds
+    kCouchPotato
 };
+enum { kCouchSeconds = 2 * 60 * 60 };
 
-// An achievement that exists (1..31 without the retired 13)
+// An achievement that exists (1..32 without the retired 13)
 inline bool known(int id) { return id >= 1 && id <= kMaxId && id != kRetiredSteadyHands; }
 
 enum Counter {

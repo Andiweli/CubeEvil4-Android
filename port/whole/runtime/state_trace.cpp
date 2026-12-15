@@ -249,6 +249,8 @@
 //                          life A of AMAX (and Leon's L of LMAX) set in every frame; with /STEP the
 //                          life goes down by STEP every 60 frames (A first, then L): the life meters
 //                          (cockpit.cpp LifeMeter) at every level, in GX pictures (RE4_GX_DUMP_FREE)
+//   RE4_TEST_PLAY_TIME="free+N:SEC"  (OUYA, "Couch Potato") N frames after the player is free, the game's
+//                          play time of this game (pG->play_time, the save's) set to SEC seconds once
 //   RE4_TEST_STUN="free+N:ID[:R1]"  N frames after the player is free, the nearest live
 //                          enemy of id ID (hex) stands 1000 units in front of the player,
 //                          facing him, in damage routine R1 (hex, default 0x0D: em10's
@@ -786,6 +788,8 @@ bool g_staDone;
 unsigned g_killAt, g_killId; // RE4_TEST_EM_KILL
 long g_stunAfter = -1;       // RE4_TEST_STUN
 long g_lifeAfter = -1;       // RE4_TEST_LIFE
+long g_playTimeAfter = -1;   // RE4_TEST_PLAY_TIME
+unsigned g_playTime;
 long g_ashleyDiesAfter = -1; // RE4_TEST_ASHLEY_DIES
 long g_plMotionAfter = -1;   // RE4_TEST_PL_MOTION
 unsigned g_plMotion, g_plMotionLast, g_plMotionEvery, g_plMotionSeq;
@@ -2373,6 +2377,12 @@ void frame(unsigned n)
             re4_log("run: RE4_TEST_PL_MOTION: no motion from 0x%x on (archive of %u entries)", g_plMotion, arc[0]);
         }
     }
+    // RE4_TEST_PLAY_TIME: the play time set once (the running part since InitGameTime / SetGameTime stays)
+    if (g_playTimeAfter >= 0 && g_freeAt >= 0 && (long) n >= g_freeAt + g_playTimeAfter && g->Rno0 == 3) {
+        g->play_time = g_playTime;
+        g_playTimeAfter = -1;
+        re4_log("run: play time set to %u seconds at frame %u (RE4_TEST_PLAY_TIME)", g_playTime, n);
+    }
     // RE4_TEST_ASHLEY_DIES: her life 0 once (the player's cPlayer::subCharLiveCheck then puts him in routine 6, the
     // dejection before the game over)
     if (g_ashleyDiesAfter >= 0 && g_freeAt >= 0 && (long) n >= g_freeAt + g_ashleyDiesAfter && g->Rno0 == 3) {
@@ -3095,6 +3105,20 @@ void configure()
             char* end = 0;
             g_wepTypeAfter = strtol(wt + 5, &end, 10);
             g_wepType = end && *end == ':' ? atoi(end + 1) : 0;
+        }
+    }
+    if (const char* pt = getenv("RE4_TEST_PLAY_TIME")) {
+        char* end = 0;
+        if (strncmp(pt, "free+", 5) == 0) {
+            g_playTimeAfter = strtol(pt + 5, &end, 10);
+            if (end && *end == ':') {
+                g_playTime = (unsigned) strtoul(end + 1, 0, 10);
+            } else {
+                g_playTimeAfter = -1;
+            }
+        }
+        if (g_playTimeAfter < 0) {
+            re4_log("run: RE4_TEST_PLAY_TIME=\"%s\" not understood (free+N:SEC)", pt);
         }
     }
     if (const char* life = getenv("RE4_TEST_LIFE")) {

@@ -1,7 +1,8 @@
 // The achievements' state without the game (1.3.0, runtime/achievements_state.h): the counters' goals, the list the
 // overlay shows (in order, each once), the file's text both ways, what a damaged or foreign file gives, and which cheats
 // pause them; 1.3.2: the ten weapons' achievements (which hit counts for which weapon, patch 0280's mark), a file of
-// 1.3.0/1.3.1 read; 15.12.2026: "Steady Hands" (13) retired, "Limited Healing" (31): the healing items, the save's byte
+// 1.3.0/1.3.1 read; (OUYA, 16.12.2026) "Couch Potato" (32), the core knows 31; 15.12.2026: "Steady Hands" (13) retired,
+// "Limited Healing" (31): the healing items, the save's byte
 // through chapters, continues, loads and cheats.
 // port/tools/whole_build.sh runs it with the host tests.
 #include "achievements_state.h"
@@ -46,7 +47,7 @@ int main()
         State s;
         check(s.unlock(kBiggerBoat, 10) && s.unlock(kOutOfTheWoods, 11) && !s.unlock(kBiggerBoat, 12),
               "an unlocked one does not unlock again");
-        check(!s.unlock(0, 1) && !s.unlock(32, 1), "ids outside 1..31");
+        check(!s.unlock(0, 1) && !s.unlock(33, 1), "ids outside 1..32");
         check(!s.unlock(kRetiredSteadyHands, 1) && !s.unlocked(13) && kRetiredSteadyHands == 13 && !known(13),
               "the retired 13 never unlocks");
         check(s.pendingCount == 2 && s.take() == kBiggerBoat && s.take() == kOutOfTheWoods && s.take() == 0,
@@ -137,10 +138,11 @@ int main()
         char buf[4096];
         const int len = toJson(f, buf, sizeof(buf), ",\"paused\":0,\"marked\":0");
         check(len > 0 && len < 2000 && f.pendingCount == kCount && f.unlockedCount() == kCount,
-              "30 unlocked (1..31 without 13), 30 to show, every counter full: fits");
+              "31 unlocked (1..32 without 13), 31 to show, every counter full: fits");
         State r;
         check(fromJson(buf, (size_t) len, &r) && r.unlockedCount() == kCount && r.counter[kWTmp] == 4000000000u &&
-                  r.pendingCount == kCount && r.pending[29] == kLimitedHealing && r.pending[12] == kSurvivorsPride,
+                  r.pendingCount == kCount && r.pending[29] == kLimitedHealing && r.pending[12] == kSurvivorsPride &&
+                  r.pending[30] == kCouchPotato,
               "and reads back");
         // a file of 1.3.0/1.3.1: no weapons' counters, read with them at 0; one of 1.3.2 keeps 21..30
         const char* old = "{\"format\":1,\"unlocked\":[[9,5]],\"pending\":[],\"counters\":{\"kills\":120,\"heads\":3,"
@@ -167,7 +169,14 @@ int main()
         toJson(r, buf, sizeof(buf));
         check(strstr(buf, "[13,") == nullptr && strstr(buf, "[31,7]") != nullptr && strstr(buf, "\"pending\":[31]"),
               "written without 13");
-        check(kLimitedHealing == 31 && kCount == 30 && kMaxId == 31, "31 in 13's place, 30 in all");
+        check(kLimitedHealing == 31 && kCouchPotato == 32 && kCount == 31 && kMaxId == 32,
+              "31 in 13's place, (OUYA) 32 \"Couch Potato\", 31 known to the core");
+        check(kCouchSeconds == 7200, "\"Couch Potato\" at 2 hours");
+        const char* ouya = "{\"format\":1,\"unlocked\":[[32,9]],\"pending\":[32],\"counters\":{}}";
+        State c;
+        check(fromJson(ouya, strlen(ouya), &c) && c.unlocked(kCouchPotato) && c.pendingCount == 1 &&
+                  c.take() == kCouchPotato,
+              "32 reads and waits to be shown");
     }
     // "Limited Healing": the healing items (cItemMgr::use's: the spray, the green herb and its mixes, the eggs, the fish)
     {

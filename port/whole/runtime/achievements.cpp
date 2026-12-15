@@ -21,6 +21,11 @@
 //                       continue, a retry or a load puts it back with the case; a 3rd in a chapter loses "Limited
 //                       Healing" for this game, so does a chapter with a blocking cheat, and a save of an older
 //                       version past chapter 1-1 cannot earn it (its chapters were never counted)
+//   the play time       (OUYA only, 16.12.2026: "Couch Potato", 32) once a second while the room plays: the game's own
+//                       play time of this game (GetGameTime, main_sub.cpp: the save's play_time and the running part,
+//                       real seconds, what the save screen shows; a continue keeps it, a load brings the save's) at
+//                       2:00:00 or more; as the events: not while a blocking cheat is on or was on since the
+//                       chapter's start (gTaint: it waits for the next chapter), never in a marked game
 //   an enemy's death    EmSetDieCnt (em_set.cpp): every enemy death the game counts for its results ("enemies
 //                       killed"; the animals are never counted). The bosses by their id: the lake's 0x2F "Bigger
 //                       Boat", a giant 0x2B "Giant Slayer", the sewer's creature 0x2C "Pest Control", the old army
@@ -100,6 +105,7 @@
 #include "snd.h"
 
 extern GLOBAL_WK* pG;
+u32 GetGameTime(u32* ret_time, u32* ret_min, u32* ret_sec);  // main_sub.cpp: the play time of this game in seconds
 
 extern "C" {
 void re4_log(const char* fmt, ...);
@@ -156,7 +162,8 @@ const char* kNames[re4achv::kMaxId + 1] = {"",
     "Pest Control", "Old Comrade", "Hunting Season", "Between the Eyes", "Clean Cut", "Ring Time",
     "(retired: Steady Hands)", "Survivor's Pride", "Feeling Blue", "Magpie", "Big Spender", "Fairground Ace",
     "Puppy Love", "Seeing Red", "Standard Issue", "Straight Through", "Red Carpet", "Black Belt", "Three's a Crowd",
-    "Lucky Seven", "Big Bang", "Point Blank", "Long Shot", "Spray and Pray", "Limited Healing"};
+    "Lucky Seven", "Big Bang", "Point Blank", "Long Shot", "Spray and Pray", "Limited Healing",
+    "Couch Potato"};
 
 // "Limited Healing"'s byte in the save block (re4achv::heal*)
 u8& healByte()
@@ -485,6 +492,16 @@ void re4_achv_frame()
     }
     if (gSound.exchange(0) && plays) {
         SndCall(0, 0x13, 0, 0, 0, 0);
+    }
+    // (OUYA) "Couch Potato": the game's play time of this game, once a second (the game's frames: 60 a second)
+    if ((pG->Frame_cnt % 60) == 0 && storyGame() && pG->Rno0 == 3) {
+        u32 h, m, sec;
+        const u32 played = GetGameTime(&h, &m, &sec);
+        if (played >= (u32) re4achv::kCouchSeconds && !marked() && !gTaint) {
+            Locked l;
+            loadOnce();
+            unlocked(re4achv::kCouchPotato, "2 hours of play time in this game");  // once: unlock() is false after
+        }
     }
     if (logOn() || testRoomStart()) {
         // the PC checks: when the overlay could show one (the app asks for a second of play), and with
