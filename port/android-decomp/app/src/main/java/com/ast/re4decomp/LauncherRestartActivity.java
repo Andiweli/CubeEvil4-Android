@@ -1,6 +1,8 @@
 package com.ast.re4decomp;
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Process;
 import android.os.SystemClock;
@@ -37,6 +39,7 @@ public final class LauncherRestartActivity extends Activity {
     // opens again through the new icon's entry as the launcher would open it (AppIcon)
     int icon = getIntent().getIntExtra(AppIcon.NEW_ICON, -1);
     if (icon >= 0 && icon < AppIcon.ALIASES.length) {
+      removeOtherTasks();
       AppIcon.switchTo(this, icon);
       startActivity(AppIcon.launchIntent(this).putExtra(MainActivity.SHOW_LAUNCHER, !toGame)
           .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK));
@@ -47,5 +50,28 @@ public final class LauncherRestartActivity extends Activity {
     finish();
     overridePendingTransition(0, 0);
     Runtime.getRuntime().exit(0);
+  }
+
+  /**
+   * The game's old task goes before the game opens again through the new icon. With the game's process gone that task
+   * stays (its first window, opened by the launcher through the old icon's entry, is kept as a record), and the new
+   * start would take it over (FLAG_ACTIVITY_CLEAR_TASK reuses it). Android's clean-up of the switched-off entry comes
+   * with its "package changed" notice, about a second after the switch, and closes that task with the new game in it
+   * ("disabled-package"; the project owner's Retroid 15.12.2026: back on the launcher after a second; emulator,
+   * Android 13 and 16). A task of its own, started after this, is not touched.
+   */
+  private void removeOtherTasks() {
+    ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+    if (am == null) return;
+    for (ActivityManager.AppTask task : am.getAppTasks()) {
+      try {
+        ActivityManager.RecentTaskInfo info = task.getTaskInfo();
+        @SuppressWarnings("deprecation")
+        int id = Build.VERSION.SDK_INT >= 29 ? info.taskId : info.id;
+        if (id != getTaskId()) task.finishAndRemoveTask();
+      } catch (IllegalArgumentException gone) {
+        // the task went in the meantime
+      }
+    }
   }
 }

@@ -17,9 +17,10 @@ import java.util.List;
  * setting of the app: the menu reads it from there. In the code the icons count from 0 (the menu's order).
  *
  * Switching one off closes every window of a task that the launcher opened through it (seen on Android 16, also with
- * DONT_KILL_APP and with the one-call way of Android 13): so the icon changes only while the game is not running, in
- * LauncherRestartActivity's process after the game's process has gone, which then opens the game again through the
- * new entry, as the launcher would.
+ * DONT_KILL_APP and with the one-call way of Android 13; it comes with Android's "package changed" notice, about a
+ * second later): so the icon changes only while the game is not running, in LauncherRestartActivity's process after
+ * the game's process has gone, which removes the game's old task and then opens the game again through the new entry,
+ * as the launcher would, in a task of its own.
  *
  * The icons are the project owner's pictures only in the flavours with the choice (app/build.gradle,
  * ICON_CHOICE_FLAVOURS: res/values/app_icons.xml of app/src/iconChoice, the table of their order); in the others all

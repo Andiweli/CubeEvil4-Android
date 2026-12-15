@@ -1126,6 +1126,23 @@ unverändert. Drei Punkte des Projektinhabers zum Fotomodus und zum Menü (15.12
       keine), als Vorlage des Texture-Packer-Symbols, im Android-TV-Banner und als OUYA-Kachel.
     - Bilder: `builds\update-1.3.5\icons-final` (Masken DE/EN). Die Originalbilder bessert der Projektinhaber noch aus
       (Übergänge); danach neu erzeugen mit `make_choice_icons.py`, eigener kleiner Commit.
+  - **Neustart nach dem Wechsel** (Fehler auf dem Retroid des Projektinhabers 15.12.2026, Android 13: nach dem
+    Wechsel kurz der Shader-Lader, dann wieder der Android-Launcher; ein Tipp aufs Symbol startete das Spiel normal):
+    Ursache im Emulator bestätigt (Android 13 und 16, Start über das Symbol im Launcher wie beim Inhaber; Event-Log
+    `wm_finish_activity … disabled-package`). Der alte Task des Spiels bleibt nach dem Ende seines Prozesses stehen
+    (sein erstes Fenster, vom Launcher über den alten Eingang geöffnet, bleibt als Eintrag), und der Neustart über den
+    neuen Eingang (`FLAG_ACTIVITY_CLEAR_TASK`) übernahm genau diesen Task. Etwa 1 s nach dem Umschalten kommt Androids
+    „package changed“-Meldung; ihr Aufräumen schließt jeden Task des abgeschalteten Eingangs und damit das neu
+    gestartete Spiel. Behebung: `LauncherRestartActivity.removeOtherTasks` entfernt die alten Tasks der App
+    (`ActivityManager.getAppTasks`, `finishAndRemoveTask`), bevor sie umschaltet; das Spiel öffnet in einem eigenen
+    Task, den das Aufräumen nicht anfasst. Geprüft im Emulator (Android 13 `ce4_api33` und Android 16
+    `CubeEvil4_Phone36`, x86_64-Hülle, Platzhalter-Discs, ein Prüfhaken im Startbildschirm, der den Neustart wie das
+    Menü auslöst, nicht committet): je alle vier Symbole nacheinander und einmal das schon aktive, jedes Mal vom
+    Symbol im Launcher gestartet; das Spiel bleibt (nach 7 s noch vorn), kein `disabled-package` mehr, der richtige
+    Eingang ist an, der Launcher zeigt das neue Symbol; ein späterer Tipp aufs Symbol holt denselben Task zurück
+    (ein Task in den Letzten). Vorher auf beiden Versionen nachgestellt: zurück im Launcher nach ~1 s. **Nicht
+    geprüft:** das Symbol in der Kopfzeile des Menüs im Emulator (kein Spielkern, das Menü öffnet dort nicht; es liest
+    denselben Eingang), echte Geräte, Android 7–12.
 
 ## 1.3.4 (ab 14.12.2026, Branch `update-134` auf 1.3.3 = 6d8a183b)
 
