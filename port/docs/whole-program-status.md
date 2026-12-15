@@ -1066,8 +1066,14 @@ Kern-Build nötig (Patch 0282). Nächster freier Patch 0283.
   (nur im Host-Test), Ashley heilen (kein Raum mit ihr im Lauf), Aufheben mit „Benutzen“, ein ganzes Kapitel
   gespielt, der Retroid/ein Gerät, die Verkaufs-Discs.
 - Bilder für den Projektinhaber: `builds\update-1.3.6\limited-healing\` (Liste gesperrt/freigeschaltet DE/EN, Pop-up;
-  ohne Spieldaten: der Kelch ist die eigene Zeichnung der App). Der sichtbare Teil (App-Liste, Texte) wird erst nach
-  seinem OK committet.
+  ohne Spieldaten: der Kelch ist die eigene Zeichnung der App). OK des Projektinhabers 16.12.2026 („Pictures OK“):
+  App-Teil (Liste, Texte, Test) in d7185d44. Danach geprüft: Kern-Build wie beim Projektinhaber
+  (`whole_build_android.sh --abi all`, „Stand: d7185d44“, armeabi-v7a und arm64-v8a je 0 Fehler, 114 Module, 47 Stubs
+  wie erwartet), core/sideload/car mit diesem Kern gebaut, 316 Unit-Tests ohne Fehler, Lint ohne Befund in den
+  geänderten Dateien, `check_translations.py` ok. Version und Releasetext folgen (1.3.5 oder 1.3.6, Koordinator).
+- OUYA: dieselbe Änderung als 1.3.5-OUYA (versionCode 14) auf `ouya-limited-healing` (29e09cb0 Kern, 0fd1bcc4 App,
+  b5b42965 Version; Abschnitt in `port/docs/ouya-machbarkeit.md` des OUYA-Zweigs), RE4-OUYA per Fast-Forward
+  durch den Koordinator, Kern dort mit `ouya-app.ps1 -PrepareOnly` vorbereitet („Stand: b5b42965“).
 
 ## 1.3.5 (ab 15.12.2026, Branch `update-135` auf 1.3.4 = 2a7c187d)
 
