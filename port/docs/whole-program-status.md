@@ -1030,11 +1030,11 @@ Sprachpaket von rechts nach links, Regeln und Format in `sprachpakete.md` („Ar
   pixelgleich wie vorher. Die Speicherkarten-Frage beim Start bleibt englisch (wie beim Russischen). Nicht
   geprüft: Gerät, Disc 2, Ada/Söldner-Texte, Android-Import der ZIP.
 
-## Erfolg „Limited Healing“ (ab 15.12.2026, Branch `achv-limited-healing` auf 1.3.5 = 0738f46c; Version offen)
+## Erfolg „Limited Healing“ (ab 15.12.2026, Branch `achv-limited-healing` auf 1.3.5 = 0738f46c; in 1.3.5)
 
 Wunsch des Projektinhabers über den Koordinator (15.12.2026): „Steady Hands“ (13) raus, dafür „Limited Healing – Complete
 the game using no more than 2 healing items per chapter“. Unter-Sitzung „Update 1.3.x“ (Worktree `RE4-achvheal`, WSL
-`~/re4-achv`, Läufe in `~/heal`), nur lokal; ob 1.3.5 oder 1.3.6 entscheidet der Koordinator. OUYA unverändert.
+`~/re4-achv`, Läufe in `~/heal`), nur lokal; geht in 1.3.5 (Projektinhaber 16.12.2026). OUYA: 1.3.5-OUYA.
 Kern-Build nötig (Patch 0282). Nächster freier Patch 0283.
 
 - **Patch 0282** (`src/game/item.cpp`, Port-Funktion, kein Fehler des Prototyps): `cItemMgr::use` meldet jeden
@@ -1070,7 +1070,7 @@ Kern-Build nötig (Patch 0282). Nächster freier Patch 0283.
   App-Teil (Liste, Texte, Test) in d7185d44. Danach geprüft: Kern-Build wie beim Projektinhaber
   (`whole_build_android.sh --abi all`, „Stand: d7185d44“, armeabi-v7a und arm64-v8a je 0 Fehler, 114 Module, 47 Stubs
   wie erwartet), core/sideload/car mit diesem Kern gebaut, 316 Unit-Tests ohne Fehler, Lint ohne Befund in den
-  geänderten Dateien, `check_translations.py` ok. Version und Releasetext folgen (1.3.5 oder 1.3.6, Koordinator).
+  geänderten Dateien, `check_translations.py` ok. In 1.3.5 (versionCode 149 bleibt), Zeilen in `v1.3.5.md`.
 - OUYA: dieselbe Änderung als 1.3.5-OUYA (versionCode 14) auf `ouya-limited-healing` (29e09cb0 Kern, 0fd1bcc4 App,
   b5b42965 Version; Abschnitt in `port/docs/ouya-machbarkeit.md` des OUYA-Zweigs), RE4-OUYA per Fast-Forward
   durch den Koordinator, Kern dort mit `ouya-app.ps1 -PrepareOnly` vorbereitet („Stand: b5b42965“).
@@ -1079,8 +1079,10 @@ Kern-Build nötig (Patch 0282). Nächster freier Patch 0283.
 
 versionName 1.3.5, versionCode 149, Releasetext `port/android-decomp/docs/releases/v1.3.5.md`. Unter-Sitzung „Update
 1.3.4“ des Koordinators (Worktree RE4-wt116), nur lokal; RE4-Fixed übernimmt der Koordinator, Push und Tags nur auf
-Wort des Projektinhabers. Nur Java (kein Kern-Build, kein Patch; nächster freier bleibt 0282). OUYA und Windows
-unverändert. Drei Punkte des Projektinhabers zum Fotomodus und zum Menü (15.12.2026):
+Wort des Projektinhabers. Bis 0738f46c nur Java; mit „Limited Healing“ (Entscheidung des Projektinhabers 16.12.2026:
+„limited healing soll in 1.3.5“, Branch `achv-limited-healing`, eigener Abschnitt oben) **Kern-Build nötig** (Patch
+0282; nächster freier 0283). OUYA: 1.3.5-OUYA eigens (siehe dort), Windows unverändert. Drei Punkte des
+Projektinhabers zum Fotomodus und zum Menü (15.12.2026):
 
 - **Fotomodus: rechter Stick dreht wieder seitwärts** („Im Fotomodus geht das Drehen mit R3 links/rechts nicht
   mehr“). Seit 1.2.2 (f28386c4, „Turn Leon with mouse / look area“ auch mit dem rechten Stick) nimmt `CoreInput.pad()`
@@ -1207,6 +1209,9 @@ unverändert. Drei Punkte des Projektinhabers zum Fotomodus und zum Menü (15.12
   gewählte Knöpfe, Gold, ausgegraute Knöpfe, der gedrückte Zustand (Oliv mit Goldrand, nicht der Fokus-Look). OUYA:
   Fokus ist dort ein weißer Rahmen, nichts geändert. Bilder: `builds\update-1.3.5\fokus-oliv\oliv-varianten-de.png`
   und `oliv-ausgegraut-de.png` (O1 #65634c, O2 #6e6b51, O3 #77664b); verworfenes Grau in `fokus-grau\`.
+- **Erfolg „Limited Healing“ statt „Steady Hands“** (Entscheidung des Projektinhabers 16.12.2026, in 1.3.5): Id 31 an
+  der Stelle von 13, 13 stillgelegt, weiter 30; Patch 0282 (Kern-Build). Commits 0ff3c18b (Kern), d7185d44 (App),
+  Einzelheiten und Prüfungen im Abschnitt „Erfolg „Limited Healing““. Releasetext: New und Changed je eine Zeile.
 
 ## 1.3.4 (ab 14.12.2026, Branch `update-134` auf 1.3.3 = 6d8a183b)
 
