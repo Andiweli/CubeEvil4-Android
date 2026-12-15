@@ -790,8 +790,6 @@
     <string name="ingame_achv_11_text">चाकू से 25 दुश्मनों को हराएँ</string>
     <string name="ingame_achv_12">रिंग का समय</string>
     <string name="ingame_achv_12_text">सुपलेक्स से 10 दुश्मनों को पटकें</string>
-    <string name="ingame_achv_13">स्थिर हाथ</string>
-    <string name="ingame_achv_13_text">कम से कम 80 प्रतिशत निशाने के साथ एक अध्याय पूरा करें (कम से कम 30 गोलियाँ)</string>
     <string name="ingame_achv_14">उत्तरजीवी का गर्व</string>
     <string name="ingame_achv_14_text">5 या कम कंटिन्यू के साथ मुख्य कहानी पूरी करें</string>
     <string name="ingame_achv_15">नीला ही नीला</string>
@@ -826,6 +824,8 @@
     <string name="ingame_achv_29_text">राइफ़ल से 50 दुश्मनों को हराएँ</string>
     <string name="ingame_achv_30">गोलियों की बौछार</string>
     <string name="ingame_achv_30_text">TMP से 50 दुश्मनों को हराएँ</string>
+    <string name="ingame_achv_31">सीमित इलाज</string>
+    <string name="ingame_achv_31_text">हर अध्याय में 2 से ज़्यादा उपचार आइटम इस्तेमाल किए बिना गेम पूरा करें</string>
     <!-- MANAGEMENT -> App icon (1.3.5) -->
     <string name="ingame_app_icon">ऐप आइकन</string>
     <string name="ingame_app_icon_help">होम स्क्रीन पर CubeEvil4 का आइकन। इसे बदलने के लिए गेम फिर से शुरू होता है; नया आइकन दिखाने में लॉन्चर को थोड़ा समय लग सकता है।</string>

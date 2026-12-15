@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
@@ -56,7 +57,7 @@ import org.robolectric.shadows.ShadowLooper;
 public class AchievementsTest {
   // (dates in December 2026)
   static final String SAMPLE = "{\"format\":1,\"unlocked\":[[1,1796500000],[2,1796600000],[5,1796700000],[9,1796800000],"
-      + "[13,1796850000],[16,1796900000],[19,1797000000]],\"pending\":[],\"counters\":{\"kills\":100,\"heads\":37,\"knife\":12,"
+      + "[31,1796850000],[16,1796900000],[19,1797000000]],\"pending\":[],\"counters\":{\"kills\":100,\"heads\":37,\"knife\":12,"
       + "\"suplex\":4,\"treasures\":30,\"spent\":213450,\"medals\":9},\"paused\":0,\"marked\":0}";
 
   @Before public void clean() {
@@ -100,9 +101,9 @@ public class AchievementsTest {
     assertNull(Achievements.parse("{\"format\":2,\"unlocked\":[]}"));
     assertNull(Achievements.parse(null));
     assertNull(Achievements.parse("hello"));
-    // numbers outside 1..30 are left out
+    // numbers outside 1..31 and the retired 13 are left out
     Achievements.State more = Achievements.parse(
-        "{\"format\":1,\"unlocked\":[[0,5],[31,5],[3,7],[27,9]],\"counters\":{\"w_handcannon\":12}}");
+        "{\"format\":1,\"unlocked\":[[0,5],[32,5],[13,6],[3,7],[27,9]],\"counters\":{\"w_handcannon\":12}}");
     assertEquals(2, more.unlocked());
     assertEquals(9L, more.when[27]);
     assertEquals(12L, more.counter("w_handcannon"));
@@ -112,11 +113,14 @@ public class AchievementsTest {
   @Test public void theThirtyAreAsDecided() {
     assertEquals(30, Achievements.ALL.length);
     assertEquals(30, Achievements.COUNT);
+    assertEquals(31, Achievements.MAX_ID);
     int secret = 0, hard = 0;
     int[] groups = new int[Achievements.GROUP_NAMES.length];
     for (int i = 0; i < Achievements.ALL.length; i++) {
       Achievements.Def d = Achievements.ALL[i];
-      assertEquals(i + 1, d.id);
+      // in the order of their numbers, "Limited Healing" (31) in the retired 13's place
+      assertEquals(i == 12 ? 31 : i + 1, d.id);
+      assertSame(d, Achievements.def(d.id));
       if (d.secret) secret++;
       if (d.hard) hard++;
       groups[d.group]++;
@@ -143,6 +147,46 @@ public class AchievementsTest {
       assertEquals(counters[k], Achievements.COUNTERS[7 + k]);
     }
     assertEquals(17, Achievements.COUNTERS.length);
+  }
+
+  // (15.12.2026, the project owner through the coordinator: "steady hands nimm raus stattdessen") "Limited Healing" (31)
+  // in "Steady Hands"' (13) place: red, not secret, no counter; an old unlock of 13 is ignored everywhere
+  @Test public void limitedHealingTakesSteadyHandsPlace() {
+    assertNull(Achievements.def(13));
+    assertNull(Achievements.def(32));
+    Achievements.Def d = Achievements.def(31);
+    assertEquals(Achievements.SKILL, d.group);
+    assertTrue(d.hard);
+    assertFalse(d.secret);
+    assertNull(d.counter);
+    assertEquals(0, d.goal);
+    assertEquals(R.string.ingame_achv_31, d.name);
+    assertEquals(R.string.ingame_achv_31_text, d.text);
+    assertEquals(12, Achievements.ALL[11].id);
+    assertEquals(31, Achievements.ALL[12].id);
+    assertEquals(14, Achievements.ALL[13].id);
+    // an old file (the core's, or a ZIP of "Export Player Data") with 13 unlocked
+    String old = "{\"format\":1,\"unlocked\":[[12,50],[13,60],[14,70]],\"pending\":[13],\"counters\":{\"kills\":5}}";
+    Achievements.State s = Achievements.parse(old);
+    assertEquals(2, s.unlocked());
+    assertEquals(0L, s.when[13]);
+    assertEquals(14, s.last());
+    String text = Achievements.toJson(s);
+    assertFalse(text, text.contains("[13,"));
+    assertTrue(text, text.startsWith("{\"format\":1,\"unlocked\":[[12,50],[14,70]],"));
+    // an import of that ZIP takes nothing away, adds no 13
+    String joined = Achievements.merge("{\"format\":1,\"unlocked\":[[31,80]],\"counters\":{}}", old);
+    assertFalse(joined, joined.contains("[13,"));
+    Achievements.State j = Achievements.parse(joined);
+    assertEquals(3, j.unlocked());
+    assertEquals(80L, j.when[31]);
+    assertTrue(Achievements.isFile(old.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+    // all 30 unlocked: 30 / 30
+    StringBuilder all = new StringBuilder("{\"format\":1,\"unlocked\":[");
+    for (int id = 1; id <= 31; id++) all.append(id == 1 ? "" : ",").append('[').append(id).append(",5]");
+    Achievements.State full = Achievements.parse(all.append("],\"counters\":{}}").toString());
+    assertEquals(30, full.unlocked());
+    assertEquals(31, full.last());
   }
 
   @Test public void anImportTakesNothingAway() {
@@ -520,7 +564,7 @@ public class AchievementsTest {
 
   // (1.3.2, pictures for the project owner) the weapons' group: some unlocked, the others on the way
   static final String WEAPON_SAMPLE = "{\"format\":1,\"unlocked\":[[1,1796500000],[2,1796600000],[5,1796700000],"
-      + "[9,1796800000],[13,1796850000],[16,1796900000],[19,1797000000],[21,1797100000],[27,1797105000],[28,1797110000]],"
+      + "[9,1796800000],[31,1796850000],[16,1796900000],[19,1797000000],[21,1797100000],[27,1797105000],[28,1797110000]],"
       + "\"pending\":[],"
       + "\"counters\":{\"kills\":212,\"heads\":37,\"knife\":12,\"suplex\":4,\"treasures\":30,\"spent\":213450,\"medals\":9,"
       + "\"w_handgun\":50,\"w_punisher\":12,\"w_red9\":31,\"w_blacktail\":0,\"w_matilda\":0,\"w_killer7\":7,"
@@ -554,6 +598,39 @@ public class AchievementsTest {
         picture(body, 737, new File(folder, language + "-list-page-737dp.png"), 0);
       } finally {
         Locale.setDefault(Locale.US);
+      }
+    }
+  }
+
+  // (15.12.2026, pictures for the project owner) "Limited Healing" locked and unlocked on the list page
+  @Test public void limitedHealingAsPictures() throws Exception {
+    String folder = System.getenv("RE4_ACHV_HEAL_SHOTS");
+    Assume.assumeTrue(folder != null && !folder.isEmpty());
+    discChalice();
+    String locked = WEAPON_SAMPLE.replace("[31,1796850000],", "");
+    String only = System.getenv("RE4_ACHV_MENU_LANGUAGES");
+    String[] languages = only != null && !only.isEmpty() ? only.split(",") : new String[] {"de", "en"};
+    for (String language : languages) {
+      for (int open = 0; open < 2; open++) {
+        CoreMenuLayoutTest.Bridge.achievementsJson = open == 1 ? WEAPON_SAMPLE : locked;
+        try (var controller = Robolectric.buildActivity(Activity.class).create()) {
+          Activity activity = controller.get();
+          Configuration config = new Configuration(activity.getResources().getConfiguration());
+          config.setLocale(Locale.forLanguageTag(language));
+          activity.getResources().updateConfiguration(config, activity.getResources().getDisplayMetrics());
+          CoreMenuLayoutTest.setVersion(activity, "1.3.6");
+          Locale.setDefault(Locale.forLanguageTag(language));
+          CoreMenu menu = menu(activity);
+          Field rootField = CoreMenu.class.getDeclaredField("root");
+          rootField.setAccessible(true);
+          ((View) rootField.get(menu)).setLayoutDirection(config.getLayoutDirection());
+          ViewGroup body = body(menu);
+          show(menu, 8);
+          String name = language + "-list-page-737dp-" + (open == 1 ? "unlocked" : "locked") + ".png";
+          picture(body, 737, new File(folder, name), 0);
+        } finally {
+          Locale.setDefault(Locale.US);
+        }
       }
     }
   }

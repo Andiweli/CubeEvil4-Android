@@ -796,8 +796,6 @@
     <string name="ingame_achv_11_text">Победите 25 врагов ножом</string>
     <string name="ingame_achv_12">На ринг</string>
     <string name="ingame_achv_12_text">Бросьте 10 врагов суплексом</string>
-    <string name="ingame_achv_13">Твёрдая рука</string>
-    <string name="ingame_achv_13_text">Пройдите главу с 80 процентами попаданий или больше (не меньше 30 выстрелов)</string>
     <string name="ingame_achv_14">Гордость выжившего</string>
     <string name="ingame_achv_14_text">Пройдите основной сюжет, продолжив игру не больше 5 раз</string>
     <string name="ingame_achv_15">Синева</string>
@@ -832,6 +830,8 @@
     <string name="ingame_achv_29_text">Победите 50 врагов из винтовки</string>
     <string name="ingame_achv_30">Шквал огня</string>
     <string name="ingame_achv_30_text">Победите 50 врагов из TMP</string>
+    <string name="ingame_achv_31">Ограниченное лечение</string>
+    <string name="ingame_achv_31_text">Пройдите игру, используя не больше 2 лечебных предметов за главу</string>
     <!-- MANAGEMENT -> App icon (1.3.5) -->
     <string name="ingame_app_icon">Значок приложения</string>
     <string name="ingame_app_icon_help">Значок CubeEvil4 на главном экране. Для смены игра перезапустится; лаунчеру может понадобиться немного времени, чтобы показать новый значок.</string>

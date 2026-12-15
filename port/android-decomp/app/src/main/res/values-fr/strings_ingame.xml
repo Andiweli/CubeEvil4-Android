@@ -795,8 +795,6 @@
     <string name="ingame_achv_11_text">Vainquez 25 ennemis au couteau</string>
     <string name="ingame_achv_12">Sur le ring</string>
     <string name="ingame_achv_12_text">Projetez 10 ennemis d’un suplex</string>
-    <string name="ingame_achv_13">Main sûre</string>
-    <string name="ingame_achv_13_text">Terminez un chapitre avec 80 pour cent de tirs réussis ou plus (au moins 30 tirs)</string>
     <string name="ingame_achv_14">Fierté du survivant</string>
     <string name="ingame_achv_14_text">Terminez l’histoire principale avec 5 continues ou moins</string>
     <string name="ingame_achv_15">Grand bleu</string>
@@ -831,6 +829,8 @@
     <string name="ingame_achv_29_text">Vainquez 50 ennemis au fusil</string>
     <string name="ingame_achv_30">Tirer dans le tas</string>
     <string name="ingame_achv_30_text">Vainquez 50 ennemis avec le TMP</string>
+    <string name="ingame_achv_31">Soins limités</string>
+    <string name="ingame_achv_31_text">Terminez le jeu en utilisant au plus 2 objets de soin par chapitre</string>
     <!-- MANAGEMENT -> App icon (1.3.5) -->
     <string name="ingame_app_icon">Icône de l’app</string>
     <string name="ingame_app_icon_help">L’icône de CubeEvil4 sur votre écran d’accueil. Le jeu redémarre pour la changer\u00A0; votre lanceur peut mettre un instant à afficher la nouvelle icône.</string>

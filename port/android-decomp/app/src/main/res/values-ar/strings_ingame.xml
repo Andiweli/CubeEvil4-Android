@@ -807,8 +807,6 @@
     <string name="ingame_achv_11_text">اهزم 25 عدوًا بالسكين</string>
     <string name="ingame_achv_12">إلى الحلبة</string>
     <string name="ingame_achv_12_text">اطرح 10 أعداء بحركة سوبلكس</string>
-    <string name="ingame_achv_13">يد ثابتة</string>
-    <string name="ingame_achv_13_text">أنهِ فصلًا بإصابة 80 بالمئة من الطلقات أو أكثر (30 طلقة على الأقل)</string>
     <string name="ingame_achv_14">فخر الناجي</string>
     <string name="ingame_achv_14_text">أنهِ القصة الرئيسية بخمس متابعات أو أقل</string>
     <string name="ingame_achv_15">الأزرق كله</string>
@@ -843,6 +841,8 @@
     <string name="ingame_achv_29_text">اهزم 50 عدوًا بالبندقية</string>
     <string name="ingame_achv_30">وابل الرصاص</string>
     <string name="ingame_achv_30_text">اهزم 50 عدوًا بسلاح ‏TMP</string>
+    <string name="ingame_achv_31">علاج محدود</string>
+    <string name="ingame_achv_31_text">أكمل اللعبة دون استخدام أكثر من عنصرَي علاج في كل فصل</string>
     <!-- MANAGEMENT -> App icon (1.3.5) -->
     <string name="ingame_app_icon">أيقونة التطبيق</string>
     <string name="ingame_app_icon_help">أيقونة CubeEvil4 على شاشتك الرئيسية. يُعاد تشغيل اللعبة لتغييرها، وقد يحتاج المشغّل لحظة حتى يعرض الأيقونة الجديدة.</string>

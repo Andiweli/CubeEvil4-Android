@@ -14,15 +14,17 @@ import java.util.regex.Pattern;
  * The own achievements (1.3.0; the project owner's decision of 11.12.2026: the 20 of the proposal, the game look for the
  * overlay, the list page, his rules; the cheats of PLAYER, WEAPONS and GENERAL & INVENTORY pause them, Steady aim too,
  * the costumes and ENEMIES AND WORLD not: runtime/achievements_state.h cheatsBlock; 1.3.2, his decision of 12.12.2026:
- * ten more, 50 enemies with each of ten weapons, the group "Weapons" two to a row, 30 in all). The core counts and
- * unlocks them (runtime/achievements.cpp, patches 0279 and 0280) and keeps them in the data folder (achievements.json,
+ * ten more, 50 enemies with each of ten weapons, the group "Weapons" two to a row, 30 in all; 15.12.2026: "Steady
+ * Hands" (13) retired, "Limited Healing" (31) in its place, still 30). The core counts and
+ * unlocks them (runtime/achievements.cpp, patches 0279, 0280 and 0282) and keeps them in the data folder (achievements.json,
  * never in a save); this
  * class knows their names, texts, groups and goals and reads the core's state (CoreBridge.achievementsState) for the
  * menu (CoreMenu: the main page's section, the list page) and the overlay (AchievementOverlay). The texts are the app
  * menu's (strings_ingame.xml, the device's language); the names are our own.
  */
 final class Achievements {
-  static final int COUNT = 30;
+  /** How many there are ("n / 30"); MAX_ID the highest number (13 is retired: an old unlock of it is ignored). */
+  static final int COUNT = 30, MAX_ID = 31;
   /** The file in the data folder (the game's root), the core's; PlayerBackup carries it, PlayerWipe deletes it. */
   static final String FILE = "achievements.json";
   /** The app's switches (GAME_PREFS): the overlay, its sound (the game's treasure chime); both on by default. */
@@ -33,7 +35,7 @@ final class Achievements {
       R.string.ingame_achv_group_skill, R.string.ingame_achv_group_collecting, R.string.ingame_achv_group_special,
       R.string.ingame_achv_group_weapons};
 
-  /** One achievement: its number (1..30), group, hard (the red chalice), secret ("???" until unlocked), counter and goal
+  /** One achievement: its number (1..31 without 13), group, hard (the red chalice), secret ("???" until unlocked), counter and goal
    *  (null, 0: none), name and text. */
   static final class Def {
     final int id, group;
@@ -48,7 +50,8 @@ final class Achievements {
     }
   }
 
-  /** In the order of their numbers (the core's runtime/achievements_state.h). */
+  /** In the list's order: the order of their numbers (the core's runtime/achievements_state.h), "Limited Healing" (31)
+   *  in the retired "Steady Hands"' place. */
   static final Def[] ALL = {
       new Def(1, PROGRESS, false, false, null, 0, R.string.ingame_achv_1, R.string.ingame_achv_1_text),
       new Def(2, PROGRESS, false, false, null, 0, R.string.ingame_achv_2, R.string.ingame_achv_2_text),
@@ -62,7 +65,7 @@ final class Achievements {
       new Def(10, SKILL, false, false, "heads", 50, R.string.ingame_achv_10, R.string.ingame_achv_10_text),
       new Def(11, SKILL, false, false, "knife", 25, R.string.ingame_achv_11, R.string.ingame_achv_11_text),
       new Def(12, SKILL, false, false, "suplex", 10, R.string.ingame_achv_12, R.string.ingame_achv_12_text),
-      new Def(13, SKILL, true, false, null, 0, R.string.ingame_achv_13, R.string.ingame_achv_13_text),
+      new Def(31, SKILL, true, false, null, 0, R.string.ingame_achv_31, R.string.ingame_achv_31_text),
       new Def(14, SKILL, true, false, null, 0, R.string.ingame_achv_14, R.string.ingame_achv_14_text),
       new Def(15, COLLECTING, false, false, "medals", 15, R.string.ingame_achv_15, R.string.ingame_achv_15_text),
       new Def(16, COLLECTING, false, false, "treasures", 30, R.string.ingame_achv_16, R.string.ingame_achv_16_text),
@@ -82,19 +85,23 @@ final class Achievements {
       new Def(30, WEAPONS, false, false, "w_tmp", 50, R.string.ingame_achv_30, R.string.ingame_achv_30_text),
   };
 
-  static Def def(int id) { return id >= 1 && id <= COUNT ? ALL[id - 1] : null; }
+  /** The achievement with number `id`; null for none (the retired 13, out of 1..31). */
+  static Def def(int id) {
+    for (Def d : ALL) if (d.id == id) return d;
+    return null;
+  }
 
   /** The core's state (the file's text with "paused" and "marked"). */
   static final class State {
     /** The unlock's time of each (index = number, seconds since 1970), 0: locked. */
-    final long[] when = new long[COUNT + 1];
+    final long[] when = new long[MAX_ID + 1];
     final java.util.Map<String, Long> counters = new java.util.HashMap<>();
     /** A cheat blocks them now; the game is marked (a one-time cheat button, the debug menu or a debug start). */
     boolean paused, marked;
 
     int unlocked() {
       int n = 0;
-      for (int id = 1; id <= COUNT; id++) if (when[id] != 0) n++;
+      for (Def d : ALL) if (when[d.id] != 0) n++;
       return n;
     }
 
@@ -106,7 +113,9 @@ final class Achievements {
     /** The last one unlocked (0: none). */
     int last() {
       int best = 0;
-      for (int id = 1; id <= COUNT; id++) if (when[id] != 0 && (best == 0 || when[id] >= when[best])) best = id;
+      for (int id = 1; id <= MAX_ID; id++) {
+        if (def(id) != null && when[id] != 0 && (best == 0 || when[id] >= when[best])) best = id;
+      }
       return best;
     }
   }
@@ -128,7 +137,7 @@ final class Achievements {
         while (m.find()) {
           int id = parseInt(m.group(1));
           long when = parseLong(m.group(2));
-          if (id >= 1 && id <= COUNT && when > 0) s.when[id] = when;
+          if (def(id) != null && when > 0) s.when[id] = when;
         }
       }
     }
@@ -178,8 +187,8 @@ final class Achievements {
   static String toJson(State s) {
     StringBuilder t = new StringBuilder("{\"format\":1,\"unlocked\":[");
     boolean first = true;
-    for (int id = 1; id <= COUNT; id++) {
-      if (s.when[id] == 0) continue;
+    for (int id = 1; id <= MAX_ID; id++) {
+      if (s.when[id] == 0 || def(id) == null) continue;
       t.append(first ? "" : ",").append('[').append(id).append(',').append(s.when[id]).append(']');
       first = false;
     }
@@ -199,7 +208,7 @@ final class Achievements {
     State a = parse(now), b = parse(in);
     if (b == null) return null;
     if (a == null) a = new State();
-    for (int id = 1; id <= COUNT; id++) {
+    for (int id = 1; id <= MAX_ID; id++) {
       if (b.when[id] != 0 && (a.when[id] == 0 || b.when[id] < a.when[id])) a.when[id] = b.when[id];
     }
     for (String c : COUNTERS) a.counters.put(c, Math.max(a.counter(c), b.counter(c)));
