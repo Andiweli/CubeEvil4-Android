@@ -1412,6 +1412,8 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     @Override public void touchControlsHidden(boolean hidden) {
       if (touchControls != null) touchControls.view().setVisibility(hidden ? View.GONE : View.VISIBLE);
     }
+
+    @Override public void photoInput(boolean on) { input.setPhotoMode(on); }
   };
 
   private void openMenu() {

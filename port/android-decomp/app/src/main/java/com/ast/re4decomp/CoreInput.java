@@ -462,6 +462,15 @@ public final class CoreInput {
     stickTurn = 0;
   }
 
+  /**
+   * Photo mode is on (PhotoMode; 1.3.5, the project owner's test of 15.12.2026: the right stick no longer turned its
+   * camera sideways, since 1.2.2 "Turn Leon" took the stick's x for Leon). Its free camera gets the sticks, L and R as
+   * the controller has them: no turn of Leon by the right stick, no aiming of "Move and aim", "Controller aim with" or
+   * the alternate controls, no latching of L, R or B (the latches keep their state for the game after it).
+   */
+  private boolean photo;
+  public void setPhotoMode(boolean on) { photo = on; }
+
   /** A controller's right stick held sideways as Leon's turn, radians a second (left positive); 0: none. Any thread. */
   public float stickTurnRate() { return stickTurn; }
 
@@ -929,7 +938,7 @@ public final class CoreInput {
       if ((kept & GC_R) != 0) padR = 1f;
       padB |= (kept & GC_B) != 0;
     }
-    if (latchLR) {
+    if (latchLR && !photo) {
       boolean downL = padL >= (pressedL ? LATCH_RELEASE : LATCH_PRESS);
       boolean downR = padR >= (pressedR ? LATCH_RELEASE : LATCH_PRESS);
       if (downL && !pressedL) latchedL = !latchedL;
@@ -951,31 +960,31 @@ public final class CoreInput {
       d.mapped = bits;
       padB |= (bits & GC_B) != 0;
     }
-    if (latchB) {
+    if (latchB && !photo) {
       if (padB && !pressedB) latchedB = !latchedB;
       pressedB = padB;
       padB = latchedB;
     }
     // the alternate controls aim with the right stick while L1 or L2 holds a weapon ready (on any
     // device: the built-in controller may report the trigger and the sticks apart)
-    boolean aiming = alternate
+    boolean aiming = !photo && alternate
         && (Math.round(padL * 255f) >= TRIGGER_PRESSED || Math.round(padR * 255f) >= TRIGGER_PRESSED);
     // touch aiming: L or R held, on the touch controls or any controller
     Device touchDevice = devices.get(TOUCH);
-    boolean touchAiming = touchAim != AIM_MOVE_STICK
+    boolean touchAiming = !photo && touchAim != AIM_MOVE_STICK
         && (touchDevice != null && (touchDevice.l2Key || touchDevice.r2Key)
             || Math.round(padL * 255f) >= TRIGGER_PRESSED || Math.round(padR * 255f) >= TRIGGER_PRESSED);
     if (!touchAiming) swipeX = swipeY = 0;  // a swipe left over from the aim before turns nothing
     // L or R held (a weapon or the knife ready): the touch move stick keeps its plain way (touchWalk)
-    boolean weaponReady = touchDevice != null && (touchDevice.l2Key || touchDevice.r2Key)
-        || Math.round(padL * 255f) >= TRIGGER_PRESSED || Math.round(padR * 255f) >= TRIGGER_PRESSED;
+    boolean weaponReady = !photo && (touchDevice != null && (touchDevice.l2Key || touchDevice.r2Key)
+        || Math.round(padL * 255f) >= TRIGGER_PRESSED || Math.round(padR * 255f) >= TRIGGER_PRESSED);
     this.touchAiming = touchAiming;
     // "Move and aim": with a weapon ready the left sticks walk Leon (moveX, moveY) and keep off the main stick; a
     // controller aims with its right stick ("Controller aim with: Right Stick", or the alternate controls)
     final boolean moving = weaponReady && moveAimActive();
     final boolean rightAim = weaponReady && controllerAim == CONTROLLER_AIM_RIGHT;
     // (1.2.2) "Turn Leon with mouse / look area": a controller's right stick sideways turns Leon, not the camera
-    final boolean stickTurns = bodyTurn && !weaponReady && !aiming && !menu;
+    final boolean stickTurns = bodyTurn && !weaponReady && !aiming && !menu && !photo;
     float turnStick = 0;
     float mvX = 0, mvY = 0;
     int buttons = padB ? GC_B : 0;

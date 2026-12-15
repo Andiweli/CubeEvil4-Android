@@ -42,6 +42,8 @@ final class PhotoMode {
     void releaseAll();
     /** The touch controls hidden (photo mode) or back. */
     void touchControlsHidden(boolean hidden);
+    /** Photo mode on or off for the controllers' input (CoreInput.setPhotoMode: the sticks as they are). */
+    void photoInput(boolean on);
   }
 
   static final int HUD = 1, LEON = 2, PARTNER = 4, ENEMIES = 8;
@@ -122,6 +124,7 @@ final class PhotoMode {
     moveId = lookId = riseId = -1;
     view.setVisibility(View.GONE);
     host.touchControlsHidden(false);
+    host.photoInput(false);
     host.releaseAll();
     Log.i(TAG, "photo mode: " + why);
   }
@@ -129,6 +132,7 @@ final class PhotoMode {
   private void on() {
     state = 2;
     onAt = SystemClock.uptimeMillis();
+    host.photoInput(true);
     int[] p = host.pad();
     lastButtons = p[0];
     lastL = (p[0] & CoreInput.GC_L) != 0 || p[5] > 127;
