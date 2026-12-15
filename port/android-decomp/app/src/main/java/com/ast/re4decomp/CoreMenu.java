@@ -250,10 +250,9 @@ final class CoreMenu extends Dialog {
    *  runtime/cheats.cpp, patch 0233): the laser sight and the scope do not sway. */
   static final int STEADY_AIM_BIT = 1 << 31;
   private static final int PANEL = 0xff191f1c, SURFACE = 0xff222a25, BORDER = 0xff414b41;
-  // GOLD and ACTIVE (a selected or pressed button) in the sepia of the app icon (1.3.4, the project owner's choice of
-  // 14.12.2026, "Variante 2": GOLD the hue of the cube's light edges, as light as before; ACTIVE the brown of the
-  // icon's dark rim; every contrast as before or better); until 1.3.3 the gold 0xffd7bc7d and the olive 0xff45432e
-  static final int INK = 0xfff0eee5, MUTED = 0xffa6afa3, GOLD = 0xffe4b882, ACTIVE = 0xff583c28;
+  // GOLD and ACTIVE (a selected or pressed button): the gold and the olive of 1.3.3 again since 1.3.5 (the project
+  // owner's wish of 15.12.2026); 1.3.4 only had them in the sepia of its cube icon (GOLD 0xffe4b882, ACTIVE 0xff583c28)
+  static final int INK = 0xfff0eee5, MUTED = 0xffa6afa3, GOLD = 0xffd7bc7d, ACTIVE = 0xff45432e;
   /** The text of a button that cannot be used now (greyed, as always). */
   static final int GREYED = 0xff70796f;
   private final Host host;

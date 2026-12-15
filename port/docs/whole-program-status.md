@@ -1143,6 +1143,14 @@ unverändert. Drei Punkte des Projektinhabers zum Fotomodus und zum Menü (15.12
     (ein Task in den Letzten). Vorher auf beiden Versionen nachgestellt: zurück im Launcher nach ~1 s. **Nicht
     geprüft:** das Symbol in der Kopfzeile des Menüs im Emulator (kein Spielkern, das Menü öffnet dort nicht; es liest
     denselben Eingang), echte Geräte, Android 7–12.
+- **Menüfarben wieder wie 1.3.3** (Wunsch des Projektinhabers 15.12.2026: „die highlightfarben des ingame menus wieder
+  … auf jene, die vor der gestrigen icon-tausch orgie genutzt waren“): die Werte von 1a31dee6 zurück, `CoreMenu.GOLD`
+  0xffd7bc7d (statt 0xffe4b882), `CoreMenu.ACTIVE` 0xff45432e, das Oliv (statt 0xff583c28), `FocusLook.FILL`
+  0xff7d661c (statt 0xff89602f), `FocusLook.EDGE` bleibt = `CoreMenu.GOLD`, `BenchmarkFlow` nimmt weiter
+  `CoreMenu.GOLD` (derselbe Wert wie seine alte Kopie). Die Sepia gab es also nur in 1.3.4. Unverändert: die
+  ausgegrauten Knöpfe (e829789e), die Symbolzeile, das Symbol in der Kopfzeile. `FocusLookTest` (gegen
+  `CoreMenu.ACTIVE`) unverändert grün, 8/8. Bild vorher/nachher: `builds\update-1.3.5\menuefarben\vorher-nachher-de.png`.
+  OUYA: eigener Commit auf `ouya-potatomode` (die Werte von 441a16bf zurück).
 
 ## 1.3.4 (ab 14.12.2026, Branch `update-134` auf 1.3.3 = 6d8a183b)
 

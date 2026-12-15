@@ -33,9 +33,9 @@ import android.widget.Button;
  */
 final class FocusLook {
   /** The focus: the golden fill (L 44, left alone by force dark; the menu's ink on it 4.8 : 1) and the edge, the menu's
-   *  gold (FocusLookTest); since 1.3.4 both in the app icon's sepia (CoreMenu.GOLD; until 1.3.3 0xff7d661c and
-   *  0xffd7bc7d). */
-  static final int FILL = 0xff89602f, EDGE = CoreMenu.GOLD;
+   *  gold (FocusLookTest); as in 1.3.3 again since 1.3.5 (the project owner's wish of 15.12.2026; 1.3.4 only had the
+   *  sepia fill 0xff89602f with its gold 0xffe4b882). */
+  static final int FILL = 0xff7d661c, EDGE = CoreMenu.GOLD;
   /** The edge's width and the corners as the menu's buttons. */
   static final int EDGE_DP = 2, RADIUS_DP = 6;
   /** The text on a focused button (the menu's ink). */
