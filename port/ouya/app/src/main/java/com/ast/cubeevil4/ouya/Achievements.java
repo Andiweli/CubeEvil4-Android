@@ -24,11 +24,15 @@ import java.util.regex.Pattern;
  * in the file (an import from the main app keeps it, an export gives it back), it is only never shown or counted here.
  * 1.3.2-OUYA (the main app's 1.3.2, the owner's decision of 12.12.2026): ten more, 50 enemies with each of ten weapons
  * (21..30, patch 0280: Leon's own hits), the group "Weapons" two to a row, the Handcannon's with the red chalice; 29 on
- * the OUYA.
+ * the OUYA. 1.3.5-OUYA (the main app's change, the owner's decision of 15./16.12.2026): "Limited Healing" (31, patch
+ * 0282) in "Steady Hands"' (13) place; 13 is retired: an old unlock of it is dropped when read, so it is never shown,
+ * counted, exported or imported. Still 29 on the OUYA.
  */
 final class Achievements {
-    /** The core's numbers 1..30 (runtime/achievements_state.h): the arrays' size. */
-    static final int COUNT = 30;
+    /** The core's highest number (runtime/achievements_state.h kMaxId, 1..31): the arrays' size. */
+    static final int COUNT = 31;
+    /** "Steady Hands", retired (1.3.5-OUYA): never read, written or shown. */
+    static final int RETIRED = 13;
     /** "Seeing Red", the main app's Berserker one: not on the OUYA. */
     static final int BERSERKER = 20;
     /** The OUYA's own: "x / 29" (the core's 30 without "Seeing Red"). */
@@ -66,7 +70,8 @@ final class Achievements {
         }
     }
 
-    /** The OUYA's 29 in the order of their numbers (the core's runtime/achievements_state.h), without 20. */
+    /** The OUYA's 29 in the order of their numbers (the core's runtime/achievements_state.h), without 20, "Limited
+     *  Healing" (31) in the retired 13's place. */
     static final Def[] ALL = {
             new Def(1, PROGRESS, false, false, null, 0, R.string.ingame_achv_1, R.string.ingame_achv_1_text),
             new Def(2, PROGRESS, false, false, null, 0, R.string.ingame_achv_2, R.string.ingame_achv_2_text),
@@ -80,7 +85,7 @@ final class Achievements {
             new Def(10, SKILL, false, false, "heads", 50, R.string.ingame_achv_10, R.string.ingame_achv_10_text),
             new Def(11, SKILL, false, false, "knife", 25, R.string.ingame_achv_11, R.string.ingame_achv_11_text),
             new Def(12, SKILL, false, false, "suplex", 10, R.string.ingame_achv_12, R.string.ingame_achv_12_text),
-            new Def(13, SKILL, true, false, null, 0, R.string.ingame_achv_13, R.string.ingame_achv_13_text),
+            new Def(31, SKILL, true, false, null, 0, R.string.ingame_achv_31, R.string.ingame_achv_31_text),
             new Def(14, SKILL, true, false, null, 0, R.string.ingame_achv_14, R.string.ingame_achv_14_text),
             new Def(15, COLLECTING, false, false, "medals", 15, R.string.ingame_achv_15, R.string.ingame_achv_15_text),
             new Def(16, COLLECTING, false, false, "treasures", 30, R.string.ingame_achv_16, R.string.ingame_achv_16_text),
@@ -100,7 +105,7 @@ final class Achievements {
             new Def(30, WEAPONS, false, false, "w_tmp", 50, R.string.ingame_achv_30, R.string.ingame_achv_30_text),
     };
 
-    /** One of the OUYA's 29, null for 20 (Berserker) and anything else. */
+    /** One of the OUYA's 29, null for 20 (Berserker), the retired 13 and anything else. */
     static Def def(int id) {
         for (Def d : ALL)
             if (d.id == id)
@@ -160,7 +165,7 @@ final class Achievements {
                 while (m.find()) {
                     int id = parseInt(m.group(1));
                     long when = parseLong(m.group(2));
-                    if (id >= 1 && id <= COUNT && when > 0)
+                    if (id >= 1 && id <= COUNT && id != RETIRED && when > 0)
                         s.when[id] = when;
                 }
             }

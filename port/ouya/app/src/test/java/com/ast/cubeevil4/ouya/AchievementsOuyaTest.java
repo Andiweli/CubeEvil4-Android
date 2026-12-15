@@ -108,7 +108,7 @@ public class AchievementsOuyaTest {
 
     // dates in December 2026; 20 (the main app's Berserker one, from an import) is in the file but not the OUYA's
     static final String SAMPLE = "{\"format\":1,\"unlocked\":[[1,1796500000],[2,1796600000],[5,1796700000],"
-            + "[9,1796800000],[13,1796850000],[16,1796900000],[19,1797000000],[20,1797100000]],\"pending\":[],"
+            + "[9,1796800000],[31,1796850000],[16,1796900000],[19,1797000000],[20,1797100000]],\"pending\":[],"
             + "\"counters\":{\"kills\":100,\"heads\":37,\"knife\":12,\"suplex\":4,\"treasures\":30,\"spent\":213450,"
             + "\"medals\":9},\"paused\":0,\"marked\":0}";
 
@@ -133,9 +133,10 @@ public class AchievementsOuyaTest {
         // 1..19 and (1.3.2-OUYA) the ten weapons 21..30; "Seeing Red" (20) left out
         assertEquals(29, Achievements.ALL.length);
         assertEquals(Achievements.SHOWN, Achievements.ALL.length);
-        assertEquals(30, Achievements.COUNT);
+        assertEquals(31, Achievements.COUNT);
         for (int i = 0; i < Achievements.ALL.length; i++) {
-            assertEquals(i < 19 ? i + 1 : i + 2, Achievements.ALL[i].id);
+            // (1.3.5-OUYA) "Limited Healing" (31) in the retired 13's place
+            assertEquals(i == 12 ? 31 : i < 19 ? i + 1 : i + 2, Achievements.ALL[i].id);
             assertTrue(Achievements.def(Achievements.ALL[i].id) == Achievements.ALL[i]);
         }
         String[] weapons = {"w_handgun", "w_punisher", "w_red9", "w_blacktail", "w_matilda", "w_killer7",
@@ -151,7 +152,8 @@ public class AchievementsOuyaTest {
         assertEquals(17, Achievements.COUNTERS.length);
         assertEquals(Achievements.WEAPONS + 1, Achievements.GROUP_NAMES.length);
         assertNull(Achievements.def(20));
-        assertNull(Achievements.def(31));
+        assertNull(Achievements.def(13));
+        assertNull(Achievements.def(32));
         assertNull(Achievements.def(0));
         Achievements.State s = Achievements.parse(SAMPLE);
         assertNotNull(s);
@@ -176,6 +178,42 @@ public class AchievementsOuyaTest {
         String back = Achievements.toJson(w);
         assertTrue(back, back.contains("\"w_handcannon\":50") && back.contains("\"w_red9\":12"));
         assertTrue(back, back.contains("[27,900]"));
+    }
+
+    // (1.3.5-OUYA, the main app's change of 15./16.12.2026) "Limited Healing" (31) in "Steady Hands"' (13) place: red,
+    // not secret, no counter; an old unlock of 13 is dropped everywhere (read, export, import); still 29
+    @Test
+    public void limitedHealingTakesSteadyHandsPlace() {
+        Achievements.Def d = Achievements.def(31);
+        assertEquals(Achievements.SKILL, d.group);
+        assertTrue(d.hard);
+        assertFalse(d.secret);
+        assertNull(d.counter);
+        assertEquals(0, d.goal);
+        assertEquals(R.string.ingame_achv_31, d.name);
+        assertEquals(R.string.ingame_achv_31_text, d.text);
+        assertEquals(12, Achievements.ALL[11].id);
+        assertEquals(14, Achievements.ALL[13].id);
+        String old = "{\"format\":1,\"unlocked\":[[12,50],[13,60],[14,70],[20,80]],\"pending\":[13],"
+                + "\"counters\":{\"kills\":5}}";
+        Achievements.State s = Achievements.parse(old);
+        assertEquals(2, s.unlocked());
+        assertEquals(0L, s.when[13]);
+        assertEquals(14, s.last());
+        String text = Achievements.toJson(s);
+        assertFalse(text, text.contains("[13,"));
+        assertTrue(text, text.contains("[12,50],[14,70],[20,80]"));
+        String joined = Achievements.merge("{\"format\":1,\"unlocked\":[[31,90]],\"counters\":{}}", old);
+        assertFalse(joined, joined.contains("[13,"));
+        Achievements.State j = Achievements.parse(joined);
+        assertEquals(3, j.unlocked());
+        assertEquals(90L, j.when[31]);
+        // all of the core's 1..31: 29 on the OUYA (without 13 and 20)
+        StringBuilder all = new StringBuilder("{\"format\":1,\"unlocked\":[");
+        for (int id = 1; id <= 31; id++) all.append(id == 1 ? "" : ",").append('[').append(id).append(',').append(id).append(']');
+        Achievements.State full = Achievements.parse(all.append("],\"counters\":{}}").toString());
+        assertEquals(Achievements.SHOWN, full.unlocked());
+        assertEquals(31, full.last());
     }
 
     @Test

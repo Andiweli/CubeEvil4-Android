@@ -307,8 +307,6 @@
     <string name="ingame_achv_11_text">Derrota a 25 enemigos con el cuchillo</string>
     <string name="ingame_achv_12">Hora del ring</string>
     <string name="ingame_achv_12_text">Lanza a 10 enemigos con un suplex</string>
-    <string name="ingame_achv_13">Pulso firme</string>
-    <string name="ingame_achv_13_text">Termina un capítulo con un 80 por ciento de aciertos o más (al menos 30 disparos)</string>
     <string name="ingame_achv_14">Orgullo de superviviente</string>
     <string name="ingame_achv_14_text">Termina la historia principal con 5 continuaciones o menos</string>
     <string name="ingame_achv_15">Todo azul</string>
@@ -342,5 +340,7 @@
     <string name="ingame_achv_29_text">Derrota a 50 enemigos con el rifle</string>
     <string name="ingame_achv_30">Lluvia de balas</string>
     <string name="ingame_achv_30_text">Derrota a 50 enemigos con la TMP</string>
+    <string name="ingame_achv_31">Curación limitada</string>
+    <string name="ingame_achv_31_text">Completa el juego usando como máximo 2 objetos curativos por capítulo</string>
     <string name="ouya_gentle_qte_help">QTE más suaves: en Professional, los eventos de botones dan tanto tiempo y piden tantas pulsaciones como en Normal; el daño y los enemigos siguen como en Professional.</string>
 </resources>

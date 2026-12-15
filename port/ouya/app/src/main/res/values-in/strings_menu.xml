@@ -305,8 +305,6 @@
     <string name="ingame_achv_11_text">Kalahkan 25 musuh dengan pisau</string>
     <string name="ingame_achv_12">Waktunya Ring</string>
     <string name="ingame_achv_12_text">Banting 10 musuh dengan suplex</string>
-    <string name="ingame_achv_13">Tangan Mantap</string>
-    <string name="ingame_achv_13_text">Selesaikan satu bab dengan 80 persen tembakan kena atau lebih (minimal 30 tembakan)</string>
     <string name="ingame_achv_14">Kebanggaan Penyintas</string>
     <string name="ingame_achv_14_text">Selesaikan cerita utama dengan 5 kali lanjut atau kurang</string>
     <string name="ingame_achv_15">Serba Biru</string>
@@ -340,5 +338,7 @@
     <string name="ingame_achv_29_text">Kalahkan 50 musuh dengan senapan</string>
     <string name="ingame_achv_30">Hujan Peluru</string>
     <string name="ingame_achv_30_text">Kalahkan 50 musuh dengan TMP</string>
+    <string name="ingame_achv_31">Penyembuhan Terbatas</string>
+    <string name="ingame_achv_31_text">Tamatkan permainan dengan memakai paling banyak 2 item penyembuh per bab</string>
     <string name="ouya_gentle_qte_help">QTE Lebih Ringan: di Professional, event quick-time memberi waktu dan meminta jumlah tekanan sama seperti di Normal; kerusakan dan musuh tetap seperti Professional.</string>
 </resources>

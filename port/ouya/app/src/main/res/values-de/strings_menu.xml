@@ -306,8 +306,6 @@
     <string name="ingame_achv_11_text">Besiege 25 Gegner mit dem Messer</string>
     <string name="ingame_achv_12">Ab in den Ring</string>
     <string name="ingame_achv_12_text">Wirf 10 Gegner mit einem Suplex</string>
-    <string name="ingame_achv_13">Ruhige Hand</string>
-    <string name="ingame_achv_13_text">Beende ein Kapitel mit 80 Prozent Treffern oder mehr (mindestens 30 Schüsse)</string>
     <string name="ingame_achv_14">Stolz des Überlebenden</string>
     <string name="ingame_achv_14_text">Beende die Hauptgeschichte mit höchstens 5 Continues</string>
     <string name="ingame_achv_15">Blau gemacht</string>
@@ -341,5 +339,7 @@
     <string name="ingame_achv_29_text">Besiege 50 Gegner mit dem Gewehr</string>
     <string name="ingame_achv_30">Kugelhagel</string>
     <string name="ingame_achv_30_text">Besiege 50 Gegner mit der TMP</string>
+    <string name="ingame_achv_31">Begrenzte Heilung</string>
+    <string name="ingame_achv_31_text">Beende das Spiel mit höchstens 2 Heilmitteln pro Kapitel</string>
     <string name="ouya_gentle_qte_help">Sanftere QTEs: In Professional lassen die Tastenaufforderungen so viel Zeit und brauchen so viele Drücke wie in Normal; Schaden und Gegner bleiben wie in Professional.</string>
 </resources>

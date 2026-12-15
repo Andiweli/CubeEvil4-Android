@@ -305,8 +305,6 @@
     <string name="ingame_achv_11_text">用小刀击败 25 个敌人</string>
     <string name="ingame_achv_12">擂台时间</string>
     <string name="ingame_achv_12_text">用抱摔摔倒 10 个敌人</string>
-    <string name="ingame_achv_13">稳如磐石</string>
-    <string name="ingame_achv_13_text">以百分之八十或更高的命中率完成一章（至少 30 发）</string>
     <string name="ingame_achv_14">幸存者的骄傲</string>
     <string name="ingame_achv_14_text">以 5 次或更少的续关完成主线剧情</string>
     <string name="ingame_achv_15">一片蓝</string>
@@ -340,5 +338,7 @@
     <string name="ingame_achv_29_text">用步枪击败 50 个敌人</string>
     <string name="ingame_achv_30">枪林弹雨</string>
     <string name="ingame_achv_30_text">用 TMP 击败 50 个敌人</string>
+    <string name="ingame_achv_31">有限治疗</string>
+    <string name="ingame_achv_31_text">每章最多使用 2 个治疗道具，完成游戏</string>
     <string name="ouya_gentle_qte_help">更宽松的 QTE：在 Professional 难度下，快速反应事件给出与 Normal 相同的时间和所需按键次数；伤害和敌人仍保持 Professional。</string>
 </resources>

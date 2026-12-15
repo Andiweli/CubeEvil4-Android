@@ -306,8 +306,6 @@
     <string name="ingame_achv_11_text">Defeat 25 enemies with the knife</string>
     <string name="ingame_achv_12">Ring Time</string>
     <string name="ingame_achv_12_text">Throw 10 enemies with a suplex</string>
-    <string name="ingame_achv_13">Steady Hands</string>
-    <string name="ingame_achv_13_text">Finish a chapter with 80 percent hits or more (at least 30 shots)</string>
     <string name="ingame_achv_14">Survivor\'s Pride</string>
     <string name="ingame_achv_14_text">Finish the main story with 5 continues or fewer</string>
     <string name="ingame_achv_15">Feeling Blue</string>
@@ -341,5 +339,7 @@
     <string name="ingame_achv_29_text">Defeat 50 enemies with the Rifle</string>
     <string name="ingame_achv_30">Spray and Pray</string>
     <string name="ingame_achv_30_text">Defeat 50 enemies with the TMP</string>
+    <string name="ingame_achv_31">Limited Healing</string>
+    <string name="ingame_achv_31_text">Complete the game using no more than 2 healing items per chapter</string>
     <string name="ouya_gentle_qte_help">Gentler QTEs: in Professional the quick-time events give as much time and need as many presses as in Normal; damage and enemies stay Professional\'s.</string>
 </resources>

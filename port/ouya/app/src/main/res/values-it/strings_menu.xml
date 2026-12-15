@@ -307,8 +307,6 @@
     <string name="ingame_achv_11_text">Sconfiggi 25 nemici con il coltello</string>
     <string name="ingame_achv_12">Sul ring</string>
     <string name="ingame_achv_12_text">Atterra 10 nemici con un suplex</string>
-    <string name="ingame_achv_13">Mano ferma</string>
-    <string name="ingame_achv_13_text">Completa un capitolo con almeno l’80 per cento di colpi a segno (almeno 30 colpi)</string>
     <string name="ingame_achv_14">Orgoglio del sopravvissuto</string>
     <string name="ingame_achv_14_text">Completa la storia principale con 5 continue o meno</string>
     <string name="ingame_achv_15">Tutto blu</string>
@@ -342,5 +340,7 @@
     <string name="ingame_achv_29_text">Sconfiggi 50 nemici con il fucile</string>
     <string name="ingame_achv_30">Pioggia di proiettili</string>
     <string name="ingame_achv_30_text">Sconfiggi 50 nemici con il TMP</string>
+    <string name="ingame_achv_31">Cure limitate</string>
+    <string name="ingame_achv_31_text">Completa il gioco usando al massimo 2 oggetti curativi per capitolo</string>
     <string name="ouya_gentle_qte_help">QTE più facili: in Professional gli eventi a pulsante danno lo stesso tempo e chiedono le stesse pressioni di Normal; danni e nemici restano quelli di Professional.</string>
 </resources>

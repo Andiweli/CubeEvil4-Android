@@ -1286,6 +1286,28 @@ der Haupt-App kommt nicht, Entscheidung des Projektinhabers). Auftrag des Projek
   wie die Haupt-App: Kreis, Umriss, Gegenstände, Pfeil). Hilfetext `ingame_minimap_pickups_help` in 11 Sprachen.
 - **Neues App-Symbol** (Wunsch des Projektinhabers, 14.12.2026, wie die Haupt-App 1.3.4 nach der Play-Warnung „Identitätsdiebstahl“): `drawable-nodpi/icon.png` ist jetzt der dunkle Würfel auf altem Pergament (1:1 die Datei der Haupt-App `icon_cubeevil4.png`, 512×512); auch das Symbol vor „CubeEvil4 Potato Options“ im Menü. Die OUYA-Kachel `ouya_icon.png` ist lokal getauscht, bleibt aber wie bisher nur lokal (Capcom-Bild, skip-worktree).
 - **Menüfarben in den Sepiatönen des neuen Symbols** (Wunsch des Projektinhabers, 14.12.2026, Variante 2 wie die Haupt-App): GOLD #d7bc7d → #e4b882 und ACTIVE #45432e → #583c28 in `OuyaMenu` und `OuyaInstaller`, der Fortschrittsbalken der Erfolge (`AchievementViews.FILL`, in der Haupt-App `CoreMenu.GOLD`) ebenso. Die OUYA hat keinen `FocusLook` (ihr Fokus ist der weiße Rahmen) und keinen `BenchmarkFlow`; Grün/Rot, fertiger Balken #c9a85e, Erfolgs-Meldung, Pokal, Minikarte, Touch-Rahmen und Grundfarben unverändert. Bildtest `menuAsPictures` zeigt dazu die Grafik-Seite mit Fokus, gedrücktem und ausgewählten Knöpfen.
-- **Menüfarben wieder wie 1.3.3** (Wunsch des Projektinhabers, 15.12.2026, wie die Haupt-App 1.3.5): die Werte von 441a16bf zurück, GOLD #d7bc7d und ACTIVE #45432e in `OuyaMenu` und `OuyaInstaller`, `AchievementViews.FILL` #d7bc7d; die Sepia gab es also nur in 1.3.4-OUYA. Die ausgegrauten Knöpfe (5799817d) bleiben. Noch ohne neue Versionsnummer (1.3.5-OUYA kommt mit der Symbolwahl).
+- **Menüfarben wieder wie 1.3.3** (Wunsch des Projektinhabers, 15.12.2026, wie die Haupt-App 1.3.5): die Werte von 441a16bf zurück, GOLD #d7bc7d und ACTIVE #45432e in `OuyaMenu` und `OuyaInstaller`, `AchievementViews.FILL` #d7bc7d; die Sepia gab es also nur in 1.3.4-OUYA. Die ausgegrauten Knöpfe (5799817d) bleiben. Kommt mit 1.3.5-OUYA (siehe dort; die Symbolwahl folgt später mit eigener Nummer).
 - **Knöpfe, die gerade nicht gehen** (Fund des Projektinhabers, 14.12.2026): ein abgeschalteter Knopf sieht wie ein normaler aus (Fläche und Rahmen wie unbenutzt, Text grau), nie mit Sepia-Fläche und Goldrahmen, auch wenn er ausgewählt ist (auf der OUYA betraf das „Schätze und Items“ bei ausgeschalteter Minikarte); der Controller überspringt ihn (`OuyaMenu.usable`, Android 4.1 würde ihn sonst fokussieren), im Disc-Import ebenso. „Speichern“ beim Instant-Spielstand war auf der OUYA schon richtig grau, wo der Kern kein Speichern erlaubt (Titelbild).
 - **Geprüft:** siehe Bericht an den Koordinator; nicht geprüft: auf der OUYA selbst.
+
+### 1.3.5-OUYA (16.12.2026)
+
+versionName 1.3.5-OUYA, versionCode 14. Auftrag des Projektinhabers über den Koordinator (16.12.2026, „wenn auf ouya
+der erfolg-tausch auch geht, nimm ihn dort auch vor“, „Yes, 1.3.5-OUYA“): die Menüfarben von 1.3.3 (ecdbeef2, siehe
+1.3.4-OUYA) und der Erfolg „Limited Healing“ der Haupt-App (Branch `achv-limited-healing`) statt „Steady Hands“. Die
+Symbolwahl kommt später mit eigener Nummer; der Testzweig `ouya-icon-filter-test` gehört nicht dazu.
+
+- **Kern** (Commit 29e09cb0, aus der Haupt-App 0ff3c18b unverändert, mit Versatz angewendet): Patch 0282
+  (`item.cpp` `cItemMgr::use` meldet jeden verbrauchten Gegenstand, Ereignis 12), `achievements_state.h` (Id 31, 13
+  stillgelegt, `kMaxId` 31, Heil-Byte), `tests/achievements_test.cpp` (75 Prüfungen), `state_trace.cpp`
+  (`RE4_TEST_ITEM_USE` mit Liste), `achievements.cpp` mit derselben Änderung und weiter der pthread-Sperre. Gezählt
+  werden Spray, grünes Kraut und alle Mischungen mit Grün, die Eier und der Schwarzbarsch, für Leon oder Ashley; die Zahl
+  des Kapitels steht im Spielstand (GLOBAL_WK `pad_82ED[2]`), Continue und Laden nehmen sie mit dem Koffer zurück; ein
+  drittes im Kapitel oder ein Kapitel mit sperrendem Cheat kostet den Erfolg. Kern-Build nötig.
+- **App:** `Achievements.java` `COUNT` 31 (die höchste Nummer des Kerns), `RETIRED` 13 wird beim Lesen verworfen (also
+  nie gezeigt, exportiert oder beim Import übernommen), Def 31 (Können, roter Kelch, nicht geheim) an der Stelle von 13;
+  weiter 29 auf der OUYA (ohne 13 und „Rot sehen“, 20). Texte `ingame_achv_13*` raus, `ingame_achv_31*` neu in 11
+  Sprachen (aus der Haupt-App, auch in `tools/menu_strings_management.json`; `menu_strings.py` ergibt genau diese
+  Änderung). Test `limitedHealingTakesSteadyHandsPlace`.
+- **Geprüft (16.12.2026, PC):** siehe Bericht an den Koordinator; Bilder in
+  `builds\update-1.3.6\limited-healing\ouya`. Nicht geprüft: auf der OUYA selbst, das Story-Ende im Spiel.

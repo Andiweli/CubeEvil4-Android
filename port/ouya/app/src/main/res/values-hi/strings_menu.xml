@@ -306,8 +306,6 @@
     <string name="ingame_achv_11_text">चाकू से 25 दुश्मनों को हराएँ</string>
     <string name="ingame_achv_12">रिंग का समय</string>
     <string name="ingame_achv_12_text">सुपलेक्स से 10 दुश्मनों को पटकें</string>
-    <string name="ingame_achv_13">स्थिर हाथ</string>
-    <string name="ingame_achv_13_text">कम से कम 80 प्रतिशत निशाने के साथ एक अध्याय पूरा करें (कम से कम 30 गोलियाँ)</string>
     <string name="ingame_achv_14">उत्तरजीवी का गर्व</string>
     <string name="ingame_achv_14_text">5 या कम कंटिन्यू के साथ मुख्य कहानी पूरी करें</string>
     <string name="ingame_achv_15">नीला ही नीला</string>
@@ -341,5 +339,7 @@
     <string name="ingame_achv_29_text">राइफ़ल से 50 दुश्मनों को हराएँ</string>
     <string name="ingame_achv_30">गोलियों की बौछार</string>
     <string name="ingame_achv_30_text">TMP से 50 दुश्मनों को हराएँ</string>
+    <string name="ingame_achv_31">सीमित इलाज</string>
+    <string name="ingame_achv_31_text">हर अध्याय में 2 से ज़्यादा उपचार आइटम इस्तेमाल किए बिना गेम पूरा करें</string>
     <string name="ouya_gentle_qte_help">आसान QTE: Professional में क्विक-टाइम इवेंट उतना ही समय देते हैं और उतने ही दबाव माँगते हैं जितने Normal में; नुकसान और दुश्मन Professional जैसे ही रहते हैं।</string>
 </resources>

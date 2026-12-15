@@ -308,8 +308,6 @@
     <string name="ingame_achv_11_text">Победите 25 врагов ножом</string>
     <string name="ingame_achv_12">На ринг</string>
     <string name="ingame_achv_12_text">Бросьте 10 врагов суплексом</string>
-    <string name="ingame_achv_13">Твёрдая рука</string>
-    <string name="ingame_achv_13_text">Пройдите главу с 80 процентами попаданий или больше (не меньше 30 выстрелов)</string>
     <string name="ingame_achv_14">Гордость выжившего</string>
     <string name="ingame_achv_14_text">Пройдите основной сюжет, продолжив игру не больше 5 раз</string>
     <string name="ingame_achv_15">Синева</string>
@@ -343,5 +341,7 @@
     <string name="ingame_achv_29_text">Победите 50 врагов из винтовки</string>
     <string name="ingame_achv_30">Шквал огня</string>
     <string name="ingame_achv_30_text">Победите 50 врагов из TMP</string>
+    <string name="ingame_achv_31">Ограниченное лечение</string>
+    <string name="ingame_achv_31_text">Пройдите игру, используя не больше 2 лечебных предметов за главу</string>
     <string name="ouya_gentle_qte_help">Мягкие QTE: в Professional события с кнопками дают столько же времени и требуют столько же нажатий, как в Normal; урон и враги остаются как в Professional.</string>
 </resources>

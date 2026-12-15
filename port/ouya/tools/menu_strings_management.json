@@ -1,5 +1,5 @@
 {
-  "_comment": "The OUYA menu's own texts of MANAGEMENT (wish of the project owner, 14.11.2026): Android 4.1 has no file dialog, the exports go to a folder, the import lists files; no RetroTouch. Read by menu_strings.py. Also the Potato switch \"Detailed lighting\" (OUYA improvement 3, 15.11.2026). Since 1.0.0 (merged 18.11.2026) also the help of \"Invert vertical\" and of keyboard and mouse. Since 1.3.0-OUYA (11.12.2026) also Blood Mist (its name, help, Light and Strong: the main app's 1.3.0 texts). 1.3.0-OUYA (11.12.2026): the achievements' texts (ingame_achievement*, ingame_achv_*, ingame_backup_*achievements*) from the main app's 0268e07d without \"Seeing Red\" (20), the reset question with 19; ouya_wipe_text's first sentence with the achievements (the main app's). Later 11.12.2026: ingame_achv_help from main eb3bd6d1 (the new cheat rule), its sections named as the OUYA cheat page's side labels (Player, Into the case, Health, Unlocks, Stacking, Merchant; Enemies and world). 12.12.2026 (1.3.2-OUYA): ingame_achv_group_weapons, ingame_achv_21..30(_text) and ingame_achv_reset_text (now with %1$d, the app passes 29) from main 9e8f8ae0.",
+  "_comment": "The OUYA menu's own texts of MANAGEMENT (wish of the project owner, 14.11.2026): Android 4.1 has no file dialog, the exports go to a folder, the import lists files; no RetroTouch. Read by menu_strings.py. Also the Potato switch \"Detailed lighting\" (OUYA improvement 3, 15.11.2026). Since 1.0.0 (merged 18.11.2026) also the help of \"Invert vertical\" and of keyboard and mouse. Since 1.3.0-OUYA (11.12.2026) also Blood Mist (its name, help, Light and Strong: the main app's 1.3.0 texts). 1.3.0-OUYA (11.12.2026): the achievements' texts (ingame_achievement*, ingame_achv_*, ingame_backup_*achievements*) from the main app's 0268e07d without \"Seeing Red\" (20), the reset question with 19; ouya_wipe_text's first sentence with the achievements (the main app's). Later 11.12.2026: ingame_achv_help from main eb3bd6d1 (the new cheat rule), its sections named as the OUYA cheat page's side labels (Player, Into the case, Health, Unlocks, Stacking, Merchant; Enemies and world). 12.12.2026 (1.3.2-OUYA): ingame_achv_group_weapons, ingame_achv_21..30(_text) and ingame_achv_reset_text (now with %1$d, the app passes 29) from main 9e8f8ae0. 16.12.2026 (1.3.5-OUYA): ingame_achv_13(_text) (\"Steady Hands\", retired) out, ingame_achv_31(_text) (\"Limited Healing\") in, from main achv-limited-healing.",
   "values": {
     "ouya_card_help": "Export Player Data: your saves as .gci (for Dolphin or GameCube), or everything in one .zip (saves and instant save; CubeEvil4 on a phone reads it too). The files go to the folder CubeEvil4-Potato on the drive with the game data; the import lists the .gci and .zip files there and in the Download folder. Delete All Data empties the memory card.",
     "ouya_exported_to": "Saved in %1$s",
@@ -73,8 +73,6 @@
     "ingame_achv_11_text": "Defeat 25 enemies with the knife",
     "ingame_achv_12": "Ring Time",
     "ingame_achv_12_text": "Throw 10 enemies with a suplex",
-    "ingame_achv_13": "Steady Hands",
-    "ingame_achv_13_text": "Finish a chapter with 80 percent hits or more (at least 30 shots)",
     "ingame_achv_14": "Survivor\\'s Pride",
     "ingame_achv_14_text": "Finish the main story with 5 continues or fewer",
     "ingame_achv_15": "Feeling Blue",
@@ -107,7 +105,9 @@
     "ingame_achv_29": "Long Shot",
     "ingame_achv_29_text": "Defeat 50 enemies with the Rifle",
     "ingame_achv_30": "Spray and Pray",
-    "ingame_achv_30_text": "Defeat 50 enemies with the TMP"
+    "ingame_achv_30_text": "Defeat 50 enemies with the TMP",
+    "ingame_achv_31": "Limited Healing",
+    "ingame_achv_31_text": "Complete the game using no more than 2 healing items per chapter"
   },
   "values-de": {
     "ouya_card_help": "Spieldaten exportieren: die Spielstände als .gci (für Dolphin oder GameCube) oder alles in einer .zip (Spielstände und Instant-Spielstand; CubeEvil4 auf dem Handy liest sie auch). Die Dateien kommen in den Ordner CubeEvil4-Potato auf dem Laufwerk mit den Spieldaten; der Import zeigt die .gci- und .zip-Dateien dort und im Download-Ordner. „Alle Daten löschen“ leert die Speicherkarte.",
@@ -182,8 +182,6 @@
     "ingame_achv_11_text": "Besiege 25 Gegner mit dem Messer",
     "ingame_achv_12": "Ab in den Ring",
     "ingame_achv_12_text": "Wirf 10 Gegner mit einem Suplex",
-    "ingame_achv_13": "Ruhige Hand",
-    "ingame_achv_13_text": "Beende ein Kapitel mit 80 Prozent Treffern oder mehr (mindestens 30 Schüsse)",
     "ingame_achv_14": "Stolz des Überlebenden",
     "ingame_achv_14_text": "Beende die Hauptgeschichte mit höchstens 5 Continues",
     "ingame_achv_15": "Blau gemacht",
@@ -216,7 +214,9 @@
     "ingame_achv_29": "Aus der Ferne",
     "ingame_achv_29_text": "Besiege 50 Gegner mit dem Gewehr",
     "ingame_achv_30": "Kugelhagel",
-    "ingame_achv_30_text": "Besiege 50 Gegner mit der TMP"
+    "ingame_achv_30_text": "Besiege 50 Gegner mit der TMP",
+    "ingame_achv_31": "Begrenzte Heilung",
+    "ingame_achv_31_text": "Beende das Spiel mit höchstens 2 Heilmitteln pro Kapitel"
   },
   "values-fr": {
     "ouya_card_help": "Exporter les données de jeu : les sauvegardes au format .gci (pour Dolphin ou GameCube), ou tout dans un .zip (sauvegardes et sauvegarde instantanée ; CubeEvil4 sur un téléphone le lit aussi). Les fichiers vont dans le dossier CubeEvil4-Potato sur le support des données du jeu ; l’importation liste les fichiers .gci et .zip qui s’y trouvent et dans le dossier Download. Supprimer toutes les données vide la carte mémoire.",
@@ -291,8 +291,6 @@
     "ingame_achv_11_text": "Vainquez 25 ennemis au couteau",
     "ingame_achv_12": "Sur le ring",
     "ingame_achv_12_text": "Projetez 10 ennemis d’un suplex",
-    "ingame_achv_13": "Main sûre",
-    "ingame_achv_13_text": "Terminez un chapitre avec 80 pour cent de tirs réussis ou plus (au moins 30 tirs)",
     "ingame_achv_14": "Fierté du survivant",
     "ingame_achv_14_text": "Terminez l’histoire principale avec 5 continues ou moins",
     "ingame_achv_15": "Grand bleu",
@@ -325,7 +323,9 @@
     "ingame_achv_29": "Longue portée",
     "ingame_achv_29_text": "Vainquez 50 ennemis au fusil",
     "ingame_achv_30": "Tirer dans le tas",
-    "ingame_achv_30_text": "Vainquez 50 ennemis avec le TMP"
+    "ingame_achv_30_text": "Vainquez 50 ennemis avec le TMP",
+    "ingame_achv_31": "Soins limités",
+    "ingame_achv_31_text": "Terminez le jeu en utilisant au plus 2 objets de soin par chapitre"
   },
   "values-es": {
     "ouya_card_help": "Exportar datos del juego: las partidas como .gci (para Dolphin o GameCube), o todo en un .zip (partidas y guardado instantáneo; CubeEvil4 en un móvil también lo lee). Los archivos van a la carpeta CubeEvil4-Potato de la unidad con los datos del juego; la importación muestra los archivos .gci y .zip de allí y de la carpeta Download. Borrar todos los datos vacía la tarjeta de memoria.",
@@ -400,8 +400,6 @@
     "ingame_achv_11_text": "Derrota a 25 enemigos con el cuchillo",
     "ingame_achv_12": "Hora del ring",
     "ingame_achv_12_text": "Lanza a 10 enemigos con un suplex",
-    "ingame_achv_13": "Pulso firme",
-    "ingame_achv_13_text": "Termina un capítulo con un 80 por ciento de aciertos o más (al menos 30 disparos)",
     "ingame_achv_14": "Orgullo de superviviente",
     "ingame_achv_14_text": "Termina la historia principal con 5 continuaciones o menos",
     "ingame_achv_15": "Todo azul",
@@ -434,7 +432,9 @@
     "ingame_achv_29": "Tiro lejano",
     "ingame_achv_29_text": "Derrota a 50 enemigos con el rifle",
     "ingame_achv_30": "Lluvia de balas",
-    "ingame_achv_30_text": "Derrota a 50 enemigos con la TMP"
+    "ingame_achv_30_text": "Derrota a 50 enemigos con la TMP",
+    "ingame_achv_31": "Curación limitada",
+    "ingame_achv_31_text": "Completa el juego usando como máximo 2 objetos curativos por capítulo"
   },
   "values-it": {
     "ouya_card_help": "Esporta dati di gioco: i salvataggi come .gci (per Dolphin o GameCube), oppure tutto in un .zip (salvataggi e salvataggio istantaneo; anche CubeEvil4 sul telefono lo legge). I file vanno nella cartella CubeEvil4-Potato dell’unità con i dati di gioco; l’importazione elenca i file .gci e .zip lì e nella cartella Download. Elimina tutti i dati svuota la Memory Card.",
@@ -509,8 +509,6 @@
     "ingame_achv_11_text": "Sconfiggi 25 nemici con il coltello",
     "ingame_achv_12": "Sul ring",
     "ingame_achv_12_text": "Atterra 10 nemici con un suplex",
-    "ingame_achv_13": "Mano ferma",
-    "ingame_achv_13_text": "Completa un capitolo con almeno l’80 per cento di colpi a segno (almeno 30 colpi)",
     "ingame_achv_14": "Orgoglio del sopravvissuto",
     "ingame_achv_14_text": "Completa la storia principale con 5 continue o meno",
     "ingame_achv_15": "Tutto blu",
@@ -543,7 +541,9 @@
     "ingame_achv_29": "Tiro dalla distanza",
     "ingame_achv_29_text": "Sconfiggi 50 nemici con il fucile",
     "ingame_achv_30": "Pioggia di proiettili",
-    "ingame_achv_30_text": "Sconfiggi 50 nemici con il TMP"
+    "ingame_achv_30_text": "Sconfiggi 50 nemici con il TMP",
+    "ingame_achv_31": "Cure limitate",
+    "ingame_achv_31_text": "Completa il gioco usando al massimo 2 oggetti curativi per capitolo"
   },
   "values-pt": {
     "ouya_card_help": "Exportar dados do jogo: os jogos salvos como .gci (para Dolphin ou GameCube), ou tudo em um .zip (jogos salvos e salvamento instantâneo; o CubeEvil4 no celular também o lê). Os arquivos vão para a pasta CubeEvil4-Potato na unidade com os dados do jogo; a importação lista os arquivos .gci e .zip ali e na pasta Download. Apagar todos os dados esvazia o cartão de memória.",
@@ -618,8 +618,6 @@
     "ingame_achv_11_text": "Derrote 25 inimigos com a faca",
     "ingame_achv_12": "Hora do ringue",
     "ingame_achv_12_text": "Arremesse 10 inimigos com um suplex",
-    "ingame_achv_13": "Mão firme",
-    "ingame_achv_13_text": "Termine um capítulo com 80 por cento de acertos ou mais (pelo menos 30 tiros)",
     "ingame_achv_14": "Orgulho de sobrevivente",
     "ingame_achv_14_text": "Termine a história principal com 5 continues ou menos",
     "ingame_achv_15": "Tudo azul",
@@ -652,7 +650,9 @@
     "ingame_achv_29": "Tiro de longe",
     "ingame_achv_29_text": "Derrote 50 inimigos com o rifle",
     "ingame_achv_30": "Chuva de balas",
-    "ingame_achv_30_text": "Derrote 50 inimigos com a TMP"
+    "ingame_achv_30_text": "Derrote 50 inimigos com a TMP",
+    "ingame_achv_31": "Cura limitada",
+    "ingame_achv_31_text": "Complete o jogo usando no máximo 2 itens de cura por capítulo"
   },
   "values-ru": {
     "ouya_card_help": "Экспорт игровых данных: сохранения в формате .gci (для Dolphin или GameCube) или всё в одном .zip (сохранения и мгновенное сохранение; CubeEvil4 на телефоне тоже его читает). Файлы попадают в папку CubeEvil4-Potato на накопителе с данными игры; импорт показывает файлы .gci и .zip оттуда и из папки Download. «Удалить все данные» очищает карту памяти.",
@@ -727,8 +727,6 @@
     "ingame_achv_11_text": "Победите 25 врагов ножом",
     "ingame_achv_12": "На ринг",
     "ingame_achv_12_text": "Бросьте 10 врагов суплексом",
-    "ingame_achv_13": "Твёрдая рука",
-    "ingame_achv_13_text": "Пройдите главу с 80 процентами попаданий или больше (не меньше 30 выстрелов)",
     "ingame_achv_14": "Гордость выжившего",
     "ingame_achv_14_text": "Пройдите основной сюжет, продолжив игру не больше 5 раз",
     "ingame_achv_15": "Синева",
@@ -761,7 +759,9 @@
     "ingame_achv_29": "Дальний выстрел",
     "ingame_achv_29_text": "Победите 50 врагов из винтовки",
     "ingame_achv_30": "Шквал огня",
-    "ingame_achv_30_text": "Победите 50 врагов из TMP"
+    "ingame_achv_30_text": "Победите 50 врагов из TMP",
+    "ingame_achv_31": "Ограниченное лечение",
+    "ingame_achv_31_text": "Пройдите игру, используя не больше 2 лечебных предметов за главу"
   },
   "values-ar": {
     "ouya_card_help": "تصدير بيانات اللعبة: ملفات الحفظ بصيغة &#x200E;.gci (لـ Dolphin أو GameCube)، أو كل شيء في ملف &#x200E;.zip واحد (ملفات الحفظ والحفظ الفوري، ويقرؤه CubeEvil4 على الهاتف أيضًا). تُحفظ الملفات في المجلد &#x200E;CubeEvil4-Potato على وحدة التخزين التي عليها بيانات اللعبة، ويعرض الاستيراد ملفات &#x200E;.gci و&#x200E;.zip الموجودة هناك وفي مجلد Download. يفرغ «حذف كل البيانات» بطاقة الذاكرة.",
@@ -836,8 +836,6 @@
     "ingame_achv_11_text": "اهزم 25 عدوًا بالسكين",
     "ingame_achv_12": "إلى الحلبة",
     "ingame_achv_12_text": "اطرح 10 أعداء بحركة سوبلكس",
-    "ingame_achv_13": "يد ثابتة",
-    "ingame_achv_13_text": "أنهِ فصلًا بإصابة 80 بالمئة من الطلقات أو أكثر (30 طلقة على الأقل)",
     "ingame_achv_14": "فخر الناجي",
     "ingame_achv_14_text": "أنهِ القصة الرئيسية بخمس متابعات أو أقل",
     "ingame_achv_15": "الأزرق كله",
@@ -870,7 +868,9 @@
     "ingame_achv_29": "طلقة بعيدة",
     "ingame_achv_29_text": "اهزم 50 عدوًا بالبندقية",
     "ingame_achv_30": "وابل الرصاص",
-    "ingame_achv_30_text": "اهزم 50 عدوًا بسلاح ‏TMP"
+    "ingame_achv_30_text": "اهزم 50 عدوًا بسلاح ‏TMP",
+    "ingame_achv_31": "علاج محدود",
+    "ingame_achv_31_text": "أكمل اللعبة دون استخدام أكثر من عنصرَي علاج في كل فصل"
   },
   "values-hi": {
     "ouya_card_help": "गेम डेटा एक्सपोर्ट करें: सेव गेम .gci के रूप में (Dolphin या GameCube के लिए), या सब कुछ एक .zip में (सेव और तुरंत सेव; फ़ोन पर CubeEvil4 भी इसे पढ़ता है)। फ़ाइलें गेम डेटा वाली ड्राइव के CubeEvil4-Potato फ़ोल्डर में जाती हैं; इम्पोर्ट वहाँ और Download फ़ोल्डर की .gci और .zip फ़ाइलें दिखाता है। सारा डेटा हटाएँ मेमोरी कार्ड खाली कर देता है।",
@@ -945,8 +945,6 @@
     "ingame_achv_11_text": "चाकू से 25 दुश्मनों को हराएँ",
     "ingame_achv_12": "रिंग का समय",
     "ingame_achv_12_text": "सुपलेक्स से 10 दुश्मनों को पटकें",
-    "ingame_achv_13": "स्थिर हाथ",
-    "ingame_achv_13_text": "कम से कम 80 प्रतिशत निशाने के साथ एक अध्याय पूरा करें (कम से कम 30 गोलियाँ)",
     "ingame_achv_14": "उत्तरजीवी का गर्व",
     "ingame_achv_14_text": "5 या कम कंटिन्यू के साथ मुख्य कहानी पूरी करें",
     "ingame_achv_15": "नीला ही नीला",
@@ -979,7 +977,9 @@
     "ingame_achv_29": "दूर का निशाना",
     "ingame_achv_29_text": "राइफ़ल से 50 दुश्मनों को हराएँ",
     "ingame_achv_30": "गोलियों की बौछार",
-    "ingame_achv_30_text": "TMP से 50 दुश्मनों को हराएँ"
+    "ingame_achv_30_text": "TMP से 50 दुश्मनों को हराएँ",
+    "ingame_achv_31": "सीमित इलाज",
+    "ingame_achv_31_text": "हर अध्याय में 2 से ज़्यादा उपचार आइटम इस्तेमाल किए बिना गेम पूरा करें"
   },
   "values-in": {
     "ouya_card_help": "Ekspor data game: data simpanan sebagai .gci (untuk Dolphin atau GameCube), atau semuanya dalam satu .zip (data simpanan dan simpan cepat; CubeEvil4 di ponsel juga bisa membacanya). File masuk ke folder CubeEvil4-Potato di drive tempat data game; impor menampilkan file .gci dan .zip di sana dan di folder Download. Hapus Semua Data mengosongkan kartu memori.",
@@ -1054,8 +1054,6 @@
     "ingame_achv_11_text": "Kalahkan 25 musuh dengan pisau",
     "ingame_achv_12": "Waktunya Ring",
     "ingame_achv_12_text": "Banting 10 musuh dengan suplex",
-    "ingame_achv_13": "Tangan Mantap",
-    "ingame_achv_13_text": "Selesaikan satu bab dengan 80 persen tembakan kena atau lebih (minimal 30 tembakan)",
     "ingame_achv_14": "Kebanggaan Penyintas",
     "ingame_achv_14_text": "Selesaikan cerita utama dengan 5 kali lanjut atau kurang",
     "ingame_achv_15": "Serba Biru",
@@ -1088,7 +1086,9 @@
     "ingame_achv_29": "Tembakan Jauh",
     "ingame_achv_29_text": "Kalahkan 50 musuh dengan senapan",
     "ingame_achv_30": "Hujan Peluru",
-    "ingame_achv_30_text": "Kalahkan 50 musuh dengan TMP"
+    "ingame_achv_30_text": "Kalahkan 50 musuh dengan TMP",
+    "ingame_achv_31": "Penyembuhan Terbatas",
+    "ingame_achv_31_text": "Tamatkan permainan dengan memakai paling banyak 2 item penyembuh per bab"
   },
   "values-zh": {
     "ouya_card_help": "导出游戏数据：存档为 .gci 格式（用于 Dolphin 或 GameCube），或将全部内容放进一个 .zip（存档和即时存档；手机上的 CubeEvil4 也能读取）。文件保存在游戏数据所在驱动器的 CubeEvil4-Potato 文件夹中；导入时会列出那里和 Download 文件夹中的 .gci 与 .zip 文件。“删除所有数据”会清空记忆卡。",
@@ -1163,8 +1163,6 @@
     "ingame_achv_11_text": "用小刀击败 25 个敌人",
     "ingame_achv_12": "擂台时间",
     "ingame_achv_12_text": "用抱摔摔倒 10 个敌人",
-    "ingame_achv_13": "稳如磐石",
-    "ingame_achv_13_text": "以百分之八十或更高的命中率完成一章（至少 30 发）",
     "ingame_achv_14": "幸存者的骄傲",
     "ingame_achv_14_text": "以 5 次或更少的续关完成主线剧情",
     "ingame_achv_15": "一片蓝",
@@ -1197,6 +1195,8 @@
     "ingame_achv_29": "远射",
     "ingame_achv_29_text": "用步枪击败 50 个敌人",
     "ingame_achv_30": "枪林弹雨",
-    "ingame_achv_30_text": "用 TMP 击败 50 个敌人"
+    "ingame_achv_30_text": "用 TMP 击败 50 个敌人",
+    "ingame_achv_31": "有限治疗",
+    "ingame_achv_31_text": "每章最多使用 2 个治疗道具，完成游戏"
   }
 }
