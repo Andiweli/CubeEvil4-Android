@@ -1286,7 +1286,7 @@ der Haupt-App kommt nicht, Entscheidung des Projektinhabers). Auftrag des Projek
   wie die Haupt-App: Kreis, Umriss, Gegenstände, Pfeil). Hilfetext `ingame_minimap_pickups_help` in 11 Sprachen.
 - **Neues App-Symbol** (Wunsch des Projektinhabers, 14.12.2026, wie die Haupt-App 1.3.4 nach der Play-Warnung „Identitätsdiebstahl“): `drawable-nodpi/icon.png` ist jetzt der dunkle Würfel auf altem Pergament (1:1 die Datei der Haupt-App `icon_cubeevil4.png`, 512×512); auch das Symbol vor „CubeEvil4 Potato Options“ im Menü. Die OUYA-Kachel `ouya_icon.png` ist lokal getauscht, bleibt aber wie bisher nur lokal (Capcom-Bild, skip-worktree).
 - **Menüfarben in den Sepiatönen des neuen Symbols** (Wunsch des Projektinhabers, 14.12.2026, Variante 2 wie die Haupt-App): GOLD #d7bc7d → #e4b882 und ACTIVE #45432e → #583c28 in `OuyaMenu` und `OuyaInstaller`, der Fortschrittsbalken der Erfolge (`AchievementViews.FILL`, in der Haupt-App `CoreMenu.GOLD`) ebenso. Die OUYA hat keinen `FocusLook` (ihr Fokus ist der weiße Rahmen) und keinen `BenchmarkFlow`; Grün/Rot, fertiger Balken #c9a85e, Erfolgs-Meldung, Pokal, Minikarte, Touch-Rahmen und Grundfarben unverändert. Bildtest `menuAsPictures` zeigt dazu die Grafik-Seite mit Fokus, gedrücktem und ausgewählten Knöpfen.
-- **Menüfarben wieder wie 1.3.3** (Wunsch des Projektinhabers, 15.12.2026, wie die Haupt-App 1.3.5): die Werte von 441a16bf zurück, GOLD #d7bc7d und ACTIVE #45432e in `OuyaMenu` und `OuyaInstaller`, `AchievementViews.FILL` #d7bc7d; die Sepia gab es also nur in 1.3.4-OUYA. Die ausgegrauten Knöpfe (5799817d) bleiben. Kommt mit 1.3.5-OUYA (siehe dort; die Symbolwahl folgt später mit eigener Nummer).
+- **Menüfarben wieder wie 1.3.3** (Wunsch des Projektinhabers, 15.12.2026, wie die Haupt-App 1.3.5): die Werte von 441a16bf zurück, GOLD #d7bc7d und ACTIVE #45432e in `OuyaMenu` und `OuyaInstaller`, `AchievementViews.FILL` #d7bc7d; die Sepia gab es also nur in 1.3.4-OUYA. Die ausgegrauten Knöpfe (5799817d) bleiben. Kommt mit 1.3.5-OUYA (siehe dort, auch die Symbolwahl).
 - **Knöpfe, die gerade nicht gehen** (Fund des Projektinhabers, 14.12.2026): ein abgeschalteter Knopf sieht wie ein normaler aus (Fläche und Rahmen wie unbenutzt, Text grau), nie mit Sepia-Fläche und Goldrahmen, auch wenn er ausgewählt ist (auf der OUYA betraf das „Schätze und Items“ bei ausgeschalteter Minikarte); der Controller überspringt ihn (`OuyaMenu.usable`, Android 4.1 würde ihn sonst fokussieren), im Disc-Import ebenso. „Speichern“ beim Instant-Spielstand war auf der OUYA schon richtig grau, wo der Kern kein Speichern erlaubt (Titelbild).
 - **Geprüft:** siehe Bericht an den Koordinator; nicht geprüft: auf der OUYA selbst.
 
@@ -1295,7 +1295,9 @@ der Haupt-App kommt nicht, Entscheidung des Projektinhabers). Auftrag des Projek
 versionName 1.3.5-OUYA, versionCode 14. Auftrag des Projektinhabers über den Koordinator (16.12.2026, „wenn auf ouya
 der erfolg-tausch auch geht, nimm ihn dort auch vor“, „Yes, 1.3.5-OUYA“): die Menüfarben von 1.3.3 (ecdbeef2, siehe
 1.3.4-OUYA) und der Erfolg „Limited Healing“ der Haupt-App (Branch `achv-limited-healing`) statt „Steady Hands“. Die
-Symbolwahl kommt später mit eigener Nummer; der Testzweig `ouya-icon-filter-test` gehört nicht dazu.
+Symbolwahl kam am selben Tag dazu (Auftrag des Projektinhabers, 16.12.2026: „bitte ouya auch auf 1.3.5 heben … die icon
+wahl wie auch aus der android version übernehmen und unter "management" platzieren“; Branch `ouya-135-iconchoice`,
+Nummer bleibt vc 14); der Testzweig `ouya-icon-filter-test` gehört nicht dazu.
 
 - **Kern** (Commit 29e09cb0, aus der Haupt-App 0ff3c18b unverändert, mit Versatz angewendet): Patch 0282
   (`item.cpp` `cItemMgr::use` meldet jeden verbrauchten Gegenstand, Ereignis 12), `achievements_state.h` (Id 31, 13
@@ -1327,3 +1329,28 @@ Symbolwahl kommt später mit eigener Nummer; der Testzweig `ouya-icon-filter-tes
   (android-16) 0 Fehler, 114 Module, 47 Stubs wie erwartet. Bilder in `builds\update-1.3.6\couch-potato-ouya`, OK
   des Projektinhabers 16.12.2026 („Couch Potato OK“, auch der Text). Nicht geprüft: auf der OUYA selbst, echte 2
   Stunden Spiel. Tester-Changelog 1.3.5-OUYA: New „Couch Potato“, Changed: mit ihm wieder 30 auf der OUYA.
+- **App-Symbol wählbar** (wie die Haupt-App 1.3.5, `AppIcon`/`LauncherRestartActivity`): unten in MANAGEMENT „App
+  icon“ mit den vier Bildern der Haupt-App in ihrer Reihenfolge (1 Silhouette, Standard; 2 Mann in Sepia; 3 Kettensäge;
+  4 Dornen-Emblem; `res/values/app_icons.xml`, die Dateien `drawable-nodpi/icon_choice_*.webp` der Haupt-App unverändert,
+  WebP mit Verlust ohne Transparenz, das liest Android 4.0 und neuer). Die vier Einträge `AppIcon1`–`AppIcon4`
+  (activity-alias, genau einer an) tragen den Filter, den bis dahin `OuyaActivity` hatte (MAIN, LAUNCHER, OUYA-GAME):
+  PLAY findet weiter genau ein Spiel, die App-Liste genau einen Eintrag. Die PLAY-Kachel ist eine pro App
+  (`ouya_icon.png`) und bleibt für jedes Symbol dieselbe; sichtbar wird die Wahl in der App-Liste (Handy; auf der OUYA
+  MAKE → SOFTWARE, falls sie dort das App-Symbol zeigt, am Gerät zu prüfen) und vor „CubeEvil4 Potato Options“. Das
+  App-Symbol selbst (`android:icon`) ist Symbol 1; der Würfel `drawable-nodpi/icon.png` ist raus. Umschalten nur mit
+  Neustart (`OuyaRestart`, jetzt in eigener Aufgabe mit `taskAffinity …restart`, für die anderen Neustarts unverändert):
+  das Spiel endet, `OuyaAppIcon.switchTo` schaltet (der neue zuerst, `DONT_KILL_APP`), ab Android 5 gehen vorher die
+  alten Aufgaben der App (`getAppTasks`, wie die Haupt-App: ab Android 7 schließt Android sonst das neu gestartete
+  Spiel), dann startet das Spiel über den neuen Eintrag. Texte `ingame_app_icon`, `_number`, `_text` aus der Haupt-App
+  und `ouya_app_icon_help` (eigener Text: App-Liste, PLAY-Kachel bleibt) in 11 Sprachen in
+  `tools/menu_strings_management.json`, `ingame_cancel` neu in der Liste von `menu_strings.py`. Test `AppIconOuyaTest`
+  (4). Auf Emulatoren mit der echten `OuyaAppIcon`/`OuyaRestart` und dem echten Manifest (Ersatz-Spiel, weil der Kern
+  nur ARM kann; 16.12.2026): Android 4.1.2, 4.4.2 und 13 je genau ein Eintrag für PLAY (GAME) und die App-Liste vor und
+  nach jedem Wechsel, das Spiel kommt über den neuen Eintrag zurück und bleibt vorn (10–12 s geprüft), ein erneuter
+  Start bringt dieselbe Aufgabe, „Andere Discs importieren“ startet wie bisher; die App-Liste von 4.1 zeigt jedes der
+  vier Bilder. Bilder in `builds\update-1.3.5\ouya-iconchoice` (mit Prüfliste für die OUYA,
+  `checkliste-ouya-de-en.md`), OK des Projektinhabers 16.12.2026 („Pictures OK“, auch die Silhouette als neues
+  Standard-Symbol). Nicht geprüft: auf der OUYA selbst (PLAY, MAKE → SOFTWARE, Neustart). Zeigt MAKE → SOFTWARE das
+  App-Symbol nicht, Vorschlag: die Zeile nur auf der OUYA ausblenden, auf Handys behalten. Tester-Changelog 1.3.5-OUYA
+  dazu: New: Management → App icon: pick one of four icons for the app list; the game restarts to switch (the OUYA's
+  PLAY tile stays the same). Changed: the default app icon is now the red silhouette instead of the cube.
