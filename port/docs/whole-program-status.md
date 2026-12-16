@@ -1173,6 +1173,13 @@ Projektinhabers zum Fotomodus und zum Menü (15.12.2026):
       keine), als Vorlage des Texture-Packer-Symbols, im Android-TV-Banner und als OUYA-Kachel.
     - Bilder: `builds\update-1.3.5\icons-final` (Masken DE/EN). Die Originalbilder bessert der Projektinhaber noch aus
       (Übergänge); danach neu erzeugen mit `make_choice_icons.py`, eigener kleiner Commit.
+    - **Symbol 3 neu** (Projektinhaber 16.12.2026: „tausche das bild nr 3 gegen das anbei aus fürs icon“, Bilder
+      „Chainsaw OK“): ein neues Bild des Inhabers, ein blutiges Kettensägenblatt vor einer Windmühle, Gestalten im Nebel
+      (1254 px, sRGB, `builds\update-1.3.5\icons-final\owner-new`), statt des Manns vor rotem Mond. Genauso
+      behandelt wie die anderen (`make_choice_icons.py`, Name `chainsaw`, ganzes Bild, derselbe Rand). Reihenfolge jetzt
+      1 Silhouette (Standard), 2 Mann in Sepia, 3 Kettensäge, 4 Dornen-Zeichen. Der Platz heißt weiter `AppIcon3`: wer
+      Symbol 3 gewählt hatte, bekommt die Kettensäge. Bilder: `icons-final\icon3-kettensaege-menue-de.png` und
+      `icon3-kettensaege-masken-de.png`.
   - **Neustart nach dem Wechsel** (Fehler auf dem Retroid des Projektinhabers 15.12.2026, Android 13: nach dem
     Wechsel kurz der Shader-Lader, dann wieder der Android-Launcher; ein Tipp aufs Symbol startete das Spiel normal):
     Ursache im Emulator bestätigt (Android 13 und 16, Start über das Symbol im Launcher wie beim Inhaber; Event-Log

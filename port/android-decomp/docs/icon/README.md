@@ -34,7 +34,8 @@ every flavour and the app's own icon, is the table `app/src/iconChoice/res/value
 
 1. a dark silhouette aiming a pistol, red light, red cubes and sparks (`silhouette`),
 2. a man in a fur-collared jacket in sepia with a pistol before the moon, figures in the mist (`sepiaman`),
-3. the same man before a red moon, a church, figures in the red mist (`redman`),
+3. a bloody chainsaw blade before a windmill, figures in the fog (`chainsaw`; the owner's picture of 16.12.2026, in
+   place of the man before a red moon: who chose icon 3 gets this one),
 4. a dark thorny symbol around a cube on parchment (`emblem`).
 
 The in-game menu keeps the same colours for every icon (the 1.3.4 sepia; the owner, 16.12.2026).
