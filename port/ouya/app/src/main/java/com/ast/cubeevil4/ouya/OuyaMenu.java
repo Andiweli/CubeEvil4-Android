@@ -57,6 +57,9 @@ final class OuyaMenu extends Dialog {
         /** The game's language (0 the device's, 2 English .. 6 Italian, Settings.GAME_LANGUAGE): kept; `restart`: the
          *  game starts over with it now. */
         void gameLanguageChanged(int language, boolean restart);
+        /** MANAGEMENT -> App icon (1.3.5-OUYA): the game ends, OuyaRestart switches the app list's entry to `icon`
+         *  (0 .. 3, OuyaAppIcon) and opens the game again through it. */
+        void appIconChanged(int icon);
         /** The device has a touch screen (the section "Touch Controls" shows only then). */
         boolean touchAvailable();
         /** RetroTouch's skin shown (TouchStyle.RE, GC, PS2, XBOX). */
@@ -266,8 +269,10 @@ final class OuyaMenu extends Dialog {
         title = text(s(R.string.ingame_title), 22, true);
         title.setPadding(dp(GAP), 0, dp(8), 0);
         // the app's icon before "CubeEvil4 Potato Options" (the project owner, 22.11.2026, as the main app's 1.1.0
-        // title; Android 4.1 lays no language out right to left, so always on the left)
-        android.graphics.drawable.Drawable icon = context.getResources().getDrawable(R.drawable.icon);
+        // title; Android 4.1 lays no language out right to left, so always on the left); since 1.3.5-OUYA the one the
+        // app list shows (MANAGEMENT -> App icon)
+        android.graphics.drawable.Drawable icon = context.getResources().getDrawable(
+                OuyaAppIcon.PREVIEWS[OuyaAppIcon.current(context)]);
         if (icon != null) {
             icon.setBounds(0, 0, dp(30), dp(30));
             title.setCompoundDrawables(icon, null, null, null);
@@ -365,9 +370,10 @@ final class OuyaMenu extends Dialog {
                 R.string.ingame_controls_page, R.string.ouya_cheats, R.string.ingame_management, R.string.ingame_audio,
                 R.string.ingame_achievements};
         title.setText(s(titles[page]));
-        // the app's icon before "CubeEvil4 Potato Options" on the main page only, as in the main app
-        android.graphics.drawable.Drawable icon = page == HOME
-                ? getContext().getResources().getDrawable(R.drawable.icon) : null;
+        // the app's icon before "CubeEvil4 Potato Options" on the main page only, as in the main app (the one the app
+        // list shows, 1.3.5-OUYA)
+        android.graphics.drawable.Drawable icon = page == HOME ? getContext().getResources().getDrawable(
+                OuyaAppIcon.PREVIEWS[OuyaAppIcon.current(getContext())]) : null;
         if (icon != null)
             icon.setBounds(0, 0, dp(30), dp(30));
         title.setCompoundDrawables(icon, null, null, null);
@@ -1349,7 +1355,83 @@ final class OuyaMenu extends Dialog {
             }
         }), cell());
         help(R.string.ingame_discs_help);
+        appIconSection();
     }
+
+    /**
+     * "App icon" at the bottom of MANAGEMENT (1.3.5-OUYA, the project owner, 16.12.2026: "die icon wahl wie auch aus
+     * der android version übernehmen und unter "management" platzieren"; the main app's CoreMenu.appIconSection): the
+     * four icons side by side as square cells (the picture with the rounded corners of a launcher tile), the one the
+     * app list shows now lit as a chosen button; the controller's focus moves along them, O on another one asks first
+     * (the game restarts for it). Android 4.1 has no foreground on a button: the cells are image buttons in the
+     * buttons' look.
+     */
+    private void appIconSection() {
+        heading(R.string.ingame_app_icon);
+        help(R.string.ouya_app_icon_help);
+        LinearLayout row = buttonsRow();
+        int current = OuyaAppIcon.current(getContext());
+        for (int i = 0; i < OuyaAppIcon.PREVIEWS.length; i++) {
+            final int index = i;
+            android.widget.ImageButton b = new android.widget.ImageButton(getContext());
+            b.setBackgroundDrawable(look());
+            b.setImageDrawable(iconPreview(OuyaAppIcon.PREVIEWS[i], 52));
+            b.setScaleType(android.widget.ImageView.ScaleType.CENTER);
+            b.setPadding(dp(8), dp(10), dp(8), dp(10));
+            b.setMinimumHeight(dp(72));
+            b.setSelected(i == current);
+            // the game must be able to restart for it (as "Delete All Data")
+            b.setEnabled(host != null);
+            b.setFocusable(host != null);
+            b.setContentDescription(getContext().getString(R.string.ingame_app_icon_number, i + 1) + ", "
+                    + s(i == current ? R.string.ingame_on : R.string.ingame_off));
+            b.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    if (index != OuyaAppIcon.current(getContext()))
+                        askAppIcon(index);
+                }
+            });
+            row.addView(b, cell());
+        }
+    }
+
+    /** An app icon's picture for the menu: `sizeDp` square with the rounded corners of a launcher tile (22 %). */
+    private android.graphics.drawable.Drawable iconPreview(int picture, int sizeDp) {
+        int px = dp(sizeDp);
+        android.graphics.Bitmap whole = android.graphics.BitmapFactory.decodeResource(getContext().getResources(),
+                picture);
+        android.graphics.Bitmap small = android.graphics.Bitmap.createScaledBitmap(whole, px, px, true);
+        android.graphics.Bitmap tile = android.graphics.Bitmap.createBitmap(px, px,
+                android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        paint.setShader(new android.graphics.BitmapShader(small, android.graphics.Shader.TileMode.CLAMP,
+                android.graphics.Shader.TileMode.CLAMP));
+        float r = px * 0.22f;
+        new android.graphics.Canvas(tile).drawRoundRect(new android.graphics.RectF(0, 0, px, px), r, r, paint);
+        return new android.graphics.drawable.BitmapDrawable(getContext().getResources(), tile);
+    }
+
+    /** "Change the app icon?" with the new icon: the game restarts for it (progress not saved is lost), so the menu
+     *  asks first; the focus starts on "Cancel" as the other restarts' questions. */
+    private void askAppIcon(final int index) {
+        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(getContext())
+                .setTitle(R.string.ingame_app_icon)
+                .setIcon(iconPreview(OuyaAppIcon.PREVIEWS[index], 40))
+                .setMessage(R.string.ingame_app_icon_text)
+                .setNegativeButton(R.string.ingame_cancel, null)
+                .setPositiveButton(R.string.ingame_restart, new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d, int which) {
+                        dismiss();
+                        host.appIconChanged(index);
+                    }
+                }).create();
+        lastAppIconQuestion = dialog;
+        showDialog(dialog, true);
+    }
+    /** The last "App icon" question, for the tests and the pictures. */
+    android.app.AlertDialog lastAppIconQuestion;
 
     /** SOURCE AND UPDATES at the bottom of the main page (as the main app's since 1.1.0). */
     private void sourceSection() {
@@ -2089,18 +2171,7 @@ final class OuyaMenu extends Dialog {
 
     /** A button's look (the main app's CoreMenu.style): `b` made a menu button with `label` and `click`. */
     private Button style(Button b, String label, View.OnClickListener click) {
-        StateListDrawable state = new StateListDrawable();
-        // (1.3.4-OUYA, the project owner's report) a button that can't be used looks like a plain one, never with the
-        // sepia fill or gold frame of a selected one, even when it is selected (e.g. "Treasures and items" with the
-        // minimap off); its text grey (below); focused (Android 4.1 can focus it) only the white frame
-        state.addState(new int[] {-android.R.attr.state_enabled, android.R.attr.state_focused}, focused(SURFACE));
-        state.addState(new int[] {-android.R.attr.state_enabled}, shape(SURFACE, BORDER, 6));
-        state.addState(new int[] {android.R.attr.state_focused, android.R.attr.state_selected}, focused(ACTIVE));
-        state.addState(new int[] {android.R.attr.state_focused}, focused(SURFACE));
-        state.addState(new int[] {android.R.attr.state_pressed}, shape(ACTIVE, GOLD, 6));
-        state.addState(new int[] {android.R.attr.state_selected}, shape(ACTIVE, GOLD, 6));
-        state.addState(new int[0], shape(SURFACE, BORDER, 6));
-        b.setBackgroundDrawable(state);
+        b.setBackgroundDrawable(look());
         b.setTextSize(16);
         b.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         b.setTextColor(new ColorStateList(new int[][] {new int[] {-android.R.attr.state_enabled},
@@ -2113,6 +2184,22 @@ final class OuyaMenu extends Dialog {
         b.setText(label);
         b.setOnClickListener(click);
         return b;
+    }
+
+    /** A button's background in all its states (also the app icon's cells, 1.3.5-OUYA). */
+    private StateListDrawable look() {
+        StateListDrawable state = new StateListDrawable();
+        // (1.3.4-OUYA, the project owner's report) a button that can't be used looks like a plain one, never with the
+        // sepia fill or gold frame of a selected one, even when it is selected (e.g. "Treasures and items" with the
+        // minimap off); its text grey (below); focused (Android 4.1 can focus it) only the white frame
+        state.addState(new int[] {-android.R.attr.state_enabled, android.R.attr.state_focused}, focused(SURFACE));
+        state.addState(new int[] {-android.R.attr.state_enabled}, shape(SURFACE, BORDER, 6));
+        state.addState(new int[] {android.R.attr.state_focused, android.R.attr.state_selected}, focused(ACTIVE));
+        state.addState(new int[] {android.R.attr.state_focused}, focused(SURFACE));
+        state.addState(new int[] {android.R.attr.state_pressed}, shape(ACTIVE, GOLD, 6));
+        state.addState(new int[] {android.R.attr.state_selected}, shape(ACTIVE, GOLD, 6));
+        state.addState(new int[0], shape(SURFACE, BORDER, 6));
+        return state;
     }
 
     private LinearLayout.LayoutParams cell() {

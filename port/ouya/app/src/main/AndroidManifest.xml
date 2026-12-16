@@ -8,7 +8,7 @@
     <!-- the menu's update button asks GitHub for the newest release (OuyaUpdate) -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-feature android:glEsVersion="0x00020000" android:required="true" />
-    <application android:label="CubeEvil4 Potato" android:icon="@drawable/icon" android:largeHeap="true"
+    <application android:label="CubeEvil4 Potato" android:icon="@drawable/app_icon_1" android:largeHeap="true"
         android:isGame="true" android:appCategory="game"
         android:theme="@android:style/Theme.NoTitleBar.Fullscreen" android:resizeableActivity="true">
         <!-- any aspect up to 2.4 (15.11.2026: an app for Android 4.1 got 1.86 at most, grey stripes beside the
@@ -16,15 +16,49 @@
         <meta-data android:name="android.max_aspect" android:value="2.4" />
         <activity android:name=".OuyaActivity" android:exported="true" android:screenOrientation="landscape"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|uiMode"
-            android:launchMode="singleTask" android:maxAspectRatio="2.4">
+            android:launchMode="singleTask" android:maxAspectRatio="2.4" />
+        <!-- The app icon of the player's choice (MANAGEMENT -> App icon, OuyaAppIcon, 1.3.5-OUYA, as the main app's
+             1.3.5): the game's entries, one per icon in the menu's order, exactly one of them on (AppIcon1, the
+             default, from the start; the app's own icon above is icon 1 as well). Each has the intent filter that
+             OuyaActivity had until 1.3.5-OUYA, so the OUYA's PLAY lists exactly one game (its tile is ouya_icon.png,
+             the same for every icon) and an app list exactly one entry. Their names must never change: Android keeps
+             which one is on across updates. The icons: res/values/app_icons.xml. -->
+        <activity-alias android:name=".AppIcon1" android:targetActivity=".OuyaActivity" android:exported="true"
+            android:enabled="true" android:icon="@drawable/app_icon_1">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
                 <category android:name="tv.ouya.intent.category.GAME" />
             </intent-filter>
-        </activity>
-        <!-- opens the app again after "Import other discs" and "Delete All Data" (its own process) -->
+        </activity-alias>
+        <activity-alias android:name=".AppIcon2" android:targetActivity=".OuyaActivity" android:exported="true"
+            android:enabled="false" android:icon="@drawable/app_icon_2">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="tv.ouya.intent.category.GAME" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".AppIcon3" android:targetActivity=".OuyaActivity" android:exported="true"
+            android:enabled="false" android:icon="@drawable/app_icon_3">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="tv.ouya.intent.category.GAME" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".AppIcon4" android:targetActivity=".OuyaActivity" android:exported="true"
+            android:enabled="false" android:icon="@drawable/app_icon_4">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="tv.ouya.intent.category.GAME" />
+            </intent-filter>
+        </activity-alias>
+        <!-- opens the app again after "Import other discs", "Delete All Data" and a new app icon (its own process; for
+             the icon in a task of its own, OuyaRestart) -->
         <activity android:name=".OuyaRestart" android:process=":restart" android:exported="false"
+            android:taskAffinity="${applicationId}.restart"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" android:noHistory="true"
             android:excludeFromRecents="true" />
     </application>

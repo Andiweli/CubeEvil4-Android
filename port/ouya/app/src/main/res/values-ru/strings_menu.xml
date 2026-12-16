@@ -188,6 +188,7 @@
     <string name="ingame_language_restart_title">Перезапустить игру?</string>
     <string name="ingame_restart">Перезапустить</string>
     <string name="ingame_later">Позже</string>
+    <string name="ingame_cancel">Отмена</string>
     <string name="ingame_management">Управление данными</string>
     <string name="ingame_card_busy">Карта памяти занята (игра сохраняет или загружает) или игра ещё загружается — закройте меню и откройте его снова чуть позже.</string>
     <string name="ingame_card_none">Нет карты памяти.</string>
@@ -345,5 +346,9 @@
     <string name="ingame_achv_31_text">Пройдите игру, используя не больше 2 лечебных предметов за главу</string>
     <string name="ingame_achv_32">Диванная картошка</string>
     <string name="ingame_achv_32_text">Наберите 2 часа игрового времени в одной игре</string>
+    <string name="ingame_app_icon">Значок приложения</string>
+    <string name="ingame_app_icon_number">Значок приложения %1$d</string>
+    <string name="ingame_app_icon_text">Игра перезапустится с новым значком. Прогресс с последнего сохранения будет потерян. В некоторых лаунчерах значок придётся снова разместить на главном экране.</string>
+    <string name="ouya_app_icon_help">Значок CubeEvil4 Potato в списке приложений и на главном экране телефона. Плитка в разделе PLAY на OUYA одна и та же для любого значка. Для смены игра перезапустится.</string>
     <string name="ouya_gentle_qte_help">Мягкие QTE: в Professional события с кнопками дают столько же времени и требуют столько же нажатий, как в Normal; урон и враги остаются как в Professional.</string>
 </resources>

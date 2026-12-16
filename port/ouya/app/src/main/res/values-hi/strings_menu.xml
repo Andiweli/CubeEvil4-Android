@@ -188,6 +188,7 @@
     <string name="ingame_language_restart_title">गेम फिर से शुरू करें?</string>
     <string name="ingame_restart">फिर से शुरू करें</string>
     <string name="ingame_later">बाद में</string>
+    <string name="ingame_cancel">रद्द करें</string>
     <string name="ingame_management">प्रबंधन</string>
     <string name="ingame_card_busy">कार्ड अभी उपयोग में है (गेम सेव या लोड कर रहा है) या गेम अभी लोड हो रहा है – मेनू बंद करें और थोड़ी देर बाद फिर खोलें।</string>
     <string name="ingame_card_none">कोई मेमोरी कार्ड नहीं।</string>
@@ -343,5 +344,9 @@
     <string name="ingame_achv_31_text">हर अध्याय में 2 से ज़्यादा उपचार आइटम इस्तेमाल किए बिना गेम पूरा करें</string>
     <string name="ingame_achv_32">काउच पोटैटो</string>
     <string name="ingame_achv_32_text">एक ही गेम में 2 घंटे खेलें</string>
+    <string name="ingame_app_icon">ऐप आइकन</string>
+    <string name="ingame_app_icon_number">ऐप आइकन %1$d</string>
+    <string name="ingame_app_icon_text">गेम नए आइकन के साथ फिर से शुरू होगा। पिछली बार सेव करने के बाद की प्रगति खो जाएगी। कुछ लॉन्चर में आइकन को होम स्क्रीन पर फिर से रखना पड़ता है।</string>
+    <string name="ouya_app_icon_help">ऐप सूची में और फ़ोन की होम स्क्रीन पर CubeEvil4 Potato का आइकन। OUYA पर PLAY की टाइल हर आइकन के लिए एक जैसी रहती है। इसे बदलने के लिए गेम फिर से शुरू होता है।</string>
     <string name="ouya_gentle_qte_help">आसान QTE: Professional में क्विक-टाइम इवेंट उतना ही समय देते हैं और उतने ही दबाव माँगते हैं जितने Normal में; नुकसान और दुश्मन Professional जैसे ही रहते हैं।</string>
 </resources>

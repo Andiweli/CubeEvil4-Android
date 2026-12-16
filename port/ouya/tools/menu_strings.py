@@ -69,6 +69,8 @@ keys = ['ingame_title', 'ingame_back', 'ingame_graphics', 'ingame_resolution', '
         'ingame_aim_sight_help', 'ingame_aim_curve', 'ingame_aim_curve_help',
         'ingame_cheat_extras_text', 'ingame_cheat_extras_later', 'ingame_cheat_extras_already',
         'ingame_language_restart_title', 'ingame_restart', 'ingame_later',
+        # 1.3.5-OUYA: the app icon's question (MANAGEMENT -> App icon)
+        'ingame_cancel',
         'ingame_management', 'ingame_card_busy', 'ingame_card_none', 'ingame_export', 'ingame_export_zip',
         'ingame_import', 'ingame_wipe', 'ingame_wipe_cancel', 'ingame_wipe_yes', 'ingame_exported', 'ingame_imported',
         'ingame_import_no_space', 'ingame_import_busy', 'ingame_import_no_card', 'ingame_import_bad',

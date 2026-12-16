@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app icon choice (MANAGEMENT -> App icon, 1.3.5-OUYA, OuyaAppIcon): THE table of the icons' order, as the main
+     app's app/src/iconChoice/res/values/app_icons.xml (the same four pictures in the same order). Slot N is the
+     manifest's entry AppIconN and the menu's icon N; slot 1 is the default (on from the start) and the app's own icon.
+     The pictures are the main app's drawable-nodpi/icon_choice_*.webp unchanged (256 x 256, WebP with loss and without
+     transparency, which Android 4.0 and later read): the project owner's own pictures, only scaled, each icon shows the
+     whole picture (docs/icon/make_choice_icons.py of the main app). Android 4 shows them square as they are; there are no
+     adaptive icons for an app of Android 4.1. The OUYA's PLAY tile is ouya_icon.png, one per app, for every icon. -->
+<resources>
+    <!-- slot 1, the default: the dark red silhouette aiming, red cubes -->
+    <drawable name="app_icon_1">@drawable/icon_choice_silhouette</drawable>
+    <!-- slot 2: the man in sepia before the moon -->
+    <drawable name="app_icon_2">@drawable/icon_choice_sepiaman</drawable>
+    <!-- slot 3: the bloody chainsaw blade before a windmill and figures in the fog -->
+    <drawable name="app_icon_3">@drawable/icon_choice_chainsaw</drawable>
+    <!-- slot 4: the thorny emblem around the cube on parchment -->
+    <drawable name="app_icon_4">@drawable/icon_choice_emblem</drawable>
+</resources>

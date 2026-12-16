@@ -266,10 +266,23 @@ public class OuyaActivity extends Activity implements OuyaMenu.Host, OuyaInstall
 
     /** The app ends and starts again in a moment (the core cannot start a second time in this process) */
     private void restartApp() {
+        restartApp(-1);
+    }
+
+    /** The menu's "App icon" (1.3.5-OUYA): the app ends, OuyaRestart switches to the new icon and opens it again */
+    @Override
+    public void appIconChanged(int icon) {
+        restartApp(icon);
+    }
+
+    /** restartApp(), with a new app icon (0 .. 3, OuyaAppIcon) when `icon` >= 0 */
+    private void restartApp(int icon) {
         // OuyaRestart (a process of its own) opens the app again once this process is gone (15.11.2026: the alarm
-        // before left the OUYA in Android's menu)
+        // before left the OUYA in Android's menu); for a new icon in a task of its own (OuyaRestart)
         android.content.Intent start = new android.content.Intent(this, OuyaRestart.class);
         start.putExtra(OuyaRestart.PID, android.os.Process.myPid());
+        if (icon >= 0)
+            start.putExtra(OuyaAppIcon.NEW_ICON, icon).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
         startActivity(start);
         overridePendingTransition(0, 0);
         finish();

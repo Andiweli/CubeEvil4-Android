@@ -188,6 +188,7 @@
     <string name="ingame_language_restart_title">Redémarrer le jeu ?</string>
     <string name="ingame_restart">Redémarrer</string>
     <string name="ingame_later">Plus tard</string>
+    <string name="ingame_cancel">Annuler</string>
     <string name="ingame_management">Gestion</string>
     <string name="ingame_card_busy">La carte est utilisée (le jeu sauvegarde ou charge) ou le jeu charge encore – fermez le menu et rouvrez-le dans un instant.</string>
     <string name="ingame_card_none">Aucune carte mémoire.</string>
@@ -344,5 +345,9 @@
     <string name="ingame_achv_31_text">Terminez le jeu en utilisant au plus 2 objets de soin par chapitre</string>
     <string name="ingame_achv_32">Patate de canapé</string>
     <string name="ingame_achv_32_text">Atteignez 2 heures de temps de jeu dans une partie</string>
+    <string name="ingame_app_icon">Icône de l’app</string>
+    <string name="ingame_app_icon_number">Icône de l’app %1$d</string>
+    <string name="ingame_app_icon_text">Le jeu redémarre avec la nouvelle icône. La progression depuis la dernière sauvegarde est perdue. Sur certains lanceurs, il faut replacer l’icône sur l’écran d’accueil.</string>
+    <string name="ouya_app_icon_help">L’icône de CubeEvil4 Potato dans la liste des applis et sur l’écran d’accueil d’un téléphone. La vignette sous PLAY sur l’OUYA reste la même pour chaque icône. Le jeu redémarre pour la changer.</string>
     <string name="ouya_gentle_qte_help">QTE plus doux\u00A0: en Professional, les séquences de boutons laissent autant de temps et demandent autant d’appuis qu’en Normal\u00A0; les dégâts et les ennemis restent ceux de Professional.</string>
 </resources>

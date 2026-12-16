@@ -188,6 +188,7 @@
     <string name="ingame_language_restart_title">Spiel neu starten?</string>
     <string name="ingame_restart">Neu starten</string>
     <string name="ingame_later">Später</string>
+    <string name="ingame_cancel">Abbrechen</string>
     <string name="ingame_management">Management</string>
     <string name="ingame_card_busy">Die Karte wird gerade benutzt (das Spiel speichert oder lädt) oder das Spiel lädt noch – Menü schließen und gleich noch einmal öffnen.</string>
     <string name="ingame_card_none">Keine Speicherkarte.</string>
@@ -343,5 +344,9 @@
     <string name="ingame_achv_31_text">Beende das Spiel mit höchstens 2 Heilmitteln pro Kapitel</string>
     <string name="ingame_achv_32">Couch-Potato</string>
     <string name="ingame_achv_32_text">Erreiche 2 Stunden Spielzeit in einem Spiel</string>
+    <string name="ingame_app_icon">App-Symbol</string>
+    <string name="ingame_app_icon_number">App-Symbol %1$d</string>
+    <string name="ingame_app_icon_text">Das Spiel startet mit dem neuen Symbol neu. Fortschritt seit dem letzten Speichern geht verloren. Bei manchen Launchern musst du das Symbol danach neu auf den Startbildschirm legen.</string>
+    <string name="ouya_app_icon_help">Das Symbol von CubeEvil4 Potato in der App-Liste und auf dem Startbildschirm eines Handys. Die Kachel unter PLAY auf der OUYA bleibt für jedes Symbol gleich. Das Spiel startet dafür neu.</string>
     <string name="ouya_gentle_qte_help">Sanftere QTEs: In Professional lassen die Tastenaufforderungen so viel Zeit und brauchen so viele Drücke wie in Normal; Schaden und Gegner bleiben wie in Professional.</string>
 </resources>

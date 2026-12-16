@@ -188,6 +188,7 @@
     <string name="ingame_language_restart_title">إعادة تشغيل اللعبة؟</string>
     <string name="ingame_restart">إعادة التشغيل</string>
     <string name="ingame_later">لاحقًا</string>
+    <string name="ingame_cancel">إلغاء</string>
     <string name="ingame_management">‏الإدارة</string>
     <string name="ingame_card_busy">بطاقة الذاكرة قيد الاستخدام (اللعبة تحفظ أو تحمّل) أو أن اللعبة ما زالت تُحمَّل – أغلق القائمة وافتحها مجددًا بعد لحظات.</string>
     <string name="ingame_card_none">لا توجد بطاقة ذاكرة.</string>
@@ -347,5 +348,9 @@
     <string name="ingame_achv_31_text">أكمل اللعبة دون استخدام أكثر من عنصرَي علاج في كل فصل</string>
     <string name="ingame_achv_32">بطاطس الأريكة</string>
     <string name="ingame_achv_32_text">اقضِ ساعتين من وقت اللعب في لعبة واحدة</string>
+    <string name="ingame_app_icon">أيقونة التطبيق</string>
+    <string name="ingame_app_icon_number">أيقونة التطبيق %1$d</string>
+    <string name="ingame_app_icon_text">سيُعاد تشغيل اللعبة بالأيقونة الجديدة. سيُفقد التقدم منذ آخر حفظ. في بعض المشغّلات يجب وضع الأيقونة على الشاشة الرئيسية من جديد.</string>
+    <string name="ouya_app_icon_help">أيقونة CubeEvil4 Potato في قائمة التطبيقات وعلى الشاشة الرئيسية للهاتف. تبقى البطاقة في PLAY على OUYA نفسها لكل أيقونة. يُعاد تشغيل اللعبة لتغييرها.</string>
     <string name="ouya_gentle_qte_help">أحداث QTE أسهل: في Professional تمنح أحداث الأزرار السريعة الوقت نفسه وتطلب عدد الضغطات نفسه كما في Normal؛ ويبقى الضرر والأعداء كما في Professional.</string>
 </resources>

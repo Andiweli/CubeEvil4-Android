@@ -1,5 +1,5 @@
 {
-  "_comment": "The OUYA menu's own texts of MANAGEMENT (wish of the project owner, 14.11.2026): Android 4.1 has no file dialog, the exports go to a folder, the import lists files; no RetroTouch. Read by menu_strings.py. Also the Potato switch \"Detailed lighting\" (OUYA improvement 3, 15.11.2026). Since 1.0.0 (merged 18.11.2026) also the help of \"Invert vertical\" and of keyboard and mouse. Since 1.3.0-OUYA (11.12.2026) also Blood Mist (its name, help, Light and Strong: the main app's 1.3.0 texts). 1.3.0-OUYA (11.12.2026): the achievements' texts (ingame_achievement*, ingame_achv_*, ingame_backup_*achievements*) from the main app's 0268e07d without \"Seeing Red\" (20), the reset question with 19; ouya_wipe_text's first sentence with the achievements (the main app's). Later 11.12.2026: ingame_achv_help from main eb3bd6d1 (the new cheat rule), its sections named as the OUYA cheat page's side labels (Player, Into the case, Health, Unlocks, Stacking, Merchant; Enemies and world). 12.12.2026 (1.3.2-OUYA): ingame_achv_group_weapons, ingame_achv_21..30(_text) and ingame_achv_reset_text (now with %1$d, the app passes 29) from main 9e8f8ae0. 16.12.2026 (1.3.5-OUYA): ingame_achv_13(_text) (\"Steady Hands\", retired) out, ingame_achv_31(_text) (\"Limited Healing\") in, from main achv-limited-healing. 16.12.2026 (1.3.5-OUYA): ingame_achv_32(_text) (\"Couch Potato\", 2 hours of play time), the OUYA's own (not in the main app), the reset question now with 30.",
+  "_comment": "The OUYA menu's own texts of MANAGEMENT (wish of the project owner, 14.11.2026): Android 4.1 has no file dialog, the exports go to a folder, the import lists files; no RetroTouch. Read by menu_strings.py. Also the Potato switch \"Detailed lighting\" (OUYA improvement 3, 15.11.2026). Since 1.0.0 (merged 18.11.2026) also the help of \"Invert vertical\" and of keyboard and mouse. Since 1.3.0-OUYA (11.12.2026) also Blood Mist (its name, help, Light and Strong: the main app's 1.3.0 texts). 1.3.0-OUYA (11.12.2026): the achievements' texts (ingame_achievement*, ingame_achv_*, ingame_backup_*achievements*) from the main app's 0268e07d without \"Seeing Red\" (20), the reset question with 19; ouya_wipe_text's first sentence with the achievements (the main app's). Later 11.12.2026: ingame_achv_help from main eb3bd6d1 (the new cheat rule), its sections named as the OUYA cheat page's side labels (Player, Into the case, Health, Unlocks, Stacking, Merchant; Enemies and world). 12.12.2026 (1.3.2-OUYA): ingame_achv_group_weapons, ingame_achv_21..30(_text) and ingame_achv_reset_text (now with %1$d, the app passes 29) from main 9e8f8ae0. 16.12.2026 (1.3.5-OUYA): ingame_achv_13(_text) (\"Steady Hands\", retired) out, ingame_achv_31(_text) (\"Limited Healing\") in, from main achv-limited-healing. 16.12.2026 (1.3.5-OUYA): ingame_achv_32(_text) (\"Couch Potato\", 2 hours of play time), the OUYA's own (not in the main app), the reset question now with 30. 1.3.5-OUYA (16.12.2026): the app icon choice of MANAGEMENT (ingame_app_icon, _number, _text: the main app's 1.3.5 texts; ouya_app_icon_help the OUYA's own: the app list, the PLAY tile stays).",
   "values": {
     "ouya_card_help": "Export Player Data: your saves as .gci (for Dolphin or GameCube), or everything in one .zip (saves and instant save; CubeEvil4 on a phone reads it too). The files go to the folder CubeEvil4-Potato on the drive with the game data; the import lists the .gci and .zip files there and in the Download folder. Delete All Data empties the memory card.",
     "ouya_exported_to": "Saved in %1$s",
@@ -109,7 +109,11 @@
     "ingame_achv_31": "Limited Healing",
     "ingame_achv_31_text": "Complete the game using no more than 2 healing items per chapter",
     "ingame_achv_32": "Couch Potato",
-    "ingame_achv_32_text": "Reach 2 hours of play time in one game"
+    "ingame_achv_32_text": "Reach 2 hours of play time in one game",
+    "ingame_app_icon": "App icon",
+    "ingame_app_icon_number": "App icon %1$d",
+    "ingame_app_icon_text": "The game restarts with the new icon. Progress since your last save is lost. On some launchers the icon has to be placed on the home screen again.",
+    "ouya_app_icon_help": "The icon of CubeEvil4 Potato in the app list and on a phone\\'s home screen. The tile under PLAY on the OUYA stays the same for every icon. The game restarts to change it."
   },
   "values-de": {
     "ouya_card_help": "Spieldaten exportieren: die Spielstände als .gci (für Dolphin oder GameCube) oder alles in einer .zip (Spielstände und Instant-Spielstand; CubeEvil4 auf dem Handy liest sie auch). Die Dateien kommen in den Ordner CubeEvil4-Potato auf dem Laufwerk mit den Spieldaten; der Import zeigt die .gci- und .zip-Dateien dort und im Download-Ordner. „Alle Daten löschen“ leert die Speicherkarte.",
@@ -220,7 +224,11 @@
     "ingame_achv_31": "Begrenzte Heilung",
     "ingame_achv_31_text": "Beende das Spiel mit höchstens 2 Heilmitteln pro Kapitel",
     "ingame_achv_32": "Couch-Potato",
-    "ingame_achv_32_text": "Erreiche 2 Stunden Spielzeit in einem Spiel"
+    "ingame_achv_32_text": "Erreiche 2 Stunden Spielzeit in einem Spiel",
+    "ingame_app_icon": "App-Symbol",
+    "ingame_app_icon_number": "App-Symbol %1$d",
+    "ingame_app_icon_text": "Das Spiel startet mit dem neuen Symbol neu. Fortschritt seit dem letzten Speichern geht verloren. Bei manchen Launchern musst du das Symbol danach neu auf den Startbildschirm legen.",
+    "ouya_app_icon_help": "Das Symbol von CubeEvil4 Potato in der App-Liste und auf dem Startbildschirm eines Handys. Die Kachel unter PLAY auf der OUYA bleibt für jedes Symbol gleich. Das Spiel startet dafür neu."
   },
   "values-fr": {
     "ouya_card_help": "Exporter les données de jeu : les sauvegardes au format .gci (pour Dolphin ou GameCube), ou tout dans un .zip (sauvegardes et sauvegarde instantanée ; CubeEvil4 sur un téléphone le lit aussi). Les fichiers vont dans le dossier CubeEvil4-Potato sur le support des données du jeu ; l’importation liste les fichiers .gci et .zip qui s’y trouvent et dans le dossier Download. Supprimer toutes les données vide la carte mémoire.",
@@ -331,7 +339,11 @@
     "ingame_achv_31": "Soins limités",
     "ingame_achv_31_text": "Terminez le jeu en utilisant au plus 2 objets de soin par chapitre",
     "ingame_achv_32": "Patate de canapé",
-    "ingame_achv_32_text": "Atteignez 2 heures de temps de jeu dans une partie"
+    "ingame_achv_32_text": "Atteignez 2 heures de temps de jeu dans une partie",
+    "ingame_app_icon": "Icône de l’app",
+    "ingame_app_icon_number": "Icône de l’app %1$d",
+    "ingame_app_icon_text": "Le jeu redémarre avec la nouvelle icône. La progression depuis la dernière sauvegarde est perdue. Sur certains lanceurs, il faut replacer l’icône sur l’écran d’accueil.",
+    "ouya_app_icon_help": "L’icône de CubeEvil4 Potato dans la liste des applis et sur l’écran d’accueil d’un téléphone. La vignette sous PLAY sur l’OUYA reste la même pour chaque icône. Le jeu redémarre pour la changer."
   },
   "values-es": {
     "ouya_card_help": "Exportar datos del juego: las partidas como .gci (para Dolphin o GameCube), o todo en un .zip (partidas y guardado instantáneo; CubeEvil4 en un móvil también lo lee). Los archivos van a la carpeta CubeEvil4-Potato de la unidad con los datos del juego; la importación muestra los archivos .gci y .zip de allí y de la carpeta Download. Borrar todos los datos vacía la tarjeta de memoria.",
@@ -442,7 +454,11 @@
     "ingame_achv_31": "Curación limitada",
     "ingame_achv_31_text": "Completa el juego usando como máximo 2 objetos curativos por capítulo",
     "ingame_achv_32": "Patata de sofá",
-    "ingame_achv_32_text": "Alcanza 2 horas de tiempo de juego en una partida"
+    "ingame_achv_32_text": "Alcanza 2 horas de tiempo de juego en una partida",
+    "ingame_app_icon": "Icono de la app",
+    "ingame_app_icon_number": "Icono de la app %1$d",
+    "ingame_app_icon_text": "El juego se reinicia con el nuevo icono. Se pierde el progreso desde la última vez que guardaste. En algunos launchers hay que volver a colocar el icono en la pantalla de inicio.",
+    "ouya_app_icon_help": "El icono de CubeEvil4 Potato en la lista de apps y en la pantalla de inicio de un teléfono. La ficha en PLAY de la OUYA es la misma para cada icono. El juego se reinicia para cambiarlo."
   },
   "values-it": {
     "ouya_card_help": "Esporta dati di gioco: i salvataggi come .gci (per Dolphin o GameCube), oppure tutto in un .zip (salvataggi e salvataggio istantaneo; anche CubeEvil4 sul telefono lo legge). I file vanno nella cartella CubeEvil4-Potato dell’unità con i dati di gioco; l’importazione elenca i file .gci e .zip lì e nella cartella Download. Elimina tutti i dati svuota la Memory Card.",
@@ -553,7 +569,11 @@
     "ingame_achv_31": "Cure limitate",
     "ingame_achv_31_text": "Completa il gioco usando al massimo 2 oggetti curativi per capitolo",
     "ingame_achv_32": "Patata da divano",
-    "ingame_achv_32_text": "Raggiungi 2 ore di tempo di gioco in una partita"
+    "ingame_achv_32_text": "Raggiungi 2 ore di tempo di gioco in una partita",
+    "ingame_app_icon": "Icona dell\\'app",
+    "ingame_app_icon_number": "Icona dell\\'app %1$d",
+    "ingame_app_icon_text": "Il gioco si riavvia con la nuova icona. I progressi dall\\'ultimo salvataggio vanno persi. Con alcuni launcher bisogna rimettere l\\'icona nella schermata Home.",
+    "ouya_app_icon_help": "L’icona di CubeEvil4 Potato nell’elenco delle app e nella schermata Home di un telefono. Il riquadro in PLAY sulla OUYA resta uguale per ogni icona. Il gioco si riavvia per cambiarla."
   },
   "values-pt": {
     "ouya_card_help": "Exportar dados do jogo: os jogos salvos como .gci (para Dolphin ou GameCube), ou tudo em um .zip (jogos salvos e salvamento instantâneo; o CubeEvil4 no celular também o lê). Os arquivos vão para a pasta CubeEvil4-Potato na unidade com os dados do jogo; a importação lista os arquivos .gci e .zip ali e na pasta Download. Apagar todos os dados esvazia o cartão de memória.",
@@ -664,7 +684,11 @@
     "ingame_achv_31": "Cura limitada",
     "ingame_achv_31_text": "Complete o jogo usando no máximo 2 itens de cura por capítulo",
     "ingame_achv_32": "Batata de sofá",
-    "ingame_achv_32_text": "Alcance 2 horas de tempo de jogo em uma partida"
+    "ingame_achv_32_text": "Alcance 2 horas de tempo de jogo em uma partida",
+    "ingame_app_icon": "Ícone do app",
+    "ingame_app_icon_number": "Ícone do app %1$d",
+    "ingame_app_icon_text": "O jogo reinicia com o novo ícone. O progresso desde o último salvamento é perdido. Em alguns launchers é preciso colocar o ícone na tela inicial de novo.",
+    "ouya_app_icon_help": "O ícone do CubeEvil4 Potato na lista de apps e na tela inicial de um celular. O bloco em PLAY no OUYA é o mesmo para todos os ícones. O jogo reinicia para trocá-lo."
   },
   "values-ru": {
     "ouya_card_help": "Экспорт игровых данных: сохранения в формате .gci (для Dolphin или GameCube) или всё в одном .zip (сохранения и мгновенное сохранение; CubeEvil4 на телефоне тоже его читает). Файлы попадают в папку CubeEvil4-Potato на накопителе с данными игры; импорт показывает файлы .gci и .zip оттуда и из папки Download. «Удалить все данные» очищает карту памяти.",
@@ -775,7 +799,11 @@
     "ingame_achv_31": "Ограниченное лечение",
     "ingame_achv_31_text": "Пройдите игру, используя не больше 2 лечебных предметов за главу",
     "ingame_achv_32": "Диванная картошка",
-    "ingame_achv_32_text": "Наберите 2 часа игрового времени в одной игре"
+    "ingame_achv_32_text": "Наберите 2 часа игрового времени в одной игре",
+    "ingame_app_icon": "Значок приложения",
+    "ingame_app_icon_number": "Значок приложения %1$d",
+    "ingame_app_icon_text": "Игра перезапустится с новым значком. Прогресс с последнего сохранения будет потерян. В некоторых лаунчерах значок придётся снова разместить на главном экране.",
+    "ouya_app_icon_help": "Значок CubeEvil4 Potato в списке приложений и на главном экране телефона. Плитка в разделе PLAY на OUYA одна и та же для любого значка. Для смены игра перезапустится."
   },
   "values-ar": {
     "ouya_card_help": "تصدير بيانات اللعبة: ملفات الحفظ بصيغة &#x200E;.gci (لـ Dolphin أو GameCube)، أو كل شيء في ملف &#x200E;.zip واحد (ملفات الحفظ والحفظ الفوري، ويقرؤه CubeEvil4 على الهاتف أيضًا). تُحفظ الملفات في المجلد &#x200E;CubeEvil4-Potato على وحدة التخزين التي عليها بيانات اللعبة، ويعرض الاستيراد ملفات &#x200E;.gci و&#x200E;.zip الموجودة هناك وفي مجلد Download. يفرغ «حذف كل البيانات» بطاقة الذاكرة.",
@@ -886,7 +914,11 @@
     "ingame_achv_31": "علاج محدود",
     "ingame_achv_31_text": "أكمل اللعبة دون استخدام أكثر من عنصرَي علاج في كل فصل",
     "ingame_achv_32": "بطاطس الأريكة",
-    "ingame_achv_32_text": "اقضِ ساعتين من وقت اللعب في لعبة واحدة"
+    "ingame_achv_32_text": "اقضِ ساعتين من وقت اللعب في لعبة واحدة",
+    "ingame_app_icon": "أيقونة التطبيق",
+    "ingame_app_icon_number": "أيقونة التطبيق %1$d",
+    "ingame_app_icon_text": "سيُعاد تشغيل اللعبة بالأيقونة الجديدة. سيُفقد التقدم منذ آخر حفظ. في بعض المشغّلات يجب وضع الأيقونة على الشاشة الرئيسية من جديد.",
+    "ouya_app_icon_help": "أيقونة CubeEvil4 Potato في قائمة التطبيقات وعلى الشاشة الرئيسية للهاتف. تبقى البطاقة في PLAY على OUYA نفسها لكل أيقونة. يُعاد تشغيل اللعبة لتغييرها."
   },
   "values-hi": {
     "ouya_card_help": "गेम डेटा एक्सपोर्ट करें: सेव गेम .gci के रूप में (Dolphin या GameCube के लिए), या सब कुछ एक .zip में (सेव और तुरंत सेव; फ़ोन पर CubeEvil4 भी इसे पढ़ता है)। फ़ाइलें गेम डेटा वाली ड्राइव के CubeEvil4-Potato फ़ोल्डर में जाती हैं; इम्पोर्ट वहाँ और Download फ़ोल्डर की .gci और .zip फ़ाइलें दिखाता है। सारा डेटा हटाएँ मेमोरी कार्ड खाली कर देता है।",
@@ -997,7 +1029,11 @@
     "ingame_achv_31": "सीमित इलाज",
     "ingame_achv_31_text": "हर अध्याय में 2 से ज़्यादा उपचार आइटम इस्तेमाल किए बिना गेम पूरा करें",
     "ingame_achv_32": "काउच पोटैटो",
-    "ingame_achv_32_text": "एक ही गेम में 2 घंटे खेलें"
+    "ingame_achv_32_text": "एक ही गेम में 2 घंटे खेलें",
+    "ingame_app_icon": "ऐप आइकन",
+    "ingame_app_icon_number": "ऐप आइकन %1$d",
+    "ingame_app_icon_text": "गेम नए आइकन के साथ फिर से शुरू होगा। पिछली बार सेव करने के बाद की प्रगति खो जाएगी। कुछ लॉन्चर में आइकन को होम स्क्रीन पर फिर से रखना पड़ता है।",
+    "ouya_app_icon_help": "ऐप सूची में और फ़ोन की होम स्क्रीन पर CubeEvil4 Potato का आइकन। OUYA पर PLAY की टाइल हर आइकन के लिए एक जैसी रहती है। इसे बदलने के लिए गेम फिर से शुरू होता है।"
   },
   "values-in": {
     "ouya_card_help": "Ekspor data game: data simpanan sebagai .gci (untuk Dolphin atau GameCube), atau semuanya dalam satu .zip (data simpanan dan simpan cepat; CubeEvil4 di ponsel juga bisa membacanya). File masuk ke folder CubeEvil4-Potato di drive tempat data game; impor menampilkan file .gci dan .zip di sana dan di folder Download. Hapus Semua Data mengosongkan kartu memori.",
@@ -1108,7 +1144,11 @@
     "ingame_achv_31": "Penyembuhan Terbatas",
     "ingame_achv_31_text": "Tamatkan permainan dengan memakai paling banyak 2 item penyembuh per bab",
     "ingame_achv_32": "Kentang Sofa",
-    "ingame_achv_32_text": "Capai 2 jam waktu bermain dalam satu permainan"
+    "ingame_achv_32_text": "Capai 2 jam waktu bermain dalam satu permainan",
+    "ingame_app_icon": "Ikon aplikasi",
+    "ingame_app_icon_number": "Ikon aplikasi %1$d",
+    "ingame_app_icon_text": "Game dimulai ulang dengan ikon baru. Progres sejak penyimpanan terakhir akan hilang. Di beberapa launcher, ikon perlu diletakkan lagi di layar utama.",
+    "ouya_app_icon_help": "Ikon CubeEvil4 Potato di daftar aplikasi dan di layar utama ponsel. Ubin di PLAY pada OUYA sama untuk setiap ikon. Game dimulai ulang untuk menggantinya."
   },
   "values-zh": {
     "ouya_card_help": "导出游戏数据：存档为 .gci 格式（用于 Dolphin 或 GameCube），或将全部内容放进一个 .zip（存档和即时存档；手机上的 CubeEvil4 也能读取）。文件保存在游戏数据所在驱动器的 CubeEvil4-Potato 文件夹中；导入时会列出那里和 Download 文件夹中的 .gci 与 .zip 文件。“删除所有数据”会清空记忆卡。",
@@ -1219,6 +1259,10 @@
     "ingame_achv_31": "有限治疗",
     "ingame_achv_31_text": "每章最多使用 2 个治疗道具，完成游戏",
     "ingame_achv_32": "沙发土豆",
-    "ingame_achv_32_text": "在一局游戏中累计 2 小时游戏时间"
+    "ingame_achv_32_text": "在一局游戏中累计 2 小时游戏时间",
+    "ingame_app_icon": "应用图标",
+    "ingame_app_icon_number": "应用图标 %1$d",
+    "ingame_app_icon_text": "游戏将以新图标重新启动。上次存档之后的进度将会丢失。在某些启动器上，需要重新把图标放到主屏幕上。",
+    "ouya_app_icon_help": "CubeEvil4 Potato 在应用列表和手机主屏幕上的图标。OUYA 上 PLAY 中的磁贴对每个图标都一样。更换时游戏会重新启动。"
   }
 }

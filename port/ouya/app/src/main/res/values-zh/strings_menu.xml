@@ -188,6 +188,7 @@
     <string name="ingame_language_restart_title">重新启动游戏？</string>
     <string name="ingame_restart">重新启动</string>
     <string name="ingame_later">稍后</string>
+    <string name="ingame_cancel">取消</string>
     <string name="ingame_management">管理</string>
     <string name="ingame_card_busy">记忆卡正在使用中（游戏正在保存或读取），或者游戏仍在加载——请关闭菜单，稍后再打开。</string>
     <string name="ingame_card_none">没有记忆卡。</string>
@@ -342,5 +343,9 @@
     <string name="ingame_achv_31_text">每章最多使用 2 个治疗道具，完成游戏</string>
     <string name="ingame_achv_32">沙发土豆</string>
     <string name="ingame_achv_32_text">在一局游戏中累计 2 小时游戏时间</string>
+    <string name="ingame_app_icon">应用图标</string>
+    <string name="ingame_app_icon_number">应用图标 %1$d</string>
+    <string name="ingame_app_icon_text">游戏将以新图标重新启动。上次存档之后的进度将会丢失。在某些启动器上，需要重新把图标放到主屏幕上。</string>
+    <string name="ouya_app_icon_help">CubeEvil4 Potato 在应用列表和手机主屏幕上的图标。OUYA 上 PLAY 中的磁贴对每个图标都一样。更换时游戏会重新启动。</string>
     <string name="ouya_gentle_qte_help">更宽松的 QTE：在 Professional 难度下，快速反应事件给出与 Normal 相同的时间和所需按键次数；伤害和敌人仍保持 Professional。</string>
 </resources>

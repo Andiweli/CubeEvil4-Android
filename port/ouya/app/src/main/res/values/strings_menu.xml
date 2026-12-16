@@ -188,6 +188,7 @@
     <string name="ingame_language_restart_title">Restart the game?</string>
     <string name="ingame_restart">Restart</string>
     <string name="ingame_later">Later</string>
+    <string name="ingame_cancel">Cancel</string>
     <string name="ingame_management">Management</string>
     <string name="ingame_card_busy">The card is in use (the game saves or loads) or the game is still loading – close the menu and open it again in a moment.</string>
     <string name="ingame_card_none">No memory card.</string>
@@ -343,5 +344,9 @@
     <string name="ingame_achv_31_text">Complete the game using no more than 2 healing items per chapter</string>
     <string name="ingame_achv_32">Couch Potato</string>
     <string name="ingame_achv_32_text">Reach 2 hours of play time in one game</string>
+    <string name="ingame_app_icon">App icon</string>
+    <string name="ingame_app_icon_number">App icon %1$d</string>
+    <string name="ingame_app_icon_text">The game restarts with the new icon. Progress since your last save is lost. On some launchers the icon has to be placed on the home screen again.</string>
+    <string name="ouya_app_icon_help">The icon of CubeEvil4 Potato in the app list and on a phone\'s home screen. The tile under PLAY on the OUYA stays the same for every icon. The game restarts to change it.</string>
     <string name="ouya_gentle_qte_help">Gentler QTEs: in Professional the quick-time events give as much time and need as many presses as in Normal; damage and enemies stay Professional\'s.</string>
 </resources>
