@@ -1970,7 +1970,8 @@ final class CoreMenu extends Dialog {
           input.edit().putInt(CoreActivity.FOV_OFFSET, degrees).apply(); CoreBridge.setFov(degrees);
         }, CoreMenu::degrees);
     // the laser sight's colour, beam and dot (wish of the project owner, 04.11.2026)
-    MenuLayout.Buttons laserRow = buttonsRow(labelledOptions(R.string.ingame_laser_section));
+    LinearLayout laserGroup = labelledOptions(R.string.ingame_laser_section);
+    MenuLayout.Buttons laserRow = buttonsRow(laserGroup);
     into = laserRow;
     rowChoices(new String[] {s(R.string.ingame_laser_red), s(R.string.ingame_laser_blue),
         s(R.string.ingame_laser_green), s(R.string.ingame_laser_yellow)}, new int[] {0, 1, 2, 3},
@@ -1988,9 +1989,10 @@ final class CoreMenu extends Dialog {
           CoreBridge.setLaserColour(CoreActivity.laserSight(input));
         });
     // (1.3.6, a user's wish for low vision; the project owner's choice of 19.12.2026: Normal / Strong) under them the
-    // laser's visibility: Strong draws the beam two pixels wide and bright to its end, the dot twice as large
-    // (runtime/laser_colour.cpp, patch 0284); lit while Strong with the aim sight beam or dot (showLaserVisibility)
-    laserVisibilityCell = cellAction(laserRow, "", v -> {
+    // laser's visibility: Strong draws the beam three pixels wide and bright to its end, the dot three times as large
+    // (runtime/laser_colour.cpp, patch 0284); lit while Strong with the aim sight beam or dot (showLaserVisibility).
+    // A row of its own over the whole width (the project owner, 19.12.2026: "über die ganze Breite")
+    laserVisibilityCell = cellAction(buttonsRow(laserGroup), "", v -> {
       int next = CoreActivity.laserVisibility(input) == 0 ? 1 : 0;
       input.edit().putInt(CoreActivity.LASER_VISIBILITY, next).apply();
       showLaserVisibility();

@@ -1450,8 +1450,9 @@ public class CoreMenuLayoutTest {
   }
 
   /** "Laser visibility" (1.3.6, a user's wish for low vision; the project owner's choice of 19.12.2026: Normal / Strong):
-   *  a cell in the laser's group under the colours and the aim sight, Normal by default; a press goes to Strong, sent in
-   *  bits 8..11 of the laser setting; lit only with the aim sight Laser beam or Laser dot. */
+   *  a cell in the laser's group under the colours and the aim sight, in a row of its own over the whole width (the
+   *  project owner, 19.12.2026), Normal by default; a press goes to Strong, sent in bits 8..11 of the laser setting; lit
+   *  only with the aim sight Laser beam or Laser dot. */
   @Test public void laserVisibilityNormalOrStrong() throws Exception {
     try (var controller = Robolectric.buildActivity(Activity.class).create()) {
       Activity activity = controller.get();
@@ -1477,6 +1478,13 @@ public class CoreMenuLayoutTest {
       assertEquals("in the laser's group", rowIndex(red, body), rowIndex(visibility, body));
       assertEquals(activity.getString(R.string.ingame_laser_section), sideLabel(visibility));
       assertTrue("under the colours", top(visibility, body) > top(red, body));
+      ViewGroup visibilityRow = (ViewGroup) visibility.getParent();
+      float density = activity.getResources().getDisplayMetrics().density;
+      assertEquals("alone in its row", 1, visibilityRow.getChildCount());
+      assertEquals("over the whole width", visibilityRow.getWidth(), visibility.getWidth(),
+          Math.round(2 * MenuLayout.GAP * density) + 1);
+      assertSame("the colours' column", ((View) aim.getParent()).getParent(), visibilityRow.getParent());
+      assertTrue("wider than the aim sight", visibility.getWidth() > aim.getWidth() * 3 / 2);
       assertTrue(hasText(root, activity.getString(R.string.ingame_laser_visibility_help)));
       String normal = activity.getString(R.string.ingame_laser_visibility_normal);
       String strong = activity.getString(R.string.ingame_laser_visibility_strong);

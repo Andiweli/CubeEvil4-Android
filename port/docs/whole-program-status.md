@@ -1106,7 +1106,9 @@ höchste Patchnummer in allen Zweigen von RE4-Fixed und RE4-OUYA 0282; vergeben 
     hebt die Strahlen des Bilds vor dem Leeren der Liste in `gSight` auf (gezeichnet wird danach). Der Punkt
     (`re4_laser_tint`, dot 1): dreimal so groß (bis zur Änderung unten doppelt), hellster Farbanteil 255, deckend, vor
     der Farbwahl.
-  - App: Steuerung → Laservisier, neue Zelle „Laser visibility · Normal/Strong“ unter Farbe und Zielhilfe, Pref
+  - App: Steuerung → Laservisier, neue Zelle „Laser visibility · Normal/Strong“ (deutsch „Lasersichtbarkeit“) unter
+    Farbe und Zielhilfe, seit dem Wunsch des Projektinhabers vom 19.12.2026 („über die ganze Breite“) in einer eigenen
+    Zeile derselben Gruppe über die ganze Breite (`buttonsRow(laserGroup)`; `CoreMenuLayoutTest` prüft das), Pref
     `laserVisibility` (int, `input`-Prefs), mitgeschickt in `CoreActivity.laserSight` (Bit 8), JNI `setLaserColour`
     lässt Bit 8 durch. Leuchtet nur bei „Stark“ mit Zielhilfe Laserstrahl oder Laserpunkt (`showLaserVisibility`).
     Texte in 11 Sprachen (`check_translations.py` ok). Menübilder `CoreMenuShotTest` mit neuem Schalter
