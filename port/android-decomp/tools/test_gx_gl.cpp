@@ -4764,6 +4764,76 @@ std::vector<std::uint8_t> XfbPixels(re4gx::GxRenderer &r) {
   return px;
 }
 
+// A matrix that turns keeps its size (60 FPS, 1.3.6; users' report 18.12.2026: the rifle pulsed
+// while it was reloaded): a green card (300 x 300 units, 1000 away) turned by its matrix about the
+// view axis, 0 degrees in A and 40 in B, and four small red cards that stay. Blended element by
+// element the in-between matrix shrank to cos 20 degrees along both axes (12 % less area); now the
+// card is turned by 20 degrees and as large as in A and B. The 90 degree cut of TestInterpolation stays.
+void TurnScene(Builder &b, std::uint32_t sequence, float turn, Re4GxChunk *out) {
+  Baseline(b);
+  b.flags = sequence == 1 ? RE4_GX_CHUNK_RESET | RE4_GX_CHUNK_XFB : RE4_GX_CHUNK_XFB;
+  DisplayCopy(b, true, kBlack);
+  const float n = 100.0f, f = 1000000.0f;
+  b.XfF(0x1020, {1.0f, 0.0f, 1.0f, 0.0f, -n / (f - n), -f * n / (f - n)});
+  b.Xf(0x1026, {0});
+  b.XfF(0, {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0});
+  QuadAt(b, 20, 20, 60, 60, 1000.0f, kRed);
+  QuadAt(b, 580, 20, 620, 60, 1000.0f, kRed);
+  QuadAt(b, 20, 460, 60, 500, 1000.0f, kRed);
+  QuadAt(b, 580, 460, 620, 500, 1000.0f, kRed);
+  const float c = std::cos(turn), s = std::sin(turn);
+  b.XfF(0, {c, -s, 0, 0, s, c, 0, 0, 0, 0, 1, -1000.0f});
+  std::vector<std::uint8_t> v;
+  V(v, -150.0f, -150.0f, 0.0f, kGreen);
+  V(v, 150.0f, -150.0f, 0.0f, kGreen);
+  V(v, 150.0f, 150.0f, 0.0f, kGreen);
+  V(v, -150.0f, 150.0f, 0.0f, kGreen);
+  b.Draw(RE4_GX_V_COLOR0, 16, v, 4, 0x80);
+  DisplayCopy(b, false, kBlack);
+  *out = b.Chunk();
+  out->sequence = sequence;
+}
+
+void TestInterpolationTurn() {
+  std::string error;
+  re4gx::GxRenderer r;
+  Require(r.Init(1, &error), error.c_str());
+  r.SetRecording(true);
+  Builder ba, bb;
+  Re4GxChunk a, b;
+  const float degree = 3.14159265f / 180.0f;
+  TurnScene(ba, 1, 0.0f, &a);
+  TurnScene(bb, 2, 40.0f * degree, &b);
+  auto green = [&]() {
+    const auto px = XfbPixels(r);
+    unsigned count = 0;
+    for (std::size_t i = 0; i + 3 < px.size(); i += 4)
+      count += px[i] < 64 && px[i + 1] > 192 && px[i + 2] < 64;
+    return count;
+  };
+  r.Run(a);
+  const unsigned inA = green();
+  const unsigned kept = r.Stats().interpAxisKept;
+  const bool shown = r.Interpolate(a, b, 0.5f);
+  const unsigned between = green();
+  Check(shown, "interpolation of a turn: 40 degrees of one draw of five is no cut");
+  Check(r.Stats().interpAxisKept > kept, "interpolation of a turn: the axes of the turned matrix keep their length");
+  // the area of the card: A about 96 x 79 pixels; blended element by element 88 % of it
+  Check(inA > 5000 && between * 100 >= inA * 98 && between * 100 <= inA * 102,
+        "interpolation of a turn: the card turned by 40 degrees keeps its size in the in-between picture");
+  // turned by 20 degrees: a corner of A (top right, 96 / 2 and 79 / 2 pixels from the centre 320, 264) is black,
+  // the left edge's middle turned up and out of the square of A
+  const GLuint xfb = r.Xfb(nullptr, nullptr);
+  Check(Near(TexPixel(xfb, 320 + 45, 264 - 37), 0, 0, 0) && Near(TexPixel(xfb, 320, 264), 0, 255, 0),
+        "interpolation of a turn: the card is turned in the in-between picture");
+  r.Run(b);
+  const unsigned inB = green();
+  Check(inB * 100 >= inA * 98 && inB * 100 <= inA * 102, "interpolation of a turn: picture B (the card turned by 40 degrees)");
+  if (between * 100 < inA * 98 || between * 100 > inA * 102)
+    std::fprintf(stderr, "  green pixels: A %u, in between %u, B %u\n", inA, between, inB);
+  r.Release();
+}
+
 // Particles (60 FPS, Retroid report 26.10.2026, r224: the smoke and fire flickered): quads of
 // the same look, each with a matrix of its own, 2500 units apart at 20000. From picture A to B the
 // camera moves 1500 units (the two room pieces show it, not the flying object before them), every
@@ -7055,6 +7125,7 @@ int main() {
     TestOptions(poison != 0, true);
   }
   TestInterpolation();
+  TestInterpolationTurn();
   TestInterpolationParticles();
   TestInterpolationLooks();
   TestInterpolationEffects();

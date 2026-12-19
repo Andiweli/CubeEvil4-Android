@@ -1030,6 +1030,54 @@ Sprachpaket von rechts nach links, Regeln und Format in `sprachpakete.md` („Ar
   pixelgleich wie vorher. Die Speicherkarten-Frage beim Start bleibt englisch (wie beim Russischen). Nicht
   geprüft: Gerät, Disc 2, Ada/Söldner-Texte, Android-Import der ZIP.
 
+## 1.3.6: Waffen mit 60 FPS, Handkanone, Laser (ab 19.12.2026, Branch `fix-136-waffe-laser` auf 1.3.5 = 978a390b)
+
+Drei Punkte des Projektinhabers (18.12.2026) über den Koordinator: (1) das Gewehr „pulsiert“ beim Nachladen, (2) die
+Trommel der Handkanone zittert im Stand, ohne Zielen („auch schon mit 30 FPS“), (3) Nutzerwunsch: Laser besser
+sichtbar (Netzhautablösung). Unter-Sitzung auf dem PC (Worktree `RE4-136waffe`, WSL `~/re4-136`), nur lokal; Push
+und Tags nur auf Wort des Projektinhabers. Bilder zuerst (`builds\update-1.3.6\waffe-60fps`, `…\laser-sichtbarkeit`),
+Entscheidung des Projektinhabers 19.12.2026: „1 und 2 bitte bauen. 3 nur mit Normal / Stark.“ Vor dieser Runde
+höchste Patchnummer in allen Zweigen von RE4-Fixed und RE4-OUYA 0282.
+
+- **(1) Gewehr: Ursache 60 FPS** (App, kein Kern-Build). PC-Messung (i686 -O2, Debug-Discs, r100, Bolzengewehr 9,
+  zielen, ein Schuss, B: Nachladebewegung w17, 120 Bilder; GX-Serie 2526–2649): die ganze Waffe ist **ein**
+  Zeichenauftrag mit 1728 vom Spiel auf der CPU verformten Ecken und **einer** Matrix (3 Zeilen). Diese dreht sich beim
+  Nachladen bis 57,4° je Spielbild (2545→2546), mehrfach 38–49°, oft 15–25°. `GxCore::BlendDraw` mischte die Matrix
+  Element für Element: eine um a gedrehte Matrix wird im Zwischenbild quer zur Drehachse auf cos(a/2) kleiner (57°:
+  ×0,877, 49°: ×0,914, 40°: ×0,939) → jedes zweite Bild kleiner = Pulsieren. Halbautomatik 0x0A: höchstens 14° je Bild
+  (×0,993, kaum sichtbar). Kein Schnitt, weil nur ein Auftrag von vielen dreht (`ipTurned` 1 von ~300).
+  **Korrektur:** nach der linearen Mischung bekommt jede Achse (Spalte der 3×3) die zwischen beiden Bildern gemischte
+  Länge zurück (nlerp), je Matrix (3 Zeilen) und je Matrix der Palette (30 Zeilen), die Normalenmatrix ebenso. Nicht
+  gedrehte Matrizen (Abweichung unter 1e-6) bleiben bitgleich; eine Achse, die auf unter ein Achtel geschrumpft ist
+  (fast halbe Drehung), bleibt wie bisher. Zählung `GxStats::interpAxisKept` (Zeile in `gx_chunk_render`).
+  - Test `TestInterpolationTurn` (gx_gl_check): grüne Karte 0° → 40° um die Blickachse, vier ruhende Karten: kein
+    Schnitt, Achsen erhalten, Fläche im Zwischenbild ±2 % von A, 20° gedreht. Mit dem alten `BlendDraw` 2 Fehler (grüne
+    Pixel A 7680, Zwischenbild 6714 = 87,4 % ≈ cos² 20°, B 7603), mit der Korrektur `gx_gl_check: 0 failed` (alle
+    Prüfungen, GLES und Vulkan-Teil, llvmpipe/lavapipe). Der 90°-Schnitt-Test bleibt.
+  - NDK r28c: `gx_core.cpp` für armeabi-v7a und arm64-v8a mit `-Wall -Wextra -Werror` fehlerfrei übersetzt.
+  - Bilder alt/neu derselben Serie (`gx_chunk_render`, GLES, 2×, `RE4_GX_INTERP=1`): echte Bilder 124 von 124 gleich,
+    Zwischenbilder wo etwas dreht anders (2546: 29 745 Pixel über 3 %, die Waffe; 2530: 1950). Bilder
+    `builds\update-1.3.6\waffe-60fps\gewehr-*`, `halbautomatik-*`.
+  - Nebenbefund, nicht neu: 2642→2643 (Wechsel in die Zielfernrohr-Sicht) ist kein erkannter Schnitt; alt wie neu ein
+    gemischtes Zielfernrohr-Bild.
+  - Nur App, kein Kern-Build. **Nicht geprüft:** auf dem Retroid/einem Gerät.
+- **(2) Handkanone: Spiel, nicht 60 FPS.** Gleiche Messung, Waffe 0x0F, im Stand ohne Zielen: die 19 Teile der Waffe
+  sind im Kern starr (lokale Matrizen gleich, Teile zueinander 0,00°, höchstens 0,02 Einheiten je Bild). Die Waffe ist
+  ein Auftrag mit 1426 CPU-verformten Ecken; deren Objekt-Koordinaten springen je Bild um ±1 Einheit (Median 1,0–1,7),
+  die Normalen (s8, 1/64) um eine Stufe. Ursache: `Sk1Loop` (Patch 0021, wie das Gekko-`psq_st`) schneidet beim
+  Speichern zur Null hin ab; die Teile liegen genau auf ganzen Werten der Ruhelage, das Rauschen der Weltmatrizen
+  (Weltkoordinaten ~93 500) wechselt das Vorzeichen → abwechselnd n und n−1, an beiden Seiten der Achsen entgegengesetzt
+  → die Trommel „atmet“, die Glanzlichter flackern. Schon in den echten 30 Bildern (passt zu „auch mit 30 FPS“), die
+  Zwischenbilder mischen nur zwischen den Sprüngen (halbe Weite, nicht verstärkt). Auf der GameCube dasselbe
+  Abschneiden, bei 480 Zeilen aber ~0,4 Pixel; in der App bei 2–4× 1–2 Pixel.
+  - **Vorschlag (nicht im Worktree, Bilder zuerst):** Patch **0283** (Port-Funktion) ändert in Patch 0021 das Speichern
+    der Positionen und Normalen auf „zur nächsten Zahl runden“ (`re4_quantize` mit Rundung statt Abschneiden).
+    Probe im eigenen WSL-Klon (Schalter `RE4_ZZ_SKIN`): Objekt-Koordinaten im Stand 0,000 Bewegung (vorher 1,0–1,7),
+    Normalen gleich; geänderte Pixel im Trommel-Ausschnitt je Bild 141–1075 statt 840–1924 (Rest: das langsame Mitgehen
+    von Kamera und Arm). Variante „nur nahe einer Stufe runden“ ließ einzelne Sprünge. Betrifft alle CPU-verformten
+    Modelle (Figuren, Waffen): Ecken weichen im Mittel um ≤ ½ Einheit von heute ab. Kern-Build nötig.
+- **(3) Laser:** nur Bilder (Probe `RE4_ZZ_LASER` im eigenen WSL-Klon, siehe `builds\update-1.3.6\laser-sichtbarkeit\`).
+
 ## Erfolg „Limited Healing“ (ab 15.12.2026, Branch `achv-limited-healing` auf 1.3.5 = 0738f46c; in 1.3.5)
 
 Wunsch des Projektinhabers über den Koordinator (15.12.2026): „Steady Hands“ (13) raus, dafür „Limited Healing – Complete

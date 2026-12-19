@@ -469,9 +469,11 @@ int main(int argc, char **argv) {
       const re4gx::GxStats was = renderer->Stats();
       const bool shown = renderer->Interpolate(previous->chunk, chunk, interpT);
       const re4gx::GxStats &now = renderer->Stats();
-      std::printf("%s: Zwischenbild %s, %u 3D-Zeichenaufträge, %u zugeordnet, %u mit gemischten Ecken\n",
+      std::printf("%s: Zwischenbild %s, %u 3D-Zeichenaufträge, %u zugeordnet, %u mit gemischten Ecken, %u Achsen "
+                  "gedrehter Matrizen in ihrer Länge erhalten\n",
                   Stem(path).c_str(), shown ? "gezeigt" : "nicht gezeigt (Schnitt)", now.interpDraws - was.interpDraws,
-                  now.interpMatched - was.interpMatched, now.interpVertexBlends - was.interpVertexBlends);
+                  now.interpMatched - was.interpMatched, now.interpVertexBlends - was.interpVertexBlends,
+                  now.interpAxisKept - was.interpAxisKept);
       std::printf("%s: ohne Gegenstück Teilchen %u/%u, Figuren %u/%u, Raum %u/%u, 2D %u/%u (%u mit der Kamera "
                   "bewegt); über das Objekt %u "
                   "(%u neu belegt, %u gesprungen, %u Einbild-Effekte wiedererkannt); Texturmatrizen %u (%u über den "

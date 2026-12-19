@@ -3161,17 +3161,62 @@ std::uint32_t GxCore::BlendDraw(const Re4GxDraw &d, const ShaderKey &k, const Re
     float now[3][4] = {};
     if (rows == 3)
       std::memcpy(now, xf.posTex[first], sizeof(now));
+    // the length of each axis (a column of a matrix's 3x3) in both pictures, before the blend (1.3.6)
+    const float *nrm = src + rows * 4;
+    float axisA[10][3], axisB[10][3], normalA[10][3], normalB[10][3];
+    for (std::uint32_t m = 0; m < rows / 3; m++) {
+      for (int c = 0; c < 3; c++) {
+        float a = 0.0f, b = 0.0f, na = 0.0f, nb = 0.0f;
+        for (std::uint32_t r = m * 3; r < m * 3 + 3; r++) {
+          a += src[r * 4 + c] * src[r * 4 + c];
+          b += xf.posTex[first + r][c] * xf.posTex[first + r][c];
+          na += nrm[r * 3 + c] * nrm[r * 3 + c];
+          nb += xf.normal[(first + r) & 31][c] * xf.normal[(first + r) & 31][c];
+        }
+        axisA[m][c] = std::sqrt(a);
+        axisB[m][c] = std::sqrt(b);
+        normalA[m][c] = std::sqrt(na);
+        normalB[m][c] = std::sqrt(nb);
+      }
+    }
     for (std::uint32_t r = 0; r < rows; r++)
       for (int c = 0; c < 4; c++)
         xf.posTex[first + r][c] = src[r * 4 + c] + (xf.posTex[first + r][c] - src[r * 4 + c]) * s;
+    for (std::uint32_t r = 0; r < rows; r++)
+      for (int c = 0; c < 3; c++)
+        xf.normal[(first + r) & 31][c] = nrm[r * 3 + c] + (xf.normal[(first + r) & 31][c] - nrm[r * 3 + c]) * s;
+    // a matrix that turned keeps its size (1.3.6): blended element by element, a matrix turned by an angle a between
+    // the two pictures shrinks to cos(a/2) across its axis of turn (40 degrees: 6 %, 90: 29 %). Users' reports
+    // 18.12.2026: the rifle pulsed while it was reloaded (it turns fast in the hand: smaller in every in-between
+    // picture). Each axis gets the length blended from both pictures back (normalised linear blend, nlerp); the
+    // normal matrix likewise. A matrix that did not turn (or by less than about 0.1 degree) is left as it is (the same
+    // bits as before); an axis that turned by nearly half a circle (shrunk below an eighth) has no direction to keep
+    auto keep = [](float have, float want) {
+      return have > 1e-20f && want > 0.0f && have * 8.0f > want && std::fabs(have - want) > want * 1e-6f;
+    };
+    for (std::uint32_t m = 0; m < rows / 3; m++) {
+      for (int c = 0; c < 3; c++) {
+        float b = 0.0f, nb = 0.0f;
+        for (std::uint32_t r = m * 3; r < m * 3 + 3; r++) {
+          b += xf.posTex[first + r][c] * xf.posTex[first + r][c];
+          nb += xf.normal[(first + r) & 31][c] * xf.normal[(first + r) & 31][c];
+        }
+        const float want = axisA[m][c] + (axisB[m][c] - axisA[m][c]) * s, have = std::sqrt(b);
+        if (keep(have, want)) {
+          stats.interpAxisKept++;
+          for (std::uint32_t r = m * 3; r < m * 3 + 3; r++)
+            xf.posTex[first + r][c] *= want / have;
+        }
+        const float wantN = normalA[m][c] + (normalB[m][c] - normalA[m][c]) * s, haveN = std::sqrt(nb);
+        if (keep(haveN, wantN))
+          for (std::uint32_t r = m * 3; r < m * 3 + 3; r++)
+            xf.normal[(first + r) & 31][c] *= wantN / haveN;
+      }
+    }
     // the lights (in view space, as the game loaded them for the next picture) moved with the
     // camera between the two: tester's report 24.10.2026, light pools that swam in 60 FPS
     if (rows == 3 && !flat && BlendLights(now, xf.posTex[first]))
       lights = true;
-    const float *nrm = src + rows * 4;
-    for (std::uint32_t r = 0; r < rows; r++)
-      for (int c = 0; c < 3; c++)
-        xf.normal[(first + r) & 31][c] = nrm[r * 3 + c] + (xf.normal[(first + r) & 31][c] - nrm[r * 3 + c]) * s;
     Dirty(static_cast<int>(first), static_cast<int>(first + rows));
     Dirty(64, 96);
   }
