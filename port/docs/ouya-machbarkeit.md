@@ -1420,9 +1420,11 @@ lokal; Push und Tags nur auf Wort des Projektinhabers. Nur die Ideen der Forks, 
   `runtime_tests.cpp`; die Doku-Teile der Haupt-App nicht, Konflikt im Test nur durch den OUYA-Test „drawless“
   daneben, beide behalten). Mit den alten Runden hatten 751 von 161 001 Eingaben (0–200 Bytes, jedes einzelne Bit
   gekippt) dieselbe Prüfsumme wie eine andere, jetzt keine (Einzelheiten in `whole-program-status.md`, Abschnitt
-  1.3.7). Die Schlüssel liegen nur im Speicher. Port-Laufzeitcode, Kern-Build nötig. **Noch offen:** die Kerntests
-  (`whole_build.sh i686`, mit und ohne Grafik-Thread) und der Kern für Android 4.1 in diesem Branch (in der Haupt-App
-  bestanden, `whole-program-status.md`).
+  1.3.7). Die Schlüssel liegen nur im Speicher. Port-Laufzeitcode, Kern-Build nötig. Geprüft in diesem Branch (19.12.2026):
+  `whole_build.sh i686` (`RE4_OPT=2`) 0 Bauschritte fehlgeschlagen, `runtime-test: 0 failed` und `core-test: 0 failed`
+  mit und ohne Grafik-Thread, Fingerabdruck der Umrechnung `326ff090ec03225b` wie in der Haupt-App, Erfolge 77
+  Prüfungen, Fernprozess-, Film- und Speicherprüfungen ok; Kern für Android 4.1 (`--ouya`, armeabi-v7a, android-16)
+  0 Bauschritte fehlgeschlagen, 47 Stubs wie erwartet.
 - **Schnelleres Entpacken der Texturen** (Punkt 6 der Fork-Prüfung; `port/android-decomp/app/src/main/cpp/gx_texture.cpp`,
   das die OUYA aus der Haupt-App mitbaut, geändert nur in diesem Branch, nicht in `master`): ein 32-bit-Wort je Texel
   statt vier einzelner Bytes, die 16 bzw. 256 Farben von C4 und C8 einmal je Stufe umgerechnet statt an jedem Texel,
@@ -1435,3 +1437,11 @@ lokal; Push und Tags nur auf Wort des Projektinhabers. Nur die Ideen der Forks, 
   Zeit am PC (x86_64, -O2, das Beste aus 30 Runden, 10 Texturen wie in den Räumen): 0,52 ms gegen 0,14 ms
   (**3,7-mal so schnell**; C8 8,5×, C4 7,4×, CMPR 2,8×, RGBA8 1,9×). Für die OUYA gebaut (NDK r23c, armeabi-v7a,
   API 16).
+- **App-Symbol 3 ist wieder das alte Symbol der App** (Wunsch des Projektinhabers 19.12.2026: „Die OUYA soll als
+  drittes Icon auch das alte übernehmen“; wie die Haupt-App 1.3.7, Commit 99c7cfe8): das eigene Symbol der App bis
+  1.3.3, das dunkle Wappen auf körnigem Rot, statt der Kettensäge. `res/drawable-nodpi/icon_choice_crest.webp` ist
+  byte-gleich mit dem der Haupt-App, `icon_choice_chainsaw.webp` ist raus, `values/app_icons.xml` Platz 3. Der Alias
+  bleibt `AppIcon3`: wer Symbol 3 gewählt hat, bekommt das Wappen. Die PLAY-Kachel (`ouya_icon.png`) ändert sich nicht.
+  Test `AppIconOuyaTest.iconThreeIsTheCrest`, Bilder mit `RE4_ICON_SHOTS`/`RE4_ICON_TAG` (Verwaltung, vorher und
+  nachher, de und en) in `builds\update-1.3.7\ouya\symbol-nr3\`. `testDebugUnitTest` 29 Tests, 0 Fehler (5 ohne
+  Bild-Ordner übersprungen); `lintDebug` ohne neuen Befund. Nur App, kein Kern-Build. Nicht geprüft: auf der OUYA selbst.

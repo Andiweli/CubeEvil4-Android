@@ -19,11 +19,14 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageButton;
 
+import java.io.File;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
+import org.junit.Assume;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -169,6 +172,49 @@ public class AppIconOuyaTest {
         assertEquals(3, (int) chosen.get(0));
         assertEquals(1, OuyaAppIcon.current(app));
         assertFalse(menu.isShowing());
+    }
+
+    /** (1.3.7-OUYA) Icon 3 is the app's own icon until 1.3.3, the dark crest on red (as the main app's 1.3.7), in
+     *  place of the chainsaw blade of 1.3.5-OUYA; the alias stays AppIcon3, so who chose icon 3 gets the crest. */
+    @Test
+    public void iconThreeIsTheCrest() {
+        assertTrue(picture(OuyaAppIcon.PREVIEWS[2]), picture(OuyaAppIcon.PREVIEWS[2]).endsWith("/icon_choice_crest.webp"));
+        assertTrue(new File("src/main/res/drawable-nodpi/icon_choice_crest.webp").isFile());
+        assertFalse(new File("src/main/res/drawable-nodpi/icon_choice_chainsaw.webp").exists());
+    }
+
+    /** MANAGEMENT with the icon row, English and German, icon 3 chosen, for the project owner only with RE4_ICON_SHOTS
+     *  (a folder); RE4_ICON_TAG puts a word into the names (vorher, nachher). */
+    @Test
+    public void managementAsPictures() throws Exception {
+        String folder = System.getenv("RE4_ICON_SHOTS");
+        Assume.assumeTrue(folder != null && !folder.isEmpty());
+        String tag = System.getenv("RE4_ICON_TAG");
+        tag = tag == null || tag.isEmpty() ? "" : "-" + tag;
+        for (String language : new String[] {"en", "de"}) {
+            try {
+                RuntimeEnvironment.setQualifiers((language.equals("en") ? "" : language + "-")
+                        + "w960dp-h540dp-land-mdpi");
+                Locale.setDefault(new Locale(language));
+                OuyaAppIcon.switchTo(app, 2);
+                Activity activity = Robolectric.buildActivity(Activity.class).create().get();
+                OuyaMenu menu = new OuyaMenu(activity, host());
+                AchievementsOuyaTest.show(menu, OuyaMenu.MANAGEMENT);
+                ViewGroup body = AchievementsOuyaTest.body(menu);
+                body.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);  // Android 4.1 has none
+                LaserOuyaTest.lay(body);
+                LaserOuyaTest.save(body, 0, body.getMeasuredHeight(),
+                        new File(folder, language + "-verwaltung" + tag + ".png"));
+                List<ImageButton> cells = new ArrayList<ImageButton>();
+                cellsOf(body, cells);
+                int row = LaserOuyaTest.topIn(cells.get(0), body);
+                LaserOuyaTest.save(body, Math.max(0, row - 70),
+                        Math.min(body.getMeasuredHeight(), row + cells.get(0).getHeight() + 40),
+                        new File(folder, language + "-symbole" + tag + ".png"));
+            } finally {
+                Locale.setDefault(Locale.US);
+            }
+        }
     }
 
     private static void cellsOf(View v, List<ImageButton> out) {
