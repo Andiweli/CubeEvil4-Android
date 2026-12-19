@@ -1038,6 +1038,10 @@ Wort des Projektinhabers 19.12.2026 nach der Fork-Prüfung (`reports\fork-checks
 (Worktree `RE4-137`, WSL `~/re4-137`), nur lokal; Push und Tags nur auf Wort des Projektinhabers. Nur die Ideen der
 Forks, eigener Code. OUYA: 1.3.7-OUYA im Zweig `ouya-137` (Eintrag in `ouya-machbarkeit.md`).
 
+versionName 1.3.7, versionCode 152 (Auftrag über den Koordinator 19.12.2026), Releasetext
+`port/android-decomp/docs/releases/v1.3.7.md`. App: `testCoreDebugUnitTest` 321 Tests, 0 Fehler (16 übersprungen:
+Bildtests ohne Umgebungsvariable), `lintCoreDebug` 0 Fehler (185 Warnungen).
+
 - **(1) Android 7: der Ton-Thread des Systems belegt einen ganzen Kern** (Idee aus dem Fork ShieldEvil4, dort auf
   einem NVIDIA Shield Tablet mit Android 7, 32 bit, gemessen: 95–100 % eines Kerns, mit der Korrektur 0,1 %). Fehler
   des Systems bis Android 7.1: ohne etwas zu melden wartet der AudioTrack-Thread „unendlich“ (INT64_MAX ns), die Frist
