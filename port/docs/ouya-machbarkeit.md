@@ -1360,6 +1360,7 @@ Nummer bleibt vc 14); der Testzweig `ouya-icon-filter-test` gehört nicht dazu.
 Auftrag des Projektinhabers über den Koordinator (19.12.2026, „Ja beides übernehmen“: die Korrektur der Handkanone und
 die Lasersichtbarkeit der Haupt-App 1.3.6, Branch `fix-136-waffe-laser`). Branch `ouya-136` auf 1.3.5-OUYA = db553b80,
 Worktree `RE4-ouya136`, WSL `~/re4-136/ouya`. Nur lokal; Push und Tags nur auf Wort des Projektinhabers.
+versionName 1.3.6-OUYA, versionCode 15 (Wort des Projektinhabers 19.12.2026: „Ja auf 1.3.6, ebenso dann OUYA“).
 
 - **Kern: Patch 0283** (Commit der Haupt-App a0e8a082 per Cherry-Pick, Code byte-gleich: `re4_ppc.h`
   `re4_quantize_round`, `0283-skinning-round.patch`, `runtime_tests.cpp`; die Doku-Teile der Haupt-App nicht): `Sk1Loop`
