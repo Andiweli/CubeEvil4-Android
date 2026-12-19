@@ -84,7 +84,11 @@ inline u32 fmix(u32 h)
     return h;
 }
 
-// 64-bit content hash (two 32-bit lanes: fast on ARM32).
+// 64-bit content hash (two 32-bit lanes: fast on ARM32): the keys of textures, palettes and
+// display lists, in memory only (the texture packs have their own hash, XXH64). Each lane takes
+// the rounds of xxHash32 (1.3.7): the rounds before (h = rotl(h ^ w * c, r) * 5 + c') let a change
+// be undone by a second one 16 bytes later, 751 of 161 001 values taken twice in the runtime test
+// (every single-bit change of 0..200 bytes; a fork's finding, measured here).
 u64 hashBytes(const u8* p, size_t n, u64 seed)
 {
     u32 h1 = (u32) seed ^ 0x9E3779B9u;
@@ -94,11 +98,18 @@ u64 hashBytes(const u8* p, size_t n, u64 seed)
         u32 a, b;
         memcpy(&a, p + i, 4);
         memcpy(&b, p + i + 4, 4);
-        h1 = rotl(h1 ^ (a * 0xCC9E2D51u), 15) * 5 + 0xE6546B64u;
-        h2 = rotl(h2 ^ (b * 0x1B873593u), 13) * 5 + 0x561CCD1Bu;
+        h1 = rotl(h1 + a * 0x85EBCA77u, 13) * 0x9E3779B1u;
+        h2 = rotl(h2 + b * 0x85EBCA77u, 13) * 0x9E3779B1u;
+    }
+    // the rest as xxHash32 takes its tail: a word, then bytes, each with a round of its own
+    if (i + 4 <= n) {
+        u32 a;
+        memcpy(&a, p + i, 4);
+        h1 = rotl(h1 + a * 0xC2B2AE3Du, 17) * 0x27D4EB2Fu;
+        i += 4;
     }
     for (; i < n; i++) {
-        h1 = rotl(h1 ^ (p[i] * 0xCC9E2D51u), 15) * 5 + 0xE6546B64u;
+        h1 = rotl(h1 + p[i] * 0x165667B1u, 11) * 0x9E3779B1u;
     }
     h1 = fmix(h1 ^ (u32) n);
     h2 = fmix(h2 + h1);
@@ -2595,6 +2606,13 @@ void re4_gx_wait_jobs(void)
 {
     re4gx::drain();
     re4gx::finishJobs();
+}
+
+// Tests (runtime_tests.cpp): the decoder's content hash (hashBytes: the keys of textures, palettes
+// and display lists).
+unsigned long long re4_gx_content_hash(const void* bytes, size_t n, unsigned long long seed)
+{
+    return hashBytes((const u8*) bytes, n, seed);
 }
 
 // Tests (runtime_tests.cpp): the vertex jobs on `n` workers (started as needed, at most 3), none

@@ -1060,6 +1060,30 @@ Forks, eigener Code. OUYA: 1.3.7-OUYA im Zweig `ouya-137` (Eintrag in `ouya-mach
   überschreibt Tabelle oder Bilder); `AppIconShotTest` 6/6 grün. Menübilder (de):
   `builds\update-1.3.7\symbol-nr3\menue\`. OUYA: noch offen (Entscheidung des Projektinhabers), dort unverändert.
   **Nicht geprüft:** auf einem Gerät (Startbildschirm, Masken der Launcher).
+- **(3) Inhalts-Prüfsumme der Texturen mit den Runden von xxHash32** (Idee aus dem Fork ShieldEvil4, Punkt 3 der
+  Fork-Prüfung; `runtime/gx_decode.cpp` `hashBytes`, Port-Laufzeitcode, kein Patch, Kern-Build nötig). Die 64-bit-
+  Prüfsumme (zwei Bahnen zu 32 bit), unter der der Decoder Texturen, Paletten und aufgezeichnete Listen wiedererkennt,
+  mischte jedes Wort nur mit einer Multiplikation und einer Drehung; nach einer Multiplikation wirkt ein Bit aber nur
+  auf die höheren Bits, und Rest-Bytes gingen ohne Mischung ein. Messung mit einer Zufallsfolge (0–200 Bytes, jede
+  Länge mit jedem einzelnen gekippten Bit: 161 001 Eingaben): **751 Werte doppelt** (zwei verschiedene Inhalte, dieselbe
+  Prüfsumme, also eine falsche Textur), auch in jeder Bahn allein. Jetzt jede Bahn wie xxHash32: `h = rotl(h + w ·
+  0x85EBCA77, 13) · 0x9E3779B1`, die Rest-Bytes mit eigenen Runden (4 Bytes: `0xC2B2AE3D`/17/`0x27D4EB2F`, je Byte
+  `0x165667B1`/11/`0x9E3779B1`), das Mischen am Ende wie bisher: **0 doppelt**. Die Prüfsumme liegt nur im Speicher
+  (Schlüssel der Texturen und Listen, die Prüfung der Hilfs-Threads, die Texturtabelle der App); nichts davon wird
+  gespeichert, die Texturpakete haben ihre eigene (XXH64 in `tex_pack.cpp`), Spielstände und Einstellungen sind nicht
+  berührt.
+  - Laufzeit-Test (`runtime_tests.cpp`, über `re4_gx_content_hash`): die 161 001 Eingaben, kein Wert doppelt. Mit den
+    alten Runden schlägt er fehl („751 values taken twice“), mit den neuen nicht. Der GX-Fingerabdruck der Testkette
+    ändert sich nur durch die neuen Schlüssel (`02524012c6419af2` → `326ff090ec03225b`): die 24 Chunks waren sonst
+    Byte für Byte gleich, die 361 Schlüssel bilden eins zu eins aufeinander ab.
+  - `whole_build.sh i686 x86_64` (`RE4_OPT=2`): 0 Bauschritte fehlgeschlagen, `runtime-test: 0 failed` (auch mit den
+    Ecken auf dem Kern-Thread), `core-test: 0 failed`, Erfolge 75 Prüfungen, Sofort-Speicher und Film-Test ok.
+  - Disc-Läufe (i686 -O2, Debug-Discs, Anzeigen des Debug-Builds aus) 1.3.6 gegen 1.3.7 in r100 (mit dem Vorspann,
+    Spieler frei nach 2428 Bildern) und r101 (viele Texturen), je 10 GX-Bilder bis Bild 5200, gezeichnet mit
+    `gx_chunk_render`: **10 von 10 und 10 von 10 Bildern gleich** (`compare -metric AE` 0). Ein zweiter Lauf von 1.3.6
+    ergab dieselben Bilder (die Chunks selbst unterscheiden sich zwischen zwei Läufen schon im selben Build, deshalb
+    der Bildvergleich).
+  - Nicht geprüft: auf einem Gerät (gezeichnet wird dasselbe, nur die Schlüssel sind andere).
 
 ## 1.3.6: Waffen mit 60 FPS, Handkanone, Laser (ab 19.12.2026, Branch `fix-136-waffe-laser` auf 1.3.5 = 978a390b)
 
