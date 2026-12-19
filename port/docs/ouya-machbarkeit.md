@@ -1446,3 +1446,32 @@ versionName 1.3.7-OUYA, versionCode 16 (Auftrag über den Koordinator, 19.12.202
   Test `AppIconOuyaTest.iconThreeIsTheCrest`, Bilder mit `RE4_ICON_SHOTS`/`RE4_ICON_TAG` (Verwaltung, vorher und
   nachher, de und en) in `builds\update-1.3.7\ouya\symbol-nr3\`. `testDebugUnitTest` 29 Tests, 0 Fehler (5 ohne
   Bild-Ordner übersprungen); `lintDebug` ohne neuen Befund. Nur App, kein Kern-Build. Nicht geprüft: auf der OUYA selbst.
+- **Grafik-Thread an und aus am PC** (Punkt 5 der Fork-Prüfung): `RE4_GX_THREAD` 0 gegen 0 und 0 gegen 1 in r100, r101,
+  r103 und r104, je 10 Bilder, gezeichnet mit `gx_gl2_render`: alle Bilder gleich, keine Kopier- und keine
+  Absturzmeldung (`builds\update-1.3.7\ouya\gx-thread\`).
+- **Messungen auf der OUYA selbst** (19.12.2026, Freigabe des Projektinhabers: „Ja, kopieren und messen“; nichts
+  installiert, nur der neue Ordner `/data/local/tmp/re4-ouya137` (bleibt stehen), die App lief nicht, die Disc nur
+  gelesen; Skript und Ergebnisse in `builds\update-1.3.7\ouya\messung\`, Auszug in `phasen.txt`). Die Disc der OUYA
+  ist eine Verkaufs-Disc: `RE4_START_ROOM` wirkt dort nicht (kein `debug/roomInfo.dat`), das Spiel beginnt in r120.
+  Die Läufe „r101“ (B überspringt die Tür-Szene) messen deshalb 235 s Freispiel in r100, immer derselbe Weg (das
+  Pad-Skript zählt Bilder), die Läufe „r100“ r120 (frei, dann die Szene) und danach r100. Messkern `re4_probe` von
+  `ouya-137` (fe087707), ohne Bild und ohne Bremse (`RE4_VI_FAST=1`), mit den `kCoreSettings` der App, Potato 3,
+  halbe Sichtweite.
+  - Texturen (`gx_texture_check`, das Beste aus 30 Runden): 22 770 Fälle, 0 Abweichungen; die 10 Texturen 3,82 ms
+    gegen 2,11 ms, **1,8-mal so schnell** (C4 3,4×, C8 3,3×, I4 2,1×, I8 1,8×, CMPR 1,6×; IA8 und RGBA8 0,9×).
+  - Ton mit NEON (`dsp_mix_check`, 200 000 Runden): 533 712 Fälle, 0 Abweichungen, aber **langsamer** als der bisherige
+    Code (Mischen 0,098 gegen 0,088 µs, 0,9×; Hüllkurve 0,119 gegen 0,082 µs, 0,7×), weil der Compiler die alten
+    Schleifen schon selbst mit NEON baut. Deshalb wieder heraus (Revert 0035f1d3), der Ton ist wie in 1.3.6-OUYA.
+  - Skinning (`sk1_bench`, nur gemessen, nicht übernommen): je Ecke `fmaf` 240–278 ns (in Software, der Tegra 3 hat
+    kein FMA), Multiplizieren und Addieren 148–163 ns, NEON 66–72 ns. NEON weicht von `fmaf` in 0,003–0,024 % der
+    Werte um höchstens 1 ab, von Multiplizieren und Addieren in keinem. Übernehmen hieße: andere Ecken als die
+    Haupt-App (Patch 0021, 0283).
+  - Grafik-Thread (Punkt 5), aus gegen an, 1 Helfer: r100 frei **32,2 gegen 52,8 Bilder/s** (+64 %, verspätete Bilder
+    658 gegen 10), r120 frei 69,4 gegen 100,4, die Szene in r120 23,5 gegen 35,5 (ohne die ersten 5 s). Die App hat
+    `RE4_GX_THREAD=1` schon seit 07.11.2026; bleibt.
+  - Helfer für die Ecken (Punkt 4, `RE4_GX_THREADS`, Grafik-Thread an), 1 gegen 2: r100 frei 52,8 gegen 51,4 Bilder/s
+    (−3 %); an schweren Stellen (die Szene in r120, r100 danach; 2,2–2,6 MB GX je Bild, der Grafik-Thread braucht dort
+    länger als das Spiel) 2 Helfer 8–17 % schneller (Szene 35,5 gegen 41,4, r100 danach 40,7 gegen 43,9). Der Messkern
+    zeichnet nicht; in der App belegt das Zeichnen mit GLES2 einen weiteren der 4 Kerne, ein zweiter Helfer hätte dann
+    keinen freien mehr. Kein klarer Gewinn: `kCoreSettings` bleibt ohne `RE4_GX_THREADS` (Kerne − 3 = 1 Helfer). Zum
+    Ausprobieren in der App: `RE4_GX_THREADS=2` in `settings.txt` im Datenordner der App.
