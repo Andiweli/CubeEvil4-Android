@@ -66,7 +66,7 @@ public class LaserOuyaTest {
         assertEquals("anything else is Normal", 1 << 4, OuyaMenu.Settings.laser(prefs));
     }
 
-    private static Button find(View body, String start) {
+    static Button find(View body, String start) {
         List<Button> buttons = new ArrayList<Button>();
         AchievementsOuyaTest.buttonsOf(body, buttons);
         for (Button b : buttons)
@@ -75,14 +75,14 @@ public class LaserOuyaTest {
         return null;
     }
 
-    private static int topIn(View v, View ancestor) {
+    static int topIn(View v, View ancestor) {
         int top = 0;
         for (View at = v; at != null && at != ancestor; at = (View) at.getParent())
             top += at.getTop();
         return top;
     }
 
-    private static void lay(View body) {
+    static void lay(View body) {
         body.measure(View.MeasureSpec.makeMeasureSpec(900, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
         body.layout(0, 0, 900, body.getMeasuredHeight());
@@ -182,7 +182,7 @@ public class LaserOuyaTest {
     }
 
     /** The body's rows top..bottom, 900 wide, on the menu's panel colour. */
-    private static void save(View body, int top, int bottom, File file) throws Exception {
+    static void save(View body, int top, int bottom, File file) throws Exception {
         Bitmap picture = Bitmap.createBitmap(900, bottom - top, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(picture);
         canvas.drawColor(0xff191f1c);

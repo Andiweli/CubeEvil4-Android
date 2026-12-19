@@ -610,9 +610,9 @@ final class OuyaMenu extends Dialog {
         LinearLayout light = captionRow("");
         toggle(light, R.string.ingame_potato_shadows, Settings.SHADOWS);
         toggle(light, R.string.ingame_potato_particles, Settings.PARTICLES_ON);
+        // "Detailed lighting" alone over the whole row (the project owner, 19.12.2026)
         LinearLayout detail = captionRow("");
         toggle(detail, R.string.ouya_light_detail, Settings.DETAILED_LIGHT);
-        detail.addView(new View(getContext()), cell());
         help(R.string.ingame_potato_help);
         help(R.string.ouya_light_help);
     }
@@ -658,9 +658,9 @@ final class OuyaMenu extends Dialog {
         });
         showLaserVisibility(laserVisibility);
         laser.addView(laserVisibility, cell());
+        // "Reload without aiming" alone over the whole row (the project owner, 19.12.2026)
         LinearLayout reload = captionRow(s(R.string.ingame_map_keyboard));
         toggle(reload, R.string.ingame_quick_reload, Settings.QUICK_RELOAD);
-        reload.addView(new View(getContext()), cell());
         LinearLayout assists = captionRow(s(R.string.ingame_side_assists));
         toggle(assists, R.string.ingame_gentle_qte, Settings.GENTLE_QTE, true);
         toggle(assists, R.string.ingame_skip_intro, Settings.SKIP_INTRO);

@@ -1400,3 +1400,10 @@ versionName 1.3.6-OUYA, versionCode 15 (Wort des Projektinhabers 19.12.2026: „
   - Nicht geprüft: auf der OUYA selbst. Ob Tegra 3 Linien von drei Pixeln Breite zeichnet, ist offen (der Renderer
     gibt `glLineWidth` weiter; ein Treiber mit kleinerem `ALIASED_LINE_WIDTH_RANGE` zeichnet schmaler). Hell bis zum
     Ende und der größere Punkt hängen nicht daran.
+- **Zwei Knöpfe über die ganze Breite** (Wunsch des Projektinhabers 19.12.2026: „performance: detailliertes licht
+  button über ganze breite. steuerung: nachladen ohne zielen button über ganze breite.“): LEISTUNG, Potato-Modus,
+  „Detailed lighting“ und STEUERUNG, Tastatur & Maus, „Reload without aiming“ stehen wie „Laser visibility“ allein in
+  ihrer Zeile (die leere Zelle daneben entfällt). Nur App, kein Kern-Build. Test `WideRowsOuyaTest` (Breite, Weg des
+  Controller-Fokus nach unten und oben; Bilder mit `RE4_WIDE_SHOTS`/`RE4_WIDE_TAG` nach
+  `builds\update-1.3.6\ouya\menue\breite-zeilen\`, vorher und nachher). `testDebugUnitTest` 27 Tests, 0 Fehler;
+  `lintDebug` nur das bekannte `ExpiredTargetSdkVersion`. Nicht geprüft: auf der OUYA selbst.
