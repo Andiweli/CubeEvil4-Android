@@ -3145,26 +3145,34 @@ std::uint32_t GxCore::BlendDraw(const Re4GxDraw &d, const ShaderKey &k, const Re
     ipMatched++;
   }
   if (rows && a->rows == rows && a->posRow == first) {
-    // turned more than 20 degrees: a cut of the camera, most likely (Interpolate counts them)
-    if (rows == 3 && !flat) {
-      float lowest = 1.0f;
-      for (int r = 0; r < 3; r++) {
+    // how far each matrix turned between the two pictures: the lowest cosine between a row's direction in the one
+    // and in the other (1 for a matrix that did not turn; below 0.94: more than about 20 degrees)
+    float lowest[10];
+    bool turnedAny = false;
+    for (std::uint32_t m = 0; m < rows / 3; m++) {
+      lowest[m] = 1.0f;
+      for (std::uint32_t r = m * 3; r < m * 3 + 3; r++) {
         const float *pa = src + r * 4, *pb = xf.posTex[first + r];
         const float la = std::sqrt(pa[0] * pa[0] + pa[1] * pa[1] + pa[2] * pa[2]);
         const float lb = std::sqrt(pb[0] * pb[0] + pb[1] * pb[1] + pb[2] * pb[2]);
         if (la > 0.0f && lb > 0.0f)
-          lowest = std::min(lowest, (pa[0] * pb[0] + pa[1] * pb[1] + pa[2] * pb[2]) / (la * lb));
+          lowest[m] = std::min(lowest[m], (pa[0] * pb[0] + pa[1] * pb[1] + pa[2] * pb[2]) / (la * lb));
       }
-      if (lowest < 0.94f)
-        ipTurned++;
+      turnedAny = turnedAny || lowest[m] < 0.94f;
     }
+    // turned more than 20 degrees: a cut of the camera, most likely (Interpolate counts them)
+    if (rows == 3 && !flat && lowest[0] < 0.94f)
+      ipTurned++;
     float now[3][4] = {};
     if (rows == 3)
       std::memcpy(now, xf.posTex[first], sizeof(now));
-    // the length of each axis (a column of a matrix's 3x3) in both pictures, before the blend (1.3.6)
+    // the length of each axis (a column of a matrix's 3x3) in both pictures, before the blend (1.3.6), for the
+    // matrices that turned by more than about 20 degrees
     const float *nrm = src + rows * 4;
     float axisA[10][3], axisB[10][3], normalA[10][3], normalB[10][3];
-    for (std::uint32_t m = 0; m < rows / 3; m++) {
+    for (std::uint32_t m = 0; turnedAny && m < rows / 3; m++) {
+      if (!(lowest[m] < 0.94f))
+        continue;
       for (int c = 0; c < 3; c++) {
         float a = 0.0f, b = 0.0f, na = 0.0f, nb = 0.0f;
         for (std::uint32_t r = m * 3; r < m * 3 + 3; r++) {
@@ -3189,12 +3197,23 @@ std::uint32_t GxCore::BlendDraw(const Re4GxDraw &d, const ShaderKey &k, const Re
     // the two pictures shrinks to cos(a/2) across its axis of turn (40 degrees: 6 %, 90: 29 %). Users' reports
     // 18.12.2026: the rifle pulsed while it was reloaded (it turns fast in the hand: smaller in every in-between
     // picture). Each axis gets the length blended from both pictures back (normalised linear blend, nlerp); the
-    // normal matrix likewise. A matrix that did not turn (or by less than about 0.1 degree) is left as it is (the same
-    // bits as before); an axis that turned by nearly half a circle (shrunk below an eighth) has no direction to keep
+    // normal matrix likewise. An axis that turned by nearly half a circle (shrunk below an eighth) has no direction to
+    // keep.
+    // Only for a matrix that turned by more than about 20 degrees (lowest below 0.94, as for `turned` above). The
+    // owner's report 19.12.2026 (1.3.6, 60 FPS, Vulkan): a jitter while turning. Room parts drawn in world coordinates
+    // have the camera's matrix, its shift the camera's place seen from the world's origin (r100, r101: about 93 500
+    // units). Each axis given its length back and the shift blended as before, the room was scaled about that far
+    // origin: in the in-between picture it stood beside its place by (1 / cos(a/2) - 1) of the shift (a turn of 3
+    // degrees: 32 units), by turns a short and a long step (PC, r101, turning on the spot: 16 and 34 pixels at 2x;
+    // 1.3.5 and now: 25 and 25). A turn of the camera stays blended as in 1.3.5, the same bits; one of more than 20
+    // degrees turns most draws, a cut (Interpolate). What turns that fast about itself keeps its size (the rifle while
+    // it is reloaded: 38-57 degrees)
     auto keep = [](float have, float want) {
       return have > 1e-20f && want > 0.0f && have * 8.0f > want && std::fabs(have - want) > want * 1e-6f;
     };
-    for (std::uint32_t m = 0; m < rows / 3; m++) {
+    for (std::uint32_t m = 0; turnedAny && m < rows / 3; m++) {
+      if (!(lowest[m] < 0.94f))
+        continue;
       for (int c = 0; c < 3; c++) {
         float b = 0.0f, nb = 0.0f;
         for (std::uint32_t r = m * 3; r < m * 3 + 3; r++) {

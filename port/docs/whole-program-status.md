@@ -1127,6 +1127,39 @@ höchste Patchnummer in allen Zweigen von RE4-Fixed und RE4-OUYA 0282; vergeben 
     Bild wie die gezeigte Stufe „Sehr stark“ (Strahl, Punkt; Grün ebenso); Zielhilfe „Laserpunkt“ Stark: Punkt größer.
     0 Abstürze, `runtime-test: 0 failed`. App: `testCoreDebugUnitTest` und `lintCoreDebug` grün. Android-Kern beider
     ABIs (NDK r28c) 0 Fehler. Nicht geprüft: auf einem Gerät.
+- **(4) Ruckeln beim Drehen mit 60 FPS, Folge von (1)** (Projektinhaber 19.12.2026 nach dem veröffentlichten 1.3.6:
+  „Seit 1.3.6 ist ein merkbarer Jitter beim Drehen“; Xiaomi mit Mali-G720, Vulkan, 60 FPS an, Bericht
+  `cubeevil4-report-20261219-201430` und ein Video; 1.3.6 auf GitHub zurückgezogen). Ursache 79ea7c0c: `BlendDraw` gab
+  jeder Achse einer gedrehten Matrix ihre Länge zurück, die Verschiebung (Spalte 3) blieb linear gemischt. Raumteile in
+  Weltkoordinaten haben die Matrix der Kamera, ihre Verschiebung ist der Ort der Kamera vom Ursprung der Welt aus (r100,
+  r101 rund 93 500 Einheiten). Die Raumteile wurden also um diesen fernen Ursprung skaliert und lagen im Zwischenbild um
+  (1/cos(a/2) − 1) der Verschiebung daneben (3° je Spielbild: 32 Einheiten): abwechselnd ein kurzer und ein langer
+  Schritt.
+  - PC-Messung (i686 -O2, Debug-Disc, `gx_chunk_render` GLES 2×, `RE4_GX_INTERP=1`; Schritt echt → Zwischenbild → echt
+    per Phasenkorrelation, Werkzeuge 1.3.5 = 978a390b, 1.3.6 = def0541f und mit der Korrektur): r101 auf der Stelle
+    drehen (`STICKLEFT`): 1.3.5 24–30 px je Schritt, Zwischenbild bei 49–50 % des Wegs; 1.3.6 16–23 px und 33–36 px im
+    Wechsel, 31–39 %. r100 am Haus (Ort wie oben): 1.3.5 50 %, 1.3.6 bis 57 % (34/24 px). Zielen und schwenken: 1.3.5
+    50 %, 1.3.6 47–49 %.
+  - **Korrektur:** die Länge der Achsen nur noch für eine Matrix, die sich zwischen beiden Bildern um mehr als etwa 20°
+    gedreht hat (kleinster Kosinus der Zeilen unter 0,94, dieselbe Schwelle wie `turned` für den Schnitt), je Matrix
+    (auch je der 10 der Palette), die Normalenmatrix ebenso. Kameradrehungen unter 20° je Spielbild werden wieder genau
+    wie in 1.3.5 gemischt (dieselben Bits); bei mehr drehen sich die meisten Aufträge, ein Schnitt. Das Gewehr (38–57°)
+    behält seine Größe; Drehungen von 15–20° wie in 1.3.5 (höchstens 1,5 % kleiner).
+  - Test `TestInterpolationCameraTurn` (gx_gl_check): Wand aus 20 Streifen (ein Auftrag, 80 Ecken) 2000 vor einer Kamera
+    93 500 vom Ursprung, Drehung 2°, 4°, 6°: kein Schnitt, keine Achse verändert, Zwischenbild bitgleich mit dem Bild
+    der elementweise gemischten Matrix (1.3.5), linke Kante auf halbem Weg (±1 px). Mit dem `BlendDraw` von 1.3.6
+    9 Fehler (Kante 2, 9 und 22 px neben der Mitte); mit der Korrektur `gx_gl_check: 0 failed` (alle Prüfungen, GLES
+    und Vulkan-Teil, llvmpipe/lavapipe), `TestInterpolationTurn` (40°) besteht weiter.
+  - PC-Bilder (r101: drehen, zielen und schwenken, 180°-Drehung; r100: drehen, zielen und schwenken): echte Bilder
+    alle gleich; Zwischenbilder gegen 1.3.5 in 27 von 177 bzw. 16 von 118 anders, nur wo sich etwas selbst schnell dreht
+    (Teilchen, kleine entfernte Teile, Leon in der 180°-Drehung), höchstens 49 Pixel über 8/255; die Schritte wie 1.3.5.
+    Bei der 180°-Drehung dreht die Kamera unter 20° je Spielbild (kein Raumteil mit ihrer Matrix verändert, nur
+    einzelne Aufträge mit eigener Matrix), kein Schnitt. Gewehr-Serie oben
+    (2526–2649): bei den schnellen Drehungen (2546, 2625) wie 1.3.6 (0 Pixel über 8/255 anders, die Waffe in voller
+    Größe), bei den langsamen wie 1.3.5.
+  - NDK r28c: `gx_core.cpp` für armeabi-v7a und arm64-v8a mit `-Wall -Wextra -Werror` fehlerfrei. Nur App, kein
+    Kern-Build. OUYA nicht betroffen (kein 60 FPS; `ouya-potatomode` enthält 79ea7c0c nicht). Bilder und Messwerte
+    `builds\update-1.3.6\jitter\`. **Nicht geprüft:** auf einem Gerät.
 
 ## Erfolg „Limited Healing“ (ab 15.12.2026, Branch `achv-limited-healing` auf 1.3.5 = 0738f46c; in 1.3.5)
 

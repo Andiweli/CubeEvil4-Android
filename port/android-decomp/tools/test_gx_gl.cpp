@@ -4834,6 +4834,106 @@ void TestInterpolationTurn() {
   r.Release();
 }
 
+// A turn of the camera stays blended element by element, as in 1.3.5 (60 FPS; the owner's report 19.12.2026: since
+// 1.3.6 a jitter while turning). A room part in world coordinates: green and blue stripes (one draw of 80 vertices)
+// 2000 units before a camera that stands 93 500 units from the world's origin (r101: about as far), the camera's
+// matrix (its shift the camera's place seen from the origin) turned by `degrees` about the vertical between A and B.
+// matrix = nullptr: A (0 degrees) and B; else that matrix as the camera's (the in-between matrix blended here)
+void CameraTurnScene(Builder &b, std::uint32_t sequence, float degrees, const float *matrix, Re4GxChunk *out) {
+  Baseline(b);
+  b.flags = sequence == 1 ? RE4_GX_CHUNK_RESET | RE4_GX_CHUNK_XFB : RE4_GX_CHUNK_XFB;
+  DisplayCopy(b, true, kBlack);
+  const float n = 100.0f, f = 1000000.0f, eye = 93500.0f;
+  b.XfF(0x1020, {1.0f, 0.0f, 1.0f, 0.0f, -n / (f - n), -f * n / (f - n)});
+  b.Xf(0x1026, {0});
+  const float a = degrees * 3.14159265f / 180.0f, c = std::cos(a), s = std::sin(a);
+  // view = turn * (world - (eye, 0, 0))
+  if (matrix)
+    b.XfF(0, std::vector<float>(matrix, matrix + 12));
+  else
+    b.XfF(0, {c, 0, s, -c * eye, 0, 1, 0, 0, -s, 0, c, s * eye});
+  std::vector<std::uint8_t> v;
+  for (int q = 0; q < 20; q++) {
+    const float x0 = eye - 1000.0f + 100.0f * static_cast<float>(q), x1 = x0 + 100.0f;
+    const std::uint8_t *col = q % 2 ? kBlue : kGreen;
+    V(v, x0, -600.0f, -2000.0f, col);
+    V(v, x1, -600.0f, -2000.0f, col);
+    V(v, x1, 600.0f, -2000.0f, col);
+    V(v, x0, 600.0f, -2000.0f, col);
+  }
+  b.Draw(RE4_GX_V_COLOR0, 16, v, 80, 0x80);
+  DisplayCopy(b, false, kBlack);
+  *out = b.Chunk();
+  out->sequence = sequence;
+}
+
+// The camera turned by 2, 4 and 6 degrees between two pictures (a turn on the spot, aiming and panning): the
+// in-between picture is the same, bit for bit, as the picture of the matrix blended element by element (1.3.5), no axis
+// given its length back, the wall halfway (its left edge within a pixel of the middle of A's and B's). With each axis
+// given its length back and the shift not (1.3.6) the wall stood beside its place by 2, 9 and 22 pixels
+void TestInterpolationCameraTurn() {
+  std::string error;
+  re4gx::GxRenderer r;
+  Require(r.Init(1, &error), error.c_str());
+  r.SetRecording(true);
+  // the wall's left edge in the middle row (the first pixel that is not black)
+  auto edge = [&](const std::vector<std::uint8_t> &px) {
+    unsigned w = 0, h = 0;
+    r.Xfb(&w, &h);
+    const std::size_t row = static_cast<std::size_t>(h / 2) * w * 4;
+    for (unsigned x = 0; x < w; x++)
+      if (px.size() >= row + x * 4 + 3 && (px[row + x * 4 + 1] > 64 || px[row + x * 4 + 2] > 64))
+        return static_cast<int>(x);
+    return -1;
+  };
+  for (float degrees : {2.0f, 4.0f, 6.0f}) {
+    Builder ba, bb, bc;
+    Re4GxChunk a, b, mid;
+    CameraTurnScene(ba, 1, 0.0f, nullptr, &a);
+    CameraTurnScene(bb, 2, degrees, nullptr, &b);
+    // the in-between matrix as BlendDraw blends it element by element (s = 0.5)
+    const float eye = 93500.0f, t = degrees * 3.14159265f / 180.0f, c = std::cos(t), s = std::sin(t);
+    const float ma[12] = {1, 0, 0, -eye, 0, 1, 0, 0, 0, 0, 1, 0};
+    const float mb[12] = {c, 0, s, -c * eye, 0, 1, 0, 0, -s, 0, c, s * eye};
+    float blended[12];
+    for (int i = 0; i < 12; i++)
+      blended[i] = ma[i] + (mb[i] - ma[i]) * 0.5f;
+    CameraTurnScene(bc, 3, 0.0f, blended, &mid);
+    r.Run(a);
+    const int inA = edge(XfbPixels(r));
+    const unsigned kept = r.Stats().interpAxisKept;
+    const bool shown = r.Interpolate(a, b, 0.5f);
+    const auto between = XfbPixels(r);
+    const int inBetween = edge(between);
+    const unsigned keptNow = r.Stats().interpAxisKept;
+    r.Run(b);
+    const int inB = edge(XfbPixels(r));
+    r.Run(mid);
+    const auto element = XfbPixels(r);
+    char what[160];
+    std::snprintf(what, sizeof(what), "interpolation of a camera turn (%.0f degrees, 93 500 from the origin): no cut",
+                  static_cast<double>(degrees));
+    Check(shown, what);
+    std::snprintf(what, sizeof(what), "interpolation of a camera turn (%.0f degrees): no axis given its length back",
+                  static_cast<double>(degrees));
+    Check(keptNow == kept, what);
+    std::snprintf(what, sizeof(what),
+                  "interpolation of a camera turn (%.0f degrees): the in-between picture as blended element by element "
+                  "(1.3.5), bit for bit",
+                  static_cast<double>(degrees));
+    Check(!between.empty() && between == element, what);
+    std::snprintf(what, sizeof(what), "interpolation of a camera turn (%.0f degrees): the wall halfway",
+                  static_cast<double>(degrees));
+    Check(inA >= 0 && inB >= 0 && inBetween >= 0 && std::abs(inA - inB) > 8 &&
+              std::abs(2 * inBetween - (inA + inB)) <= 2,
+          what);
+    if (std::abs(2 * inBetween - (inA + inB)) > 2 || between != element)
+      std::fprintf(stderr, "  left edge: A %d, in between %d, B %d (element by element: %d)\n", inA, inBetween, inB,
+                   edge(element));
+  }
+  r.Release();
+}
+
 // Particles (60 FPS, Retroid report 26.10.2026, r224: the smoke and fire flickered): quads of
 // the same look, each with a matrix of its own, 2500 units apart at 20000. From picture A to B the
 // camera moves 1500 units (the two room pieces show it, not the flying object before them), every
@@ -7126,6 +7226,7 @@ int main() {
   }
   TestInterpolation();
   TestInterpolationTurn();
+  TestInterpolationCameraTurn();
   TestInterpolationParticles();
   TestInterpolationLooks();
   TestInterpolationEffects();
