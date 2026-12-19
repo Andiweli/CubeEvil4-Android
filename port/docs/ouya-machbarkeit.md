@@ -1445,3 +1445,13 @@ lokal; Push und Tags nur auf Wort des Projektinhabers. Nur die Ideen der Forks, 
   Test `AppIconOuyaTest.iconThreeIsTheCrest`, Bilder mit `RE4_ICON_SHOTS`/`RE4_ICON_TAG` (Verwaltung, vorher und
   nachher, de und en) in `builds\update-1.3.7\ouya\symbol-nr3\`. `testDebugUnitTest` 29 Tests, 0 Fehler (5 ohne
   Bild-Ordner übersprungen); `lintDebug` ohne neuen Befund. Nur App, kein Kern-Build. Nicht geprüft: auf der OUYA selbst.
+- **Tonmischung mit NEON** (Punkt 6 der Fork-Prüfung, Teil Ton; nur die Idee, eigener Code): neu
+  `port/whole/runtime/dsp_mix.h`; `dsp.cpp` nimmt die Lautstärke-Hüllkurve jeder Stimme und das Mischen in die Busse
+  von dort. Mit NEON vier Samples auf einmal, dieselben Ganzzahl-Schritte (16 × 16 Bit passt genau in 32 Bit, die
+  Verschiebung arithmetisch wie bisher, das Begrenzen als sättigendes Schmälern, die Lautstärken laufen mit 16 Bit
+  über wie das bisherige `u16`). Ohne NEON (PC i686, `RE4_DSP_MIX_SCALAR`) bleibt der bisherige Code. Prüfung
+  `port/ouya/tools/dsp_mix_check.cpp` (in `check.sh`, unter `qemu-arm`): alle Lautstärken, Randwerte von Lautstärke,
+  Schritt und Sample, Rampe an und aus, zufällige Fälle: **733 712 Fälle, 0 Abweichungen** (Samples, Bus, Lautstärke
+  danach und Depop-Wert). Hinweis: Der Compiler machte aus den alten Schleifen für die OUYA schon selbst teils
+  NEON (119 Vektorbefehle in `dsp.cpp.o` von 1.3.6-OUYA). Port-Laufzeitcode, Kern-Build nötig. **Offen:** die Zeit
+  auf der OUYA (`dsp_mix_check` misst beide); ist NEON dort nicht schneller, kommt dieser Commit wieder heraus.

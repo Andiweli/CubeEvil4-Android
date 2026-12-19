@@ -42,6 +42,7 @@
 #include "dolphin/ax.h"
 #include "dolphin/dsp.h"
 
+#include "dsp_mix.h"
 #include "re4_runtime.h"
 
 #include <stdint.h>
@@ -323,17 +324,11 @@ void source(AXPB& pb, Reader& in, s16* out)
 // One bus of one voice: the samples at the bus volume (0x8000 = 1.0), ramped
 // by its delta per sample when the mixer control says so; the last value is
 // the voice's depop value for that bus (AXSPB.c __AXDepopVoice).
+// (1.3.7-OUYA) runtime/dsp_mix.h: with NEON four samples at a time, the same bits.
 void mixInto(s32* bus, const s16* in, u16& volume, u16 delta, bool ramp, s16& dpop)
 {
-    s32 v = 0;
-    for (int i = 0; i < kMs; i++) {
-        v = clamp16((s32) in[i] * (s32) volume >> 15);
-        bus[i] += v;
-        if (ramp) {
-            volume = (u16) (volume + delta);
-        }
-    }
-    dpop = (s16) v;
+    static_assert(kMs == re4dsp::kMixSamples, "the DSP's millisecond");
+    dpop = re4dsp::Mix(bus, in, volume, delta, ramp);
 }
 
 // The PB updates of millisecond `ms` (AXSetVoiceUpdateWrite: word offset into
@@ -398,13 +393,8 @@ void voice(AXPB& pb)
             tv->state = pb.state;
             tv->cur = in.cur;
         }
-        // the volume envelope
-        u16 ve = pb.ve.currentVolume;
-        for (int i = 0; i < kMs; i++) {
-            s[i] = clamp16((s32) s[i] * (s32) ve >> 15);
-            ve = (u16) (ve + pb.ve.currentDelta);
-        }
-        pb.ve.currentVolume = ve;
+        // the volume envelope (runtime/dsp_mix.h)
+        re4dsp::Envelope(s, pb.ve.currentVolume, (u16) pb.ve.currentDelta);
         if (pb.lpf.on) {
             s32 y = (s16) pb.lpf.yn1;
             for (int i = 0; i < kMs; i++) {
