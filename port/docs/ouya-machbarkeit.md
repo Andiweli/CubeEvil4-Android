@@ -1381,7 +1381,9 @@ versionName 1.3.6-OUYA, versionCode 15 (Wort des Projektinhabers 19.12.2026: „
   "Sehr Stark" … Im Menu soll es aber nur "Normal" und "Stark" heißen“): der Strahl des Spieler-Visiers mit
   Linienbreite 18 (drei Pixel des Spielbilds) und bis zum Ende hell, der Punkt dreimal so groß und voll hell. Port-Funktion,
   Kern-Build nötig.
-  - App: Steuerung → Komfort-Steuerung, neue Zeile „Laser visibility · Normal/Strong“ unter „Aim sight“ (Pref
+  - App: Steuerung → Komfort-Steuerung, neue Zeile „Laser visibility · Normal/Strong“ unter „Aim sight“, seit dem
+    Wunsch des Projektinhabers vom 19.12.2026 („beides ja“) über die ganze Breite wie in der Haupt-App (der Knopf
+    allein in seiner Zeile; `LaserOuyaTest` prüft Breite und den Weg des Controller-Fokus) (Pref
     `laserVisibility`, int), mitgeschickt in `OuyaMenu.laser` in Bit 8 (über den Fernprozess `kSetLaserColour` zum Kern,
     der den ganzen Wert nimmt). Die Zeile leuchtet nur bei „Stark“ mit Zielhilfe Laserstrahl oder Laserpunkt; die OUYA
     hat keine Farbwahl (Rot wie im Spiel). Texte in 11 Sprachen über `menu_strings_management.json` und

@@ -633,7 +633,8 @@ final class OuyaMenu extends Dialog {
         toggle(camera, R.string.ingame_far_camera, Settings.FAR_CAMERA);
         toggle(camera, R.string.ingame_aim_invert_v, Settings.INVERT);
         // 1.2.5-OUYA: "Aim sight" (laser beam, laser dot, crosshair, off) and "Aim curve"
-        // 1.3.6-OUYA: "Laser visibility" Normal / Strong under them (the main app's 1.3.6), lit only where Strong acts
+        // 1.3.6-OUYA: "Laser visibility" Normal / Strong under them (the main app's 1.3.6), lit only where Strong acts,
+        // over the whole row (the project owner, 19.12.2026, as in the main app)
         final Button laserVisibility = button("", null);
         final Runnable showLaser = new Runnable() {
             @Override
@@ -657,7 +658,6 @@ final class OuyaMenu extends Dialog {
         });
         showLaserVisibility(laserVisibility);
         laser.addView(laserVisibility, cell());
-        laser.addView(new View(getContext()), cell());
         LinearLayout reload = captionRow(s(R.string.ingame_map_keyboard));
         toggle(reload, R.string.ingame_quick_reload, Settings.QUICK_RELOAD);
         reload.addView(new View(getContext()), cell());

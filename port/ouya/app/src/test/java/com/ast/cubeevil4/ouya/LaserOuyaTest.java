@@ -3,6 +3,7 @@ package com.ast.cubeevil4.ouya;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
@@ -100,6 +101,28 @@ public class LaserOuyaTest {
         assertNotNull(laser);
         assertNotNull(sight);
         assertTrue("under the aim sight", topIn(laser, body) > topIn(sight, body));
+        // (the project owner, 19.12.2026) over the whole row: its caption column and the button alone
+        ViewGroup row = (ViewGroup) laser.getParent();
+        assertEquals("the caption and the button", 2, row.getChildCount());
+        assertTrue("wider than the aim sight", laser.getWidth() > sight.getWidth() * 3 / 2);
+        Button curve = find(body, activity.getString(R.string.ingame_aim_curve));
+        assertNotNull(curve);
+        assertEquals("from the aim sight's left edge", sight.getLeft(), laser.getLeft());
+        assertEquals("to the aim curve's right edge", curve.getRight(), laser.getRight());
+        // the controller: down from the aim sight and from the aim curve to it, from it up into their row
+        List<Button> all = new ArrayList<Button>();
+        AchievementsOuyaTest.buttonsOf(body, all);
+        for (Button b : all)
+            b.setFocusableInTouchMode(true);
+        assertSame(laser, sight.focusSearch(View.FOCUS_DOWN));
+        assertSame(laser, curve.focusSearch(View.FOCUS_DOWN));
+        View up = laser.focusSearch(View.FOCUS_UP);
+        assertTrue("up into the aim sight's row", up == sight || up == curve);
+        View down = laser.focusSearch(View.FOCUS_DOWN);
+        assertNotNull(down);
+        assertTrue("down below it", topIn(down, body) > topIn(laser, body));
+        for (Button b : all)
+            b.setFocusableInTouchMode(false);
         assertEquals(activity.getString(R.string.ingame_toggle_value, name,
                 activity.getString(R.string.ingame_laser_visibility_normal)), laser.getText().toString());
         assertFalse("Normal unlit", laser.isSelected());
