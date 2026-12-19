@@ -1407,3 +1407,23 @@ versionName 1.3.6-OUYA, versionCode 15 (Wort des Projektinhabers 19.12.2026: „
   Controller-Fokus nach unten und oben; Bilder mit `RE4_WIDE_SHOTS`/`RE4_WIDE_TAG` nach
   `builds\update-1.3.6\ouya\menue\breite-zeilen\`, vorher und nachher). `testDebugUnitTest` 27 Tests, 0 Fehler;
   `lintDebug` nur das bekannte `ExpiredTargetSdkVersion`. Nicht geprüft: auf der OUYA selbst.
+
+### 1.3.7-OUYA (ab 19.12.2026)
+
+Auftrag des Projektinhabers über den Koordinator (19.12.2026, nach der Fork-Prüfung
+`reports\fork-checks\summary-2026-12-19.md`: „Für OUYA alle 4 Punkte übernehmen.“, das sind die Punkte 3–7 der
+Zusammenfassung). Branch `ouya-137` auf 1.3.6-OUYA = 061dc9e6, Worktree `RE4-ouya137`, WSL `~/re4-ouya137`. Nur
+lokal; Push und Tags nur auf Wort des Projektinhabers. Nur die Ideen der Forks, eigener Code.
+
+- **Schnelleres Entpacken der Texturen** (Punkt 6 der Fork-Prüfung; `port/android-decomp/app/src/main/cpp/gx_texture.cpp`,
+  das die OUYA aus der Haupt-App mitbaut, geändert nur in diesem Branch, nicht in `master`): ein 32-bit-Wort je Texel
+  statt vier einzelner Bytes, die 16 bzw. 256 Farben von C4 und C8 einmal je Stufe umgerechnet statt an jedem Texel,
+  jede sichtbare Zeile einer Kachel auf einmal kopiert, und die Texel nicht mehr vorher gelöscht (jedes wird
+  geschrieben). Nur App, kein Kern-Build. Prüfung `port/ouya/tools/gx_texture_check.cpp` (in `check.sh` und als
+  CMake-Test): der Decoder von 1.3.6-OUYA unverändert daneben, alle Formate (auch unbekannte), 22 Größen (auch solche,
+  die mitten in einer Kachel enden, und 0), alle TLUT-Formate, Paletten mit weniger Einträgen als das Format braucht,
+  ohne TLUT, zu kurze und fehlende Daten, ein vorher anders gefüllter Ausgabepuffer, jedes Byte an jeder Stelle einer
+  8×8-Kachel: **22 770 Fälle, 0 Abweichungen** (Texel Byte für Byte und Antwort gleich), x86_64 und i686.
+  Zeit am PC (x86_64, -O2, das Beste aus 30 Runden, 10 Texturen wie in den Räumen): 0,52 ms gegen 0,14 ms
+  (**3,7-mal so schnell**; C8 8,5×, C4 7,4×, CMPR 2,8×, RGBA8 1,9×). Für die OUYA gebaut (NDK r23c, armeabi-v7a,
+  API 16).

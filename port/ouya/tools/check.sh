@@ -3,7 +3,8 @@
 # (Linux, WSL, the cloud; Mesa's EGL and GLES, port/tools/whole_setup_linux.sh installs them):
 #   1. build (port/ouya/app/src/main/cpp/CMakeLists.txt)
 #   2. gx_gl2_check: synthetic scenes drawn by the GLES 2 renderer (compact vertices, Mesa forced
-#      to GLES 2.0) and by the main app's GLES 3 renderer; the pictures compared
+#      to GLES 2.0) and by the main app's GLES 3 renderer; the pictures compared; gx_texture_check:
+#      the texture decoder against the one of 1.3.6-OUYA (byte for byte, 1.3.7-OUYA)
 #   3. with the NDK r23c (/opt/android-ndk-r23c, whole_setup_linux.sh --ouya): the renderer
 #      compiled for Android 4.1 (armeabi-v7a), every call checked against API 16
 #
@@ -21,6 +22,7 @@ if [[ -n "${RE4_OUYA_DIFF:-}" ]]; then
 else
     "$build/gx_gl2_check"
 fi
+"$build/gx_texture_check"
 ndk="${RE4_OUYA_NDK:-/opt/android-ndk-r23c}"
 clang="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"
 if [[ -x "$clang" ]]; then
