@@ -56,6 +56,24 @@ static inline int re4_quantize(float f, float lo, float hi)
     return (int) f;
 }
 
+/* (1.3.6, patch 0283) The same, but to the nearest whole number (half away from zero) instead of towards zero: for the
+ * skinning's stores (trans.cpp Sk1Loop). Truncated, the parts of a model that rest exactly on whole values of their
+ * bind pose (the handcannon's cylinder) jumped by one unit from frame to frame with the float noise of the world
+ * matrices: half a pixel at 480 lines, one or two in the app at 2-4x. The clamp first, so f +- 0.5 stays an int. */
+static inline int re4_quantize_round(float f, float lo, float hi)
+{
+    if (f != f) {
+        return 0;
+    }
+    if (f < lo) {
+        return (int) lo;
+    }
+    if (f > hi) {
+        return (int) hi;
+    }
+    return (int) (f < 0.0f ? f - 0.5f : f + 0.5f);
+}
+
 /* The fixed quantisation registers: main.cpp and scheduler.cpp (every task
  * thread) set GQR2 = u8, GQR3 = u16, GQR4 = s8, GQR5 = s16, all with scale 0,
  * and nothing changes them afterwards (GQR6 belongs to the skinning,

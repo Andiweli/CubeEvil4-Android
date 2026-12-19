@@ -1037,7 +1037,8 @@ Trommel der Handkanone zittert im Stand, ohne Zielen („auch schon mit 30 FPS�
 sichtbar (Netzhautablösung). Unter-Sitzung auf dem PC (Worktree `RE4-136waffe`, WSL `~/re4-136`), nur lokal; Push
 und Tags nur auf Wort des Projektinhabers. Bilder zuerst (`builds\update-1.3.6\waffe-60fps`, `…\laser-sichtbarkeit`),
 Entscheidung des Projektinhabers 19.12.2026: „1 und 2 bitte bauen. 3 nur mit Normal / Stark.“ Vor dieser Runde
-höchste Patchnummer in allen Zweigen von RE4-Fixed und RE4-OUYA 0282.
+höchste Patchnummer in allen Zweigen von RE4-Fixed und RE4-OUYA 0282; vergeben 0283 (Handkanone), 0284 für den
+Laser vorgesehen.
 
 - **(1) Gewehr: Ursache 60 FPS** (App, kein Kern-Build). PC-Messung (i686 -O2, Debug-Discs, r100, Bolzengewehr 9,
   zielen, ein Schuss, B: Nachladebewegung w17, 120 Bilder; GX-Serie 2526–2649): die ganze Waffe ist **ein**
@@ -1070,13 +1071,27 @@ höchste Patchnummer in allen Zweigen von RE4-Fixed und RE4-OUYA 0282.
   → die Trommel „atmet“, die Glanzlichter flackern. Schon in den echten 30 Bildern (passt zu „auch mit 30 FPS“), die
   Zwischenbilder mischen nur zwischen den Sprüngen (halbe Weite, nicht verstärkt). Auf der GameCube dasselbe
   Abschneiden, bei 480 Zeilen aber ~0,4 Pixel; in der App bei 2–4× 1–2 Pixel.
-  - **Vorschlag (nicht im Worktree, Bilder zuerst):** Patch **0283** (Port-Funktion) ändert in Patch 0021 das Speichern
-    der Positionen und Normalen auf „zur nächsten Zahl runden“ (`re4_quantize` mit Rundung statt Abschneiden).
-    Probe im eigenen WSL-Klon (Schalter `RE4_ZZ_SKIN`): Objekt-Koordinaten im Stand 0,000 Bewegung (vorher 1,0–1,7),
-    Normalen gleich; geänderte Pixel im Trommel-Ausschnitt je Bild 141–1075 statt 840–1924 (Rest: das langsame Mitgehen
-    von Kamera und Arm). Variante „nur nahe einer Stufe runden“ ließ einzelne Sprünge. Betrifft alle CPU-verformten
-    Modelle (Figuren, Waffen): Ecken weichen im Mittel um ≤ ½ Einheit von heute ab. Kern-Build nötig.
-- **(3) Laser:** nur Bilder (Probe `RE4_ZZ_LASER` im eigenen WSL-Klon, siehe `builds\update-1.3.6\laser-sichtbarkeit\`).
+  - Probe vorher im eigenen WSL-Klon: Objekt-Koordinaten im Stand 0,000 Bewegung (vorher 1,0–1,7), Normalen gleich;
+    geänderte Pixel im Trommel-Ausschnitt je Bild 141–1075 statt 840–1924 (Rest: das langsame Mitgehen von Kamera und
+    Arm). Variante „nur nahe einer Stufe runden“ ließ einzelne Sprünge.
+  - **Gebaut: Patch 0283 `0283-skinning-round.patch`** (Port-Funktion, kein Fehler des Prototyps): `Sk1Loop` speichert
+    Positionen (s16) und Normalen (s8) mit `re4_quantize_round` (neu in `port/whole/include/re4_ppc.h`: erst begrenzen,
+    dann zur nächsten Zahl, Hälften von der Null weg; NaN 0). Gemacht gegen `trans.cpp`, wie `whole_prepare.py` sie nach
+    allen Patches bis 0282 liefert. Kern-Build nötig.
+  - `runtime-test math` prüfte das alte Abschneiden (6,5 → 6): Erwartung auf die Rundung umgestellt (7, 36, −9) und
+    `re4_quantize_round` selbst geprüft (−4,75 → −5, 4,49 → 4, 6,5 → 7, −8,5 → −9, Grenzen, NaN).
+  - PC-Prüfung alt (1.3.5-Kern) gegen neu, gleiche Eingaben, je Bild alle Zeichenaufträge Ecke für Ecke (`gxcmp.py`,
+    Scratch): Hauptfigur mit Handkanone r100, Gegner r103 (betäubt, nah), Begleiterin r113, Burghalle r204 (Suche nach
+    dem Händler, nicht im Bild), Zwischensequenz r100 (Bild 1200), insgesamt ~5,6 Mio. Ecken: alle Aufträge gleich
+    (0 „nicht gleich“), Ecken höchstens um 1 Einheit je Achse verschoben (größte Strecke 1,732 = √3), bei skalierten
+    Modellen (Zwischensequenz, Begleiterin) 0,22 bzw. 0,11. Bilder (GLES 2×): Unterschiede nur als Rauschen am Rand der
+    Figuren, keine Lücken oder Nähte; bei der Handkanone der Unterschied an der Waffe (sie steht jetzt still).
+    0 Abstürze. Nur `trans.cpp` (Positionen und Normalen der CPU-verformten Modelle) ruft `CalcSk1_x/_x2`. Eine Szene
+    mit Umhang wurde nicht gezeigt; Kleidung der Begleiterin und der Figuren der Zwischensequenz ohne Befund.
+  - `whole_build.sh i686` (`RE4_OPT=2`): 0 Bauschritte fehlgeschlagen, alle Prüfungen bestanden (nach der
+    Test-Anpassung `runtime-test: 0 failed`).
+  - **Nicht geprüft:** auf dem Retroid/einem Gerät; ARM-Kern nur über den Bau des Inhabers.
+- **(3) Laser:** eigener Commit danach (Patch 0284, Normal / Stark).
 
 ## Erfolg „Limited Healing“ (ab 15.12.2026, Branch `achv-limited-healing` auf 1.3.5 = 0738f46c; in 1.3.5)
 
