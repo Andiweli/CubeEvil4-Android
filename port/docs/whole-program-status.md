@@ -1032,6 +1032,10 @@ Sprachpaket von rechts nach links, Regeln und Format in `sprachpakete.md` („Ar
 
 ## 1.3.6: Waffen mit 60 FPS, Handkanone, Laser (ab 19.12.2026, Branch `fix-136-waffe-laser` auf 1.3.5 = 978a390b)
 
+versionName 1.3.6, versionCode 150 (Wort des Projektinhabers 19.12.2026: „Ja auf 1.3.6, ebenso dann OUYA und dann ein
+gesammeltes Changelog bitte für GitHub“), Releasetext `port/android-decomp/docs/releases/v1.3.6.md`. OUYA:
+1.3.6-OUYA im Zweig `ouya-136` (Eintrag in `ouya-machbarkeit.md`).
+
 Drei Punkte des Projektinhabers (18.12.2026) über den Koordinator: (1) das Gewehr „pulsiert“ beim Nachladen, (2) die
 Trommel der Handkanone zittert im Stand, ohne Zielen („auch schon mit 30 FPS“), (3) Nutzerwunsch: Laser besser
 sichtbar (Netzhautablösung). Unter-Sitzung auf dem PC (Worktree `RE4-136waffe`, WSL `~/re4-136`), nur lokal; Push
