@@ -262,6 +262,52 @@ public class AppIconShotTest {
     }
   }
 
+  /** 1.3.7 (the owner, 19.12.2026): icon 3 is the app's own icon until 1.3.3, the crest on red, in every flavour with
+   *  the choice (the Play build `car` too). The resolved pictures, not the resource names: the menu's preview 3 is the
+   *  file icon_choice_crest.webp pixel for pixel, launcher icon 3 is the bitmap of that file (Android 7) and the
+   *  adaptive icon with its layer; no flavour folder overrides the choice's table or pictures. */
+  @Test public void iconThreeIsTheCrestInEveryFlavour() throws Exception {
+    try (var controller = Robolectric.buildActivity(Activity.class).create()) {
+      Activity a = controller.get();
+      Bitmap preview = BitmapFactory.decodeResource(a.getResources(), AppIcon.PREVIEWS[2]);
+      Bitmap file = BitmapFactory.decodeFile("src/iconChoice/res/drawable-nodpi/icon_choice_crest.webp");
+      assertNotNull(preview);
+      assertNotNull(file);
+      assertTrue("preview 3 is the crest's file", preview.sameAs(file));
+      // red ground: the crest's corners
+      int corner = preview.getPixel(4, 4);
+      assertTrue(Integer.toHexString(corner), android.graphics.Color.red(corner) > 120
+          && android.graphics.Color.green(corner) < 60 && android.graphics.Color.blue(corner) < 60);
+    }
+    String launcher = new String(Files.readAllBytes(new File("src/iconChoice/res/drawable/ic_launcher_crest.xml").toPath()),
+        StandardCharsets.UTF_8);
+    String adaptive = new String(Files.readAllBytes(new File("src/iconChoice/res/drawable-v26/ic_launcher_crest.xml").toPath()),
+        StandardCharsets.UTF_8);
+    String choice = new String(Files.readAllBytes(new File("src/iconChoice/res/values/app_icons.xml").toPath()), StandardCharsets.UTF_8);
+    assertTrue(launcher.contains("android:src=\"@drawable/icon_choice_crest\""));
+    assertTrue(adaptive.contains("android:drawable=\"@drawable/icon_choice_crest_layer\""));
+    assertTrue(choice.contains("<drawable name=\"app_icon_3\">@drawable/ic_launcher_crest</drawable>"));
+    assertTrue(choice.contains("<drawable name=\"app_icon_preview_3\">@drawable/icon_choice_crest</drawable>"));
+    assertTrue(new File("src/iconChoice/res/drawable-nodpi/icon_choice_crest_layer.webp").isFile());
+    // every flavour has the choice, and no flavour's own folder has pictures or a table of its own for it
+    String gradle = new String(Files.readAllBytes(new File("build.gradle").toPath()), StandardCharsets.UTF_8);
+    assertTrue(gradle.contains("def ICON_CHOICE_FLAVOURS = ['classic', 'core', 'car', 'sideload']"));
+    for (String flavour : new String[] {"classic", "core", "car", "sideload"}) {
+      File res = new File("src/" + flavour + "/res");
+      List<File> files = new ArrayList<>();
+      if (res.isDirectory()) {
+        try (var walk = Files.walk(res.toPath())) {
+          walk.filter(Files::isRegularFile).forEach(f -> files.add(f.toFile()));
+        }
+      }
+      for (File f : files) {
+        String name = f.getName();
+        assertTrue(f.getPath(), !name.startsWith("icon_choice_") && !name.startsWith("ic_launcher_")
+            && !name.equals("app_icons.xml"));
+      }
+    }
+  }
+
   /** The switch for a flavour without the owner's icons (app/build.gradle ICON_CHOICE_FLAVOURS): main's values show the
    *  1.3.4 cube for every entry and hide the row; src/iconChoice's values (only in the listed flavours)
    *  override exactly these. */

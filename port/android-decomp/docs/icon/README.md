@@ -34,8 +34,10 @@ every flavour and the app's own icon, is the table `app/src/iconChoice/res/value
 
 1. a dark silhouette aiming a pistol, red light, red cubes and sparks (`silhouette`),
 2. a man in a fur-collared jacket in sepia with a pistol before the moon, figures in the mist (`sepiaman`),
-3. a bloody chainsaw blade before a windmill, figures in the fog (`chainsaw`; the owner's picture of 16.12.2026, in
-   place of the man before a red moon: who chose icon 3 gets this one),
+3. the app's own icon until 1.3.3, the dark crest on a grainy red ground (`crest`, the section "Until 1.3.3" below;
+   since 1.3.7, the owner's wish of 19.12.2026, in every flavour: Google Play's warning was about the uploaded main
+   icon only. 1.3.5 had the man before a red moon here, 1.3.5 from 16.12.2026 and 1.3.6 a bloody chainsaw blade before a
+   windmill; who chose icon 3 gets the crest),
 4. a dark thorny symbol around a cube on parchment (`emblem`).
 
 The in-game menu keeps the same colours for every icon (the 1.3.4 sepia; the owner, 16.12.2026).
@@ -44,7 +46,9 @@ The in-game menu keeps the same colours for every icon (the 1.3.4 sepia; the own
 (432 x 432, the adaptive icon's background layer: the whole picture in the middle 72 dp, so round masks cut its
 corners; in the outer 18 dp its rim continued outwards as for the cube, empty foreground) and `icon_choice_<name>.webp`
 (256 x 256, the layer's middle 72 dp, so the whole picture: the launcher icon of Android 7 and the menu's preview).
-WebP with loss: about 140 KB for all four (as PNG over 1 MB).
+WebP with loss: about 110 KB for all four (as PNG over 1 MB). The crest's source is `icon_cubeevil4.png` of
+61a21a18^ (512 x 512, the PNG the app used until 1.3.3), kept as `CubeEvil4\builds\update-1.3.7\symbol-nr3\
+icon-cubeevil4-bis-1.3.3.png`; the script still makes the other three byte for byte as they are.
 
 They live in `app/src/iconChoice/res` (with `ic_launcher_<name>.xml` and `values/app_icons.xml`), a folder only the
 flavours in `ICON_CHOICE_FLAVOURS` (`app/build.gradle`) get. A flavour left out keeps the four entries, but each shows
@@ -56,8 +60,9 @@ not in its APK. Since 1.3.5 every flavour has the choice.
 Own drawing (18.10.2026), not Capcom artwork: a wire-frame cube with wings, side hooks, a
 point and a long blade in the style of a cult emblem, on a red, slightly grainy ground. It
 replaced the Los Illuminados emblem of the game (`icon_illuminati.jpg`), together with the
-app's new name (decision of the project owner, 18.10.2026). Its sources stay here for the record; the app no longer
-uses them (the Texture Packer app in `packer/` still has the crest, red on dark, `packer/tools/make_icon.py`).
+app's new name (decision of the project owner, 18.10.2026). Its sources stay here for the record; since 1.3.7 its
+512 px PNG is icon 3 of the choice (above); the Texture Packer app in `packer/` still has the crest, red on dark,
+`packer/tools/make_icon.py`.
 
 - `make_icon.py OUT.svg` writes the icon as SVG (with `common.inc`: background, grain,
   rough edges); `cubeevil4.svg` is its output.

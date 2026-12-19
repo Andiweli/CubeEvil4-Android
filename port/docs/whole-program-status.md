@@ -1046,6 +1046,20 @@ Forks, eigener Code. OUYA: 1.3.7-OUYA im Zweig `ouya-137` (Eintrag in `ouya-mach
   (alle 100 ms bei 32 kHz), ohne Zuhörer (Java verwirft die Meldungen), damit der Thread bis zur nächsten Meldung
   schläft. Ab API 26 nichts. Test `CoreAudioTest` (Robolectric, SDK 24 und 27; SDK 26 liegt hier nicht vor, die Regel
   ist „unter 26“). **Nicht geprüft:** auf einem Gerät mit Android 7 (Andreas' Geräte sind nicht betroffen).
+- **(2) App-Symbol Nr. 3: wieder das alte rote Wappen** (Projektinhaber 19.12.2026: „Nimm für 1.3.7 auch das alte
+  rote Icon wieder als Auswahlicon Nr. 3 mit (statt der Kettensäge)“; nach den Vorschaubildern Wahl „B: altes
+  App-Symbol bis 1.3.3“, dunkles Wappen auf rotem Grund; „Es ging bei Google Play nur um das hochgeladene Haupticon“,
+  also in allen Flavours mit Wahl, auch im Play-Build `car`). Quelle: `icon_cubeevil4.png` aus 61a21a18^ (512 px, das
+  App-Symbol bis 1.3.3), abgelegt als `builds\update-1.3.7\symbol-nr3\icon-cubeevil4-bis-1.3.3.png`. Wie die anderen
+  mit `docs/icon/make_choice_icons.py` (ganzes Bild in den sichtbaren 72 dp, Rand nach außen fortgesetzt):
+  `icon_choice_crest.webp`, `icon_choice_crest_layer.webp`, `ic_launcher_crest.xml` (drawable, drawable-v26); die
+  Kettensäge-Dateien sind aus der App (bleiben in der Git-Geschichte, 978a390b). Das Skript erzeugt die übrigen sechs
+  Dateien weiter byte-gleich. Alias `AppIcon3` unverändert: wer Nr. 3 gewählt hat, bekommt das Wappen. Haupt-Symbol
+  (Nr. 1) und Play-Dateien unverändert. Test `AppIconShotTest.iconThreeIsTheCrestInEveryFlavour` (Vorschau 3 Pixel für
+  Pixel die Datei, Startsymbol und adaptives Symbol zeigen auf sie, alle vier Flavours mit Wahl, kein Flavour-Ordner
+  überschreibt Tabelle oder Bilder); `AppIconShotTest` 6/6 grün. Menübilder (de):
+  `builds\update-1.3.7\symbol-nr3\menue\`. OUYA: noch offen (Entscheidung des Projektinhabers), dort unverändert.
+  **Nicht geprüft:** auf einem Gerät (Startbildschirm, Masken der Launcher).
 
 ## 1.3.6: Waffen mit 60 FPS, Handkanone, Laser (ab 19.12.2026, Branch `fix-136-waffe-laser` auf 1.3.5 = 978a390b)
 

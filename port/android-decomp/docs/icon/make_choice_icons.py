@@ -1,7 +1,8 @@
 # The app icons of the in-game menu's choice (MANAGEMENT -> "App icon", 1.3.5), made from the project owner's own pictures
 # of 15.12.2026 and 16.12.2026 (sRGB, edge to edge; kept outside the repository, in the owner's
 # CubeEvil4\builds\app-icon-choice: owner-icons-2026-12-15 and owner-icons-2026-12-15-favorit; the chainsaw of
-# 16.12.2026 in CubeEvil4\builds\update-1.3.5\icons-final\owner-new). Only scaled: nothing drawn into them, nothing cut away. Which picture is which icon of the menu (its order, the default) is not decided here but in
+# 16.12.2026 in CubeEvil4\builds\update-1.3.5\icons-final\owner-new; since 1.3.7 the app's own icon until 1.3.3,
+# icon_cubeevil4.png of 61a21a18^, as CubeEvil4\builds\update-1.3.7\symbol-nr3\icon-cubeevil4-bis-1.3.3.png). Only scaled: nothing drawn into them, nothing cut away. Which picture is which icon of the menu (its order, the default) is not decided here but in
 # app/src/iconChoice/res/values/app_icons.xml (by the names below).
 # The 1.3.4 cube is made by make_launcher_files.py. Needs numpy and Pillow (with WebP).
 # usage: python make_choice_icons.py SRC_DIR OUT_DIR      (SRC_DIR: the owner's app-icon-choice folder)
@@ -28,9 +29,10 @@ ICONS = [   # in the menu's order of 16.12.2026 (the order itself is app_icons.x
     # a man in a fur-collared jacket in sepia, his back half turned, pistol raised, before the moon, a church tower,
     # figures in the mist (1254 px)
     ("sepiaman", "owner-icons-2026-12-15/E14D2D19-9BC9-4678-A400-DBC51D6E8E40.png"),
-    # a bloody chainsaw blade before a windmill, figures in the fog (1254 px; 16.12.2026, in place of the man before
-    # the red moon, "1-rot-mann-mond.webp" of the favourites, until then slot 3)
-    ("chainsaw", "../update-1.3.5/icons-final/owner-new/icon3-chainsaw-owner-2026-12-16.webp"),
+    # the app's own icon until 1.3.3 (an own drawing of 18.10.2026): a dark crest, a wire-frame cube with wings and a
+    # blade, on a grainy red ground (512 px; 1.3.7, the owner's wish of 19.12.2026, in place of the chainsaw blade of
+    # 16.12.2026, which had replaced the man before the red moon of the favourites)
+    ("crest", "../update-1.3.7/symbol-nr3/icon-cubeevil4-bis-1.3.3.png"),
     # a dark thorny symbol around a cube on parchment (1254 px)
     ("emblem", "owner-icons-2026-12-15/57AC4EFE-6280-4A89-AA00-749BBDDC3864.png"),
 ]
