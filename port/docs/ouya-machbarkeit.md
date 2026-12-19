@@ -1375,3 +1375,25 @@ Worktree `RE4-ouya136`, WSL `~/re4-136/ouya`. Nur lokal; Push und Tags nur auf W
   - Nicht geprüft: auf der OUYA selbst.
 - **Gewehr bei 60 FPS** (Haupt-App 79ea7c0c): nicht übernommen. Die Korrektur sitzt in `GxCore::BlendDraw`, dem
   Zwischenbild der 60 FPS; die OUYA hat keine 60 FPS (ihr Renderer `gx_gl2.cpp` zeigt nur die Bilder des Spiels).
+- **Lasersichtbarkeit Normal / Stark** (Haupt-App 53b03054 und f96162e1; Kern byte-gleich: `0284-laser-visibility.patch`,
+  `runtime/laser_colour.cpp`). „Stark“ mit den Werten von „Sehr stark“ (Projektinhaber 19.12.2026: „statt "Stark" nur
+  "Sehr Stark" … Im Menu soll es aber nur "Normal" und "Stark" heißen“): der Strahl des Spieler-Visiers mit
+  Linienbreite 18 (drei Pixel des Spielbilds) und bis zum Ende hell, der Punkt dreimal so groß und voll hell. Port-Funktion,
+  Kern-Build nötig.
+  - App: Steuerung → Komfort-Steuerung, neue Zeile „Laser visibility · Normal/Strong“ unter „Aim sight“ (Pref
+    `laserVisibility`, int), mitgeschickt in `OuyaMenu.laser` in Bit 8 (über den Fernprozess `kSetLaserColour` zum Kern,
+    der den ganzen Wert nimmt). Die Zeile leuchtet nur bei „Stark“ mit Zielhilfe Laserstrahl oder Laserpunkt; die OUYA
+    hat keine Farbwahl (Rot wie im Spiel). Texte in 11 Sprachen über `menu_strings_management.json` und
+    `menu_strings.py` (die Texte der Haupt-App). Log von `ouya_app.cpp` nennt Zielhilfe und Sichtbarkeit.
+    Test `LaserOuyaTest` (Bit 8, Leuchten, Bilder mit `RE4_LASER_SHOTS`). Bilder für den Projektinhaber
+    `builds\update-1.3.6\ouya\menue\` (de, en; freigegeben 19.12.2026 mit „1. Ja.“, Namen Normal / Stark).
+  - PC (i686 -O2, r103, betäubter Gegner, Pistole; Punkt am Kopf und Strahl an einer Holzwand): Normal gegen Kern nur
+    mit 0283 **0 Pixel** anders, im Renderer der Haupt-App (1×, 3×) und im OUYA-Renderer `gx_gl2_render`; Fadenkreuz
+    Stark gegen Normal 0; Stark gegen Normal 1323/1324 Pixel (OUYA-Renderer, am Gegner) bzw. 777/786 (Wand); die
+    GX-Bilder sind dieselben wie in der Haupt-App (0 Pixel anders). 0 Abstürze, `runtime-test: 0 failed`.
+    `gx_gl2_check` (GLES 2 gegen GLES 3, NDK r23c) ok. Kern für Android 4.1 (`--ouya`, armeabi-v7a, android-16):
+    0 Bauschritte fehlgeschlagen, 47 Stubs wie erwartet. `testDebugUnitTest` (24 Tests, 0 Fehler) und `lintDebug`
+    (nur das bekannte `ExpiredTargetSdkVersion`).
+  - Nicht geprüft: auf der OUYA selbst. Ob Tegra 3 Linien von drei Pixeln Breite zeichnet, ist offen (der Renderer
+    gibt `glLineWidth` weiter; ein Treiber mit kleinerem `ALIASED_LINE_WIDTH_RANGE` zeichnet schmaler). Hell bis zum
+    Ende und der größere Punkt hängen nicht daran.

@@ -348,5 +348,9 @@
     <string name="ingame_app_icon_number">App icon %1$d</string>
     <string name="ingame_app_icon_text">The game restarts with the new icon. Progress since your last save is lost. On some launchers the icon has to be placed on the home screen again.</string>
     <string name="ouya_app_icon_help">The icon of CubeEvil4 Potato in the app list and on a phone\'s home screen. The tile under PLAY on the OUYA stays the same for every icon. The game restarts to change it.</string>
+    <string name="ingame_laser_visibility">Laser visibility</string>
+    <string name="ingame_laser_visibility_normal">Normal</string>
+    <string name="ingame_laser_visibility_strong">Strong</string>
+    <string name="ingame_laser_visibility_help">Laser visibility: Normal is the game\'s. Strong draws the laser beam thicker and bright to its end and the dot three times as large, so they are easier to see. It works with the aim sight Laser beam and Laser dot.</string>
     <string name="ouya_gentle_qte_help">Gentler QTEs: in Professional the quick-time events give as much time and need as many presses as in Normal; damage and enemies stay Professional\'s.</string>
 </resources>

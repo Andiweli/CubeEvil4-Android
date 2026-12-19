@@ -348,5 +348,9 @@
     <string name="ingame_app_icon_number">ऐप आइकन %1$d</string>
     <string name="ingame_app_icon_text">गेम नए आइकन के साथ फिर से शुरू होगा। पिछली बार सेव करने के बाद की प्रगति खो जाएगी। कुछ लॉन्चर में आइकन को होम स्क्रीन पर फिर से रखना पड़ता है।</string>
     <string name="ouya_app_icon_help">ऐप सूची में और फ़ोन की होम स्क्रीन पर CubeEvil4 Potato का आइकन। OUYA पर PLAY की टाइल हर आइकन के लिए एक जैसी रहती है। इसे बदलने के लिए गेम फिर से शुरू होता है।</string>
+    <string name="ingame_laser_visibility">लेज़र दृश्यता</string>
+    <string name="ingame_laser_visibility_normal">सामान्य</string>
+    <string name="ingame_laser_visibility_strong">प्रबल</string>
+    <string name="ingame_laser_visibility_help">लेज़र दृश्यता: सामान्य खेल जैसा है। प्रबल लेज़र किरण को मोटा और अंत तक चमकीला बनाता है और बिंदु को तीन गुना बड़ा, ताकि उन्हें देखना आसान हो। यह निशाना सहायक लेज़र किरण और लेज़र बिंदु के साथ काम करता है।</string>
     <string name="ouya_gentle_qte_help">आसान QTE: Professional में क्विक-टाइम इवेंट उतना ही समय देते हैं और उतने ही दबाव माँगते हैं जितने Normal में; नुकसान और दुश्मन Professional जैसे ही रहते हैं।</string>
 </resources>

@@ -108,7 +108,11 @@ final class OuyaMenu extends Dialog {
                 QUICK_WEAPON_GRENADE_MODE = "quickWeaponGrenadeMode",
                 // 1.3.0-OUYA (the project owner, 11.12.2026: "nimm bei ouya auch den roten nebel"; the main app's 1.3.0):
                 // "Blood Mist", the game's fog blood red: 0 off (the default), 1 light, 2 strong (gx_gl2 SetFogTint)
-                BLOOD_MIST = "bloodMist";
+                BLOOD_MIST = "bloodMist",
+                // 1.3.6-OUYA (the project owner, 19.12.2026; the main app's 1.3.6): "Laser visibility" 0 Normal (the
+                // game's), 1 Strong (re4_core_set_laser_colour bits 8..11, patch 0284): the sight's beam two pixels
+                // wide and bright to its end, the dot twice as large
+                LASER_VISIBILITY = "laserVisibility";
         static final int GRENADES_OFF = 0, GRENADES_CYCLE = 1, GRENADES_UP_DOWN = 2;
         /** re4_core_set_sound_volume: music | effects << 8 in percent, a muted one 0. */
         static int sound(SharedPreferences p) {
@@ -123,8 +127,12 @@ final class OuyaMenu extends Dialog {
             return p.getBoolean(RAPID_FIRE, false) ? 1 : 0;
         }
         static boolean neckBreak(SharedPreferences p) { return p.getBoolean(NECK_BREAK, false); }
-        /** re4_core_set_laser_colour: the colour (0, the game's red) | the aim sight << 4. */
-        static int laser(SharedPreferences p) { return Math.max(0, Math.min(3, p.getInt(AIM_SIGHT, 0))) << 4; }
+        /** re4_core_set_laser_colour: the colour (0, the game's red) | the aim sight << 4 | the visibility << 8. */
+        static int laser(SharedPreferences p) {
+            return Math.max(0, Math.min(3, p.getInt(AIM_SIGHT, 0))) << 4 | laserVisibility(p) << 8;
+        }
+        /** "Laser visibility" (1.3.6-OUYA): 1 Strong, anything else Normal (0). */
+        static int laserVisibility(SharedPreferences p) { return p.getInt(LASER_VISIBILITY, 0) == 1 ? 1 : 0; }
         static boolean aimCurve(SharedPreferences p) { return p.getBoolean(AIM_CURVE, false); }
         static int bloodMist(SharedPreferences p) { return Math.max(0, Math.min(2, p.getInt(BLOOD_MIST, 0))); }
         static boolean minimap(SharedPreferences p) { return p.getBoolean(MINIMAP, false); }
@@ -538,6 +546,12 @@ final class OuyaMenu extends Dialog {
      * button): `values` the texts, the step kept in `key` (int), lit when not the first.
      */
     private void cycle(LinearLayout parent, final int label, final String[] values, final String key, int now) {
+        cycle(parent, label, values, key, now, null);
+    }
+
+    /** (1.3.6-OUYA) `changed` runs after each press: a cell that depends on this one (the laser visibility). */
+    private void cycle(LinearLayout parent, final int label, final String[] values, final String key, int now,
+            final Runnable changed) {
         final Button b = button("", null);
         final int[] step = {Math.max(0, Math.min(values.length - 1, now))};
         b.setOnClickListener(new View.OnClickListener() {
@@ -546,11 +560,24 @@ final class OuyaMenu extends Dialog {
                 step[0] = (step[0] + 1) % values.length;
                 prefs.edit().putInt(key, step[0]).apply();
                 cycleLabel(b, label, values[step[0]], step[0] != 0);
+                if (changed != null)
+                    changed.run();
                 host.settingsChanged();
             }
         });
         cycleLabel(b, label, values[step[0]], step[0] != 0);
         parent.addView(b, cell());
+    }
+
+    /**
+     * "Laser visibility · Normal/Strong" (1.3.6-OUYA): lit only where Strong acts, with the aim sight Laser beam or
+     * Laser dot (the main app's CoreMenu.showLaserVisibility); with the crosshair or off it stays, unlit.
+     */
+    private void showLaserVisibility(Button b) {
+        boolean strong = Settings.laserVisibility(prefs) == 1;
+        int sight = prefs.getInt(Settings.AIM_SIGHT, 0);
+        cycleLabel(b, R.string.ingame_laser_visibility, s(strong ? R.string.ingame_laser_visibility_strong
+                : R.string.ingame_laser_visibility_normal), strong && (sight == 0 || sight == 1));
     }
 
     private void cycleLabel(Button b, int label, String value, boolean lit) {
@@ -606,11 +633,31 @@ final class OuyaMenu extends Dialog {
         toggle(camera, R.string.ingame_far_camera, Settings.FAR_CAMERA);
         toggle(camera, R.string.ingame_aim_invert_v, Settings.INVERT);
         // 1.2.5-OUYA: "Aim sight" (laser beam, laser dot, crosshair, off) and "Aim curve"
+        // 1.3.6-OUYA: "Laser visibility" Normal / Strong under them (the main app's 1.3.6), lit only where Strong acts
+        final Button laserVisibility = button("", null);
+        final Runnable showLaser = new Runnable() {
+            @Override
+            public void run() {
+                showLaserVisibility(laserVisibility);
+            }
+        };
         LinearLayout aiming = captionRow("");
         cycle(aiming, R.string.ingame_aim_sight, new String[] {s(R.string.ingame_aim_sight_beam),
                 s(R.string.ingame_aim_sight_dot), s(R.string.ingame_aim_sight_cross), s(R.string.ingame_off)},
-                Settings.AIM_SIGHT, prefs.getInt(Settings.AIM_SIGHT, 0));
+                Settings.AIM_SIGHT, prefs.getInt(Settings.AIM_SIGHT, 0), showLaser);
         toggle(aiming, R.string.ingame_aim_curve, Settings.AIM_CURVE);
+        LinearLayout laser = captionRow("");
+        laserVisibility.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                prefs.edit().putInt(Settings.LASER_VISIBILITY, 1 - Settings.laserVisibility(prefs)).apply();
+                showLaserVisibility(laserVisibility);
+                host.settingsChanged();
+            }
+        });
+        showLaserVisibility(laserVisibility);
+        laser.addView(laserVisibility, cell());
+        laser.addView(new View(getContext()), cell());
         LinearLayout reload = captionRow(s(R.string.ingame_map_keyboard));
         toggle(reload, R.string.ingame_quick_reload, Settings.QUICK_RELOAD);
         reload.addView(new View(getContext()), cell());
@@ -636,6 +683,7 @@ final class OuyaMenu extends Dialog {
         help(R.string.ingame_far_camera_help);
         help(R.string.ouya_invert_help);
         help(R.string.ingame_aim_sight_help);
+        help(R.string.ingame_laser_visibility_help);
         help(R.string.ingame_aim_curve_help);
         // keyboard and mouse (1.0.0): the main app's default keys (OuyaKeyboard); "Reload without aiming" (1.1.0)
         help(R.string.ouya_keyboard_help);

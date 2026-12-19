@@ -22,6 +22,13 @@
 // flat 2D quads in the HUD's table 0x13, as the enemy health bars (health_bars.cpp re4_hud_quads_*). The app sends
 // colour | aim sight << 4 through re4_core_set_laser_colour (one setting, no new channel); RE4_LASER_MODE=N at the
 // start for the PC checks.
+//
+// (1.3.6, a user's wish for low vision, the project owner's choice of 19.12.2026: "Normal / Stark", Strong with the
+// values of the pictures' "Sehr stark") The laser's visibility: CONTROLS, "Laser visibility": Normal (the game's, the
+// default) / Strong. Strong draws the beams of the player's sight three pixels of the game's picture wide and bright to
+// their end (patch 0284 asks re4_laser_strong_beam in esp19.cpp's line; the game's line fades to black over its maximum
+// length) and the dot three times as large at full brightness. With "Crosshair" and "Off" there is neither. The app sends it in bits 8..11 of the same setting
+// (0 normal, as an app before 1.3.6 sends it; 1 strong); RE4_LASER_STRONG=1 at the start for the PC checks.
 #include "types.h"
 #include "global.h"
 #include "esp.h"
@@ -43,8 +50,21 @@ namespace {
 
 volatile int gColour = -1;  // -1 not read yet; 0 default (red), 1 blue, 2 green, 3 yellow
 volatile int gMode = -1;    // -1 not read yet; 0 laser beam (the game's), 1 laser dot, 2 crosshair, 3 off
+volatile int gStrong = -1;  // (1.3.6) -1 not read yet; 0 normal (the game's), 1 strong
 
 enum { kBeam = 0, kDot = 1, kCross = 2, kOff = 3 };
+
+// (1.3.6) the laser's visibility: 1 strong
+int strong()
+{
+    if (gStrong < 0) {
+        const char* e = getenv("RE4_LASER_STRONG");
+        gStrong = e && *e == '1' ? 1 : 0;
+        if (gStrong)
+            re4_log("laser visibility: strong (RE4_LASER_STRONG)");
+    }
+    return gStrong;
+}
 
 int mode()
 {
@@ -122,6 +142,11 @@ struct Beam {
 const int kBeams = 4;  // (rooms 22C and 228 draw the beam twice)
 Beam gBeams[kBeams];
 int gBeamCount;
+// (1.3.6) the beams of the sight the frame's drawing shows (re4_laser_strong_beam): re4_laser_lift keeps the frame's
+// gBeams here when it empties that list, before the effects are drawn
+const cEsp* gSight[kBeams];
+int gSightCount;
+unsigned gStrongDrawn;  // beams drawn strong (the log: the first)
 bool gNoLift;  // RE4_LASER_NO_LIFT=1 (PC comparisons): the beam as before 1.1.8
 bool gNoLiftRead;
 unsigned gLifted;  // frames lifted (the log: the first)
@@ -164,12 +189,17 @@ unsigned gLogged;
 
 extern "C" {
 
-// The colour in bits 0..3, the aim sight in bits 4..7 (1.2.3; 0 the laser beam, as an app before 1.2.3 sends it)
+// The colour in bits 0..3, the aim sight in bits 4..7 (1.2.3; 0 the laser beam, as an app before 1.2.3 sends it), the
+// visibility in bits 8..11 (1.3.6; 0 normal, as an app before 1.3.6 sends it; 1 strong)
 void re4_core_set_laser_colour(int c)
 {
-    const int colourWanted = c & 15, modeWanted = (c >> 4) & 15;
+    const int colourWanted = c & 15, modeWanted = (c >> 4) & 15, strongWanted = (c >> 8) & 15;
     const int want = colourWanted <= 3 ? colourWanted : 0;
     const int wantMode = modeWanted <= 3 ? modeWanted : kBeam;
+    const int wantStrong = strongWanted == 1 ? 1 : 0;
+    if (gStrong != wantStrong)
+        re4_log("laser visibility: %s", wantStrong ? "strong" : "normal");
+    gStrong = wantStrong;
     if (gColour != want)
         re4_log("laser sight: colour %d", want);
     gColour = want;
@@ -247,6 +277,21 @@ void re4_aim_sight_frame(void)
 // Patch 0198: the beam (dot 0) or the dot (dot 1) the game just made.
 void re4_laser_tint(cEsp* esp, int dot)
 {
+    // (1.3.6) "Strong": the dot three times as large and at full brightness (its brightest part 255, opaque), before
+    // the chosen colour turns it
+    if (esp && dot && strong()) {
+        esp->m_Size_base_x *= 3.0f;
+        esp->m_Size_base_y *= 3.0f;
+        f32 top = esp->m_Col_r > esp->m_Col_g ? esp->m_Col_r : esp->m_Col_g;
+        top = top > esp->m_Col_b ? top : esp->m_Col_b;
+        if (top > 1.0f) {
+            const f32 k = 255.0f / top;
+            esp->m_Col_r *= k;
+            esp->m_Col_g *= k;
+            esp->m_Col_b *= k;
+        }
+        esp->m_Col_a = 255.0f;
+    }
     if (esp && !dot && gBeamCount < kBeams) {
         gBeams[gBeamCount].esp = esp;
         gBeams[gBeamCount].start = esp->m_Pos;
@@ -297,7 +342,31 @@ void re4_laser_lift(float dy)
             }
         }
     }
+    // (1.3.6) the beams the drawing shows (re4_laser_strong_beam), until the next frame's
+    for (int i = 0; i < gBeamCount; i++) {
+        gSight[i] = gBeams[i].esp;
+    }
+    gSightCount = gBeamCount;
     gBeamCount = 0;
+}
+
+// Patch 0284 (esp19.cpp, the drawing of an est-3 line): 1 when the line is a beam of the player's sight and the laser is
+// "Strong" (1.3.6): it is then drawn three pixels of the game's picture wide and bright to its end. Other lines (the
+// game's other lasers, EspDrawLaserLine2) stay the game's.
+int re4_laser_strong_beam(const cEsp* esp)
+{
+    if (!esp || !strong()) {
+        return 0;
+    }
+    for (int i = 0; i < gSightCount; i++) {
+        if (gSight[i] == esp) {
+            if (gStrongDrawn++ == 0) {
+                re4_log("laser visibility: the sight's beam drawn strong");
+            }
+            return 1;
+        }
+    }
+    return 0;
 }
 
 }  // extern "C"

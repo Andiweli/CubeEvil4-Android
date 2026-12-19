@@ -350,5 +350,9 @@
     <string name="ingame_app_icon_number">Значок приложения %1$d</string>
     <string name="ingame_app_icon_text">Игра перезапустится с новым значком. Прогресс с последнего сохранения будет потерян. В некоторых лаунчерах значок придётся снова разместить на главном экране.</string>
     <string name="ouya_app_icon_help">Значок CubeEvil4 Potato в списке приложений и на главном экране телефона. Плитка в разделе PLAY на OUYA одна и та же для любого значка. Для смены игра перезапустится.</string>
+    <string name="ingame_laser_visibility">Видимость лазера</string>
+    <string name="ingame_laser_visibility_normal">Обычная</string>
+    <string name="ingame_laser_visibility_strong">Сильная</string>
+    <string name="ingame_laser_visibility_help">Видимость лазера: «Обычная» — как в игре. «Сильная» рисует лазерный луч толще и ярким до самого конца, а точку — втрое больше, чтобы их было легче видеть. Действует с прицелом «Лазерный луч» и «Лазерная точка».</string>
     <string name="ouya_gentle_qte_help">Мягкие QTE: в Professional события с кнопками дают столько же времени и требуют столько же нажатий, как в Normal; урон и враги остаются как в Professional.</string>
 </resources>

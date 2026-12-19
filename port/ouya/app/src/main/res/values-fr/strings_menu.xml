@@ -349,5 +349,9 @@
     <string name="ingame_app_icon_number">Icône de l’app %1$d</string>
     <string name="ingame_app_icon_text">Le jeu redémarre avec la nouvelle icône. La progression depuis la dernière sauvegarde est perdue. Sur certains lanceurs, il faut replacer l’icône sur l’écran d’accueil.</string>
     <string name="ouya_app_icon_help">L’icône de CubeEvil4 Potato dans la liste des applis et sur l’écran d’accueil d’un téléphone. La vignette sous PLAY sur l’OUYA reste la même pour chaque icône. Le jeu redémarre pour la changer.</string>
+    <string name="ingame_laser_visibility">Visibilité du laser</string>
+    <string name="ingame_laser_visibility_normal">Normale</string>
+    <string name="ingame_laser_visibility_strong">Forte</string>
+    <string name="ingame_laser_visibility_help">Visibilité du laser : Normale est celle du jeu. Forte dessine le rayon laser plus épais et lumineux jusqu\'au bout, et le point trois fois plus grand, pour mieux les voir. Fonctionne avec l\'aide à la visée Rayon laser et Point laser.</string>
     <string name="ouya_gentle_qte_help">QTE plus doux\u00A0: en Professional, les séquences de boutons laissent autant de temps et demandent autant d’appuis qu’en Normal\u00A0; les dégâts et les ennemis restent ceux de Professional.</string>
 </resources>

@@ -347,5 +347,9 @@
     <string name="ingame_app_icon_number">应用图标 %1$d</string>
     <string name="ingame_app_icon_text">游戏将以新图标重新启动。上次存档之后的进度将会丢失。在某些启动器上，需要重新把图标放到主屏幕上。</string>
     <string name="ouya_app_icon_help">CubeEvil4 Potato 在应用列表和手机主屏幕上的图标。OUYA 上 PLAY 中的磁贴对每个图标都一样。更换时游戏会重新启动。</string>
+    <string name="ingame_laser_visibility">激光可见度</string>
+    <string name="ingame_laser_visibility_normal">普通</string>
+    <string name="ingame_laser_visibility_strong">强</string>
+    <string name="ingame_laser_visibility_help">激光可见度：普通为游戏原样。强会将激光束画得更粗并一直亮到末端，激光点放大到三倍，更容易看清。仅在瞄准辅助为“激光束”或“激光点”时有效。</string>
     <string name="ouya_gentle_qte_help">更宽松的 QTE：在 Professional 难度下，快速反应事件给出与 Normal 相同的时间和所需按键次数；伤害和敌人仍保持 Professional。</string>
 </resources>

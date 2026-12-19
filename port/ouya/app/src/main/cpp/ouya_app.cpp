@@ -116,7 +116,8 @@ int gViewPercent = 50, gPotato = 3, gAim = 100 << 8, gCheats = 0;  // under gLoc
 // the cheat "Costumes · Leon's jacket" (1.0.0, patches 0235/0236; re4ipc_set_leon_jacket), under gLock
 bool gLeonJacket = false;
 bool gSkipIntro = false;
-// 1.2.5-OUYA: the AUDIO page (music | effects << 8, percent), the aim sight (re4_core_set_laser_colour: bits 4..7), the
+// 1.2.5-OUYA: the AUDIO page (music | effects << 8, percent), the aim sight (re4_core_set_laser_colour: bits 4..7; the
+// laser visibility of 1.3.6-OUYA bits 8..11, patch 0284), the
 // cheat "Neck break (HUNK)"; sent at the start and on each change
 int gVolume = 100 | 100 << 8, gLaser = 0;
 bool gNeckBreak = false;  // "Skip intro" (1.1.0, patch 0242): RE4_SKIP_INTRO at the start
@@ -596,10 +597,10 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_cubeevil4_ouya_OuyaActivity_nativ
   if (necked)
     re4ipc_set_neck_break(gNeckBreak ? 1 : 0);
   LOG("settings: view %d %%, potato %d, aim 0x%x, frame skip %s, cheats 0x%x, Leon's jacket %s, performance cores %s, "
-      "music %d %%, effects %d %%, aim sight %d, neck break %s",
+      "music %d %%, effects %d %%, aim sight %d, laser visibility %s, neck break %s",
       gViewPercent, gPotato, gAim, cpuSkip ? "aggressive" : gFrameSkip ? "normal" : "off", gCheats,
-      gLeonJacket ? "on" : "off", fast ? "on" : "off", gVolume & 0xFF, (gVolume >> 8) & 0xFF, gLaser >> 4,
-      gNeckBreak ? "on" : "off");
+      gLeonJacket ? "on" : "off", fast ? "on" : "off", gVolume & 0xFF, (gVolume >> 8) & 0xFF, (gLaser >> 4) & 15,
+      (gLaser >> 8) & 15 ? "strong" : "normal", gNeckBreak ? "on" : "off");
 }
 
 // "Use performance cores" for the GL thread (the main app's drawGx): off the slow cores, Android's performance hint
