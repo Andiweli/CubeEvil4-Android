@@ -1414,6 +1414,7 @@ Auftrag des Projektinhabers über den Koordinator (19.12.2026, nach der Fork-Pr�
 `reports\fork-checks\summary-2026-12-19.md`: „Für OUYA alle 4 Punkte übernehmen.“, das sind die Punkte 3–7 der
 Zusammenfassung). Branch `ouya-137` auf 1.3.6-OUYA = 061dc9e6, Worktree `RE4-ouya137`, WSL `~/re4-ouya137`. Nur
 lokal; Push und Tags nur auf Wort des Projektinhabers. Nur die Ideen der Forks, eigener Code.
+versionName 1.3.7-OUYA, versionCode 16 (Auftrag über den Koordinator, 19.12.2026).
 
 - **Inhalts-Prüfsumme der Texturen mit den Runden von xxHash32** (Punkt 3 der Fork-Prüfung; Commit der Haupt-App
   925d6260 per Cherry-Pick, Code byte-gleich: `runtime/gx_decode.cpp` `hashBytes` und `re4_gx_content_hash`,
