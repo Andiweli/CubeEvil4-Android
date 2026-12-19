@@ -1061,6 +1061,7 @@ extern "C" unsigned long long re4probe_gx_fingerprint(void* fifo, void* mem, voi
 extern "C" int re4probe_gx_texture_check_test(void* fifo, void* mem, void* xfb);
 extern "C" int re4probe_gx_compact_test(void* fifo, void* mem, void* xfb, int frames);
 extern "C" int re4_gx_threads(int n);
+extern "C" unsigned long long re4_gx_content_hash(const void* bytes, size_t n, unsigned long long seed);
 extern "C" unsigned re4probe_gx_bench(void* fifo, void* mem, void* xfb, int frames);
 
 // The SDK's GX library and the game's inline vertex functions feed the port's
@@ -1140,7 +1141,9 @@ static void testGx()
     // the decoder's output for a randomised stream of every vertex format and
     // command (tests/gx_probe.cpp): the value of the decoder before its rewrite
     // for speed (16.10.2026, the same on i686 and armhf); a different value
-    // means the chunks changed
+    // means the chunks changed. 1.3.7: the content hash's new rounds gave the
+    // textures other keys (until then 02524012c6419af2); the 24 chunks were
+    // otherwise the same byte for byte, the 361 keys mapping one to one
     {
         void* mem = (void*) (unsigned long) 0x82900000u;
         void* xfb = (void*) (unsigned long) 0x82830000u;
@@ -1154,11 +1157,11 @@ static void testGx()
         auto t0 = std::chrono::steady_clock::now();
         unsigned long long hash = re4probe_gx_fingerprint((void*) (unsigned long) 0x82800000u, mem, xfb, 24);
         double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
-        if (hash != 0x02524012c6419af2ull || getenv("RE4_GX_FINGERPRINT_PARTS")) {
-            re4_log("  gx fingerprint: %016llx (expected 02524012c6419af2), %.0f ms, %d vertex threads", hash, ms,
+        if (hash != 0x326ff090ec03225bull || getenv("RE4_GX_FINGERPRINT_PARTS")) {
+            re4_log("  gx fingerprint: %016llx (expected 326ff090ec03225b), %.0f ms, %d vertex threads", hash, ms,
                     workers);
         }
-        CHECK(hash == 0x02524012c6419af2ull);
+        CHECK(hash == 0x326ff090ec03225bull);
         re4_gx_threads(-1);
     }
     // RE4_GX_COMPACT (the OUYA branch): the compact vertex turned back gives the float vertex,
@@ -1260,6 +1263,37 @@ static void testGx()
             re4_log("  gx drawless: %u without draws, %u with, %u wrong", drawless, full, bad);
         }
         re4_core_gx_detach();
+    }
+    // the decoder's content hash (the keys of textures, palettes and display lists, 1.3.7): random bytes of
+    // every length 0..200, each as it is and with each single bit changed, 161 001 inputs: every one a value
+    // of its own. The rounds before 1.3.7 gave 751 values twice (a change undone by a second one 16 bytes later)
+    {
+        std::vector<unsigned long long> values;
+        values.reserve(161001);
+        unsigned state = 0x12345678u;
+        unsigned char bytes[200];
+        for (int len = 0; len <= 200; len++) {
+            for (int i = 0; i < len; i++) {
+                state ^= state << 13;
+                state ^= state >> 17;
+                state ^= state << 5;
+                bytes[i] = (unsigned char) state;
+            }
+            values.push_back(re4_gx_content_hash(bytes, (size_t) len, 0));
+            for (int bit = 0; bit < len * 8; bit++) {
+                bytes[bit >> 3] ^= (unsigned char) (1u << (bit & 7));
+                values.push_back(re4_gx_content_hash(bytes, (size_t) len, 0));
+                bytes[bit >> 3] ^= (unsigned char) (1u << (bit & 7));
+            }
+        }
+        const size_t inputs = values.size();
+        std::sort(values.begin(), values.end());
+        values.erase(std::unique(values.begin(), values.end()), values.end());
+        const size_t twice = inputs - values.size();
+        if (twice || inputs != 161001) {
+            re4_log("  gx content hash: %u inputs, %u values taken twice", (unsigned) inputs, (unsigned) twice);
+        }
+        CHECK(twice == 0 && inputs == 161001);
     }
     // RE4_GX_BENCH=N: the decoder's time for N village-like frames (120 000 vertices each)
     if (const char* bench = getenv("RE4_GX_BENCH")) {

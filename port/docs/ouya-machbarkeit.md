@@ -1415,6 +1415,14 @@ Auftrag des Projektinhabers über den Koordinator (19.12.2026, nach der Fork-Pr�
 Zusammenfassung). Branch `ouya-137` auf 1.3.6-OUYA = 061dc9e6, Worktree `RE4-ouya137`, WSL `~/re4-ouya137`. Nur
 lokal; Push und Tags nur auf Wort des Projektinhabers. Nur die Ideen der Forks, eigener Code.
 
+- **Inhalts-Prüfsumme der Texturen mit den Runden von xxHash32** (Punkt 3 der Fork-Prüfung; Commit der Haupt-App
+  925d6260 per Cherry-Pick, Code byte-gleich: `runtime/gx_decode.cpp` `hashBytes` und `re4_gx_content_hash`,
+  `runtime_tests.cpp`; die Doku-Teile der Haupt-App nicht, Konflikt im Test nur durch den OUYA-Test „drawless“
+  daneben, beide behalten). Mit den alten Runden hatten 751 von 161 001 Eingaben (0–200 Bytes, jedes einzelne Bit
+  gekippt) dieselbe Prüfsumme wie eine andere, jetzt keine (Einzelheiten in `whole-program-status.md`, Abschnitt
+  1.3.7). Die Schlüssel liegen nur im Speicher. Port-Laufzeitcode, Kern-Build nötig. **Noch offen:** die Kerntests
+  (`whole_build.sh i686`, mit und ohne Grafik-Thread) und der Kern für Android 4.1 in diesem Branch (in der Haupt-App
+  bestanden, `whole-program-status.md`).
 - **Schnelleres Entpacken der Texturen** (Punkt 6 der Fork-Prüfung; `port/android-decomp/app/src/main/cpp/gx_texture.cpp`,
   das die OUYA aus der Haupt-App mitbaut, geändert nur in diesem Branch, nicht in `master`): ein 32-bit-Wort je Texel
   statt vier einzelner Bytes, die 16 bzw. 256 Farben von C4 und C8 einmal je Stufe umgerechnet statt an jedem Texel,
