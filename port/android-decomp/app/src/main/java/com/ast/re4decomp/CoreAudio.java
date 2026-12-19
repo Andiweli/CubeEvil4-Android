@@ -214,6 +214,27 @@ final class CoreAudio {
         + " underruns");
   }
 
+  /**
+   * Frames between the track's position events before Android 8, none from there on. Android 7 (and older) has a fault in
+   * its AudioTrack thread: with nothing to report it sleeps for "ever" (INT64_MAX nanoseconds), the deadline overflows
+   * the 32-bit time of a 32-bit system, the thread does not sleep at all and spins on a core (95-100 % measured on an
+   * NVIDIA Shield Tablet, Android 7, 32 bit; idea from a fork). With a position event every 100 ms it sleeps until the
+   * next one; no listener: the events are dropped in Java. Fixed in the system from Android 8 (API 26).
+   */
+  static int positionPeriodFrames(int sdk) {
+    return sdk < 26 ? RATE / 10 : 0;
+  }
+
+  /** After play(): before Android 8 a finite position period, so that the track's thread sleeps (see above). */
+  static void calmTrackThread(AudioTrack track) {
+    final int frames = positionPeriodFrames(Build.VERSION.SDK_INT);
+    if (frames <= 0) return;
+    final int result = track.setPositionNotificationPeriod(frames);
+    if (result != AudioTrack.SUCCESS) {
+      Log.w(TAG, "sound: position period not set (" + result + ")");
+    }
+  }
+
   private static void release(AudioTrack track) {
     if (track == null) return;
     try {
@@ -235,6 +256,7 @@ final class CoreAudio {
       boolean surround = surroundWanted();
       track = track(surround);
       track.play();
+      calmTrackThread(track);
       int writes = 0;
       float applied = 1f;
       while (running) {
@@ -252,6 +274,7 @@ final class CoreAudio {
             surround = want;
             track = track(surround);
             track.play();
+            calmTrackThread(track);
             track.setVolume(applied);
           }
         }

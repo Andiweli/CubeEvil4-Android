@@ -1030,6 +1030,23 @@ Sprachpaket von rechts nach links, Regeln und Format in `sprachpakete.md` („Ar
   pixelgleich wie vorher. Die Speicherkarten-Frage beim Start bleibt englisch (wie beim Russischen). Nicht
   geprüft: Gerät, Disc 2, Ada/Söldner-Texte, Android-Import der ZIP.
 
+## 1.3.7: Ideen aus der Fork-Prüfung (ab 19.12.2026, Branch `fix-137` auf 1.3.6 = 712ef825)
+
+Wort des Projektinhabers 19.12.2026 nach der Fork-Prüfung (`reports\fork-checks\summary-2026-12-19.md`):
+„Übernehmen würde ich für 1.3.7 also nur: 2+3. Für OUYA alle 4 Punkte übernehmen.“ Dazu (19.12.2026): „Nimm für
+1.3.7 auch das alte rote Icon wieder als Auswahlicon Nr. 3 mit (statt der Kettensäge).“ Unter-Sitzung auf dem PC
+(Worktree `RE4-137`, WSL `~/re4-137`), nur lokal; Push und Tags nur auf Wort des Projektinhabers. Nur die Ideen der
+Forks, eigener Code. OUYA: 1.3.7-OUYA im Zweig `ouya-137` (Eintrag in `ouya-machbarkeit.md`).
+
+- **(1) Android 7: der Ton-Thread des Systems belegt einen ganzen Kern** (Idee aus dem Fork ShieldEvil4, dort auf
+  einem NVIDIA Shield Tablet mit Android 7, 32 bit, gemessen: 95–100 % eines Kerns, mit der Korrektur 0,1 %). Fehler
+  des Systems bis Android 7.1: ohne etwas zu melden wartet der AudioTrack-Thread „unendlich“ (INT64_MAX ns), die Frist
+  läuft in der 32-bit-Zeit über, er wartet gar nicht und dreht sich im Kreis. Ab Android 8 im System behoben.
+  **Korrektur** (`CoreAudio.java`, nur App): nach jedem `play()` unter API 26 `setPositionNotificationPeriod(3200)`
+  (alle 100 ms bei 32 kHz), ohne Zuhörer (Java verwirft die Meldungen), damit der Thread bis zur nächsten Meldung
+  schläft. Ab API 26 nichts. Test `CoreAudioTest` (Robolectric, SDK 24 und 27; SDK 26 liegt hier nicht vor, die Regel
+  ist „unter 26“). **Nicht geprüft:** auf einem Gerät mit Android 7 (Andreas' Geräte sind nicht betroffen).
+
 ## 1.3.6: Waffen mit 60 FPS, Handkanone, Laser (ab 19.12.2026, Branch `fix-136-waffe-laser` auf 1.3.5 = 978a390b)
 
 versionName 1.3.6, versionCode 150 (Wort des Projektinhabers 19.12.2026: „Ja auf 1.3.6, ebenso dann OUYA und dann ein
