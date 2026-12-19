@@ -33,7 +33,7 @@
     <string name="ingame_laser_visibility">Visibilitas laser</string>
     <string name="ingame_laser_visibility_normal">Normal</string>
     <string name="ingame_laser_visibility_strong">Kuat</string>
-    <string name="ingame_laser_visibility_help">Visibilitas laser: Normal seperti di game. Kuat menggambar sinar laser lebih tebal dan terang sampai ujungnya, dan titiknya dua kali lebih besar, agar lebih mudah dilihat. Berlaku dengan bantuan bidik Sinar laser dan Titik laser.</string>
+    <string name="ingame_laser_visibility_help">Visibilitas laser: Normal seperti di game. Kuat menggambar sinar laser lebih tebal dan terang sampai ujungnya, dan titiknya tiga kali lebih besar, agar lebih mudah dilihat. Berlaku dengan bantuan bidik Sinar laser dan Titik laser.</string>
     <string name="ingame_postprocessing">Pascaproses</string>
     <string name="ingame_effects">Efek</string>
     <string name="ingame_optional_features">Opsional</string>

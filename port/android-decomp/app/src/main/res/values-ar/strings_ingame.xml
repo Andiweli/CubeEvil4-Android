@@ -36,7 +36,7 @@
     <string name="ingame_laser_visibility">وضوح الليزر</string>
     <string name="ingame_laser_visibility_normal">عادي</string>
     <string name="ingame_laser_visibility_strong">قوي</string>
-    <string name="ingame_laser_visibility_help">وضوح الليزر: «عادي» كما في اللعبة. «قوي» يرسم شعاع الليزر أعرض وساطعًا حتى نهايته والنقطة بضعف الحجم، ليسهل رؤيتهما. يعمل مع مساعد التصويب «شعاع الليزر» و«نقطة الليزر».</string>
+    <string name="ingame_laser_visibility_help">وضوح الليزر: «عادي» كما في اللعبة. «قوي» يرسم شعاع الليزر أعرض وساطعًا حتى نهايته والنقطة بثلاثة أضعاف الحجم، ليسهل رؤيتهما. يعمل مع مساعد التصويب «شعاع الليزر» و«نقطة الليزر».</string>
     <string name="ingame_postprocessing">المعالجة اللاحقة</string>
     <string name="ingame_effects">التأثيرات</string>
     <string name="ingame_optional_features">اختياري</string>

@@ -1098,13 +1098,14 @@ höchste Patchnummer in allen Zweigen von RE4-Fixed und RE4-OUYA 0282; vergeben 
 - **(3) Laser-Sichtbarkeit: Normal / Stark** (Wahl des Projektinhabers 19.12.2026 nach den Bildern
   `builds\update-1.3.6\laser-sichtbarkeit\`, „3 nur mit Normal / Stark“). Port-Funktion.
   - **Patch 0284 `0284-laser-visibility.patch`** (`esp19.cpp`, die Linie der Effekt-Art est 3): fragt
-    `re4_laser_strong_beam(esp)`; bei „Stark“ und einem Strahl des Spieler-Visiers Linienbreite 12 (zwei Pixel des
-    Spielbilds, die App skaliert mit der Auflösung) und kein Abdunkeln zum Ende hin, danach Breite 6 wie im Spiel
+    `re4_laser_strong_beam(esp)`; bei „Stark“ und einem Strahl des Spieler-Visiers Linienbreite 18 (drei Pixel des
+    Spielbilds, die App skaliert mit der Auflösung; bis zur Änderung unten 12, zwei Pixel) und kein Abdunkeln zum Ende hin, danach Breite 6 wie im Spiel
     (`esp03.cpp`, `esp09.cpp` machen es ebenso). Andere Linien (`EspDrawLaserLine2`) bleiben.
   - Laufzeit `runtime/laser_colour.cpp`: Stufe in Bit 8..11 desselben Werts (`re4_core_set_laser_colour`, kein neuer
     Kanal; 0 Normal wie jede App vor 1.3.6, 1 Stark, Rest Normal), PC-Schalter `RE4_LASER_STRONG=1`. `re4_laser_lift`
     hebt die Strahlen des Bilds vor dem Leeren der Liste in `gSight` auf (gezeichnet wird danach). Der Punkt
-    (`re4_laser_tint`, dot 1): doppelt so groß, hellster Farbanteil 255, deckend, vor der Farbwahl.
+    (`re4_laser_tint`, dot 1): dreimal so groß (bis zur Änderung unten doppelt), hellster Farbanteil 255, deckend, vor
+    der Farbwahl.
   - App: Steuerung → Laservisier, neue Zelle „Laser visibility · Normal/Strong“ unter Farbe und Zielhilfe, Pref
     `laserVisibility` (int, `input`-Prefs), mitgeschickt in `CoreActivity.laserSight` (Bit 8), JNI `setLaserColour`
     lässt Bit 8 durch. Leuchtet nur bei „Stark“ mit Zielhilfe Laserstrahl oder Laserpunkt (`showLaserVisibility`).
@@ -1115,6 +1116,15 @@ höchste Patchnummer in allen Zweigen von RE4-Fixed und RE4-OUYA 0282; vergeben 
     Bilder (Strahl breit und bis zum Ende hell, Punkt größer; Grün ebenso); Zielhilfe „Laserpunkt“ Stark: Punkt größer.
     0 Abstürze. Test `CoreMenuLayoutTest.laserVisibilityNormalOrStrong`.
   - **Nicht geprüft:** auf dem Retroid/einem Gerät; die Menüzeile hat der Projektinhaber noch nicht gesehen.
+  - **„Stark“ mit den Werten von „Sehr stark“** (Projektinhaber 19.12.2026, nach seinem ersten Bau, der noch 1.3.5 war,
+    weil RE4-Fixed nicht vorgespult war: „statt "Stark" nur "Sehr Stark" … Im Menu soll es aber nur "Normal" und
+    "Stark" heißen“): Patch 0284 Linienbreite 18 statt 12 (drei Pixel des Spielbilds), `re4_laser_tint` den Punkt ×3
+    statt ×2; die Menünamen bleiben Normal / Stark, die Hilfetexte sagen „dreimal so groß“ (11 Sprachen,
+    `check_translations.py` ok). PC (r103, wie oben): Normal gegen Kern nur mit 0283 **0 Pixel** anders, Fadenkreuz
+    Stark gegen Normal 0, Stark gegen Normal 1353–1375 Pixel (1×) bzw. 9865–9901 (3×) am Gegner, 781/4141 an der Wand;
+    Bild wie die gezeigte Stufe „Sehr stark“ (Strahl, Punkt; Grün ebenso); Zielhilfe „Laserpunkt“ Stark: Punkt größer.
+    0 Abstürze, `runtime-test: 0 failed`. App: `testCoreDebugUnitTest` und `lintCoreDebug` grün. Android-Kern beider
+    ABIs (NDK r28c) 0 Fehler. Nicht geprüft: auf einem Gerät.
 
 ## Erfolg „Limited Healing“ (ab 15.12.2026, Branch `achv-limited-healing` auf 1.3.5 = 0738f46c; in 1.3.5)
 

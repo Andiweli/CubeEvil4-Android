@@ -32,7 +32,7 @@
     <string name="ingame_laser_visibility">लेज़र दृश्यता</string>
     <string name="ingame_laser_visibility_normal">सामान्य</string>
     <string name="ingame_laser_visibility_strong">प्रबल</string>
-    <string name="ingame_laser_visibility_help">लेज़र दृश्यता: सामान्य खेल जैसा है। प्रबल लेज़र किरण को मोटा और अंत तक चमकीला बनाता है और बिंदु को दोगुना बड़ा, ताकि उन्हें देखना आसान हो। यह निशाना सहायक लेज़र किरण और लेज़र बिंदु के साथ काम करता है।</string>
+    <string name="ingame_laser_visibility_help">लेज़र दृश्यता: सामान्य खेल जैसा है। प्रबल लेज़र किरण को मोटा और अंत तक चमकीला बनाता है और बिंदु को तीन गुना बड़ा, ताकि उन्हें देखना आसान हो। यह निशाना सहायक लेज़र किरण और लेज़र बिंदु के साथ काम करता है।</string>
     <string name="ingame_postprocessing">पोस्ट-प्रोसेसिंग</string>
     <string name="ingame_effects">इफ़ेक्ट्स</string>
     <string name="ingame_optional_features">वैकल्पिक</string>

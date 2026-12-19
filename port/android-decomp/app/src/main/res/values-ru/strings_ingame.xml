@@ -32,7 +32,7 @@
     <string name="ingame_laser_visibility">Видимость лазера</string>
     <string name="ingame_laser_visibility_normal">Обычная</string>
     <string name="ingame_laser_visibility_strong">Сильная</string>
-    <string name="ingame_laser_visibility_help">Видимость лазера: «Обычная» — как в игре. «Сильная» рисует лазерный луч толще и ярким до самого конца, а точку — вдвое больше, чтобы их было легче видеть. Действует с прицелом «Лазерный луч» и «Лазерная точка».</string>
+    <string name="ingame_laser_visibility_help">Видимость лазера: «Обычная» — как в игре. «Сильная» рисует лазерный луч толще и ярким до самого конца, а точку — втрое больше, чтобы их было легче видеть. Действует с прицелом «Лазерный луч» и «Лазерная точка».</string>
     <string name="ingame_postprocessing">Постобработка</string>
     <string name="ingame_effects">Эффекты</string>
     <string name="ingame_optional_features">Дополнительно</string>

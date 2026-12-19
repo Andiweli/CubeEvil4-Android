@@ -1,10 +1,11 @@
 # Port patch (19.12.2026; a user's wish of 18.12.2026 for low vision: a thicker, brighter laser sight; the project
-# owner's choice of 19.12.2026 after the pictures: "3 nur mit Normal / Stark"). Not a bug of the prototype: a port
+# owner's choice of 19.12.2026 after the pictures: "3 nur mit Normal / Stark", then "statt 'Stark' nur 'Sehr Stark'
+# ... Im Menu soll es aber nur 'Normal' und 'Stark' heißen"). Not a bug of the prototype: a port
 # feature. The app menu's CONTROLS, "Laser visibility": Normal (the game's, the default) / Strong. esp19.cpp's line
 # (est 3) asks runtime/laser_colour.cpp whether it is a beam of the player's sight (EspDrawLaserLine, noted by patch
-# 0198's re4_laser_tint) with "Strong": then it is drawn 12 sixths of a pixel wide (two pixels of the game's picture;
+# 0198's re4_laser_tint) with "Strong": then it is drawn 18 sixths of a pixel wide (three pixels of the game's picture;
 # the app scales the width with its resolution) and without the fade of its far end, and the width goes back to the
-# game's 6 after it. The dot (twice as large, full brightness) is the runtime's alone. Other lines and "Normal" stay
+# game's 6 after it. The dot (three times as large, full brightness) is the runtime's alone. Other lines and "Normal" stay
 # the game's.
 --- a/src/game/esp19.cpp
 +++ b/src/game/esp19.cpp
@@ -21,11 +22,11 @@
          d = max_laser_dist;
      }
      rate = 1.0f - d / max_laser_dist;
-+    /* PORT (patch 0284): the sight's beam with "Strong" two pixels wide and bright to its end */
++    /* PORT (patch 0284): the sight's beam with "Strong" three pixels wide and bright to its end */
 +    const int strong = re4_laser_strong_beam(pEsp);
 +    if (strong) {
 +        rate = 1.0f;
-+        GXSetLineWidth(12, 0);
++        GXSetLineWidth(18, 0);
 +    }
  
      GXBegin(0xB0, 0, 2);

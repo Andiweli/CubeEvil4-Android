@@ -23,11 +23,11 @@
 // colour | aim sight << 4 through re4_core_set_laser_colour (one setting, no new channel); RE4_LASER_MODE=N at the
 // start for the PC checks.
 //
-// (1.3.6, a user's wish for low vision, the project owner's choice of 19.12.2026: "Normal / Stark") The laser's
-// visibility: CONTROLS, "Laser visibility": Normal (the game's, the default) / Strong. Strong draws the beams of the
-// player's sight two pixels of the game's picture wide and bright to their end (patch 0284 asks re4_laser_strong_beam in
-// esp19.cpp's line; the game's line fades to black over its maximum length) and the dot twice as large at full
-// brightness. With "Crosshair" and "Off" there is neither. The app sends it in bits 8..11 of the same setting
+// (1.3.6, a user's wish for low vision, the project owner's choice of 19.12.2026: "Normal / Stark", Strong with the
+// values of the pictures' "Sehr stark") The laser's visibility: CONTROLS, "Laser visibility": Normal (the game's, the
+// default) / Strong. Strong draws the beams of the player's sight three pixels of the game's picture wide and bright to
+// their end (patch 0284 asks re4_laser_strong_beam in esp19.cpp's line; the game's line fades to black over its maximum
+// length) and the dot three times as large at full brightness. With "Crosshair" and "Off" there is neither. The app sends it in bits 8..11 of the same setting
 // (0 normal, as an app before 1.3.6 sends it; 1 strong); RE4_LASER_STRONG=1 at the start for the PC checks.
 #include "types.h"
 #include "global.h"
@@ -277,11 +277,11 @@ void re4_aim_sight_frame(void)
 // Patch 0198: the beam (dot 0) or the dot (dot 1) the game just made.
 void re4_laser_tint(cEsp* esp, int dot)
 {
-    // (1.3.6) "Strong": the dot twice as large and at full brightness (its brightest part 255, opaque), before the
-    // chosen colour turns it
+    // (1.3.6) "Strong": the dot three times as large and at full brightness (its brightest part 255, opaque), before
+    // the chosen colour turns it
     if (esp && dot && strong()) {
-        esp->m_Size_base_x *= 2.0f;
-        esp->m_Size_base_y *= 2.0f;
+        esp->m_Size_base_x *= 3.0f;
+        esp->m_Size_base_y *= 3.0f;
         f32 top = esp->m_Col_r > esp->m_Col_g ? esp->m_Col_r : esp->m_Col_g;
         top = top > esp->m_Col_b ? top : esp->m_Col_b;
         if (top > 1.0f) {
@@ -351,7 +351,7 @@ void re4_laser_lift(float dy)
 }
 
 // Patch 0284 (esp19.cpp, the drawing of an est-3 line): 1 when the line is a beam of the player's sight and the laser is
-// "Strong" (1.3.6): it is then drawn two pixels of the game's picture wide and bright to its end. Other lines (the
+// "Strong" (1.3.6): it is then drawn three pixels of the game's picture wide and bright to its end. Other lines (the
 // game's other lasers, EspDrawLaserLine2) stay the game's.
 int re4_laser_strong_beam(const cEsp* esp)
 {

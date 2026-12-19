@@ -32,7 +32,7 @@
     <string name="ingame_laser_visibility">Visibilidad del láser</string>
     <string name="ingame_laser_visibility_normal">Normal</string>
     <string name="ingame_laser_visibility_strong">Fuerte</string>
-    <string name="ingame_laser_visibility_help">Visibilidad del láser: Normal es como en el juego. Fuerte dibuja el rayo láser más grueso y brillante hasta el final, y el punto el doble de grande, para que se vean mejor. Funciona con la ayuda de puntería Rayo láser y Punto láser.</string>
+    <string name="ingame_laser_visibility_help">Visibilidad del láser: Normal es como en el juego. Fuerte dibuja el rayo láser más grueso y brillante hasta el final, y el punto tres veces más grande, para que se vean mejor. Funciona con la ayuda de puntería Rayo láser y Punto láser.</string>
     <string name="ingame_postprocessing">Posprocesado</string>
     <string name="ingame_effects">Efectos</string>
     <string name="ingame_optional_features">Opcional</string>

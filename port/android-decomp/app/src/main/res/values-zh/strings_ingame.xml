@@ -33,7 +33,7 @@
     <string name="ingame_laser_visibility">激光可见度</string>
     <string name="ingame_laser_visibility_normal">普通</string>
     <string name="ingame_laser_visibility_strong">强</string>
-    <string name="ingame_laser_visibility_help">激光可见度：普通为游戏原样。强会将激光束画得更粗并一直亮到末端，激光点放大一倍，更容易看清。仅在瞄准辅助为“激光束”或“激光点”时有效。</string>
+    <string name="ingame_laser_visibility_help">激光可见度：普通为游戏原样。强会将激光束画得更粗并一直亮到末端，激光点放大到三倍，更容易看清。仅在瞄准辅助为“激光束”或“激光点”时有效。</string>
     <string name="ingame_postprocessing">后期处理</string>
     <string name="ingame_effects">效果</string>
     <string name="ingame_optional_features">可选</string>

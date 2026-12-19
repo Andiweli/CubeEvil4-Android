@@ -32,7 +32,7 @@
     <string name="ingame_laser_visibility">Visibilità del laser</string>
     <string name="ingame_laser_visibility_normal">Normale</string>
     <string name="ingame_laser_visibility_strong">Forte</string>
-    <string name="ingame_laser_visibility_help">Visibilità del laser: Normale è come nel gioco. Forte disegna il raggio laser più spesso e luminoso fino alla fine e il punto grande il doppio, così si vedono meglio. Funziona con l\'aiuto mira Raggio laser e Punto laser.</string>
+    <string name="ingame_laser_visibility_help">Visibilità del laser: Normale è come nel gioco. Forte disegna il raggio laser più spesso e luminoso fino alla fine e il punto tre volte più grande, così si vedono meglio. Funziona con l\'aiuto mira Raggio laser e Punto laser.</string>
     <string name="ingame_postprocessing">Post-elaborazione</string>
     <string name="ingame_effects">Effetti</string>
     <string name="ingame_optional_features">Facoltativo</string>
