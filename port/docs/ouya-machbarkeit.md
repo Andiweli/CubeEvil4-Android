@@ -1354,3 +1354,24 @@ Nummer bleibt vc 14); der Testzweig `ouya-icon-filter-test` gehört nicht dazu.
   App-Symbol nicht, Vorschlag: die Zeile nur auf der OUYA ausblenden, auf Handys behalten. Tester-Changelog 1.3.5-OUYA
   dazu: New: Management → App icon: pick one of four icons for the app list; the game restarts to switch (the OUYA's
   PLAY tile stays the same). Changed: the default app icon is now the red silhouette instead of the cube.
+
+### 1.3.6-OUYA (19.12.2026)
+
+Auftrag des Projektinhabers über den Koordinator (19.12.2026, „Ja beides übernehmen“: die Korrektur der Handkanone und
+die Lasersichtbarkeit der Haupt-App 1.3.6, Branch `fix-136-waffe-laser`). Branch `ouya-136` auf 1.3.5-OUYA = db553b80,
+Worktree `RE4-ouya136`, WSL `~/re4-136/ouya`. Nur lokal; Push und Tags nur auf Wort des Projektinhabers.
+
+- **Kern: Patch 0283** (Commit der Haupt-App a0e8a082 per Cherry-Pick, Code byte-gleich: `re4_ppc.h`
+  `re4_quantize_round`, `0283-skinning-round.patch`, `runtime_tests.cpp`; die Doku-Teile der Haupt-App nicht): `Sk1Loop`
+  (Patch 0021) speichert die CPU-verformten Positionen und Normalen gerundet statt abgeschnitten; die Trommel der
+  Handkanone zittert im Stand nicht mehr (Ursache und Prüfung in `whole-program-status.md`, Abschnitt 1.3.6). Die
+  OUYA-eigenen Kernteile (`achievements_state.h`, `achievements.cpp`, `state_trace.cpp`, Host-Test) sind nicht berührt.
+  Kern-Build nötig.
+  - PC (i686 -O2, Debug-Discs), 1.3.5-OUYA gegen 0283, je Bild alle Zeichenaufträge Ecke für Ecke: Handkanone im Stand
+    r100 (8 Bilder, 907 260 Ecken) und betäubter Gegner nah r103 (6 Bilder, 1 356 272 Ecken): alle Aufträge gleich,
+    Ecken höchstens 1 Einheit je Achse verschoben (größte Strecke 1,732 = √3), 0 Abstürze; wie in der Haupt-App.
+  - `whole_build.sh i686` (`RE4_OPT=2`): 0 Bauschritte fehlgeschlagen, `runtime-test: 0 failed` (mit der neuen
+    Rundungsprüfung), `core-test: 0 failed`, Erfolge 77 Prüfungen, Fernprozess-, Film-, libc++- und Werkzeugprüfungen ok.
+  - Nicht geprüft: auf der OUYA selbst.
+- **Gewehr bei 60 FPS** (Haupt-App 79ea7c0c): nicht übernommen. Die Korrektur sitzt in `GxCore::BlendDraw`, dem
+  Zwischenbild der 60 FPS; die OUYA hat keine 60 FPS (ihr Renderer `gx_gl2.cpp` zeigt nur die Bilder des Spiels).

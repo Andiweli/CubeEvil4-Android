@@ -1,0 +1,35 @@
+# Port patch (19.12.2026; the project owner, 18.12.2026: "the handcannon's cylinder trembles while standing, without
+# aiming", already with 30 FPS; his choice 19.12.2026 after the pictures: "1 und 2 bitte bauen"). Not a bug of the
+# prototype: the GameCube does the same, a port choice for the higher resolutions. The skinning loop (Sk1Loop, patch
+# 0021, the C version of CalcSk1_x / CalcSk1_x2) stored the skinned positions and normals truncated towards zero, as
+# the Gekko's psq_st does. Parts that rest exactly on whole values of their bind pose (the handcannon's cylinder and
+# frame, model shift 0) then jumped by one unit from frame to frame with the float noise of the world matrices (world
+# coordinates near 93,500), in opposite directions on either side of the axes, and the normals by one step: half a
+# pixel at 480 lines, one or two in the app at 2-4x. Rounded to the nearest (re4_quantize_round, re4_ppc.h) they stay
+# put; a vertex differs from before by at most one unit of its model's scale.
+--- a/src/game/trans.cpp
++++ b/src/game/trans.cpp
+@@ -2535,7 +2535,7 @@
+    (ROMtx, 12 floats, in the locked cache at index * 0x30) times the dequantised input
+    (x, y, z) * 2^-load scale, three fused multiply-adds per row starting from the
+    translation (ps_madds0/ps_madds1/ps_madds0), then quantised: times 2^store scale, clamped,
+-   truncated. The scales come from GQR6. The hardware loop runs 2^32 times for n == 0 and
++   rounded (0283). The scales come from GQR6. The hardware loop runs 2^32 times for n == 0 and
+    reads the matrix index of the vertex after the last; neither is reproduced. */
+ static void Sk1Loop(void* dst, const void* src, u32 n, int bytes)
+ {
+@@ -2587,12 +2587,12 @@
+         if (bytes) {
+             s8* out = (s8*) dst + i * 3;
+             for (k = 0; k < 3; k++) {
+-                out[k] = (s8) re4_quantize(r[k] * st, -128.0f, 127.0f);
++                out[k] = (s8) re4_quantize_round(r[k] * st, -128.0f, 127.0f); /* port (patch 0283): rounded */
+             }
+         } else {
+             s16* out = (s16*) dst + i * 3;
+             for (k = 0; k < 3; k++) {
+-                out[k] = (s16) re4_quantize(r[k] * st, -32768.0f, 32767.0f);
++                out[k] = (s16) re4_quantize_round(r[k] * st, -32768.0f, 32767.0f); /* port (patch 0283): rounded */
+             }
+         }
+     }

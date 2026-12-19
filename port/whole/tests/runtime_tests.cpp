@@ -1441,12 +1441,17 @@ static bool testGekkoMath()
     CHECK(out == -32768);
     re4_psq_st_s16(nan, &out);
     CHECK(out == 0);
+    // (1.3.6, patch 0283) the skinning's stores: to the nearest, halves away from zero, clamped first
+    CHECK(re4_quantize_round(-4.75f, -32768.0f, 32767.0f) == -5 && re4_quantize_round(4.49f, -32768.0f, 32767.0f) == 4);
+    CHECK(re4_quantize_round(6.5f, -128.0f, 127.0f) == 7 && re4_quantize_round(-8.5f, -128.0f, 127.0f) == -9);
+    CHECK(re4_quantize_round(127.4f, -128.0f, 127.0f) == 127 && re4_quantize_round(-200.0f, -128.0f, 127.0f) == -128);
+    CHECK(re4_quantize_round(nan, -128.0f, 127.0f) == 0);
     CHECK(re4_gqr_scale(0x32) == -14 && re4_gqr_scale(0x20) == -32 && re4_gqr_scale(5) == 5);
     return ok;
 }
 
 // CalcSk1_x / CalcSk1_x2 (trans.cpp, patch 0021): palette ROMtx in the locked
-// cache, GQR6 scales, fused multiply-adds, clamp and truncate.
+// cache, GQR6 scales, fused multiply-adds, clamp and truncate (since 1.3.6, patch 0283: round to the nearest).
 static bool testSkinning()
 {
     bool ok = true;
@@ -1458,8 +1463,9 @@ static bool testSkinning()
     PSMTXReorder(b, (float(*)[3]) (lc + 12));
     // positions: s16 x/y/z + index, shift 2 (GQR6 = shift << 24 | shift << 8 | 0x70007)
     short src[4 * 4] = {
-        4, -8, 3, 0,             // (1, -2, 0.75) * 1.5 + t = (11.5, -23, 1.625) -> *4: 46, -92, 6.5 -> 6
-        -3, 100, -7, 0,          // (-0.75, 25, -1.75) -> (8.875, 17.5, -2.125) -> 35.5, 70, -8.5 -> 35, 70, -8
+        4, -8, 3, 0,             // (1, -2, 0.75) * 1.5 + t = (11.5, -23, 1.625) -> *4: 46, -92, 6.5 -> 7
+        -3, 100, -7, 0,          // (-0.75, 25, -1.75) -> (8.875, 17.5, -2.125) -> 35.5, 70, -8.5 -> 36, 70, -9
+                                 // (truncated as the GameCube until 1.3.6: 6; 35, -8)
         32000, -32000, 0, 0,     // (8000, -8000) * 1.5 + t -> 48040, -48080 -> clamp
         12, 34, 56, 1,           // matrix 1: (3, 8.5, 14) -> (8.5, 3, 14) -> 34, 12, 56
     };
@@ -1468,7 +1474,7 @@ static bool testSkinning()
     game_u32 shift = 2;
     setupGQR6((shift << 24) | (shift << 8) | 0x00070007);
     CalcSk1_x(dst, src, 4);
-    const short want[12] = {46, -92, 6, 35, 70, -8, 32767, -32768, 2, 34, 12, 56};
+    const short want[12] = {46, -92, 7, 36, 70, -9, 32767, -32768, 2, 34, 12, 56};
     for (int i = 0; i < 12; i++) {
         if (dst[i] != want[i]) {
             re4_log("  CalcSk1_x[%d] = %d, want %d", i, dst[i], want[i]);
