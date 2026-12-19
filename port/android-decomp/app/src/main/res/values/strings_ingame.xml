@@ -38,6 +38,10 @@
     <string name="ingame_aim_sight_dot">Laser dot</string>
     <string name="ingame_aim_sight_cross">Crosshair</string>
     <string name="ingame_aim_sight_help">Aim sight: the game\'s laser beam, only its dot on what you aim at, a small crosshair where the shot goes, or nothing. Aiming and the lock-on stay the same.</string>
+    <string name="ingame_laser_visibility">Laser visibility</string>
+    <string name="ingame_laser_visibility_normal">Normal</string>
+    <string name="ingame_laser_visibility_strong">Strong</string>
+    <string name="ingame_laser_visibility_help">Laser visibility: Normal is the game\'s. Strong draws the laser beam thicker and bright to its end and the dot twice as large, so they are easier to see. It works with the aim sight Laser beam and Laser dot.</string>
     <string name="ingame_postprocessing">Post-processing</string>
     <string name="ingame_effects">Effects</string>
     <string name="ingame_optional_features">Optional</string>

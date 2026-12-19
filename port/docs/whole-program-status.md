@@ -1037,8 +1037,8 @@ Trommel der Handkanone zittert im Stand, ohne Zielen („auch schon mit 30 FPS�
 sichtbar (Netzhautablösung). Unter-Sitzung auf dem PC (Worktree `RE4-136waffe`, WSL `~/re4-136`), nur lokal; Push
 und Tags nur auf Wort des Projektinhabers. Bilder zuerst (`builds\update-1.3.6\waffe-60fps`, `…\laser-sichtbarkeit`),
 Entscheidung des Projektinhabers 19.12.2026: „1 und 2 bitte bauen. 3 nur mit Normal / Stark.“ Vor dieser Runde
-höchste Patchnummer in allen Zweigen von RE4-Fixed und RE4-OUYA 0282; vergeben 0283 (Handkanone), 0284 für den
-Laser vorgesehen.
+höchste Patchnummer in allen Zweigen von RE4-Fixed und RE4-OUYA 0282; vergeben 0283 (Handkanone) und 0284 (Laser),
+**nächste freie Nummer 0285**.
 
 - **(1) Gewehr: Ursache 60 FPS** (App, kein Kern-Build). PC-Messung (i686 -O2, Debug-Discs, r100, Bolzengewehr 9,
   zielen, ein Schuss, B: Nachladebewegung w17, 120 Bilder; GX-Serie 2526–2649): die ganze Waffe ist **ein**
@@ -1091,7 +1091,26 @@ Laser vorgesehen.
   - `whole_build.sh i686` (`RE4_OPT=2`): 0 Bauschritte fehlgeschlagen, alle Prüfungen bestanden (nach der
     Test-Anpassung `runtime-test: 0 failed`).
   - **Nicht geprüft:** auf dem Retroid/einem Gerät; ARM-Kern nur über den Bau des Inhabers.
-- **(3) Laser:** eigener Commit danach (Patch 0284, Normal / Stark).
+- **(3) Laser-Sichtbarkeit: Normal / Stark** (Wahl des Projektinhabers 19.12.2026 nach den Bildern
+  `builds\update-1.3.6\laser-sichtbarkeit\`, „3 nur mit Normal / Stark“). Port-Funktion.
+  - **Patch 0284 `0284-laser-visibility.patch`** (`esp19.cpp`, die Linie der Effekt-Art est 3): fragt
+    `re4_laser_strong_beam(esp)`; bei „Stark“ und einem Strahl des Spieler-Visiers Linienbreite 12 (zwei Pixel des
+    Spielbilds, die App skaliert mit der Auflösung) und kein Abdunkeln zum Ende hin, danach Breite 6 wie im Spiel
+    (`esp03.cpp`, `esp09.cpp` machen es ebenso). Andere Linien (`EspDrawLaserLine2`) bleiben.
+  - Laufzeit `runtime/laser_colour.cpp`: Stufe in Bit 8..11 desselben Werts (`re4_core_set_laser_colour`, kein neuer
+    Kanal; 0 Normal wie jede App vor 1.3.6, 1 Stark, Rest Normal), PC-Schalter `RE4_LASER_STRONG=1`. `re4_laser_lift`
+    hebt die Strahlen des Bilds vor dem Leeren der Liste in `gSight` auf (gezeichnet wird danach). Der Punkt
+    (`re4_laser_tint`, dot 1): doppelt so groß, hellster Farbanteil 255, deckend, vor der Farbwahl.
+  - App: Steuerung → Laservisier, neue Zelle „Laser visibility · Normal/Strong“ unter Farbe und Zielhilfe, Pref
+    `laserVisibility` (int, `input`-Prefs), mitgeschickt in `CoreActivity.laserSight` (Bit 8), JNI `setLaserColour`
+    lässt Bit 8 durch. Leuchtet nur bei „Stark“ mit Zielhilfe Laserstrahl oder Laserpunkt (`showLaserVisibility`).
+    Texte in 11 Sprachen (`check_translations.py` ok). Menübilder `CoreMenuShotTest` mit neuem Schalter
+    `RE4_MENU_SHOTS_LASER=1` (Stark): `builds\update-1.3.6\laser-sichtbarkeit\menue\` (de, en, ar).
+  - PC-Prüfung (r103, betäubter Gegner, Pistole; Punkt auf dem Kopf und Strahl auf eine Holzwand, 1× und 3×):
+    Normal gegen Kern nur mit 0283: **0 Pixel** anders; Fadenkreuz Stark gegen Normal 0 Pixel; Stark wie die gezeigten
+    Bilder (Strahl breit und bis zum Ende hell, Punkt größer; Grün ebenso); Zielhilfe „Laserpunkt“ Stark: Punkt größer.
+    0 Abstürze. Test `CoreMenuLayoutTest.laserVisibilityNormalOrStrong`.
+  - **Nicht geprüft:** auf dem Retroid/einem Gerät; die Menüzeile hat der Projektinhaber noch nicht gesehen.
 
 ## Erfolg „Limited Healing“ (ab 15.12.2026, Branch `achv-limited-healing` auf 1.3.5 = 0738f46c; in 1.3.5)
 

@@ -29,6 +29,10 @@
     <string name="ingame_aim_sight_dot">Laserpunkt</string>
     <string name="ingame_aim_sight_cross">Fadenkreuz</string>
     <string name="ingame_aim_sight_help">Zielhilfe: der Laserstrahl des Spiels, nur sein Punkt auf dem Ziel, ein kleines Fadenkreuz dort, wo der Schuss hingeht, oder nichts. Zielen und Anvisieren bleiben gleich.</string>
+    <string name="ingame_laser_visibility">Lasersichtbarkeit</string>
+    <string name="ingame_laser_visibility_normal">Normal</string>
+    <string name="ingame_laser_visibility_strong">Stark</string>
+    <string name="ingame_laser_visibility_help">Lasersichtbarkeit: Normal ist wie im Spiel. Stark zeichnet den Laserstrahl dicker und bis zum Ende hell und den Punkt doppelt so groß, damit beide leichter zu sehen sind. Wirkt mit der Zielhilfe Laserstrahl und Laserpunkt.</string>
     <string name="ingame_postprocessing">Nachbearbeitung</string>
     <string name="ingame_effects">Effekte</string>
     <string name="ingame_optional_features">Optional</string>

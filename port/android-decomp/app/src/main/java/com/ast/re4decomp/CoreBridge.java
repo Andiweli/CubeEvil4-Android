@@ -334,7 +334,8 @@ public final class CoreBridge {
    *  top left, all 0 while it is hidden; a minimap at a top place keeps below it (re4mm::Below). */
   public static native void setMinimapAvoid(float left, float top, float right, float bottom);
   /** The laser sight's colour (CONTROLS, LASER SIGHT): 0 the game's red, 1 blue, 2 green, 3 yellow; (1.2.3) the aim
-   *  sight in bits 4..7: 0 laser beam, 1 laser dot, 2 crosshair, 3 off (CoreActivity.laserSight). */
+   *  sight in bits 4..7: 0 laser beam, 1 laser dot, 2 crosshair, 3 off; (1.3.6) the visibility in bits 8..11: 0 normal,
+   *  1 strong (CoreActivity.laserSight). */
   public static native void setLaserColour(int colour);
   /** Vertex ring (experimental, for Mali): a new renderer takes it. */
   public static native void setVertexRing(boolean on);

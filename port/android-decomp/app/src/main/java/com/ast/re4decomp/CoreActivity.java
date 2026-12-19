@@ -152,11 +152,20 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
   // (1.2.3, wish of the project owner, 01.12.2026) the aim sight beside it: 0 the laser beam (the game's), 1 the laser
   // dot only, 2 a crosshair, 3 off; sent with the colour (laserSight)
   static final String AIM_SIGHT = "aimSight";
-  /** The laser sight for CoreBridge.setLaserColour: the colour in bits 0..3, the aim sight in bits 4..7. */
+  // (1.3.6, a user's wish for low vision; the project owner's choice of 19.12.2026: Normal / Strong) the laser's
+  // visibility under them: 0 Normal (the game's), 1 Strong (the beam two pixels wide and bright to its end, the dot
+  // twice as large; patch 0284); sent with the colour (laserSight)
+  static final String LASER_VISIBILITY = "laserVisibility";
+  /** The laser's visibility: 0 Normal, 1 Strong (anything else Normal). */
+  static int laserVisibility(SharedPreferences input) {
+    return input.getInt(LASER_VISIBILITY, 0) == 1 ? 1 : 0;
+  }
+  /** The laser sight for CoreBridge.setLaserColour: the colour in bits 0..3, the aim sight in bits 4..7, (1.3.6) the
+   *  visibility in bits 8..11. */
   static int laserSight(SharedPreferences input) {
     int colour = Math.max(0, Math.min(3, input.getInt(LASER_COLOUR, 0)));
     int sight = Math.max(0, Math.min(3, input.getInt(AIM_SIGHT, 0)));
-    return colour | sight << 4;
+    return colour | sight << 4 | laserVisibility(input) << 8;
   }
   // the menu's slider of gyro aiming (GyroAim.setSensitivity, a float, 1 = as before)
   static final String GYRO_SENSITIVITY = "gyroSensitivity";

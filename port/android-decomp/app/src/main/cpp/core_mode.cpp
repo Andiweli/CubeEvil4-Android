@@ -4709,11 +4709,14 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setPsx(JNIEn
 }
 
 // The laser sight's colour (the menu, CONTROLS, LASER SIGHT; wish of the project owner, 04.11.2026): 0 red .. 3 yellow
-// in bits 0..3; (1.2.3) the aim sight in bits 4..7: 0 laser beam, 1 laser dot, 2 crosshair, 3 off (laser_colour.cpp).
+// in bits 0..3; (1.2.3) the aim sight in bits 4..7: 0 laser beam, 1 laser dot, 2 crosshair, 3 off (laser_colour.cpp);
+// (1.3.6) the visibility in bits 8..11: 0 normal, 1 strong (patch 0284; a core before 1.3.6 takes no notice of it).
 extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setLaserColour(JNIEnv *, jclass, jint value) {
-  const int colour = value & 15, sight = (value >> 4) & 15;
-  const int want = (colour <= 3 ? colour : 0) | (sight <= 3 ? sight : 0) << 4;
-  if (optLaserColour.exchange(want) != want) LOG("laser sight colour: %d, aim sight %d", want & 15, want >> 4);
+  const int colour = value & 15, sight = (value >> 4) & 15, strong = (value >> 8) & 15;
+  const int want = (colour <= 3 ? colour : 0) | (sight <= 3 ? sight : 0) << 4 | (strong == 1 ? 1 : 0) << 8;
+  if (optLaserColour.exchange(want) != want)
+    LOG("laser sight colour: %d, aim sight %d, visibility %s", want & 15, (want >> 4) & 15,
+        want >> 8 ? "strong" : "normal");
   if (api.setLaserColour) api.setLaserColour(want);
 }
 

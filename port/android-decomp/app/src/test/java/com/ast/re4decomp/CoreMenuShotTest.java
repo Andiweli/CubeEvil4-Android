@@ -72,6 +72,9 @@ public class CoreMenuShotTest {
         if ("1".equals(System.getenv("RE4_MENU_SHOTS_NATIVE")))
           activity.getSharedPreferences(CoreActivity.GRAPHICS_PREFS, android.content.Context.MODE_PRIVATE).edit()
               .putInt("aspect", 5).commit();
+        // RE4_MENU_SHOTS_LASER=1 (1.3.6): the laser's visibility Strong, so its cell under the laser sight shows lit
+        activity.getSharedPreferences(CoreActivity.INPUT_PREFS, android.content.Context.MODE_PRIVATE).edit()
+            .putInt(CoreActivity.LASER_VISIBILITY, "1".equals(System.getenv("RE4_MENU_SHOTS_LASER")) ? 1 : 0).commit();
         CoreMenu menu = new CoreMenu(activity, host, false, 1920, 1080);
         Field rootField = CoreMenu.class.getDeclaredField("root"); rootField.setAccessible(true);
         Field bodyField = CoreMenu.class.getDeclaredField("body"); bodyField.setAccessible(true);

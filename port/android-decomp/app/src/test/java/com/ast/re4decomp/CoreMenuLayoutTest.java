@@ -1449,6 +1449,74 @@ public class CoreMenuLayoutTest {
     }
   }
 
+  /** "Laser visibility" (1.3.6, a user's wish for low vision; the project owner's choice of 19.12.2026: Normal / Strong):
+   *  a cell in the laser's group under the colours and the aim sight, Normal by default; a press goes to Strong, sent in
+   *  bits 8..11 of the laser setting; lit only with the aim sight Laser beam or Laser dot. */
+  @Test public void laserVisibilityNormalOrStrong() throws Exception {
+    try (var controller = Robolectric.buildActivity(Activity.class).create()) {
+      Activity activity = controller.get();
+      android.content.SharedPreferences input = activity.getSharedPreferences(CoreActivity.INPUT_PREFS, 0);
+      input.edit().clear().apply();
+      assertEquals(0, CoreActivity.laserVisibility(input));
+      assertEquals("Normal sends what an app before 1.3.6 sent", 0, CoreActivity.laserSight(input));
+      CoreMenu.Host host = (CoreMenu.Host) java.lang.reflect.Proxy.newProxyInstance(CoreMenu.Host.class.getClassLoader(),
+          new Class<?>[] {CoreMenu.Host.class}, (proxy, method, args) ->
+              method.getReturnType() == boolean.class ? Boolean.FALSE
+                  : method.getReturnType() == float.class ? (Object) 1f : method.getReturnType() == int.class ? (Object) 0
+                  : method.getReturnType() == double.class ? (Object) 60.0 : null);
+      CoreMenu menu = new CoreMenu(activity, host, false, 1920, 1080);
+      Method show = CoreMenu.class.getDeclaredMethod("showPage", int.class, boolean.class); show.setAccessible(true);
+      show.invoke(menu, 3, false);  // CONTROLS
+      View root = (View) field(menu, "root");
+      ViewGroup body = (ViewGroup) field(menu, "body");
+      measure(root, 1920, 1080);
+      Button visibility = findButton(root, activity.getString(R.string.ingame_laser_visibility));
+      Button red = findButton(root, activity.getString(R.string.ingame_laser_red));
+      ArrowSelector aim = selectorNamed(root, activity.getString(R.string.ingame_aim_sight));
+      assertNotNull(visibility); assertNotNull(red); assertNotNull(aim);
+      assertEquals("in the laser's group", rowIndex(red, body), rowIndex(visibility, body));
+      assertEquals(activity.getString(R.string.ingame_laser_section), sideLabel(visibility));
+      assertTrue("under the colours", top(visibility, body) > top(red, body));
+      assertTrue(hasText(root, activity.getString(R.string.ingame_laser_visibility_help)));
+      String normal = activity.getString(R.string.ingame_laser_visibility_normal);
+      String strong = activity.getString(R.string.ingame_laser_visibility_strong);
+      assertTrue(visibility.getText().toString().endsWith(normal));
+      assertFalse("Normal is not lit", visibility.isSelected());
+      try {
+        visibility.performClick();
+      } catch (UnsatisfiedLinkError e) {
+        // (no native library in the host tests: CoreBridge.setLaserColour is the last thing the press does)
+      }
+      assertEquals(1, CoreActivity.laserVisibility(input));
+      assertEquals("Strong in bit 8", 1 << 8, CoreActivity.laserSight(input));
+      assertTrue(visibility.getText().toString().endsWith(strong));
+      assertTrue("Strong with the laser beam is lit", visibility.isSelected());
+      // the aim sight: Laser dot still lit, the crosshair not (Strong does nothing there)
+      for (int step = 1; step <= 2; step++) {
+        try {
+          assertTrue(aim.step(1));
+        } catch (UnsatisfiedLinkError e) {
+          // (as above: CoreBridge.setLaserColour last)
+        }
+        assertEquals(step, input.getInt(CoreActivity.AIM_SIGHT, 0));
+        assertEquals("lit with the dot, not with the crosshair", step == 1, visibility.isSelected());
+      }
+      assertEquals(2 << 4 | 1 << 8, CoreActivity.laserSight(input));
+      assertTrue("still Strong", visibility.getText().toString().endsWith(strong));
+      try {
+        visibility.performClick();
+      } catch (UnsatisfiedLinkError e) {
+        // (as above)
+      }
+      assertEquals(0, CoreActivity.laserVisibility(input));
+      assertTrue(visibility.getText().toString().endsWith(normal));
+      // a value out of range is Normal
+      input.edit().putInt(CoreActivity.LASER_VISIBILITY, 7).apply();
+      assertEquals(0, CoreActivity.laserVisibility(input));
+      input.edit().clear().apply();
+    }
+  }
+
   /** "Quick weapon switch" (1.2.1, the project owner, 29.11.2026): a selector Off › D-pad only › Swipe only › D-pad and
    *  swipe under Controls → Assists, beside "Grenades" (1.2.8; until 1.2.7 "Grenades in the cycle"); a saved "On" of
    *  before is "D-pad and swipe"; each step goes to the host; the core's word leaves out the D-pad or the life gauge. */

@@ -295,6 +295,8 @@ final class CoreMenu extends Dialog {
   private TextView above60Hint;
   // (1.3.3) beside the picture format: the side edges of "Native" (showSideEdges)
   private Button sideEdgesCell;
+  // (1.3.6) CONTROLS, under the laser sight: the laser's visibility (showLaserVisibility)
+  private Button laserVisibilityCell;
   // Cheats & Mods, HD textures (mods()): the pack's line, the import button (Cancel while it runs)
   private TextView hdStatus;
   private Button hdImport;
@@ -979,7 +981,7 @@ final class CoreMenu extends Dialog {
   private void showPage(int next, boolean focus) {
     if (working) return;
     scrollY[page] = scroll.getScrollY(); page = next; ++requestSerial;
-    body.removeAllViews(); graphicsLine = null; above60Hint = null; sideEdgesCell = null; cardLine = null; exportAll = null; cheatStatus = null;
+    body.removeAllViews(); graphicsLine = null; above60Hint = null; sideEdgesCell = null; laserVisibilityCell = null; cardLine = null; exportAll = null; cheatStatus = null;
     achvCheatLine = null; main.removeCallbacks(achvCheatWatch);
     hdStatus = null; hdImport = null;
     bindingButtons = null; controllerButton = null; mapStatus = null;
@@ -1982,9 +1984,21 @@ final class CoreMenu extends Dialog {
         s(R.string.ingame_aim_sight_dot), s(R.string.ingame_aim_sight_cross), s(R.string.ingame_off)},
         Math.max(0, Math.min(3, input.getInt(CoreActivity.AIM_SIGHT, 0))), 0, step -> {
           input.edit().putInt(CoreActivity.AIM_SIGHT, step).apply();
+          showLaserVisibility();
           CoreBridge.setLaserColour(CoreActivity.laserSight(input));
         });
+    // (1.3.6, a user's wish for low vision; the project owner's choice of 19.12.2026: Normal / Strong) under them the
+    // laser's visibility: Strong draws the beam two pixels wide and bright to its end, the dot twice as large
+    // (runtime/laser_colour.cpp, patch 0284); lit while Strong with the aim sight beam or dot (showLaserVisibility)
+    laserVisibilityCell = cellAction(laserRow, "", v -> {
+      int next = CoreActivity.laserVisibility(input) == 0 ? 1 : 0;
+      input.edit().putInt(CoreActivity.LASER_VISIBILITY, next).apply();
+      showLaserVisibility();
+      CoreBridge.setLaserColour(CoreActivity.laserSight(input));
+    });
+    showLaserVisibility();
     help(R.string.ingame_far_camera_help); help(R.string.ingame_fov_help); help(R.string.ingame_aim_sight_help);
+    help(R.string.ingame_laser_visibility_help);
     // the button mapping in a section of its own (the fourth menu round): "Map buttons and keys", the side label "Assign"
     heading(R.string.ingame_mapping_section);
     controllerButton = cellAction(buttonsRow(labelledOptions(R.string.ingame_side_assign)),
@@ -3600,6 +3614,17 @@ final class CoreMenu extends Dialog {
     valueLabel(sideEdgesCell, R.string.ingame_side_edges,
         mirrored ? R.string.ingame_side_edges_mirrored : R.string.ingame_side_edges_black,
         mirrored && graphics.getInt("aspect", 0) == 5);
+  }
+
+  /** (1.3.6) The laser visibility's cell: its value, lit while Strong with the aim sight Laser beam or Laser dot (it does
+   *  nothing with the crosshair and with Off). */
+  private void showLaserVisibility() {
+    if (laserVisibilityCell == null) return;
+    boolean strong = CoreActivity.laserVisibility(input) == 1;
+    int sight = input.getInt(CoreActivity.AIM_SIGHT, 0);
+    valueLabel(laserVisibilityCell, R.string.ingame_laser_visibility,
+        strong ? R.string.ingame_laser_visibility_strong : R.string.ingame_laser_visibility_normal,
+        strong && (sight == 0 || sight == 1));
   }
 
   /** The resolution the chosen level gives. */
