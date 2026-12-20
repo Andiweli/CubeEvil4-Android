@@ -1475,3 +1475,20 @@ versionName 1.3.7-OUYA, versionCode 16 (Auftrag über den Koordinator, 19.12.202
     zeichnet nicht; in der App belegt das Zeichnen mit GLES2 einen weiteren der 4 Kerne, ein zweiter Helfer hätte dann
     keinen freien mehr. Kein klarer Gewinn: `kCoreSettings` bleibt ohne `RE4_GX_THREADS` (Kerne − 3 = 1 Helfer). Zum
     Ausprobieren in der App: `RE4_GX_THREADS=2` in `settings.txt` im Datenordner der App.
+- **RetroTouch 1.0.0-beta.14 und ein Touch-Knopf RELOAD** (Wunsch des Projektinhabers 20.12.2026: „Bitte auch in der
+  OUYA Version die Schnelladefunktion und die neue RetroTouch Version einbauen“; wie die Haupt-App 1.3.7, Commits
+  bad2ccf4 und 2a30c261). Die OUYA selbst hat keinen Touchscreen; RetroTouch gilt für die OUYA-APK auf Handys und
+  Tablets mit Android 4.x. `app/libs/retrotouch.aar` ist byte-gleich mit dem der Haupt-App (sha256
+  `18d05075…f6`, 62 787 Bytes). Geändert ist dort nur `RetroTouchView` (RESET im Editor fragt erst; drei neue
+  öffentliche Methoden); seine einzigen neuen Android-Aufrufe sind `RectF.top` und `.bottom`, das Manifest nennt kein
+  minSdk, `R.txt` und `proguard.txt` sind gleich: es läuft weiter ab Android 4.1. Die App behält die Vorgaben der
+  Bibliothek (die Frage an, englisch wie der übrige Editor). Neu `OuyaTouch.RELOAD` („reload“, der Name der Haupt-App)
+  direkt hinter MENU in der Reihenfolge des Editors (ADD, dann 9-mal ACTION), Symbol der Haupt-App (Patrone im
+  Kreispfeil) in allen vier Stilen, nicht im Standard-Layout. Ein Druck ruft `nativeQuickReload` (Patch 0241, wie
+  „Reload without aiming“ der Tastatur, aber unabhängig von diesem Schalter), nicht im Spielmenü, nicht im Menü der
+  App und nicht bei offenem Editor; das Spiel lädt nur, wo es selbst nachladen würde. Gespeicherte Layouts halten die
+  Aktion jedes Knopfs über ihre Kennung, die neue Reihenfolge ändert keines. Test `TouchReloadOuyaTest` (Reihenfolge,
+  ein Nachladen je Druck ohne GameCube-Taste, nicht im Editor, ADD + 9 × ACTION, die Frage vor RESET), Bilder mit
+  `RE4_RELOAD_SHOTS` über einem schlichten dunklen Bild (kein Bild aus dem Spiel) in
+  `builds\update-1.3.7\ouya\reload\`. `testDebugUnitTest` 33 Tests, 0 Fehler (7 Bild-Tests übersprungen);
+  `lintDebug` ohne neuen Befund. Nur App, kein Kern-Build. Nicht geprüft: auf einem Gerät mit Touchscreen.

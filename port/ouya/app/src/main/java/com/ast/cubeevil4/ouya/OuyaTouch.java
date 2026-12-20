@@ -10,25 +10,35 @@ import java.util.Set;
  * (A, B, X, Y, Z, L, R, START), the D-pad, the move stick as the control stick, the right half as the C stick (the
  * way a finger went since it went down) or a C stick the editor adds; MENU opens the app's menu (the OUYA's L3).
  * "Latch L and R" and "Latch B": a tap keeps the button pressed until the next tap.
+ *
+ * RELOAD (1.3.7-OUYA, wish of the project owner, 20.12.2026; the main app's 1.3.7) is a button the editor adds: a
+ * press asks the core for one reload of the weapon in hand (Host.reload, nativeQuickReload, as the keyboard's "Reload
+ * without aiming"), with no GameCube button and no combination of R and B. The game reloads only where it would
+ * itself (patch 0241).
  */
 final class OuyaTouch {
   // the actions registered with RetroTouch (the layout's contract, the main app's names: a layout exported there
   // fits here)
   static final String A = "a", B = "b", X = "x", Y = "y", Z = "z", L = "l", R = "r", START = "start", MENU = "menu",
-      C_STICK = "cstick";
+      C_STICK = "cstick",
+      // reload (1.3.7-OUYA, the main app's name): a button the editor adds, one reload of the weapon in hand without
+      // a combination of buttons (Host.reload); not in the default layout
+      RELOAD = "reload";
   // the D-pad's directions (RetroTouchNavigation)
   static final String UP = "nav_up", DOWN = "nav_down", LEFT = "nav_left", RIGHT = "nav_right";
   /** This way of a looking finger (share of the screen's shorter side) tilts the C stick fully. */
   static final float LOOK_RANGE = 0.15f;
 
-  static final String[] ACTIONS = {A, B, X, Y, Z, L, R, START, MENU, C_STICK};
-  static final String[] LABELS = {"A", "B", "X", "Y", "Z", "L", "R", "START", "MENU", "C"};
+  // the editor's order; RELOAD directly after MENU as in the main app (ADD, then ACTION 9 times). A saved layout keeps
+  // every button's action by its id, not by this order: the new order changes no layout
+  static final String[] ACTIONS = {A, B, X, Y, Z, L, R, START, MENU, RELOAD, C_STICK};
+  static final String[] LABELS = {"A", "B", "X", "Y", "Z", "L", "R", "START", "MENU", "RELOAD", "C"};
   // the GameCube's colours (the main app's): A green, B red, Z purple, the C stick yellow, the others grey
   static final int GC_GREEN = rgb(0x10, 0x9B, 0x61), GC_RED = rgb(0xF6, 0x39, 0x2C), GC_PURPLE = rgb(0x6B, 0x5C, 0xB1),
       GC_GREY = rgb(0xDD, 0xDD, 0xDD), GC_YELLOW = rgb(0xF7, 0xC8, 0x1E);
   static final int BORDER = 0xFF3E3C29;
   static final int[] COLOURS = {GC_GREEN, GC_RED, GC_GREY, GC_GREY, GC_PURPLE, GC_GREY, GC_GREY, GC_GREY, GC_GREY,
-      GC_YELLOW};
+      GC_GREY, GC_YELLOW};
 
   static boolean isStick(String action) { return C_STICK.equals(action); }
 
@@ -87,6 +97,8 @@ final class OuyaTouch {
     void select(boolean down);
     /** A tap latched L, R or B or let it go (RetroTouch shows a latched button stronger). */
     void latched(String action, boolean on);
+    /** The reload button went down: one reload of the weapon in hand (the core decides whether it can). */
+    void reload();
   }
 
   private final Input input;
@@ -135,6 +147,9 @@ final class OuyaTouch {
       answered = true;
     if (MENU.equals(action)) {
       host.select(down);
+    } else if (RELOAD.equals(action)) {
+      if (down)
+        host.reload();  // once per press, no GameCube button
     } else if (latch && (L.equals(action) || R.equals(action))) {
       if (!down)
         return;

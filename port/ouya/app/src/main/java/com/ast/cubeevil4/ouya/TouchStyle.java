@@ -107,6 +107,11 @@ final class TouchStyle {
   // ---------------------------------------------------------------- own icons (24 x 24, the ink centred in the box)
   // the Xbox's "view" key: two overlapping windows (no logo)
   static final RetroTouchIcon XBOX_VIEW = RetroTouchIcon.fromPaths(24f, "M4 9h10v10H4Z", "M8 9V5h12v10h-6");
+  // reload (1.3.7-OUYA, the main app's 1.3.7): an upright cartridge in a clockwise arrow round it (the arrow's head at
+  // the top, pointing into the gap); the app's own paths
+  static final RetroTouchIcon RELOAD = RetroTouchIcon.fromPaths(24f,
+      "M19.8 8A9 9 0 1 1 12 3.5", "M10.6 1.6l1.9 1.9l-1.9 1.9",
+      "M9.6 12h4.8v6.2H9.6Z", "M9.6 12c0-1.9 0.9-3.4 2.4-4.4c1.5 1 2.4 2.5 2.4 4.4");
 
   /** Width over height of L and R as rounded rectangles and bumpers (where the screen has room, see shoulderAspect). */
   static final float SHOULDER_ASPECT = 1.95f;
@@ -123,6 +128,8 @@ final class TouchStyle {
    * The icon of an action in RE, null for none (R3 and the C stick keep their labels). A: interact, confirm, fire
    * (with R held); B: run, cancel; X: Ashley (wait / follow); Y: the inventory (attache case); Z: the map;
    * L: ready the knife; R: ready the weapon (aim); START: the game's menu; MENU: the app's menu (SELECT).
+   * RELOAD (1.3.7-OUYA): the app's own cartridge in a circular arrow, in every skin (GC, PS2 and XBOX in their grey,
+   * black and dark round buttons).
    */
   static RetroTouchIcon icon(String action) {
     switch (action) {
@@ -135,6 +142,7 @@ final class TouchStyle {
       case OuyaTouch.R: return RetroTouchIcon.CROSSHAIR;
       case OuyaTouch.START: return RetroTouchIcon.CIRCLE_PAUSE;
       case OuyaTouch.MENU: return RetroTouchIcon.MENU;
+      case OuyaTouch.RELOAD: return RELOAD;
       default: return null;
     }
   }
@@ -205,7 +213,8 @@ final class TouchStyle {
         .setLook(OuyaTouch.R, bumper.withLabel("R"))
         .setLook(OuyaTouch.START, capsule(look().withLabel("START").withColors(GC_GREY)))
         .setLook(OuyaTouch.MENU, capsule(look().withIcon(RetroTouchIcon.MENU).withColors(GC_GREY)))
-        .setLook(OuyaTouch.C_STICK, look().withLabel("C").withColors(GC_YELLOW));
+        .setLook(OuyaTouch.C_STICK, look().withLabel("C").withColors(GC_YELLOW))
+        .setLook(OuyaTouch.RELOAD, icon(RELOAD, GC_GREY));
   }
 
   /** PS2: black buttons, the symbols in their colours, a D-pad of four buttons. */
@@ -227,7 +236,8 @@ final class TouchStyle {
         .setLook(OuyaTouch.R, trigger.withLabel("R2"))
         .setLook(OuyaTouch.START, capsule(look().withLabel("START").withColors(PS2_BLACK)))
         .setLook(OuyaTouch.MENU, capsule(look().withLabel("SELECT").withColors(PS2_BLACK)))
-        .setLook(OuyaTouch.C_STICK, look().withLabel("R3").withColors(PS2_BLACK));
+        .setLook(OuyaTouch.C_STICK, look().withLabel("R3").withColors(PS2_BLACK))
+        .setLook(OuyaTouch.RELOAD, icon(RELOAD, PS2_BLACK));
   }
 
   /** XBOX: dark buttons with coloured letters, triggers and a bumper. */
@@ -248,7 +258,8 @@ final class TouchStyle {
         .setLook(OuyaTouch.R, trigger.withLabel("RT"))
         .setLook(OuyaTouch.START, capsule(look().withLabel("START").withColors(XBOX_DARK)))
         .setLook(OuyaTouch.MENU, capsule(look().withIcon(XBOX_VIEW).withColors(XBOX_DARK)))
-        .setLook(OuyaTouch.C_STICK, look().withLabel("RS").withColors(XBOX_DARK));
+        .setLook(OuyaTouch.C_STICK, look().withLabel("RS").withColors(XBOX_DARK))
+        .setLook(OuyaTouch.RELOAD, icon(RELOAD, XBOX_DARK));
   }
 
   /**

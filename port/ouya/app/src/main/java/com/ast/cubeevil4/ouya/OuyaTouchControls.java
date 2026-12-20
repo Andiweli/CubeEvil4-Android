@@ -32,6 +32,10 @@ import java.util.Locale;
  * Four skins since 1.0.0 (TouchStyle: RE, GC, PS2, XBOX; RetroTouch 1.0.0-beta.13's RetroTouchSkin, the main app's
  * TouchControls, merged 18.11.2026): the editor's style button goes through them, the menu offers all four (look(),
  * setLook); RetroTouch keeps the choice. A player of the old GC style (RetroTouch's LABELS) gets the GC skin.
+ *
+ * RetroTouch 1.0.0-beta.14 since 1.3.7-OUYA (the main app's AAR): the editor's RESET asks first; the app keeps the
+ * library's defaults (the question on, in English like the rest of the editor). The editor adds a RELOAD button
+ * (OuyaTouch.RELOAD, Host.reload).
  */
 final class OuyaTouchControls {
   interface Host {
@@ -41,6 +45,8 @@ final class OuyaTouchControls {
     void editing(boolean on);
     /** The touch controller changed: to the core. */
     void send();
+    /** RELOAD of the touch controls (1.3.7-OUYA): one reload of the weapon in hand. */
+    void reload();
   }
 
   static final String TAG = "RE4OUYA";
@@ -76,6 +82,12 @@ final class OuyaTouchControls {
       @Override
       public void latched(String action, boolean on) {
         view.setActionLatched(action, on);
+      }
+
+      @Override
+      public void reload() {
+        if (!editing)
+          OuyaTouchControls.this.host.reload();
       }
     });
     view = new RetroTouchView(context);

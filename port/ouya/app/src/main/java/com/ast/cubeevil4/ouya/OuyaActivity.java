@@ -467,6 +467,18 @@ public class OuyaActivity extends Activity implements OuyaMenu.Host, OuyaInstall
             public void send() {
                 sendPad();
             }
+
+            @Override
+            public void reload() {
+                // the touch reload button (1.3.7-OUYA, the main app's 1.3.7): one reload as the keyboard's "Reload
+                // without aiming" asks for it (patch 0241: the game reloads only standing or walking with a weapon
+                // that can, a request lapses after half a second); not in a game menu or the app's, independent of
+                // that keyboard switch
+                if (!running || menu != null || nativeGameMenu())
+                    return;
+                nativeQuickReload();
+                android.util.Log.i("RE4OUYA", "reload without aiming: touch");
+            }
         });
         touchControls.setLatch(OuyaMenu.Settings.touchLatch(p));
         touchControls.setLatchB(OuyaMenu.Settings.touchLatchB(p));
