@@ -107,6 +107,11 @@ final class TouchStyle {
   static final RetroTouchIcon MINUS = RetroTouchIcon.fromPaths(24f, "M5 12h14");
   // the Xbox's "view" key: two overlapping windows (no logo)
   static final RetroTouchIcon XBOX_VIEW = RetroTouchIcon.fromPaths(24f, "M4 9h10v10H4Z", "M8 9V5h12v10h-6");
+  // reload (1.3.7): an upright cartridge in a clockwise arrow round it (the arrow's head at the top, pointing into the
+  // gap); the app's own paths
+  static final RetroTouchIcon RELOAD = RetroTouchIcon.fromPaths(24f,
+      "M19.8 8A9 9 0 1 1 12 3.5", "M10.6 1.6l1.9 1.9l-1.9 1.9",
+      "M9.6 12h4.8v6.2H9.6Z", "M9.6 12c0-1.9 0.9-3.4 2.4-4.4c1.5 1 2.4 2.5 2.4 4.4");
 
   /** Width over height of L and R as rounded rectangles and bumpers (where the screen has room, see shoulderAspect). */
   static final float SHOULDER_ASPECT = 1.95f;
@@ -124,6 +129,8 @@ final class TouchStyle {
    * (with R held); B: run, cancel; X: Ashley (wait / follow); Y: the inventory (attache case); Z: the map;
    * L: ready the knife; R: ready the weapon (aim); START: the game's menu; MENU: the app's menu (SELECT). The aim
    * and knife sticks as R and L (RetroTouch 1.0.0-beta.12 draws added sticks with an icon in the ICONS style).
+   * RELOAD (1.3.7): the app's own cartridge in a circular arrow, in every skin (GC, PS2 and XBOX in their grey, black
+   * and dark round buttons, as R3 and the zoom buttons).
    */
   static RetroTouchIcon icon(String action) {
     switch (action) {
@@ -138,6 +145,7 @@ final class TouchStyle {
       case CoreTouch.MENU: return RetroTouchIcon.MENU;
       case CoreTouch.AIM_STICK: return RetroTouchIcon.CROSSHAIR;
       case CoreTouch.KNIFE_STICK: return RetroTouchIcon.KNIFE_HORIZONTAL;
+      case CoreTouch.RELOAD: return RELOAD;
       default: return null;
     }
   }
@@ -213,7 +221,8 @@ final class TouchStyle {
         .setLook(CoreTouch.ZOOM_OUT, icon(MINUS, GC_GREY))
         .setLook(CoreTouch.C_STICK, look().withLabel("C").withColors(GC_YELLOW))
         .setLook(CoreTouch.AIM_STICK, look().withIcon(RetroTouchIcon.CROSSHAIR).withColors(GC_PURPLE))
-        .setLook(CoreTouch.KNIFE_STICK, look().withIcon(RetroTouchIcon.KNIFE_HORIZONTAL).withColors(GC_PURPLE));
+        .setLook(CoreTouch.KNIFE_STICK, look().withIcon(RetroTouchIcon.KNIFE_HORIZONTAL).withColors(GC_PURPLE))
+        .setLook(CoreTouch.RELOAD, icon(RELOAD, GC_GREY));
   }
 
   /** PS2: black buttons, the symbols in their colours, a D-pad of four buttons. */
@@ -240,7 +249,8 @@ final class TouchStyle {
         .setLook(CoreTouch.ZOOM_OUT, icon(MINUS, PS2_BLACK))
         .setLook(CoreTouch.C_STICK, look().withLabel("R3").withColors(PS2_BLACK))
         .setLook(CoreTouch.AIM_STICK, look().withIcon(RetroTouchIcon.CROSSHAIR).withColors(PS2_BLACK))
-        .setLook(CoreTouch.KNIFE_STICK, look().withIcon(RetroTouchIcon.KNIFE_HORIZONTAL).withColors(PS2_BLACK));
+        .setLook(CoreTouch.KNIFE_STICK, look().withIcon(RetroTouchIcon.KNIFE_HORIZONTAL).withColors(PS2_BLACK))
+        .setLook(CoreTouch.RELOAD, icon(RELOAD, PS2_BLACK));
   }
 
   /** XBOX: dark buttons with coloured letters, triggers and a bumper. */
@@ -266,7 +276,8 @@ final class TouchStyle {
         .setLook(CoreTouch.ZOOM_OUT, icon(MINUS, XBOX_DARK))
         .setLook(CoreTouch.C_STICK, look().withLabel("RS").withColors(XBOX_DARK))
         .setLook(CoreTouch.AIM_STICK, look().withIcon(RetroTouchIcon.CROSSHAIR).withColors(XBOX_DARK))
-        .setLook(CoreTouch.KNIFE_STICK, look().withIcon(RetroTouchIcon.KNIFE_HORIZONTAL).withColors(XBOX_DARK));
+        .setLook(CoreTouch.KNIFE_STICK, look().withIcon(RetroTouchIcon.KNIFE_HORIZONTAL).withColors(XBOX_DARK))
+        .setLook(CoreTouch.RELOAD, icon(RELOAD, XBOX_DARK));
   }
 
   /**

@@ -299,6 +299,7 @@ public class TouchFrameTest {
           @Override public void send() {}
           @Override public void r3(boolean down) {}
           @Override public void zoom(int direction, boolean down) {}
+          @Override public void reload() {}
         });
     com.ast.retrotouch.RetroTouchView view = (com.ast.retrotouch.RetroTouchView) t.view();
     view.layout(0, 0, W, H);

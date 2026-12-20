@@ -1965,7 +1965,17 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       }
       touchZoom.run();
     }
+
+    // the touch reload button (1.3.7, the editor adds it): one reload as the keyboard's "Reload without aiming" asks
+    // for it (patch 0241: the game reloads only standing or walking with a weapon that can, a request lapses after
+    // half a second); not in a game menu or the app's, independent of that keyboard switch
+    @Override public void reload() {
+      if (menu != null || input.menu()) return;
+      CoreBridge.quickReload();
+      if (touchReloadLines++ < 10) Log.i(TAG, "touch reload -> the core (reload without aiming)");
+    }
   };
+  private int touchReloadLines;
 
   /** While a touch zoom button is held: a notch, again after ZOOM_REPEAT_MS (an eighth of the zoom each). */
   private static final long ZOOM_REPEAT_MS = 150;

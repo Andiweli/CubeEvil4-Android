@@ -114,6 +114,7 @@ public class QuickWeaponLabelShotTest {
               @Override public void send() {}
               @Override public void r3(boolean down) {}
               @Override public void zoom(int direction, boolean down) {}
+              @Override public void reload() {}
             });
         root.addView(touch.view(), new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
             FrameLayout.LayoutParams.MATCH_PARENT));

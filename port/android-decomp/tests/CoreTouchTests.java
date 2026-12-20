@@ -28,6 +28,7 @@ public final class CoreTouchTests {
     @Override public void latched(String action, boolean on) { calls.add(action + " " + on); }
     @Override public void r3(boolean down) { calls.add("r3 " + down); }
     @Override public void zoom(int direction, boolean down) { calls.add("zoom " + direction + " " + down); }
+    @Override public void reload() { calls.add("reload"); }
   }
 
   public static void main(String[] args) {
@@ -66,6 +67,21 @@ public final class CoreTouchTests {
         && host.calls.get(1).equals("zoom 1 false") && host.calls.get(2).equals("zoom -1 true"));
     check(CoreTouch.label(CoreTouch.ZOOM_IN).equals("+") && CoreTouch.label(CoreTouch.ZOOM_OUT).equals("−"));
     t.action(CoreTouch.ZOOM_OUT, false);
+    host.calls.clear();
+    // the reload button (1.3.7): one reload per press (the host asks the core), no GameCube button, R not held; a
+    // button the editor adds, not in the default layout
+    t.action(CoreTouch.RELOAD, true);
+    check(in.pad()[0] == 0 && host.calls.size() == 1 && host.calls.get(0).equals("reload"));
+    t.action(CoreTouch.RELOAD, false);
+    check(in.pad()[0] == 0 && host.calls.size() == 1);
+    t.action(CoreTouch.RELOAD, true);
+    t.action(CoreTouch.RELOAD, false);
+    check(host.calls.size() == 2 && !CoreTouch.isStick(CoreTouch.RELOAD) && CoreTouch.gcButton(CoreTouch.RELOAD) == 0);
+    check(CoreTouch.label(CoreTouch.RELOAD).equals("RELOAD"));
+    // in the editor's order directly after MENU (wish of the project owner, 20.12.2026: ADD, then ACTION 9 times)
+    check(CoreTouch.ACTIONS[8].equals(CoreTouch.MENU) && CoreTouch.ACTIONS[9].equals(CoreTouch.RELOAD)
+        && CoreTouch.ACTIONS[10].equals(CoreTouch.R3));
+    for (CoreTouch.Control c : CoreTouch.LAYOUT) check(!CoreTouch.RELOAD.equals(c.action));
     host.calls.clear();
 
     // L and R by default: held while the finger is on them (the trigger at its end stop), as real buttons
@@ -539,11 +555,12 @@ public final class CoreTouchTests {
     for (int i = 0; i < CoreTouch.ACTIONS.length; i++) {
       String a = CoreTouch.ACTIONS[i];
       check(validId(a) && registered.add(a));
-      // short labels: RetroTouch shrinks the text to the button, five letters stay readable
-      check(!CoreTouch.LABELS[i].isEmpty() && CoreTouch.LABELS[i].length() <= 5);
+      // short labels: RetroTouch shrinks the text to the button, five letters stay readable (RELOAD: every skin draws
+      // its icon on the button, the label names it in the editor)
+      check(!CoreTouch.LABELS[i].isEmpty() && (CoreTouch.LABELS[i].length() <= 5 || a.equals(CoreTouch.RELOAD)));
       check(CoreTouch.label(a).equals(CoreTouch.LABELS[i]));
       boolean noButton = a.equals(CoreTouch.MENU) || a.equals(CoreTouch.R3) || CoreTouch.isStick(a)
-          || CoreTouch.isZoom(a);  // app / C stick / zoom actions
+          || CoreTouch.isZoom(a) || a.equals(CoreTouch.RELOAD);  // app / C stick / zoom / reload actions
       check(noButton ? CoreTouch.gcButton(a) == 0 : CoreTouch.gcButton(a) != 0);
     }
     Set<String> ids = new HashSet<>(), used = new HashSet<>();
@@ -570,8 +587,9 @@ public final class CoreTouchTests {
     placed.remove(CoreTouch.ZOOM_OUT);
     placed.remove(CoreTouch.AIM_STICK);
     placed.remove(CoreTouch.KNIFE_STICK);
-    // (room for R3 and the two zoom buttons the editor adds, 0.99.15)
-    check(used.equals(placed) && buttons + 3 <= 16 && sticks == 1 && looks == 1 && pads == 1);
+    placed.remove(CoreTouch.RELOAD);
+    // (room for R3, the two zoom buttons the editor adds, 0.99.15, and the reload button, 1.3.7)
+    check(used.equals(placed) && buttons + 4 <= 16 && sticks == 1 && looks == 1 && pads == 1);
     // one move stick in the default layout, room for one more stick the editor adds: the C stick, the aim stick or
     // the knife stick (RetroTouch: at most two sticks, its editor skips a stick action when two are placed)
 

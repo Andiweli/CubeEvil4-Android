@@ -193,6 +193,7 @@ public class TouchLayoutFileTest {
           @Override public void send() {}
           @Override public void r3(boolean down) {}
           @Override public void zoom(int direction, boolean down) {}
+          @Override public void reload() {}
         });
     return (com.ast.retrotouch.RetroTouchView) t.view();
   }

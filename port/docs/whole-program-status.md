@@ -1100,6 +1100,24 @@ Bildtests ohne Umgebungsvariable), `lintCoreDebug` 0 Fehler (185 Warnungen).
   bleibt. Geprüft: `testCoreDebugUnitTest` 321 Tests, 0 Fehler (16 übersprungen wie vorher; darunter `TouchStyleTest`
   14, `TouchLayoutFileTest` 9 mit dem Laden gespeicherter Layouts, `TouchFrameTest` 11), `lintCoreDebug` 0 Fehler
   (185 Warnungen wie vorher), `assembleCoreRelease` (unsigniert) gebaut. **Nicht geprüft:** auf einem Gerät.
+- **(5) Touch-Knopf RELOAD** (Wunsch des Projektinhabers; nach den Bildern `builds\update-1.3.7\reload-knopf\` am
+  20.12.2026: „Button für Reload passt“, RELOAD direkt hinter MENU, die Reset-Abfrage bleibt, wie sie ist). Nur App,
+  kein Kern-Build. Neue Touch-Aktion `reload` (`CoreTouch.RELOAD`, Beschriftung „RELOAD“): ein Druck ruft über
+  `CoreTouch.Host.reload` → `TouchControls` → `CoreActivity` einmal `CoreBridge.quickReload()`, denselben Weg wie die
+  Tastatur-Einstellung „Reload without aiming“ (Patch 0241: der Kern lädt nur im Stehen oder Gehen mit einer Waffe, die
+  nachladen kann; ein Wunsch verfällt nach einer halben Sekunde), unabhängig von dieser Einstellung; nichts in einem
+  Menü des Spiels oder der App; kein GameCube-Knopf, das Loslassen tut nichts. Nicht im Standard-Layout: der Editor
+  fügt ihn hinzu (ADD, dann 9-mal ACTION; in `CoreTouch.ACTIONS` direkt hinter MENU). Gespeicherte Layouts nennen die
+  Aktion jedes Knopfs mit ihrer Kennung, nicht mit dem Platz in der Liste: die neue Reihenfolge ändert keins. Symbol
+  `TouchStyle.RELOAD` (eigene Pfade: stehende Patrone in einem Pfeil im Uhrzeigersinn) in allen vier Stilen, bei GC,
+  PS2 und XBOX rund in deren Farben wie R3 und die Zoom-Knöpfe. Tests: `CoreTouchTests` 392 Prüfungen (Aktion,
+  Reihenfolge, nicht im Standard-Layout, Platz für vier hinzugefügte Knöpfe), `TouchStyleTest` 17
+  (`reloadButton`: Symbol, Stile, ein Nachladen je Druck, ADD und 9-mal ACTION über A, B, X, Y, Z, L, R, START, MENU,
+  einmal mehr R3; `savedLayoutWithReload`; `savedLayoutKeepsActionsAfterReorder`: R3, Zoom und RELOAD eines
+  gespeicherten Layouts und alle Knöpfe des Standard-Layouts behalten ihre Aktion), Bildtest `TouchReloadShotTest`
+  (nur mit `RE4_RELOAD_SHOTS`). `testCoreDebugUnitTest` 325 Tests, 0 Fehler (17 übersprungen: die Bildtests),
+  `lintCoreDebug` 0 Fehler (185 Warnungen wie vorher), `assembleCoreRelease` (unsigniert) gebaut. **Nicht geprüft:**
+  auf einem Gerät (ob der Knopf im laufenden Spiel nachlädt; der Weg in den Kern ist der der Tastatur-Einstellung).
 
 ## 1.3.6: Waffen mit 60 FPS, Handkanone, Laser (ab 19.12.2026, Branch `fix-136-waffe-laser` auf 1.3.5 = 978a390b)
 
