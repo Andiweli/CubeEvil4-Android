@@ -182,6 +182,7 @@
     <string name="ingame_aim_sight_help">Aiuto mira: il raggio laser del gioco, solo il suo punto sul bersaglio, un piccolo mirino a croce dove va il colpo, oppure niente. La mira e l\'aggancio restano uguali.</string>
     <string name="ingame_aim_curve">Curva di mira</string>
     <string name="ingame_aim_curve_help">Curva di mira: mirando con uno stick (quello di un controller, lo stick di movimento touch o lo stick C touch), una piccola spinta sposta la mira lentamente per colpi precisi, e una spinta completa la sposta veloce come prima. Il mouse, l’area touch, il giroscopio e il camminare con «Muoviti e mira» non cambiano. Predefinito: disattivata.</string>
+    <string name="ingame_map_controller">Controller</string>
     <string name="ingame_cheat_extras_text">Assignment Ada e The Mercenaries sono sbloccati (anche Professional, come dopo aver finito il gioco). Il menu principale li mostra dopo un riavvio. I progressi dall’ultimo salvataggio andranno persi.</string>
     <string name="ingame_cheat_extras_later">Sbloccati: Assignment Ada e The Mercenaries saranno nel menu principale al prossimo riavvio.</string>
     <string name="ingame_cheat_extras_already">Già sbloccati: Assignment Ada e The Mercenaries sono nel menu principale.</string>
@@ -353,5 +354,7 @@
     <string name="ingame_laser_visibility_normal">Normale</string>
     <string name="ingame_laser_visibility_strong">Forte</string>
     <string name="ingame_laser_visibility_help">Visibilità del laser: Normale è come nel gioco. Forte disegna il raggio laser più spesso e luminoso fino alla fine e il punto tre volte più grande, così si vedono meglio. Funziona con l\'aiuto mira Raggio laser e Punto laser.</string>
+    <string name="ouya_reload_l1">Ricarica con L1</string>
+    <string name="ouya_reload_l1_help">Ricarica con L1 (controller): L1 da solo ricarica l’arma in mano senza alzarla prima; su un pad in stile PS2 anche L1 (tasto 7). Dove il gioco stesso non ricaricherebbe (caricatore pieno, niente munizioni, il coltello) non succede nulla. Predefinito: attivo.</string>
     <string name="ouya_gentle_qte_help">QTE più facili: in Professional gli eventi a pulsante danno lo stesso tempo e chiedono le stesse pressioni di Normal; danni e nemici restano quelli di Professional.</string>
 </resources>

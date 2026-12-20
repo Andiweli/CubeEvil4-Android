@@ -1492,3 +1492,20 @@ versionName 1.3.7-OUYA, versionCode 16 (Auftrag über den Koordinator, 19.12.202
   `RE4_RELOAD_SHOTS` über einem schlichten dunklen Bild (kein Bild aus dem Spiel) in
   `builds\update-1.3.7\ouya\reload\`. `testDebugUnitTest` 33 Tests, 0 Fehler (7 Bild-Tests übersprungen);
   `lintDebug` ohne neuen Befund. Nur App, kein Kern-Build. Nicht geprüft: auf einem Gerät mit Touchscreen.
+- **L1 lädt nach („Reload with L1“)** (Wahl des Projektinhabers 20.12.2026 nach dem Vorschlag einer freien Taste: „L1,
+  eigener Schalter an“). Frei waren am OUYA-Controller nur L1 und R3 (L3 ist das Menü der App, die Systemtaste kurz
+  START); R3 verworfen (beim schnellen Umsehen leicht aus Versehen gedrückt, in der Haupt-App die Grafik-Aufnahme), ein
+  Touchpad-Klick (dort die Maus) und ein Doppeldruck (zeitabhängig, stört Messer und Zielen) ebenso. L1 allein ruft
+  `nativeQuickReload` (Patch 0241, wie der Touch-Knopf RELOAD), einmal je Druck (nicht beim Halten, nicht beim
+  Loslassen), nur im Spiel: nicht im Spielmenü, nicht im Menü der App, nicht vor dem Start des Kerns; keine
+  GameCube-Taste. Beim Zielen lädt man wie bisher mit R2 + A. L1 wird auch mit ausgeschaltetem Schalter genommen (das
+  Spiel hat keine Verwendung dafür). Am PS2-Pad im Adapter (1.2.10-OUYA, `OuyaNumberedPad`) ist Taste 7 jetzt L1;
+  12 (R3) und 13–16 tun weiter nichts. Schalter `RELOAD_L1` („reloadL1“, Standard an) unter STEUERUNG in einer eigenen
+  Zeile „Controller“ über „Keyboard & Mouse: Reload without aiming“, Hilfetext unter dem der Zielkurve. Texte
+  `ouya_reload_l1` und `ouya_reload_l1_help` als eigene der OUYA in `menu_strings_management.json` (alle 11 Sprachen),
+  die Seitenbeschriftung `ingame_map_controller` aus der Haupt-App (`menu_strings.py`). Test `ReloadL1OuyaTest`
+  (ein Nachladen je Druck, nicht ausgeschaltet, nicht im Spielmenü, im App-Menü und vor dem Start, Taste 7 des
+  PS2-Pads, die Zeile und ihr Schalter, die Texte in allen Sprachen), Bilder mit `RE4_RELOAD_L1_SHOTS` (STEUERUNG,
+  de und en, vorher und nachher) in `builds\update-1.3.7\ouya\reload\`. `testDebugUnitTest` 39 Tests, 0 Fehler (7 Bild-Tests
+  übersprungen); `lintDebug` ohne neuen Befund. Nur App, kein Kern-Build. Nicht geprüft: auf der OUYA und mit einem
+  PS2-Pad.

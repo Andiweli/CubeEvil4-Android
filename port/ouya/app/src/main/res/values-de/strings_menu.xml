@@ -182,6 +182,7 @@
     <string name="ingame_aim_sight_help">Zielhilfe: der Laserstrahl des Spiels, nur sein Punkt auf dem Ziel, ein kleines Fadenkreuz dort, wo der Schuss hingeht, oder nichts. Zielen und Anvisieren bleiben gleich.</string>
     <string name="ingame_aim_curve">Zielkurve</string>
     <string name="ingame_aim_curve_help">Zielkurve: Beim Zielen mit einem Stick (dem Stick eines Controllers, dem Touch-Bewegungsstick oder dem Touch-C-Stick) dreht ein kleiner Ausschlag das Ziel langsam für genaue Schüsse, ganz gedrückt dreht er es so schnell wie bisher. Maus, Touchfläche, Gyro und das Gehen mit „Bewegen und Zielen“ bleiben, wie sie sind. Standard: aus.</string>
+    <string name="ingame_map_controller">Controller</string>
     <string name="ingame_cheat_extras_text">Assignment Ada und The Mercenaries sind freigeschaltet (dazu Professional, wie nach dem Durchspielen). Das Titelmenü zeigt sie nach einem Neustart. Fortschritt seit dem letzten Speichern geht verloren.</string>
     <string name="ingame_cheat_extras_later">Freigeschaltet: Assignment Ada und The Mercenaries stehen nach dem nächsten Neustart im Titelmenü.</string>
     <string name="ingame_cheat_extras_already">Schon freigeschaltet: Assignment Ada und The Mercenaries stehen im Titelmenü.</string>
@@ -352,5 +353,7 @@
     <string name="ingame_laser_visibility_normal">Normal</string>
     <string name="ingame_laser_visibility_strong">Stark</string>
     <string name="ingame_laser_visibility_help">Lasersichtbarkeit: Normal ist wie im Spiel. Stark zeichnet den Laserstrahl dicker und bis zum Ende hell und den Punkt dreimal so groß, damit beide leichter zu sehen sind. Wirkt mit der Zielhilfe Laserstrahl und Laserpunkt.</string>
+    <string name="ouya_reload_l1">Nachladen mit L1</string>
+    <string name="ouya_reload_l1_help">Nachladen mit L1 (Controller): L1 allein lädt die Waffe in der Hand nach, ohne sie erst anzulegen; auf einem Pad im PS2-Stil ebenso L1 (Taste 7). Wo das Spiel selbst nicht nachladen würde (volles Magazin, keine Munition, Messer), passiert nichts. Standard: an.</string>
     <string name="ouya_gentle_qte_help">Sanftere QTEs: In Professional lassen die Tastenaufforderungen so viel Zeit und brauchen so viele Drücke wie in Normal; Schaden und Gegner bleiben wie in Professional.</string>
 </resources>

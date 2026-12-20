@@ -110,12 +110,20 @@ public class WideRowsOuyaTest {
         assertEquals("its caption column and the button alone", 2, ((ViewGroup) reload.getParent()).getChildCount());
         assertEquals(laser.getLeft(), reload.getLeft());
         assertEquals(laser.getRight(), reload.getRight());
+        // (1.3.7-OUYA) "Reload with L1" in a row of its own between them, as wide
+        Button l1 = LaserOuyaTest.find(body, activity.getString(R.string.ouya_reload_l1));
+        assertNotNull(l1);
+        assertEquals(2, ((ViewGroup) l1.getParent()).getChildCount());
+        assertEquals(laser.getLeft(), l1.getLeft());
+        assertEquals(laser.getRight(), l1.getRight());
         List<Button> all = new ArrayList<Button>();
         AchievementsOuyaTest.buttonsOf(body, all);
         for (Button b : all)
             b.setFocusableInTouchMode(true);
-        assertSame(reload, laser.focusSearch(View.FOCUS_DOWN));
-        assertSame(laser, reload.focusSearch(View.FOCUS_UP));
+        assertSame(l1, laser.focusSearch(View.FOCUS_DOWN));
+        assertSame(reload, l1.focusSearch(View.FOCUS_DOWN));
+        assertSame(l1, reload.focusSearch(View.FOCUS_UP));
+        assertSame(laser, l1.focusSearch(View.FOCUS_UP));
         View down = reload.focusSearch(View.FOCUS_DOWN);
         assertNotNull(down);
         assertTrue("down into the assists", LaserOuyaTest.topIn(down, body) > LaserOuyaTest.topIn(reload, body));

@@ -67,6 +67,8 @@ keys = ['ingame_title', 'ingame_back', 'ingame_graphics', 'ingame_resolution', '
         'ingame_item_hand_grenade', 'ingame_item_green_herb', 'ingame_item_red_herb', 'ingame_item_yellow_herb',
         'ingame_aim_sight', 'ingame_aim_sight_beam', 'ingame_aim_sight_dot', 'ingame_aim_sight_cross',
         'ingame_aim_sight_help', 'ingame_aim_curve', 'ingame_aim_curve_help',
+        # 1.3.7-OUYA: the side label of "Reload with L1"
+        'ingame_map_controller',
         'ingame_cheat_extras_text', 'ingame_cheat_extras_later', 'ingame_cheat_extras_already',
         'ingame_language_restart_title', 'ingame_restart', 'ingame_later',
         # 1.3.5-OUYA: the app icon's question (MANAGEMENT -> App icon)

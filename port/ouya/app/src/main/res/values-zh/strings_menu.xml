@@ -182,6 +182,7 @@
     <string name="ingame_aim_sight_help">瞄准辅助：游戏原有的激光束、仅显示目标上的激光点、在子弹落点显示小十字准星，或不显示。瞄准和锁定不变。</string>
     <string name="ingame_aim_curve">瞄准曲线</string>
     <string name="ingame_aim_curve_help">瞄准曲线：用摇杆瞄准时（手柄的摇杆、触控移动摇杆或触控 C 摇杆），轻推让准星慢慢移动，便于精确射击；推到底时与以前一样快。鼠标、触控区域、陀螺仪以及“边走边瞄准”的行走不受影响。默认：关闭。</string>
+    <string name="ingame_map_controller">手柄</string>
     <string name="ingame_cheat_extras_text">Assignment Ada 和 The Mercenaries 已解锁（还有 Professional，与通关后相同）。重新启动后，标题菜单会显示它们。自上次存档以来的进度将会丢失。</string>
     <string name="ingame_cheat_extras_later">已解锁：下次重新启动后，Assignment Ada 和 The Mercenaries 会出现在标题菜单中。</string>
     <string name="ingame_cheat_extras_already">已经解锁：Assignment Ada 和 The Mercenaries 已在标题菜单中。</string>
@@ -351,5 +352,7 @@
     <string name="ingame_laser_visibility_normal">普通</string>
     <string name="ingame_laser_visibility_strong">强</string>
     <string name="ingame_laser_visibility_help">激光可见度：普通为游戏原样。强会将激光束画得更粗并一直亮到末端，激光点放大到三倍，更容易看清。仅在瞄准辅助为“激光束”或“激光点”时有效。</string>
+    <string name="ouya_reload_l1">按 L1 装弹</string>
+    <string name="ouya_reload_l1_help">按 L1 装弹（手柄）：单按 L1 即可为手中的武器装弹，无需先举起武器；PS2 式手柄同样是 L1（7 号键）。游戏本身不会装弹时（弹匣已满、没有弹药、小刀），不会有任何反应。默认：开。</string>
     <string name="ouya_gentle_qte_help">更宽松的 QTE：在 Professional 难度下，快速反应事件给出与 Normal 相同的时间和所需按键次数；伤害和敌人仍保持 Professional。</string>
 </resources>

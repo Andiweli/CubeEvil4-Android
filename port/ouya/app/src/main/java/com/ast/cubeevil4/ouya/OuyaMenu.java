@@ -112,7 +112,11 @@ final class OuyaMenu extends Dialog {
                 // 1.3.6-OUYA (the project owner, 19.12.2026; the main app's 1.3.6): "Laser visibility" 0 Normal (the
                 // game's), 1 Strong (re4_core_set_laser_colour bits 8..11, patch 0284): the sight's beam two pixels
                 // wide and bright to its end, the dot twice as large
-                LASER_VISIBILITY = "laserVisibility";
+                LASER_VISIBILITY = "laserVisibility",
+                // 1.3.7-OUYA (the project owner, 20.12.2026: "L1, eigener Schalter an"): "Reload with L1", the
+                // controller's L1 (a PS2-style pad's button 7) alone asks for one reload (re4ipc_quick_reload, patch
+                // 0241), on by default (L1 had no use before)
+                RELOAD_L1 = "reloadL1";
         static final int GRENADES_OFF = 0, GRENADES_CYCLE = 1, GRENADES_UP_DOWN = 2;
         /** re4_core_set_sound_volume: music | effects << 8 in percent, a muted one 0. */
         static int sound(SharedPreferences p) {
@@ -147,6 +151,8 @@ final class OuyaMenu extends Dialog {
         static final int[] STACK_STEPS = {0, 250, 500, 999};
         static boolean skipIntro(SharedPreferences p) { return p.getBoolean(SKIP_INTRO, false); }
         static boolean quickReload(SharedPreferences p) { return p.getBoolean(QUICK_RELOAD, false); }
+        /** "Reload with L1" (1.3.7-OUYA): on unless switched off. */
+        static boolean reloadL1(SharedPreferences p) { return p.getBoolean(RELOAD_L1, true); }
         /** "Stack ammo": the step 0..3 of STACK_STEPS (bits 21..22 of the aim bits, the main app's optStackItems). */
         static int stackStep(SharedPreferences p) {
             int max = p.getInt(STACK_MAX, 0);
@@ -658,6 +664,10 @@ final class OuyaMenu extends Dialog {
         });
         showLaserVisibility(laserVisibility);
         laser.addView(laserVisibility, cell());
+        // 1.3.7-OUYA: "Reload with L1" alone over the whole row, "Controller" beside it (the project owner,
+        // 20.12.2026: its own switch, on), above the keyboard's
+        LinearLayout controller = captionRow(s(R.string.ingame_map_controller));
+        toggle(controller, R.string.ouya_reload_l1, Settings.RELOAD_L1, true);
         // "Reload without aiming" alone over the whole row (the project owner, 19.12.2026)
         LinearLayout reload = captionRow(s(R.string.ingame_map_keyboard));
         toggle(reload, R.string.ingame_quick_reload, Settings.QUICK_RELOAD);
@@ -685,6 +695,7 @@ final class OuyaMenu extends Dialog {
         help(R.string.ingame_aim_sight_help);
         help(R.string.ingame_laser_visibility_help);
         help(R.string.ingame_aim_curve_help);
+        help(R.string.ouya_reload_l1_help);
         // keyboard and mouse (1.0.0): the main app's default keys (OuyaKeyboard); "Reload without aiming" (1.1.0)
         help(R.string.ouya_keyboard_help);
         help(R.string.ingame_quick_reload_help);

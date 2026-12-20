@@ -182,6 +182,7 @@
     <string name="ingame_aim_sight_help">مساعد التصويب: شعاع الليزر الأصلي في اللعبة، أو نقطته على الهدف فقط، أو علامة تصويب صغيرة حيث تذهب الطلقة، أو لا شيء. التصويب والتثبيت على الهدف لا يتغيران.</string>
     <string name="ingame_aim_curve">منحنى التصويب</string>
     <string name="ingame_aim_curve_help">منحنى التصويب: عند التصويب بعصا (عصا وحدة التحكم أو عصا الحركة اللمسية أو عصا C اللمسية) تدير الدفعة الصغيرة التصويب ببطء لطلقات دقيقة، وتديره الدفعة الكاملة بالسرعة نفسها كما من قبل. لا تتغير الفأرة ومنطقة اللمس والجيروسكوب والمشي مع «التحرك والتصويب». الافتراضي: متوقف.</string>
+    <string name="ingame_map_controller">وحدة التحكم</string>
     <string name="ingame_cheat_extras_text">تم فتح Assignment Ada و The Mercenaries (وProfessional أيضًا، كما بعد إنهاء اللعبة). تعرضها قائمة العنوان بعد إعادة التشغيل. سيضيع التقدم منذ آخر حفظ.</string>
     <string name="ingame_cheat_extras_later">تم الفتح: ستظهر Assignment Ada و The Mercenaries في قائمة العنوان بعد إعادة التشغيل التالية.</string>
     <string name="ingame_cheat_extras_already">مفتوحة بالفعل: Assignment Ada و The Mercenaries في قائمة العنوان.</string>
@@ -356,5 +357,7 @@
     <string name="ingame_laser_visibility_normal">عادي</string>
     <string name="ingame_laser_visibility_strong">قوي</string>
     <string name="ingame_laser_visibility_help">وضوح الليزر: «عادي» كما في اللعبة. «قوي» يرسم شعاع الليزر أعرض وساطعًا حتى نهايته والنقطة بثلاثة أضعاف الحجم، ليسهل رؤيتهما. يعمل مع مساعد التصويب «شعاع الليزر» و«نقطة الليزر».</string>
+    <string name="ouya_reload_l1">&#x200F;إعادة التلقيم بزر L1</string>
+    <string name="ouya_reload_l1_help">&#x200F;إعادة التلقيم بزر L1 (وحدة التحكم): زر L1 وحده يعيد تلقيم السلاح الذي في اليد دون رفعه أولًا؛ وفي يد تحكم بطراز PS2 يفعل ذلك L1 أيضًا (الزر 7). حيث لا تعيد اللعبة نفسها التلقيم (مخزن ممتلئ، أو لا ذخيرة، أو السكين) لا يحدث شيء. الافتراضي: تشغيل.</string>
     <string name="ouya_gentle_qte_help">أحداث QTE أسهل: في Professional تمنح أحداث الأزرار السريعة الوقت نفسه وتطلب عدد الضغطات نفسه كما في Normal؛ ويبقى الضرر والأعداء كما في Professional.</string>
 </resources>

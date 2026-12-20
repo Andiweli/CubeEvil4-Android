@@ -69,6 +69,8 @@ public class AchievementsOuyaTest {
         static final ArrayDeque<Integer> waiting = new ArrayDeque<Integer>();  // op 1, one after the other
         static final List<String> calls = new ArrayList<String>();
         static int coreRule;  // not 0: op 0's bit 1 from the app's cheat switches with this mask (the core's rule)
+        static int reloads;         // nativeQuickReload's calls (1.3.7-OUYA: ReloadL1OuyaTest)
+        static boolean gameMenu;    // nativeGameMenu
 
         @Implementation
         protected static void __staticInitializer__() {}  // no System.loadLibrary
@@ -97,10 +99,18 @@ public class AchievementsOuyaTest {
         @Implementation
         protected static long[] nativeInstant(int operation) { return null; }
 
+        @Implementation
+        protected static void nativeQuickReload() { reloads++; }
+
+        @Implementation
+        protected static boolean nativeGameMenu() { return gameMenu; }
+
         static void clear() {
             state = null;
             poll = 0;
             coreRule = 0;
+            reloads = 0;
+            gameMenu = false;
             waiting.clear();
             calls.clear();
         }

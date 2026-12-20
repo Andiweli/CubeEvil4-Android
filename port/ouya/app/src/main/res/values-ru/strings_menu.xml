@@ -182,6 +182,7 @@
     <string name="ingame_aim_sight_help">Прицел: лазерный луч игры, только его точка на цели, небольшое перекрестие там, куда идёт выстрел, или ничего. Прицеливание и захват цели не меняются.</string>
     <string name="ingame_aim_curve">Кривая прицеливания</string>
     <string name="ingame_aim_curve_help">Кривая прицеливания: при прицеливании стиком (стиком контроллера, сенсорным стиком движения или сенсорным C-стиком) небольшое отклонение поворачивает прицел медленно для точных выстрелов, а полное — так же быстро, как раньше. Мышь, сенсорная зона, гироскоп и ходьба в режиме «Ходьба с прицелом» не меняются. По умолчанию: выключено.</string>
+    <string name="ingame_map_controller">Контроллер</string>
     <string name="ingame_cheat_extras_text">Assignment Ada и The Mercenaries открыты (а также Professional, как после прохождения игры). Главное меню покажет их после перезапуска. Прогресс с последнего сохранения будет потерян.</string>
     <string name="ingame_cheat_extras_later">Открыто: Assignment Ada и The Mercenaries появятся в главном меню после следующего перезапуска.</string>
     <string name="ingame_cheat_extras_already">Уже открыто: Assignment Ada и The Mercenaries есть в главном меню.</string>
@@ -354,5 +355,7 @@
     <string name="ingame_laser_visibility_normal">Обычная</string>
     <string name="ingame_laser_visibility_strong">Сильная</string>
     <string name="ingame_laser_visibility_help">Видимость лазера: «Обычная» — как в игре. «Сильная» рисует лазерный луч толще и ярким до самого конца, а точку — втрое больше, чтобы их было легче видеть. Действует с прицелом «Лазерный луч» и «Лазерная точка».</string>
+    <string name="ouya_reload_l1">Перезарядка на L1</string>
+    <string name="ouya_reload_l1_help">Перезарядка на L1 (контроллер): одна кнопка L1 перезаряжает оружие в руках, не поднимая его сначала; на геймпаде в стиле PS2 — тоже L1 (кнопка 7). Там, где игра сама не стала бы перезаряжать (полный магазин, нет патронов, нож), ничего не происходит. По умолчанию: вкл.</string>
     <string name="ouya_gentle_qte_help">Мягкие QTE: в Professional события с кнопками дают столько же времени и требуют столько же нажатий, как в Normal; урон и враги остаются как в Professional.</string>
 </resources>

@@ -182,6 +182,7 @@
     <string name="ingame_aim_sight_help">निशाना सहायक: खेल की लेज़र किरण, लक्ष्य पर केवल उसका बिंदु, जहाँ गोली जाएगी वहाँ एक छोटा क्रॉसहेयर, या कुछ नहीं। निशाना लगाना और लॉक-ऑन वैसे ही रहते हैं।</string>
     <string name="ingame_aim_curve">निशाने का कर्व</string>
     <string name="ingame_aim_curve_help">निशाने का कर्व: स्टिक से निशाना लगाते समय (कंट्रोलर का स्टिक, टच मूव स्टिक या टच C स्टिक) हल्का सा धक्का निशाने को धीरे घुमाता है ताकि सटीक शॉट लगें, और पूरा धक्का उसे पहले जितना ही तेज़ घुमाता है। माउस, टच क्षेत्र, जायरो और \"चलते हुए निशाना\" के साथ चलना इससे नहीं बदलते। डिफ़ॉल्ट: बंद।</string>
+    <string name="ingame_map_controller">कंट्रोलर</string>
     <string name="ingame_cheat_extras_text">Assignment Ada और The Mercenaries अनलॉक हो गए हैं (साथ में Professional भी, जैसे गेम पूरा करने के बाद)। गेम फिर से शुरू करने के बाद टाइटल मेनू उन्हें दिखाता है। आपके आख़िरी सेव के बाद की प्रगति खो जाएगी।</string>
     <string name="ingame_cheat_extras_later">अनलॉक हो गए: गेम अगली बार फिर से शुरू होने के बाद Assignment Ada और The Mercenaries टाइटल मेनू में होंगे।</string>
     <string name="ingame_cheat_extras_already">पहले से अनलॉक: Assignment Ada और The Mercenaries टाइटल मेनू में हैं।</string>
@@ -352,5 +353,7 @@
     <string name="ingame_laser_visibility_normal">सामान्य</string>
     <string name="ingame_laser_visibility_strong">प्रबल</string>
     <string name="ingame_laser_visibility_help">लेज़र दृश्यता: सामान्य खेल जैसा है। प्रबल लेज़र किरण को मोटा और अंत तक चमकीला बनाता है और बिंदु को तीन गुना बड़ा, ताकि उन्हें देखना आसान हो। यह निशाना सहायक लेज़र किरण और लेज़र बिंदु के साथ काम करता है।</string>
+    <string name="ouya_reload_l1">L1 से रीलोड</string>
+    <string name="ouya_reload_l1_help">L1 से रीलोड (कंट्रोलर): सिर्फ़ L1 हाथ के हथियार को उठाए बिना रीलोड करता है; PS2 जैसे पैड पर भी L1 (बटन 7)। जहाँ गेम ख़ुद रीलोड नहीं करता (भरी मैगज़ीन, गोला-बारूद नहीं, चाकू), वहाँ कुछ नहीं होता। डिफ़ॉल्ट: चालू।</string>
     <string name="ouya_gentle_qte_help">आसान QTE: Professional में क्विक-टाइम इवेंट उतना ही समय देते हैं और उतने ही दबाव माँगते हैं जितने Normal में; नुकसान और दुश्मन Professional जैसे ही रहते हैं।</string>
 </resources>

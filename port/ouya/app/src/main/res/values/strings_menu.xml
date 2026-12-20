@@ -182,6 +182,7 @@
     <string name="ingame_aim_sight_help">Aim sight: the game\'s laser beam, only its dot on what you aim at, a small crosshair where the shot goes, or nothing. Aiming and the lock-on stay the same.</string>
     <string name="ingame_aim_curve">Aim curve</string>
     <string name="ingame_aim_curve_help">Aim curve: while you aim with a stick (a controller\'s stick, the touch move stick or the touch C stick), a small push turns the aim slowly for precise shots, and a full push turns it as fast as before. The mouse, the touch area, the gyro and walking with Move and aim are not affected. Off by default.</string>
+    <string name="ingame_map_controller">Controller</string>
     <string name="ingame_cheat_extras_text">Assignment Ada and The Mercenaries are unlocked (Professional as well, as after finishing the game). The title menu shows them after a restart. Progress since your last save is lost.</string>
     <string name="ingame_cheat_extras_later">Unlocked: Assignment Ada and The Mercenaries are in the title menu after the next restart.</string>
     <string name="ingame_cheat_extras_already">Already unlocked: Assignment Ada and The Mercenaries are in the title menu.</string>
@@ -352,5 +353,7 @@
     <string name="ingame_laser_visibility_normal">Normal</string>
     <string name="ingame_laser_visibility_strong">Strong</string>
     <string name="ingame_laser_visibility_help">Laser visibility: Normal is the game\'s. Strong draws the laser beam thicker and bright to its end and the dot three times as large, so they are easier to see. It works with the aim sight Laser beam and Laser dot.</string>
+    <string name="ouya_reload_l1">Reload with L1</string>
+    <string name="ouya_reload_l1_help">Reload with L1 (controller): L1 alone reloads the weapon in hand, without raising it first; on a PS2-style pad L1 (button 7) does it too. Where the game itself would not reload (a full magazine, no ammo, the knife), nothing happens. Default: on.</string>
     <string name="ouya_gentle_qte_help">Gentler QTEs: in Professional the quick-time events give as much time and need as many presses as in Normal; damage and enemies stay Professional\'s.</string>
 </resources>

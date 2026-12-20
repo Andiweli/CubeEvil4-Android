@@ -182,6 +182,7 @@
     <string name="ingame_aim_sight_help">Bantuan bidik: sinar laser bawaan game, hanya titiknya pada sasaran, tanda silang kecil di tempat tembakan mengenai, atau tidak ada. Membidik dan kunci sasaran tetap sama.</string>
     <string name="ingame_aim_curve">Kurva bidik</string>
     <string name="ingame_aim_curve_help">Kurva bidik: saat membidik dengan stik (stik kontroler, stik gerak sentuh, atau stik C sentuh), dorongan kecil memutar bidikan pelan untuk tembakan presisi, dan dorongan penuh memutarnya secepat sebelumnya. Mouse, area sentuh, giroskop, dan berjalan dengan \"Bergerak dan membidik\" tidak berubah. Bawaan: mati.</string>
+    <string name="ingame_map_controller">Controller</string>
     <string name="ingame_cheat_extras_text">Assignment Ada dan The Mercenaries telah terbuka (juga Professional, seperti setelah menamatkan game). Menu judul menampilkannya setelah dimulai ulang. Kemajuan sejak penyimpanan terakhir akan hilang.</string>
     <string name="ingame_cheat_extras_later">Terbuka: Assignment Ada dan The Mercenaries ada di menu judul setelah dimulai ulang.</string>
     <string name="ingame_cheat_extras_already">Sudah terbuka: Assignment Ada dan The Mercenaries ada di menu judul.</string>
@@ -351,5 +352,7 @@
     <string name="ingame_laser_visibility_normal">Normal</string>
     <string name="ingame_laser_visibility_strong">Kuat</string>
     <string name="ingame_laser_visibility_help">Visibilitas laser: Normal seperti di game. Kuat menggambar sinar laser lebih tebal dan terang sampai ujungnya, dan titiknya tiga kali lebih besar, agar lebih mudah dilihat. Berlaku dengan bantuan bidik Sinar laser dan Titik laser.</string>
+    <string name="ouya_reload_l1">Isi ulang dengan L1</string>
+    <string name="ouya_reload_l1_help">Isi ulang dengan L1 (kontroler): L1 saja mengisi ulang senjata di tangan tanpa mengangkatnya dulu; pada pad gaya PS2 juga L1 (tombol 7). Di saat game sendiri tidak akan mengisi ulang (magasin penuh, tanpa amunisi, pisau), tidak terjadi apa-apa. Bawaan: aktif.</string>
     <string name="ouya_gentle_qte_help">QTE Lebih Ringan: di Professional, event quick-time memberi waktu dan meminta jumlah tekanan sama seperti di Normal; kerusakan dan musuh tetap seperti Professional.</string>
 </resources>

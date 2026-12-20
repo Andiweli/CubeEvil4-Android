@@ -118,6 +118,7 @@ public class OuyaActivity extends Activity implements OuyaMenu.Host, OuyaInstall
     private final OuyaKeyboard keyboard = new OuyaKeyboard();
     private boolean keyboardLogged;
     private boolean quickReload;  // "Reload without aiming" (1.1.0, OuyaMenu.Settings.QUICK_RELOAD)
+    private boolean reloadL1 = true;  // "Reload with L1" (1.3.7-OUYA, OuyaMenu.Settings.RELOAD_L1)
     private boolean quickWeapon;  // "Quick weapon switch" (1.2.0-OUYA, OuyaMenu.Settings.QUICK_WEAPON)
     private boolean aimCurve;     // "Aim curve" (1.2.5-OUYA, OuyaMenu.Settings.AIM_CURVE)
     private OuyaQuickWeaponLabel quickLabel;
@@ -556,6 +557,7 @@ public class OuyaActivity extends Activity implements OuyaMenu.Host, OuyaInstall
                 OuyaMenu.Settings.sound(p), OuyaMenu.Settings.laser(p), OuyaMenu.Settings.neckBreak(p));
         aimCurve = OuyaMenu.Settings.aimCurve(p);
         quickReload = OuyaMenu.Settings.quickReload(p);
+        reloadL1 = OuyaMenu.Settings.reloadL1(p);
         nativeMinimap(OuyaMenu.Settings.minimap(p), OuyaMenu.Settings.minimapPickups(p));
         nativeBloodMist(OuyaMenu.Settings.bloodMist(p));
         if (running)
@@ -659,6 +661,17 @@ public class OuyaActivity extends Activity implements OuyaMenu.Host, OuyaInstall
         if (event.getKeyCode() == KeyEvent.KEYCODE_BUTTON_THUMBL || event.getKeyCode() == KeyEvent.KEYCODE_BUTTON_SELECT) {
             if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
                 openMenu();
+            }
+            return true;
+        }
+        // (1.3.7-OUYA) L1, and a PS2-style pad's button 7 (OuyaNumberedPad): "Reload with L1"; the game has no use
+        // for it, so it is taken with the switch off too
+        if (event.getKeyCode() == KeyEvent.KEYCODE_BUTTON_L1) {
+            if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
+                if (touchControls != null
+                        && (event.getSource() & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD)
+                    touchControls.controllerUsed();
+                reloadL1Key();
             }
             return true;
         }
@@ -877,6 +890,16 @@ public class OuyaActivity extends Activity implements OuyaMenu.Host, OuyaInstall
             return;
         nativeQuickReload();
         android.util.Log.i("RE4OUYA", "reload without aiming: R");
+    }
+
+    /** "Reload with L1" (1.3.7-OUYA): L1 alone asks for one reload, as the touch button RELOAD (patch 0241: the game
+     *  reloads only standing or walking with a weapon that can, a request lapses after half a second); in play (not in
+     *  a game menu, not in this app's). */
+    private void reloadL1Key() {
+        if (!reloadL1 || !running || menu != null || nativeGameMenu())
+            return;
+        nativeQuickReload();
+        android.util.Log.i("RE4OUYA", "reload without aiming: L1");
     }
 
     @Override

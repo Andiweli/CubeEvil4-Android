@@ -182,6 +182,7 @@
     <string name="ingame_aim_sight_help">Auxílio de mira: o feixe laser do jogo, só o seu ponto no alvo, uma pequena retícula onde vai o tiro, ou nada. A mira e o travamento continuam iguais.</string>
     <string name="ingame_aim_curve">Curva de mira</string>
     <string name="ingame_aim_curve_help">Curva de mira: ao mirar com um analógico (o de um controle, o analógico de movimento de toque ou o analógico C de toque), um toque leve move a mira devagar para tiros precisos, e o analógico todo inclinado a move tão rápido quanto antes. O mouse, a área de toque, o giroscópio e andar com \"Mover e mirar\" não mudam. Padrão: desligada.</string>
+    <string name="ingame_map_controller">Controle</string>
     <string name="ingame_cheat_extras_text">Assignment Ada e The Mercenaries estão desbloqueados (Professional também, como depois de terminar o jogo). O menu principal os mostra depois de reiniciar. O progresso desde o seu último save será perdido.</string>
     <string name="ingame_cheat_extras_later">Desbloqueados: Assignment Ada e The Mercenaries aparecem no menu principal após o próximo reinício.</string>
     <string name="ingame_cheat_extras_already">Já desbloqueados: Assignment Ada e The Mercenaries estão no menu principal.</string>
@@ -353,5 +354,7 @@
     <string name="ingame_laser_visibility_normal">Normal</string>
     <string name="ingame_laser_visibility_strong">Forte</string>
     <string name="ingame_laser_visibility_help">Visibilidade do laser: Normal é como no jogo. Forte desenha o feixe laser mais grosso e brilhante até o fim e o ponto com o triplo do tamanho, para que se vejam melhor. Funciona com o auxílio de mira Feixe laser e Ponto laser.</string>
+    <string name="ouya_reload_l1">Recarregar com L1</string>
+    <string name="ouya_reload_l1_help">Recarregar com L1 (controle): L1 sozinho recarrega a arma na mão sem erguê-la antes; num controle no estilo PS2, também L1 (botão 7). Onde o próprio jogo não recarregaria (pente cheio, sem munição, a faca), nada acontece. Padrão: ativado.</string>
     <string name="ouya_gentle_qte_help">QTEs mais suaves: no Professional, os eventos de botão dão tanto tempo e pedem tantos toques quanto no Normal; o dano e os inimigos continuam os do Professional.</string>
 </resources>
