@@ -1088,6 +1088,18 @@ Bildtests ohne Umgebungsvariable), `lintCoreDebug` 0 Fehler (185 Warnungen).
     ergab dieselben Bilder (die Chunks selbst unterscheiden sich zwischen zwei Läufen schon im selben Build, deshalb
     der Bildvergleich).
   - Nicht geprüft: auf einem Gerät (gezeichnet wird dasselbe, nur die Schlüssel sind andere).
+- **(4) RetroTouch 1.0.0-beta.14** (Projektinhaber 20.12.2026: „Anbei eine neue Version von RetroTouch, übernimm
+  diese als retrotouch.aar in CubeEvil4 und prüfe ob alles funktioniert.“; AAR des Inhabers, sha256 `18d05075…f6`,
+  abgelegt in `builds\update-1.3.7\retrotouch\`). Ersetzt `app/libs/retrotouch.aar` (beta.13 `af38675f…db`).
+  Geändert hat sich nur `RetroTouchView` (und seine innere Klasse `PointerState`): drei neue öffentliche Methoden
+  `setResetConfirmation(boolean)`, `isResetConfirmation()`, `setResetConfirmationTexts(frage, ok, abbrechen)`.
+  RESET im Editor fragt jetzt erst nach („Reset this layout to the game's default?“, OK / CANCEL); `resetToDefault()`
+  selbst fragt nicht (die App ruft es nicht auf). Die App lässt beides beim Standard der Bibliothek: Abfrage an,
+  englisch wie der übrige Editor. Klassenliste, `R.txt`, `proguard.txt`, `AndroidManifest.xml` und `META-INF/LICENSE`
+  gleich, die übrige öffentliche API von beta.13 und das Layoutformat 2 unverändert; `retrotouch-THIRD_PARTY_NOTICES.md`
+  bleibt. Geprüft: `testCoreDebugUnitTest` 321 Tests, 0 Fehler (16 übersprungen wie vorher; darunter `TouchStyleTest`
+  14, `TouchLayoutFileTest` 9 mit dem Laden gespeicherter Layouts, `TouchFrameTest` 11), `lintCoreDebug` 0 Fehler
+  (185 Warnungen wie vorher), `assembleCoreRelease` (unsigniert) gebaut. **Nicht geprüft:** auf einem Gerät.
 
 ## 1.3.6: Waffen mit 60 FPS, Handkanone, Laser (ab 19.12.2026, Branch `fix-136-waffe-laser` auf 1.3.5 = 978a390b)
 

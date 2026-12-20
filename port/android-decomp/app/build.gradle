@@ -234,5 +234,9 @@ dependencies {
     // BUMPER and TRIGGER with rotation, octagonal stick gates, icon colours apart from the label, filled and symbol
     // icons, labels on stick knobs, a D-pad of four buttons and labels centred on their ink. Drop-in: the beta.12
     // API and layout format 2 unchanged; notices unchanged (its own symbols and arrows are RetroTouch's, MIT).
+    // Now 1.0.0-beta.14 (20.12.2026, the project owner's AAR, sha256 18d05075...f6): the editor's RESET asks first
+    // (RetroTouchView.setResetConfirmation, on by default; setResetConfirmationTexts, English by default like the rest
+    // of the editor; the app keeps both defaults). Only RetroTouchView changed: three new public methods, the classes,
+    // R.txt, proguard.txt, its LICENSE, the layout format 2 and the beta.13 API as before; notices unchanged.
     implementation files('libs/retrotouch.aar')
 }
