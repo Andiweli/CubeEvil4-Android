@@ -39,6 +39,7 @@ extern cObjMgr ObjMgr;
 extern "C" int re4_dvd_inserted_disc(void);
 extern "C" int re4_valid_port_ptr(const void* p);
 extern "C" int re4_hud_off_now(void);       // runtime/health_bars.cpp (1.1.0)
+bool re4_hb_enemy(const cEm* e);            // runtime/health_bars.cpp: an enemy that gets a health bar
 
 namespace {
 
@@ -177,6 +178,17 @@ bool gameHides(cModel* m, u8 manager)
     return m->invisible_factor * m->invisible_factor2 == 0.0f;
 }
 
+// (1.3.8) A living enemy for the app's minimap (RE4_CORE_MODEL_ENEMY): the health bars' choice, life left, switched
+// visible (one that waits unseen for its entry is not told).
+bool livingEnemy(cModel* m, u8 manager)
+{
+    if (manager != 0 || m == (cModel*) pPL || m == (cModel*) pSUB || !(m->be_flag & 2)) {
+        return false;
+    }
+    const cEm* e = (const cEm*) m;
+    return re4_hb_enemy(e) && e->hp > 0;
+}
+
 void captureModel(Re4CoreSnapshot* s, cModel* m, u8 manager, u32 slot)
 {
     if (s->nModels >= RE4_CORE_MAX_MODELS) {
@@ -193,7 +205,7 @@ void captureModel(Re4CoreSnapshot* s, cModel* m, u8 manager, u32 slot)
     copy34(out.matrix, m->mat);
     out.scrollIndex = RE4_CORE_NO_SCROLL;
     out.scrollBlock = -1;
-    out.flags = gameHides(m, manager) ? RE4_CORE_MODEL_HIDDEN : 0;
+    out.flags = (gameHides(m, manager) ? RE4_CORE_MODEL_HIDDEN : 0) | (livingEnemy(m, manager) ? RE4_CORE_MODEL_ENEMY : 0);
     out.opacity = m->invisible_factor * m->invisible_factor2;
     out.zMode = m->z_mode;
     out.cullMode = m->CullMode;

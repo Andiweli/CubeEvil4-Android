@@ -1758,7 +1758,8 @@ public class CoreMenuLayoutTest {
         assertEquals(where, levels[i], CoreBridge.viewDistance(g));
         assertEquals(where + ": lit", lit[i], view.isSelected());
         String name = activity.getString(R.string.ingame_potato_view), value = activity.getString(labels[i]);
-        assertEquals(where + ": the name over the value", name + "\n" + value, view.getText().toString());
+        // (1.3.8: the star of the options that cost performance; TalkBack reads the name without it)
+        assertEquals(where + ": the name over the value", name + "*\n" + value, view.getText().toString());
         assertEquals(where + ": TalkBack reads both", name + ", " + value, view.getContentDescription().toString());
       }
       assertEquals(35, CoreBridge.VIEW_PERCENT[3]);
@@ -1980,6 +1981,85 @@ public class CoreMenuLayoutTest {
   private static View focusableOf(View v) {
     while (v != null && !v.isFocusable()) v = v.getParent() instanceof View ? (View) v.getParent() : null;
     return v;
+  }
+
+  /** 1.3.8 (wish of the project owner, 22.12.2026): the options that cost performance have a star after their name, and
+   *  each section with one ends with one footnote; no other option has a star, no other section a footnote. */
+  @Test public void costlyOptionsHaveAStarAndTheirSectionAFootnote() throws Exception {
+    try (var controller = Robolectric.buildActivity(Activity.class).create()) {
+      Activity activity = controller.get();
+      activity.getSharedPreferences(CoreActivity.GRAPHICS_PREFS, 0).edit().clear().apply();
+      CoreMenu menu = new CoreMenu(activity, null, false, 1920, 1080);
+      Method show = CoreMenu.class.getDeclaredMethod("showPage", int.class, boolean.class); show.setAccessible(true);
+      String note = activity.getString(R.string.ingame_cost_footnote);
+      assertTrue(note.startsWith(CoreMenu.STAR));
+      java.util.Set<String> costly = new java.util.HashSet<>(), found = new java.util.HashSet<>();
+      for (int id : CoreMenu.COSTS) costly.add(activity.getString(id));
+      // (the real-time shadows need a host, which this menu has not: their star is in RealtimeShadowsTest)
+      costly.remove(activity.getString(R.string.ingame_rt_shadows));
+      int notes = 0;
+      for (int page = 0; page <= 8; page++) {
+        show.invoke(menu, page, false);
+        ViewGroup body = (ViewGroup) field(menu, "body");
+        boolean starred = false, noted = false;
+        for (int i = 0; i < body.getChildCount(); i++) {
+          View child = body.getChildAt(i);
+          boolean heading = child.getClass().getSimpleName().equals("Heading");
+          if (heading) {
+            assertEquals("page " + page + ": the section before child " + i, starred, noted);
+            starred = noted = false;
+          }
+          java.util.List<Button> buttons = new java.util.ArrayList<>(); buttons(child, buttons);
+          for (Button b : buttons) {
+            String first = b.getText().toString().split("\n", 2)[0];
+            boolean star = first.endsWith(CoreMenu.STAR);
+            String name = star ? first.substring(0, first.length() - 1) : first;
+            if (star) { starred = true; found.add(name); assertFalse("the footnote is the section's end", noted); }
+            // (a tab or a plain button without a value is no option)
+            if (b.getText().toString().contains("\n")) assertEquals("page " + page + ": " + name, costly.contains(name), star);
+          }
+          if (hasText(child, note)) { assertFalse("one footnote a section", noted); noted = true; notes++; }
+        }
+        assertEquals("page " + page + ": the last section", starred, noted);
+      }
+      assertEquals("every costly option is somewhere in the menu", costly, found);
+      assertTrue("footnotes: " + notes, notes >= 4);
+    }
+  }
+
+  private static void buttons(View view, java.util.List<Button> out) {
+    if (view instanceof Button) out.add((Button) view);
+    if (view instanceof ViewGroup)
+      for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++) buttons(((ViewGroup) view).getChildAt(i), out);
+  }
+
+  /** 1.3.8 (wish of the project owner, 22.12.2026): the minimap's "Enemies", off by default, beside "Treasures and
+   *  items", only with the minimap on. */
+  @Test public void minimapEnemiesSwitchFollowsTheMinimap() throws Exception {
+    try (var controller = Robolectric.buildActivity(Activity.class).create()) {
+      Activity activity = controller.get();
+      android.content.SharedPreferences g = activity.getSharedPreferences(CoreActivity.GRAPHICS_PREFS, 0);
+      g.edit().clear().apply();
+      CoreMenu menu = new CoreMenu(activity, null, false, 1920, 1080);
+      Method show = CoreMenu.class.getDeclaredMethod("showPage", int.class, boolean.class); show.setAccessible(true);
+      show.invoke(menu, 1, false);  // DISPLAY
+      View root = (View) field(menu, "root");
+      Button minimap = findButton(root, activity.getString(R.string.ingame_minimap) + "\n");
+      Button enemies = findButton(root, activity.getString(R.string.ingame_minimap_enemies) + "\n");
+      Button items = findButton(root, activity.getString(R.string.ingame_minimap_pickups) + "\n");
+      assertNotNull(minimap); assertNotNull(enemies); assertNotNull(items);
+      assertSame("beside the treasures and items", items.getParent(), enemies.getParent());
+      assertFalse(enemies.isEnabled()); assertFalse(enemies.isSelected());
+      minimap.performClick();
+      assertTrue(enemies.isEnabled());
+      enemies.performClick();
+      assertTrue(enemies.isSelected()); assertTrue(g.getBoolean(CoreMenu.MINIMAP_ENEMIES, false));
+      enemies.performClick();
+      assertFalse(enemies.isSelected()); assertFalse(g.getBoolean(CoreMenu.MINIMAP_ENEMIES, true));
+      minimap.performClick();
+      assertFalse(enemies.isEnabled());
+      assertTrue(hasText(root, activity.getString(R.string.ingame_minimap_enemies_help)));
+    }
   }
 
   private static boolean hasText(View view, String text) {

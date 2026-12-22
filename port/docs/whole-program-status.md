@@ -1030,6 +1030,48 @@ Sprachpaket von rechts nach links, Regeln und Format in `sprachpakete.md` („Ar
   pixelgleich wie vorher. Die Speicherkarten-Frage beim Start bleibt englisch (wie beim Russischen). Nicht
   geprüft: Gerät, Disc 2, Ada/Söldner-Texte, Android-Import der ZIP.
 
+## 1.3.8: Stern bei Leistungsoptionen, Gegner auf der Minimap (ab 22.12.2026, Branch `update-138` auf 1.3.7 = 2a30c261)
+
+versionName 1.3.8, versionCode 153, Releasetext `port/android-decomp/docs/releases/v1.3.8.md`. Unter-Sitzung auf dem PC
+(Worktree `RE4-138`, WSL `~/re4-138`), nur lokal; Push und Tag nur auf Wort des Projektinhabers. Bilder
+`builds\update-1.3.8\`, Freigabe 22.12.2026: „Bei den Gegnern B. Sternchentext passt wie von dir vorgeschlagen.“
+Kern-Build nötig (Punkt 2: `port/whole/runtime`, kein Patch). Die OUYA hat ihren eigenen Zweig.
+
+- **(1) Stern bei den Optionen, die Leistung kosten** (Wunsch des Projektinhabers 22.12.2026: „markiere alle optionen im
+  ingame menu, die einfluss auf die leistung haben, mit einem "*" … am ende eines abschnitts … eine fußnote“). Regel
+  (`CoreMenu.COSTS`): einen Stern hat, was eingeschaltet oder höher gestellt dem Gerät mehr Arbeit macht: Auflösung,
+  Ausgabeauflösung, Hochskalierer, MSAA, FXAA, Texturfilter, Tiefenschärfe, Lens Flares, Bloom, Echtzeitschatten,
+  GameCube-TV-Filter, Retro-Pixel-Filter, Nachschärfen, CRT, Farbe; Potato-Modus (Wetter, Spezialeffekte, Partikel,
+  Schatten & Licht, Sichtweite); 60 FPS; Mehr Gegner, Blutiger Modus; HD-Texturen. Keinen: was nur ein Aussehen ohne
+  Kosten wählt (Fokus, Stärke, Blood Mist, Seitenränder, Minimap, HUD, Menüschrift), was entlasten soll (Frame-Skip,
+  Leistungskerne, Zusammenfassen, Ringpuffer, Bandbreite, Takt halten, gleichmäßige Bilder) und der Renderer (welcher
+  schneller ist, hängt vom Gerät ab). Die Fußnote (`ingame_cost_footnote`, 11 Sprachen: „* Kostet Leistung: kann das
+  Spiel auf schwächeren Geräten verlangsamen.“) setzt `footnote()` von selbst an das Ende jedes Abschnitts mit einem
+  Stern (vor die nächste Überschrift bzw. das Seitenende). **Eine neue Option mit Kosten kommt nur in `COSTS`.** Der
+  Stern steht nur im sichtbaren Text; Vorlesen und `ArrowSelector.nameText()` nennen den Namen ohne ihn. Die Auswahl
+  folgt der Arbeitsweise der Optionen, sie ist nicht auf Geräten gemessen.
+- **(2) Gegner auf der Minimap** (Wunsch des Projektinhabers 22.12.2026; aus zwei Bildern B gewählt, der Pfeil; A war ein
+  Punkt). Schalter „Gegner“ (Anzeige, Optional, neben „Schätze und Items“; Minimap jetzt über die ganze Breite
+  darüber), Pref `minimapEnemies`, ab Werk aus, nur mit eingeschalteter Minimap. Der Kern markiert im Bildzustand, den die
+  App ohnehin mit jedem Bild bekommt, die lebenden Gegner (`re4_core.h` `RE4_CORE_MODEL_ENEMY`, gesetzt in
+  `core_bridge.cpp` `livingEnemy`): die Auswahl der Lebensbalken (`re4_hb_enemy`, also ohne Händler, auch nicht in seiner
+  Ganado-Form, ohne Tiere, Fallen, Fahrzeuge), Leben über 0, sichtbar geschaltet (`be_flag` Bit 1), nicht Spieler oder
+  Begleiter. Keine zusätzliche Abfrage an den Kern; ein älterer Kern markiert keine. Gezeichnet in `core_mode.cpp`
+  `minimapBuild` mit `re4mm::EnemyArrows` (`minimap_view.h`): roter Pfeil in Blickrichtung, etwas kleiner als der des
+  Spielers, andere Stockwerke blasser wie bei den Schätzen, ohne Richtung ein Punkt. Gegner, die noch regungslos
+  warten (z. B. Rüstungen), erscheinen schon.
+  - Prüfschalter: `RE4_TEST_MINIMAP` schreibt zusätzlich Zeilen `enemy x z höhe fx fz id`; `minimap_check --enemies` prüft
+    Platz und Richtung der Pfeile (6 Fälle).
+  - PC (i686 -O2, Debug-Discs): 55 Räume angespielt, in 28 davon Gegner gemeldet, kein Absturz; r11c Händler (Ganado-Form)
+    und Begleitung nicht gemeldet, r10f ebenso der Händler nicht; r111 mit One-Hit-Kill geschossen: sobald sein Leben 0 ist,
+    fällt der Gegner aus der Liste (8 → 7, zwei Läufe). Bilder aus r111, r10c, r20d mit `gx_chunk_render`
+    (nur in WSL um die Minimap ergänzt): Pfeile passen zu den Figuren im Bild.
+- **Geprüft:** `testCoreDebugUnitTest` 327 Tests, 0 Fehler (17 übersprungen: Bildtests), `lintCoreDebug` 0 Fehler (185 Warnungen wie vorher), App-Teil (arm64-v8a, armeabi-v7a) übersetzt,
+  `check_translations.py` 807 Texte ok, `whole_build.sh i686 x86_64` (`RE4_OPT=2`) 0 Bauschritte fehlgeschlagen, alle eingebauten Prüfungen ok. Neue Tests:
+  `CoreMenuLayoutTest.costlyOptionsHaveAStarAndTheirSectionAFootnote` (alle Seiten: Stern nur bei `COSTS`, genau eine
+  Fußnote am Ende jedes Abschnitts mit Stern) und `minimapEnemiesSwitchFollowsTheMinimap`. **Nicht geprüft:** auf einem
+  Gerät (Bild, Leistung), EU-Discs mit den Gegnern auf der Minimap.
+
 ## 1.3.7: Ideen aus der Fork-Prüfung (ab 19.12.2026, Branch `fix-137` auf 1.3.6 = 712ef825)
 
 Wort des Projektinhabers 19.12.2026 nach der Fork-Prüfung (`reports\fork-checks\summary-2026-12-19.md`):

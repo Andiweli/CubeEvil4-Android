@@ -176,6 +176,61 @@ inline void PickupDots(const float *picks, int n, const Pose &p, float radius, i
   }
 }
 
+// 1.3.8 (the project owner, 22.12.2026: enemies on the minimap beside the items and treasures; from the pictures the
+// arrow, not a dot): the living enemies (Re4CoreModel::flags RE4_CORE_MODEL_ENEMY: x, z, height and the way each one
+// faces, 5 floats each), placed, left out and faded by storey as PickupDots does. A red arrow that points where the
+// enemy looks (up on the map: the way the player faces), the player's own a little smaller, with a dark rim; an enemy
+// without a direction (lying flat) is a dot. Triangles only, the same on every GPU.
+inline void EnemyArrows(const float *enemies, int n, const Pose &p, float radius, std::vector<float> &tris) {
+  const float rx = -p.fz, rz = p.fx;
+  const float inv = 1.0f / radius;
+  static const float red[3] = {1.0f, 0.22f, 0.16f}, dark[3] = {0.0f, 0.0f, 0.0f};
+  auto put = [&](float x, float y, const float *c, float a) {
+    tris.insert(tris.end(), {x, y, c[0], c[1], c[2], a});
+  };
+  const int kSides = 12;
+  for (int i = 0; i < n; i++) {
+    const float *e = enemies + i * 5;
+    const float x = ((e[0] - p.x) * rx + (e[1] - p.z) * rz) * inv, y = ((e[0] - p.x) * p.fx + (e[1] - p.z) * p.fz) * inv;
+    // (0.1: the whole arrow stays inside the ring whichever way it points)
+    const float r = 0.1f;
+    if (x * x + y * y > (0.97f - r) * (0.97f - r))
+      continue;
+    const float dh = std::fabs(e[2] - p.y);
+    if (dh > 5000.0f)
+      continue;
+    const float alpha = dh <= 600.0f ? 1.0f : std::fmax(0.3f, 1.0f - (dh - 600.0f) / 3200.0f);
+    // where it looks, in the map's square
+    float ux = e[3] * rx + e[4] * rz, uy = e[3] * p.fx + e[4] * p.fz;
+    const float len = std::sqrt(ux * ux + uy * uy);
+    // first larger and dark (the rim), then red
+    for (int pass = 0; pass < 2; pass++) {
+      const float a = pass == 0 ? 0.6f * alpha : alpha;
+      const float *c = pass == 0 ? dark : red;
+      if (len > 0.2f) {
+        // the player's arrow, smaller: the tip, two corners and the notch between them
+        const float s = pass == 0 ? 1.45f : 1.0f, vx = ux / len, vy = uy / len;
+        const float tip = 0.085f * s, back = 0.06f * s, side = 0.056f * s, notch = 0.026f * s;
+        const float tx = x + vx * tip, ty = y + vy * tip, nx = x - vx * notch, ny = y - vy * notch;
+        put(tx, ty, c, a);
+        put(x - vx * back - vy * side, y - vy * back + vx * side, c, a);
+        put(nx, ny, c, a);
+        put(tx, ty, c, a);
+        put(nx, ny, c, a);
+        put(x - vx * back + vy * side, y - vy * back - vx * side, c, a);
+        continue;
+      }
+      const float rr = pass == 0 ? 0.07f : 0.05f;
+      for (int k = 0; k < kSides; k++) {
+        const float a0 = 6.2831853f * k / kSides, a1 = 6.2831853f * (k + 1) / kSides;
+        put(x, y, c, a);
+        put(x + std::cos(a0) * rr, y + std::sin(a0) * rr, c, a);
+        put(x + std::cos(a1) * rr, y + std::sin(a1) * rr, c, a);
+      }
+    }
+  }
+}
+
 // How far the map reaches (world units to its edge) for a room: 30 % of its longer side, at least 10 m (a
 // corridor, a hut), at most 24 m (the village, the halls of the castle: 12 m showed one wall there).
 inline float RoomRadius(const float *edges, int n) {

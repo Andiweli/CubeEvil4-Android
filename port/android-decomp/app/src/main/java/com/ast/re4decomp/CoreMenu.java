@@ -43,6 +43,8 @@ import java.util.Locale;
 final class CoreMenu extends Dialog {
   /** The minimap's "Treasures and items" (1.1.6, graphics settings): 0 off, 1 on, 2 with the hidden ones. */
   static final String MINIMAP_PICKUPS = "minimapPickups";
+  /** (1.3.8) The minimap's "Enemies" (graphics settings, off by default; CoreBridge.setMinimapEnemies). */
+  static final String MINIMAP_ENEMIES = "minimapEnemies";
   // (1.3.0) the minimap's place (0 bottom left, 1 top left, 2 top right) and size (0 small, 1 medium, 2 large)
   static final String MINIMAP_PLACE = "minimapPlace", MINIMAP_SIZE = "minimapSize";
   interface Host {
@@ -452,9 +454,37 @@ final class CoreMenu extends Dialog {
     LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1));
     lp.setMargins(0, dp(10), 0, dp(8)); parent.addView(v, lp);
   }
+  /** (1.3.8, wish of the project owner, 22.12.2026) The options that cost performance: switched on or set higher they
+   *  give the phone more to do (each picture's pixels, a pass over it, more things to draw or to load), so their name
+   *  has a star and their section a footnote (footnote()). Not the ones that only choose a look at no cost (the focus,
+   *  Blood Mist, side edges, the minimap), nor the ones made to help (frame skip, performance cores, merged draws). */
+  static final java.util.Set<Integer> COSTS = java.util.Collections.unmodifiableSet(new java.util.HashSet<>(
+      java.util.Arrays.asList(R.string.ingame_resolution, R.string.ingame_output_res, R.string.ingame_upscaler,
+          R.string.ingame_aa_msaa, R.string.ingame_aa_fxaa, R.string.ingame_texture_filter, R.string.ingame_dof,
+          R.string.ingame_flares, R.string.ingame_bloom, R.string.ingame_rt_shadows, R.string.ingame_tv_filter,
+          R.string.ingame_psx, R.string.ingame_sharpen, R.string.ingame_crt, R.string.ingame_colour,
+          R.string.ingame_potato_weather, R.string.ingame_potato_special, R.string.ingame_potato_particles,
+          R.string.ingame_potato_shadows, R.string.ingame_potato_view, R.string.ingame_smooth60,
+          R.string.ingame_more_enemies, R.string.ingame_cheat_bloody, R.string.ingame_hd_textures)));
+  static final String STAR = "*";
+  /** The section being built has a star (its footnote comes at its end). */
+  private boolean starred;
+  /** An option's name on its cell: with the star when it costs performance. */
+  private String name(int id) {
+    if (!COSTS.contains(id)) return s(id);
+    starred = true;
+    return s(id) + STAR;
+  }
+  /** The star's footnote at the end of a section that has one: before the next heading and at the page's end. */
+  private void footnote() {
+    if (!starred) return;
+    starred = false;
+    help(R.string.ingame_cost_footnote);
+  }
   /** A section's heading with a faint line to its right up to the end of the row, so the sections stand
    *  apart (wish of the project owner, 05.11.2026); the line is the separators' colour, centred on the text. */
   private void heading(int id) {
+    footnote();
     LinearLayout line = new Heading(getContext());
     // the text and the line within the buttons' grid: the text starts where the buttons and the row labels
     // start, the line ends where the buttons end (wish of the project owner, 05.11.2026: one left edge)
@@ -553,6 +583,7 @@ final class CoreMenu extends Dialog {
                                  ArrowSelector.Listener changed) {
     ArrowSelector a = new ArrowSelector(getContext(), name == 0 ? null : s(name), labels, index, def);
     style(a); a.finishLook(); a.setListener(changed);
+    if (COSTS.contains(name)) { starred = true; a.setMark(STAR); }
     // lit as an "On" switch while the value is not the off one (the project owner, 21.11.2026: Off, None; Standard of
     // "Stack items" and Normal of the costumes, the cheats' off)
     String[] off = {s(R.string.ingame_off), s(R.string.ingame_view_very_short), s(R.string.ingame_particles_none),
@@ -795,7 +826,7 @@ final class CoreMenu extends Dialog {
   /** "Name · value" on a button that moves through its values with each press, lit while not off. */
   private void valueLabel(Button b, int name, int value, boolean on) {
     b.setSelected(on);
-    b.setText(twoLines(s(name), s(value)));
+    b.setText(twoLines(name(name), s(value)));
     b.setContentDescription(getContext().getString(R.string.ingame_toggle_value, s(name), s(value)));
   }
   /** "View distance · Normal" and its eyes after the text (the project owner, 15.11.2026): 4 Far, 3 Normal, 2 Medium,
@@ -961,7 +992,7 @@ final class CoreMenu extends Dialog {
   }
   private void toggleLabel(Button b, int label, boolean on) {
     b.setSelected(on);
-    b.setText(twoLines(s(label), s(on ? R.string.ingame_on : R.string.ingame_off)));
+    b.setText(twoLines(name(label), s(on ? R.string.ingame_on : R.string.ingame_off)));
     b.setContentDescription(getContext().getString(R.string.ingame_toggle_value, s(label),
         s(on ? R.string.ingame_on : R.string.ingame_off)));
   }
@@ -981,7 +1012,7 @@ final class CoreMenu extends Dialog {
   private void showPage(int next, boolean focus) {
     if (working) return;
     scrollY[page] = scroll.getScrollY(); page = next; ++requestSerial;
-    body.removeAllViews(); graphicsLine = null; above60Hint = null; sideEdgesCell = null; laserVisibilityCell = null; cardLine = null; exportAll = null; cheatStatus = null;
+    body.removeAllViews(); starred = false; graphicsLine = null; above60Hint = null; sideEdgesCell = null; laserVisibilityCell = null; cardLine = null; exportAll = null; cheatStatus = null;
     achvCheatLine = null; main.removeCallbacks(achvCheatWatch);
     hdStatus = null; hdImport = null;
     bindingButtons = null; controllerButton = null; mapStatus = null;
@@ -1010,6 +1041,7 @@ final class CoreMenu extends Dialog {
     else if (page == CHEATS) cheats(); else if (page == CONTROLLER) controller();
     else if (page == ACHIEVEMENTS) achievements();
     else management();
+    footnote();
     separator(body);
     TextView footer = text(s(R.string.ingame_navigation), 14, false);
     footer.setPadding(dp(MenuLayout.GAP), dp(8), dp(MenuLayout.GAP), 0); body.addView(footer);
@@ -1637,23 +1669,30 @@ final class CoreMenu extends Dialog {
     heading(R.string.ingame_optional_features);
     // the current room's outline at the bottom left, turning with the player (wish of the project owner, 04.11.2026)
     // (1.1.0, the project owner's third menu round, 21.11.2026) minimap | photo mode on top, the Information HUD under
-    // them with "Skip intro" beside it
+    // them with "Skip intro" beside it; since 1.3.8 the minimap over the whole width, under it what it shows (treasures
+    // and items | enemies), then its position | size
     // (the fourth menu round) the side label "Features", the heading "Optional"
     LinearLayout features = labelledOptions(R.string.ingame_side_features);
     MenuLayout.Buttons topRow = buttonsRow(features);
-    final ArrowSelector[] pickups = new ArrowSelector[3];
+    final Button[] pickups = new Button[4];
     toggle(topRow, R.string.ingame_minimap, graphics.getBoolean("minimap", false), on -> {
       graphics.edit().putBoolean("minimap", on).apply(); CoreBridge.setMinimap(on);
-      for (ArrowSelector a : pickups) if (a != null) a.setEnabled(on);
+      for (Button a : pickups) if (a != null) a.setEnabled(on);
     });
     // the minimap's "Treasures and items" beside it (1.1.6, wish of the project owner: treasures gold, items blue; the
     // project owner's layout: minimap | treasures and items, photo mode wide under them): Off, On, With hidden (closed
     // chests, crates, enemies); only with the minimap on
     int pickNow = Math.max(0, Math.min(2, graphics.getInt(MINIMAP_PICKUPS, 0)));
-    pickups[0] = selector(topRow, R.string.ingame_minimap_pickups, new String[] {s(R.string.ingame_off),
+    MenuLayout.Buttons showsRow = buttonsRow(features);
+    pickups[0] = selector(showsRow, R.string.ingame_minimap_pickups, new String[] {s(R.string.ingame_off),
         s(R.string.ingame_on), s(R.string.ingame_minimap_pickups_hidden)}, pickNow, 0, mode -> {
           graphics.edit().putInt(MINIMAP_PICKUPS, mode).apply(); CoreBridge.setMinimapPickups(mode);
         });
+    // (1.3.8, wish of the project owner, 22.12.2026) beside it "Enemies": the living enemies as red arrows; only with the
+    // minimap on
+    pickups[3] = toggle(showsRow, R.string.ingame_minimap_enemies, graphics.getBoolean(MINIMAP_ENEMIES, false), on -> {
+      graphics.edit().putBoolean(MINIMAP_ENEMIES, on).apply(); CoreBridge.setMinimapEnemies(on);
+    });
     // (1.3.0, the project owner's decision 11.12.2026: three fixed places, three sizes) the minimap's place and size
     // under it: Bottom left (as always), Top left, Top right; Small, Medium (as always), Large; only with the minimap on
     MenuLayout.Buttons placeRow = buttonsRow(features);
@@ -1667,7 +1706,7 @@ final class CoreMenu extends Dialog {
           graphics.edit().putInt(MINIMAP_SIZE, size).apply();
           CoreBridge.setMinimapPlace(minimapPlace(graphics), size);
         });
-    for (ArrowSelector a : pickups) a.setEnabled(graphics.getBoolean("minimap", false));
+    for (Button a : pickups) a.setEnabled(graphics.getBoolean("minimap", false));
     // "Photo mode" (1.1.0, wish of the project owner, 19.11.2026): L3, the keyboard's P or this menu's button freeze the
     // game and free the camera (PhotoMode); since 1.1.6 the wide button under the minimap's row
     MenuLayout.Buttons photoRow = buttonsRow(features);
@@ -1713,6 +1752,7 @@ final class CoreMenu extends Dialog {
     parts.setVisibility(fpsNow != 0 ? View.VISIBLE : View.GONE);
     hudHelp.setVisibility(fpsNow != 0 ? View.VISIBLE : View.GONE);
     help(R.string.ingame_minimap_pickups_help);
+    help(R.string.ingame_minimap_enemies_help);
     help(R.string.ingame_minimap_place_help);
     help(R.string.ingame_skip_intro_help);
     help(R.string.ingame_photo_mode_help);

@@ -327,6 +327,9 @@ public final class CoreBridge {
   /** The minimap's "Treasures and items" (1.1.6, Display): 0 off, 1 the room's treasures (gold), items (blue) and blue
    *  medallions, 2 also those hidden in closed chests, crates and enemies (rings; runtime/minimap.cpp). */
   public static native void setMinimapPickups(int mode);
+  /** The minimap's "Enemies" (1.3.8, Display, off by default): the living enemies as red arrows (minimap_view.h
+   *  re4mm::EnemyArrows), told by the core with every picture (re4_core.h RE4_CORE_MODEL_ENEMY). */
+  public static native void setMinimapEnemies(boolean on);
   /** The minimap's place and size (1.3.0, the project owner's decision 11.12.2026; minimap_view.h re4mm::Place):
    *  place 0 bottom left (as always), 1 top left, 2 top right; size 0 small, 1 medium (as always), 2 large. */
   public static native void setMinimapPlace(int place, int size);

@@ -73,6 +73,8 @@
     <string name="ingame_size_large">Besar</string>
     <string name="ingame_minimap_place_help">Posisi dan ukuran peta mini: letak peta mini dan seberapa besar. Di atas, peta turun ke bawah HUD informasi jika keduanya akan bertumpuk.</string>
     <string name="ingame_minimap_pickups_help">Harta dan item: minimap menampilkan harta ruangan sebagai titik emas, item lain (amunisi, herba, uang, kunci) sebagai titik biru, dan medali biru sebagai cincin biru; titik hilang begitu kamu mengambilnya. Dengan tersembunyi: juga yang masih ada di peti tertutup, kotak dan tong yang belum pecah, atau dibawa musuh, sebagai kotak cokelat kecil dengan titik emas atau biru. Hanya saat minimap aktif.</string>
+    <string name="ingame_minimap_enemies">Musuh</string>
+    <string name="ingame_minimap_enemies_help">Musuh: minimap menampilkan musuh yang masih hidup di ruangan sebagai panah merah yang menunjuk ke arah pandangannya; panah hilang saat musuh mati. Pedagang, hewan, dan jebakan tidak ditampilkan. Hanya saat minimap aktif.</string>
     <string name="ingame_flares">Pantulan lensa (lens flare)</string>
     <string name="ingame_flares_lens">Lens flare</string>
     <string name="ingame_flares_both">Halo + lens flare</string>
@@ -374,6 +376,7 @@
     <string name="ingame_psx">Filter piksel retro</string>
     <string name="ingame_filter">Filter</string>
     <string name="ingame_filter_help">Filter mengubah tampilan seluruh gambar dan dapat digabungkan.</string>
+    <string name="ingame_cost_footnote">* Memengaruhi performa: bisa memperlambat game di perangkat yang lebih lemah.</string>
     <string name="ingame_sharpen">Penajaman</string>
     <string name="ingame_sharpen_help">Penajaman mengembalikan detail tekstur yang menjadi lembut saat gambar diperbesar (terutama pada format lebar). Video tetap seperti aslinya.</string>
     <string name="ingame_crt">CRT</string>

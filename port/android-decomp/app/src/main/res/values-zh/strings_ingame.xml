@@ -73,6 +73,8 @@
     <string name="ingame_size_large">大</string>
     <string name="ingame_minimap_place_help">小地图位置和大小：小地图显示的位置和尺寸。在上方时，若与信息 HUD 重叠，小地图会移到信息 HUD 下方。</string>
     <string name="ingame_minimap_pickups_help">宝物和物品：小地图以金色圆点显示房间内的宝物，以蓝色圆点显示其他物品（弹药、草药、金钱、钥匙），以蓝色圆环显示蓝色徽章；拾取后圆点消失。含隐藏：也以带金色或蓝色圆点的棕色小方块显示仍在关闭的宝箱、未打破的木箱和木桶中或敌人携带的物品。仅在小地图开启时有效。</string>
+    <string name="ingame_minimap_enemies">敌人</string>
+    <string name="ingame_minimap_enemies_help">敌人：小地图以红色箭头显示房间内存活的敌人，箭头指向其面朝的方向；敌人死亡后箭头消失。不显示商人、动物和陷阱。仅在小地图开启时有效。</string>
     <string name="ingame_flares">镜头光晕</string>
     <string name="ingame_flares_lens">镜头光晕</string>
     <string name="ingame_flares_both">光环 + 镜头光晕</string>
@@ -375,6 +377,7 @@
     <string name="ingame_psx">复古像素滤镜</string>
     <string name="ingame_filter">滤镜</string>
     <string name="ingame_filter_help">滤镜会改变整个画面的外观，可以同时开启。</string>
+    <string name="ingame_cost_footnote">* 影响性能：在性能较弱的设备上可能会使游戏变慢。</string>
     <string name="ingame_sharpen">锐化</string>
     <string name="ingame_sharpen_help">锐化可找回画面放大时变得模糊的纹理细节（尤其是宽屏格式）。影片保持不变。</string>
     <string name="ingame_crt">CRT</string>

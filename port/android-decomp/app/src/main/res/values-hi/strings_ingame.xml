@@ -72,6 +72,8 @@
     <string name="ingame_size_large">बड़ा</string>
     <string name="ingame_minimap_place_help">मिनी-मैप की जगह और आकार: मिनी-मैप कहाँ दिखे और कितना बड़ा हो। ऊपर रखने पर, जहाँ यह जानकारी HUD से टकराए, वहाँ यह उसके नीचे खिसक जाता है।</string>
     <string name="ingame_minimap_pickups_help">ख़ज़ाने और आइटम: मिनीमैप कमरे के ख़ज़ानों को सुनहरे बिंदुओं, बाकी आइटम (गोला-बारूद, जड़ी-बूटियाँ, पैसे, चाबियाँ) को नीले बिंदुओं और नीले पदकों को नीले छल्लों के रूप में दिखाता है; उठाते ही बिंदु गायब हो जाता है। छिपे हुए भी: बंद संदूकों, बिना टूटे बक्सों और ड्रमों में या दुश्मनों के पास जो अभी बाकी है, वह भी सुनहरे या नीले बिंदु वाले छोटे भूरे वर्गों के रूप में। सिर्फ़ मिनीमैप चालू होने पर।</string>
+    <string name="ingame_minimap_enemies">दुश्मन</string>
+    <string name="ingame_minimap_enemies_help">दुश्मन: मिनीमैप कमरे के ज़िंदा दुश्मनों को लाल तीरों के रूप में दिखाता है, जो उनके देखने की दिशा बताते हैं; दुश्मन के मरते ही तीर गायब हो जाता है। व्यापारी, जानवर और जाल नहीं दिखते। सिर्फ़ मिनीमैप चालू होने पर।</string>
     <string name="ingame_flares">लेंस फ़्लेयर</string>
     <string name="ingame_flares_lens">लेंस फ़्लेयर</string>
     <string name="ingame_flares_both">हेलो + लेंस फ़्लेयर</string>
@@ -377,6 +379,7 @@
     <string name="ingame_psx">रेट्रो पिक्सेल फ़िल्टर</string>
     <string name="ingame_filter">फ़िल्टर</string>
     <string name="ingame_filter_help">फ़िल्टर पूरी तस्वीर का रूप बदलते हैं और साथ में चालू किए जा सकते हैं।</string>
+    <string name="ingame_cost_footnote">* परफ़ॉर्मेंस पर असर: कमज़ोर डिवाइस पर गेम धीमा हो सकता है।</string>
     <string name="ingame_sharpen">शार्पन</string>
     <string name="ingame_sharpen_help">शार्पन टेक्सचर के वे डिटेल वापस लाता है जो तस्वीर बड़ी करने पर धुंधले हो जाते हैं (खासकर चौड़े फ़ॉर्मैट में)। वीडियो जैसे हैं वैसे ही रहते हैं।</string>
     <string name="ingame_crt">CRT</string>

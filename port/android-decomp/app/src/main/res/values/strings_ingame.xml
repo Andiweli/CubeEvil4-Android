@@ -81,6 +81,8 @@
     <string name="ingame_size_large">Large</string>
     <string name="ingame_minimap_place_help">Minimap position and size: where the minimap sits and how big it is. At the top it moves down below the Information HUD where the two would meet.</string>
     <string name="ingame_minimap_pickups_help">Treasures and items: the minimap shows the room\'s treasures as gold dots, other items (ammo, herbs, money, keys) as blue dots and the blue medallions as blue rings; a dot goes once you pick it up. With hidden: also what still waits in closed chests, unbroken crates and barrels or is carried by enemies, as small brown squares with a gold or blue dot. Only with the minimap on.</string>
+    <string name="ingame_minimap_enemies">Enemies</string>
+    <string name="ingame_minimap_enemies_help">Enemies: the minimap shows the room\'s living enemies as red arrows that point where each one looks; an arrow goes when the enemy dies. The merchant, animals and traps are not shown. Only with the minimap on.</string>
     <string name="ingame_flares">Lens flares</string>
     <string name="ingame_flares_lens">Lens flares</string>
     <string name="ingame_flares_both">Halos + lens flares</string>
@@ -395,6 +397,7 @@
     <string name="ingame_psx">Retro pixel filter</string>
     <string name="ingame_filter">Filter</string>
     <string name="ingame_filter_help">Filters change the look of the whole picture and can be combined.</string>
+    <string name="ingame_cost_footnote">* Costs performance: can slow the game down on weaker devices.</string>
     <string name="ingame_sharpen">Sharpen</string>
     <string name="ingame_sharpen_help">Sharpen brings back texture detail that gets soft when the picture is enlarged (mostly in the wide formats). Movies stay as they are.</string>
     <string name="ingame_crt">CRT</string>

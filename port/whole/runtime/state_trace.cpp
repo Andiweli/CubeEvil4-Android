@@ -334,6 +334,7 @@
 #include "emdoor.h"
 #include "pl_body.h"
 #include "re4_instant.h"
+#include "re4_core.h"
 extern "C" unsigned re4_instant_game_why(void);  // instant_game.cpp, for these checks
 extern "C" int re4_core_room_outline(float* out, int maxEdges, unsigned* info);  // minimap.cpp
 extern "C" int re4_core_room_pickups(float* out, int max, unsigned* info);        // minimap.cpp (1.1.6)
@@ -2647,6 +2648,18 @@ void frame(unsigned n)
             const int np = re4_core_room_pickups(picks, 160, pinfo);
             for (int i = 0; i < np; i++)
                 fprintf(f, "pick %.1f %.1f %.1f %d\n", picks[i * 4], picks[i * 4 + 1], picks[i * 4 + 2], (int) picks[i * 4 + 3]);
+            // 1.3.8: the living enemies as the app gets them (the frame's snapshot, RE4_CORE_MODEL_ENEMY), as
+            // "enemy x z height fx fz id" lines
+            static Re4CoreSnapshot* snap = (Re4CoreSnapshot*) malloc(sizeof(Re4CoreSnapshot));
+            if (snap) {
+                re4_bridge_capture(snap);
+                for (unsigned i = 0; i < snap->nModels; i++) {
+                    const Re4CoreModel& e = snap->models[i];
+                    if (e.flags & RE4_CORE_MODEL_ENEMY)
+                        fprintf(f, "enemy %.1f %.1f %.1f %.4f %.4f %u\n", e.matrix[3], e.matrix[11], e.matrix[7], e.matrix[2],
+                                e.matrix[10], (unsigned) e.id);
+                }
+            }
             fclose(f);
         }
         re4_log("run: minimap of r%03x (outline %u): %d edges, player at (%.0f %.0f %.0f) -> %s", info[1], info[0],

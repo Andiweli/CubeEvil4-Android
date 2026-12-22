@@ -746,6 +746,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       CoreBridge.setViewDistance(CoreBridge.VIEW_PERCENT[CoreBridge.viewDistance(g)]);
       CoreBridge.setMinimap(g.getBoolean("minimap", false));
       CoreBridge.setMinimapPickups(g.getInt(CoreMenu.MINIMAP_PICKUPS, 0));
+      CoreBridge.setMinimapEnemies(g.getBoolean(CoreMenu.MINIMAP_ENEMIES, false));
       CoreBridge.setMinimapPlace(CoreMenu.minimapPlace(g), CoreMenu.minimapSize(g));
       CoreBridge.setLaserColour(laserSight(getSharedPreferences(INPUT_PREFS, MODE_PRIVATE)));
       CoreBridge.setMerge(g.getBoolean("mergeDraws", false));

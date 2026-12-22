@@ -72,6 +72,8 @@
     <string name="ingame_size_large">Grande</string>
     <string name="ingame_minimap_place_help">Posición y tamaño del minimapa: dónde se coloca el minimapa y lo grande que es. Arriba baja por debajo del HUD de información si ambos se tocarían.</string>
     <string name="ingame_minimap_pickups_help">Tesoros y objetos: el minimapa muestra los tesoros de la sala como puntos dorados, los demás objetos (munición, hierbas, dinero, llaves) como puntos azules y los medallones azules como anillos azules; un punto desaparece al recogerlo. Con ocultos: también lo que aún espera en cofres cerrados, cajas y barriles sin romper o llevan los enemigos, como pequeños cuadrados marrones con un punto dorado o azul. Solo con el minimapa activado.</string>
+    <string name="ingame_minimap_enemies">Enemigos</string>
+    <string name="ingame_minimap_enemies_help">Enemigos: el minimapa muestra los enemigos vivos de la sala como flechas rojas que apuntan hacia donde miran; una flecha desaparece cuando el enemigo muere. El comerciante, los animales y las trampas no se muestran. Solo con el minimapa activado.</string>
     <string name="ingame_flares">Destellos de lente</string>
     <string name="ingame_flares_lens">Destellos de lente</string>
     <string name="ingame_flares_both">Halos + destellos</string>
@@ -380,6 +382,7 @@
     <string name="ingame_psx">Filtro de píxeles retro</string>
     <string name="ingame_filter">Filtros</string>
     <string name="ingame_filter_help">Los filtros cambian el aspecto de toda la imagen y se pueden combinar.</string>
+    <string name="ingame_cost_footnote">* Consume rendimiento: puede ralentizar el juego en dispositivos menos potentes.</string>
     <string name="ingame_sharpen">Nitidez</string>
     <string name="ingame_sharpen_help">Nitidez recupera el detalle de las texturas que se suaviza al ampliar la imagen (sobre todo en los formatos panorámicos). Los vídeos no cambian.</string>
     <string name="ingame_crt">CRT</string>

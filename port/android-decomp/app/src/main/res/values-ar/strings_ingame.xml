@@ -76,6 +76,8 @@
     <string name="ingame_size_large">كبير</string>
     <string name="ingame_minimap_place_help">موضع الخريطة المصغرة وحجمها: مكان الخريطة المصغرة ومدى كبرها. في الأعلى تنزل أسفل HUD المعلومات حيث سيتداخلان.</string>
     <string name="ingame_minimap_pickups_help">الكنوز والعناصر: تعرض الخريطة المصغرة كنوز الغرفة كنقاط ذهبية، والعناصر الأخرى (الذخيرة، الأعشاب، المال، المفاتيح) كنقاط زرقاء، والميداليات الزرقاء كحلقات زرقاء؛ تختفي النقطة عند التقاطها. مع المخفية: يظهر أيضًا ما لا يزال في الصناديق المغلقة والصناديق والبراميل غير المكسورة أو مع الأعداء، كمربعات بنية صغيرة بنقطة ذهبية أو زرقاء. فقط عند تشغيل الخريطة المصغرة.</string>
+    <string name="ingame_minimap_enemies">الأعداء</string>
+    <string name="ingame_minimap_enemies_help">الأعداء: تعرض الخريطة المصغرة أعداء الغرفة الأحياء كأسهم حمراء تشير إلى اتجاه نظرهم؛ يختفي السهم عند موت العدو. لا يظهر التاجر والحيوانات والفخاخ. فقط عند تشغيل الخريطة المصغرة.</string>
     <string name="ingame_flares">وهج العدسة</string>
     <string name="ingame_flares_lens">وهج العدسة</string>
     <string name="ingame_flares_both">هالات + وهج العدسة</string>
@@ -394,6 +396,7 @@
     <string name="ingame_psx">مرشّح البكسل الكلاسيكي</string>
     <string name="ingame_filter">المرشّحات</string>
     <string name="ingame_filter_help">تغيّر المرشّحات مظهر الصورة كلها ويمكن الجمع بينها.</string>
+    <string name="ingame_cost_footnote">* يؤثر على الأداء: قد يبطئ اللعبة على الأجهزة الأضعف.</string>
     <string name="ingame_sharpen">زيادة الحدة</string>
     <string name="ingame_sharpen_help">تعيد زيادة الحدة تفاصيل الخامات التي تصبح ناعمة عند تكبير الصورة (خاصة في التنسيقات العريضة). تبقى مقاطع الفيديو كما هي.</string>
     <string name="ingame_crt">شاشة CRT</string>

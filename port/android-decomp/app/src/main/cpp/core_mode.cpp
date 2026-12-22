@@ -758,6 +758,7 @@ std::atomic<int> optMinimap{0};   // the menu's minimap (CoreBridge.setMinimap)
 std::atomic<int> optRecording{0};
 // 1.1.6: the minimap's "Treasures and items" (CoreBridge.setMinimapPickups): 0 off, 1 shown, 2 hidden ones too
 std::atomic<int> optMinimapPickups{0};
+std::atomic<int> optMinimapEnemies{0};  // 1.3.8: the minimap's "Enemies" (CoreBridge.setMinimapEnemies): 0 off, 1 on
 // (1.3.0) the minimap's place and size (CoreBridge.setMinimapPlace, re4mm::Place): bottom left and medium as always
 std::atomic<int> optMinimapPlace{re4mm::kPlaceBottomLeft}, optMinimapSize{re4mm::kSizeMedium};
 // (1.3.0) the Information HUD's box on the screen while it shows (CoreBridge.setMinimapAvoid): its edges as parts of
@@ -2033,6 +2034,15 @@ bool minimapBuild(int format, unsigned xh, bool wide, re4gx::GxOverlay *out) {
     if (minimap.pickRoom == frame.room)
       re4mm::PickupDots(minimap.picks.data(), static_cast<int>(minimap.picks.size() / 4), pose, minimap.radius,
                         pickMode, dotTris, dotLines);
+  }
+  // 1.3.8: the living enemies over them (re4mm::EnemyArrows), from this picture's models: no question to the core
+  if (optMinimapEnemies.load()) {
+    static std::vector<float> enemies;
+    enemies.clear();
+    for (const Re4CoreModel &mdl : frame.models)
+      if (mdl.flags & RE4_CORE_MODEL_ENEMY)
+        enemies.insert(enemies.end(), {mdl.matrix[3], mdl.matrix[11], mdl.matrix[7], mdl.matrix[2], mdl.matrix[10]});
+    re4mm::EnemyArrows(enemies.data(), static_cast<int>(enemies.size() / 5), pose, minimap.radius, dotTris);
   }
   for (size_t i = 0; i + 4 < minimap.lines.size(); i += 5) {
     const float a = 0.85f * minimap.lines[i + 4];
@@ -4770,6 +4780,12 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setDynamicCa
   if (changed || a || b)
     LOG("dynamic resolution: up to %d / %d halves with 30 / 60 pictures a second (benchmark; for the scale \"Dynamic\")",
         a, b);
+}
+
+// The minimap's "Enemies" (1.3.8, Display): the living enemies as red arrows (re4mm::EnemyArrows); a core before 1.3.8 marks none.
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setMinimapEnemies(JNIEnv *, jclass, jboolean on) {
+  const int want = on ? 1 : 0;
+  if (optMinimapEnemies.exchange(want) != want) LOG("minimap: enemies %s (the menu)", want ? "shown" : "off");
 }
 
 // Minimap (the menu, wish of the project owner, 04.11.2026): the current room's outline at the picture's bottom left.

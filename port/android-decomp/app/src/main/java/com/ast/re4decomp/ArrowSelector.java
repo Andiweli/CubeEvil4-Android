@@ -43,6 +43,7 @@ final class ArrowSelector extends Button {
   private final int defaultIndex;
   private int index, committed, offIndex = -1;
   private boolean confirm, lit;
+  private String mark = "";
   private Listener listener, action;
   private float touchX = -1f;
   private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -75,6 +76,12 @@ final class ArrowSelector extends Button {
   /** The value that counts as off (not lit); -1: none. */
   void setOffIndex(int off) {
     offIndex = off;
+    refresh();
+  }
+
+  /** (1.3.8) A mark right after the name shown (the menu's star for an option that costs performance). */
+  void setMark(String mark) {
+    this.mark = mark;
     refresh();
   }
 
@@ -148,7 +155,7 @@ final class ArrowSelector extends Button {
   private void refresh() {
     SpannableStringBuilder t = new SpannableStringBuilder();
     if (!name.isEmpty()) {
-      t.append(name);
+      t.append(name).append(mark);
       t.setSpan(new RelativeSizeSpan(.78f), 0, t.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
       t.setSpan(new StyleSpan(Typeface.NORMAL), 0, t.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
       t.append('\n');

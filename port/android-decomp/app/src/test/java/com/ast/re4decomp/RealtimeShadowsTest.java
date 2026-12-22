@@ -192,12 +192,12 @@ public class RealtimeShadowsTest {
         int[] values = {R.string.ingame_off, R.string.ingame_rt_shadows_figures, R.string.ingame_rt_shadows_objects};
         // (1.1.0: an arrow selector, the name over the value)
         assertEquals("the value in force, not the default of a capable device",
-            label + "\n" + activity.getString(values[start]), row.getText().toString());
+            label + "*\n" + activity.getString(values[start]), row.getText().toString());
         assertFalse("nothing stored until the player chooses", RealtimeShadows.chosen(graphics));
         for (int i = 1; i <= 3; i++) {
           row.performClick();
           int level = (start + i) % 3;
-          assertEquals(label + "\n" + activity.getString(values[level]), row.getText().toString());
+          assertEquals(label + "*\n" + activity.getString(values[level]), row.getText().toString());
           assertEquals(level, RealtimeShadows.choice(graphics, capable));
           assertEquals(level, RealtimeShadows.choice(graphics, !capable));  // kept: the device no longer decides
           assertEquals(i, changed[0]);

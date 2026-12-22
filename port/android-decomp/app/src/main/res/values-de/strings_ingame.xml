@@ -72,6 +72,8 @@
     <string name="ingame_size_large">Groß</string>
     <string name="ingame_minimap_place_help">Position und Größe der Minikarte: wo die Minikarte sitzt und wie groß sie ist. Oben rückt sie unter das Information HUD, wo sich beide treffen würden.</string>
     <string name="ingame_minimap_pickups_help">Schätze und Items: Die Minikarte zeigt die Schätze des Raums als goldene Punkte, andere Items (Munition, Kräuter, Geld, Schlüssel) als blaue Punkte und die blauen Medaillons als blaue Ringe; ein Punkt verschwindet, sobald du ihn aufhebst. Mit versteckten: auch, was noch in geschlossenen Truhen, heilen Kisten und Fässern liegt oder Gegner bei sich tragen, als kleine braune Quadrate mit goldenem oder blauem Punkt. Nur mit eingeschalteter Minikarte.</string>
+    <string name="ingame_minimap_enemies">Gegner</string>
+    <string name="ingame_minimap_enemies_help">Gegner: Die Minikarte zeigt die lebenden Gegner des Raums als rote Pfeile, die in ihre Blickrichtung zeigen; ein Pfeil verschwindet, wenn der Gegner stirbt. Händler, Tiere und Fallen werden nicht angezeigt. Nur mit eingeschalteter Minikarte.</string>
     <string name="ingame_flares">Lichthöfe (Lens Flares)</string>
     <string name="ingame_flares_lens">Lens Flares</string>
     <string name="ingame_flares_both">Lichthöfe + Lens Flares</string>
@@ -377,6 +379,7 @@
     <string name="ingame_psx">Retro-Pixel-Filter</string>
     <string name="ingame_filter">Filter</string>
     <string name="ingame_filter_help">Filter verändern das Aussehen des ganzen Bildes und lassen sich kombinieren.</string>
+    <string name="ingame_cost_footnote">* Kostet Leistung: kann das Spiel auf schwächeren Geräten verlangsamen.</string>
     <string name="ingame_sharpen">Nachschärfen</string>
     <string name="ingame_sharpen_help">Nachschärfen holt Texturdetails zurück, die beim Vergrößern weich werden (vor allem in den breiten Formaten). Filme bleiben, wie sie sind.</string>
     <string name="ingame_crt">CRT</string>
