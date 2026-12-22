@@ -2,7 +2,7 @@
 // through the 32-bit core process): bits 0..4 the Potato mode's switches (0 weather effects off, 1 special effects off,
 // 2..3 the particle effects, 4 shadows and light effects off; the core's runtime/potato.cpp), bits 5 and 6 the
 // real-time shadows (5 on, 6 also the objects; every build since 16.11.2026, until then debug builds only;
-// RealtimeShadows.java, runtime/rt_shadow.cpp), bit 7 the Christmas hat (SantaHat.java, runtime/santa_hat.cpp). Until 16.11.2026 the app kept only bits 0..4: the core never saw the real-time shadows on the device (the PC checks set
+// RealtimeShadows.java, runtime/rt_shadow.cpp), bit 7 the Christmas effects (ChristmasEffects.java, runtime/santa_hat.cpp). Until 16.11.2026 the app kept only bits 0..4: the core never saw the real-time shadows on the device (the PC checks set
 // them with RE4_POTATO). Header only: core_mode.cpp and the host check tools/test_gx_gl.cpp (TestPotatoBits).
 #pragma once
 

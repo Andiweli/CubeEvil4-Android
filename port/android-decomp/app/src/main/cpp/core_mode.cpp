@@ -4360,7 +4360,7 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setFastCores
 // "Particle effects" and "Shadows & light" of 0.99.3 never reached the core; found 09.11.2026.)
 // Bits 5 and 6 are no Potato switches: the real-time shadows (RealtimeShadows.java, CoreBridge.potatoSent),
 // kept for the core (re4::PotatoForCore; until 16.11.2026 this cut them off and the core never got them); bit 7 the
-// Christmas hat (SantaHat.java).
+// Christmas effects (ChristmasEffects.java).
 extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setPotato(JNIEnv *, jclass, jint mask) {
   const int want = re4::PotatoForCore(static_cast<int>(mask));
   if (optPotato.exchange(want) != want) {

@@ -855,4 +855,6 @@
     <string name="ingame_app_icon_help">أيقونة CubeEvil4 على شاشتك الرئيسية. يُعاد تشغيل اللعبة لتغييرها، وقد يحتاج المشغّل لحظة حتى يعرض الأيقونة الجديدة.</string>
     <string name="ingame_app_icon_number">أيقونة التطبيق %1$d</string>
     <string name="ingame_app_icon_text">سيُعاد تشغيل اللعبة بالأيقونة الجديدة. سيُفقد التقدم منذ آخر حفظ. في بعض المشغّلات يجب وضع الأيقونة على الشاشة الرئيسية من جديد.</string>
+    <string name="ingame_christmas_on">تأثيرات عيد الميلاد: تشغيل</string>
+    <string name="ingame_christmas_off">تأثيرات عيد الميلاد: إيقاف</string>
 </resources>

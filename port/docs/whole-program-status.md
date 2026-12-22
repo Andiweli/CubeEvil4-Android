@@ -1030,13 +1030,25 @@ Sprachpaket von rechts nach links, Regeln und Format in `sprachpakete.md` („Ar
   pixelgleich wie vorher. Die Speicherkarten-Frage beim Start bleibt englisch (wie beim Russischen). Nicht
   geprüft: Gerät, Disc 2, Ada/Söldner-Texte, Android-Import der ZIP.
 
-## 1.3.8: Weihnachtspaket (ab 22.12.2026, Branch `xmas-138` auf `santa-hat` = 4e747341)
+## 1.3.8: Weihnachtseffekte (ab 22.12.2026, Branch `xmas-138` auf `santa-hat` = 4e747341)
 
 Wunsch des Projektinhabers 22.12.2026: „kann man den gegnern auch kleine wichtelmützen aufsetzen? und durchgehend im
 freien schnee fallen lassen? dazu das typische xmas/rentier geräusch mit den schellen im hintergrund“. Gleiche Tage und
-gleicher Weg wie Leons Mütze (nächster Abschnitt): dasselbe Bit an den Kern, kein Menüpunkt, Debug-Build immer. Jede Idee
-ein eigener Commit. Bilder und Hörprobe `builds\update-1.3.8\weihnachten\`. Kern-Build nötig. Nicht auf der OUYA.
+gleicher Weg wie Leons Mütze (nächster Abschnitt): dasselbe Bit an den Kern, kein Menüpunkt. Jede Idee ein eigener Commit.
+Die Schellen hat er am 23.12.2026 gestrichen („Das Schellen lass aber weg, rieselnder Schnee im Freien bleibt“). Bilder und Hörprobe `builds\update-1.3.8\weihnachten\`. Kern-Build nötig. Nicht auf der OUYA.
 
+- **Wann (gilt für alle, auch Leons Mütze; seit 23.12.2026 ohne Sonderregel für den Debug-Build):** Wunsch des
+  Projektinhabers 23.12.2026: „Der Weihnachts-Gag (nennen wir diese Weihnachtseffekte) sollen wie besprochen von 24.12. bis
+  inkl 26.12. aktiv sein, sich aber per Doppel-Tap auf das CubeEvil4 Logo oben links im Ingame-Menu aktivieren und
+  deaktivieren lassen. Das soll auch für alle gelten, auch Länder ohne Weihnachtstradition. Und ebenso für meine
+  Debugversion, sie soll per Default außerhalb des Zeitraumes auch nichts anzeigen“. `ChristmasEffects.java` (nur App):
+  - Automatisch am 24., 25. und 26.12. in Ländern mit Weihnachtstradition (`ChristmasCountry`, unten).
+  - **Doppel-Tap** (oder Doppelklick) auf das Logo samt Namen in der Kopfzeile der Hauptseite (`CoreMenu.logoTaps`): sofort
+    umgekehrt, an jedem Tag, in jedem Land, mit kurzer Meldung (`ingame_christmas_on/_off`, 11 Sprachen). Kein Fokus, kein
+    Klick, einfaches Tippen macht nichts; mit dem Controller allein nicht erreichbar.
+  - Prefs (`GRAPHICS_PREFS`): `christmasOn` bleibt an bis zum nächsten Doppel-Tap; „aus“ ist die Automatik, an den drei
+    Tagen merkt `christmasOffYear` das Jahr (aus bis zum 26.12., nächstes Jahr wieder von selbst).
+  - Tests: `ChristmasEffectsTest` (Tage, AT und JP, Neustart, nächstes Jahr, Einzel-Tap, Maus, Arabisch, andere Seiten).
 - **Wichtelmützen für die Gegner:** `port/tools/elf_hat.py` (grüner Kegel, roter Zackenrand, goldene Kugel; 292 Punkte, 464
   Dreiecke, eine Textur 64x64) schreibt `runtime/elf_hat.inc`; `runtime/elf_hat.cpp`. Kein neuer Patch: 0285 fragt für jedes
   Modell `re4_santa_hat`, das jetzt auch die Gegner beantwortet. Den gemeinsamen Teil (Modell in MEM1 bauen) nennt
@@ -1054,12 +1066,12 @@ ein eigener Commit. Bilder und Hörprobe `builds\update-1.3.8\weihnachten\`. Ker
   Weihnachtstradition“): `ChristmasCountry.java` (nur App, kein Kern-Build). Land der SIM-Karte
   (`getSimCountryIso`, ohne Berechtigung), sonst der Zeitzone (`android.icu` `TimeZone.getRegion`, ab Android 7), sonst der
   Region der Systemsprache; unklar: aus. Gefragt nur an den drei Tagen, je Rückkehr in die App einmal; nichts wird
-  gespeichert, gesendet oder geloggt. Der Debug-Build fragt nicht (immer an).
+  gespeichert, gesendet oder geloggt.
   - `MAJORITY`: Länder und Gebiete mit christlicher Mehrheit, am 23.12.2026 mit Pew Research abgeglichen (Global religious
     change, Anhang B, Stand 2020: 121 Codes, alle dabei; Eritrea und die Kokosinseln wieder heraus), dazu Kleinstaaten und
     Gebiete, die dort fehlen (Liechtenstein, Monaco, Färöer, Grönland, kleine Inseln). `TRADITION` ohne Mehrheit: AU, CZ,
     FR, GB (mit IM), NL, NZ, UY, CX. Nicht dabei: BA, TD, ER, CI, MU, NG, KR, XK, LB, JP.
-  - Tests: `ChristmasCountryTest` (Liste, SIM vor Zeitzone vor Sprache, UTC, alles leer), `SantaHatTest`.
+  - Tests: `ChristmasCountryTest` (Liste, SIM vor Zeitzone vor Sprache, UTC, alles leer), `ChristmasEffectsTest`.
 
 ## 1.3.8: Weihnachtsmütze (22.12.2026, Branch `santa-hat` auf `update-138` = 967dd8dd)
 
@@ -1079,8 +1091,8 @@ sie nicht.
 - **Zwischensequenzen** (zweiter Commit): dort ist Leon ein eigenes Ereignis-Objekt (`cObj18`, Name `pl0000`,
   `ExePacket_SetOm`) mit denselben Gelenken; `eventLeon` erkennt es, dieselbe Mütze. In Funkgesprächen nicht (Filmbilder
   von der Disc).
-- **Wann:** `SantaHat.worn` (Java): Datum des Geräts 24. bis 26.12., jedes Jahr; im Debug-Build immer. Kein Menüpunkt.
-  `CoreActivity.checkSantaHat` fragt alle 500 ms und schickt Bit 7 (0x80) der Potato-Maske an den Kern, auch um Mitternacht.
+- **Wann:** seit 23.12.2026 `ChristmasEffects` (voriger Abschnitt); vorher `SantaHat.java`: Datum des Geräts 24. bis 26.12.,
+  im Debug-Build immer. Kein Menüpunkt. `CoreActivity.checkChristmas` fragt alle 500 ms und schickt Bit 7 (0x80) der Potato-Maske an den Kern, auch um Mitternacht.
   Der Benchmark misst ohne sie. PC-Schalter: `RE4_SANTA_HAT=1`.
 - **Geprüft (PC, i686 -O2, Debug-Disc):** Jacke, Hemd, Weste, Spezialkostüm; Laufen, Zielen; Raumwechsel, Tod und
   Fortsetzen, Rückkehr zum Titel und neuer Start (je genau eine Mütze, kein Absturz); Söldner; Echtzeitschatten;

@@ -48,6 +48,9 @@ final class CoreMenu extends Dialog {
   // (1.3.0) the minimap's place (0 bottom left, 1 top left, 2 top right) and size (0 small, 1 medium, 2 large)
   static final String MINIMAP_PLACE = "minimapPlace", MINIMAP_SIZE = "minimapSize";
   interface Host {
+    /** A double tap on the logo in the header: the Christmas effects the other way round (ChristmasEffects); returns whether
+     *  they show now. */
+    boolean toggleChristmas();
     /** Picture options changed (the preferences hold them). */
     void graphicsChanged();
     void exportAll();
@@ -328,6 +331,7 @@ final class CoreMenu extends Dialog {
     root.setBackground(shape(PANEL, BORDER, 10));
     back = button(s(R.string.ingame_return), v -> goBack());
     title = text("", 22, true);
+    logoTaps();
     resume = button(s(R.string.ingame_back), v -> close());
     // the update button left of "Back to the game" (wish of the project owner, 30.10.2026; AppUpdate): hidden
     // until GitHub answered
@@ -367,6 +371,44 @@ final class CoreMenu extends Dialog {
     setCanceledOnTouchOutside(false);
     showPage(HOME, false);
     if (host != null) host.checkUpdate(updates);
+  }
+
+  private android.widget.Toast christmasToast;
+
+  /**
+   * A double tap (or a mouse's double click) on the logo and its name in the main page's header turns the Christmas effects
+   * on or off, with a short message (the project owner, 23.12.2026: "per Doppel-Tap auf das CubeEvil4 Logo oben links im
+   * Ingame-Menu aktivieren und deaktivieren"). The title stays a text: no focus, no click, nothing on a single tap.
+   */
+  @android.annotation.SuppressLint("ClickableViewAccessibility")
+  private void logoTaps() {
+    android.view.GestureDetector taps = new android.view.GestureDetector(getContext(),
+        new android.view.GestureDetector.SimpleOnGestureListener() {
+          @Override public boolean onDown(MotionEvent e) { return true; }
+          @Override public boolean onDoubleTap(MotionEvent e) {
+            if (host == null || !onLogo(e)) return true;
+            if (christmasToast != null) christmasToast.cancel();
+            christmasToast = android.widget.Toast.makeText(getContext(), s(host.toggleChristmas()
+                ? R.string.ingame_christmas_on : R.string.ingame_christmas_off), android.widget.Toast.LENGTH_SHORT);
+            christmasToast.show();
+            return true;
+          }
+        });
+    taps.setIsLongpressEnabled(false);
+    title.setOnTouchListener((v, e) -> {
+      if (e.getActionMasked() == MotionEvent.ACTION_DOWN && !onLogo(e)) return false;
+      return taps.onTouchEvent(e);
+    });
+  }
+
+  /** On the main page's logo or its name, not in the title's empty space beside them. */
+  private boolean onLogo(MotionEvent e) {
+    if (page != HOME || title.getLayout() == null) return false;
+    float text = 0;
+    for (int i = 0; i < title.getLayout().getLineCount(); i++) text = Math.max(text, title.getLayout().getLineWidth(i));
+    float width = title.getCompoundPaddingLeft() + title.getCompoundPaddingRight() + text;
+    boolean rtl = title.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+    return rtl ? e.getX() >= title.getWidth() - width : e.getX() <= width;
   }
 
   /** The update button's look: green "Up to date" (off), red "Update" (opens the release's page). */

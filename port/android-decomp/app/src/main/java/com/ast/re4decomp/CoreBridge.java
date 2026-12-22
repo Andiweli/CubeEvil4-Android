@@ -411,12 +411,12 @@ public final class CoreBridge {
    *  always 0 in a release build): the core marks where they go, tags the objects that cast and leaves its foot
    *  shadow blobs out there (runtime/rt_shadow.cpp, runtime/gx_owner.cpp). */
   static volatile int shadowBit;
-  /** Bit 7 of the Potato mask while the Christmas hat is worn (SantaHat; CoreActivity.checkSantaHat). */
-  static volatile int hatBit;
+  /** Bit 7 of the Potato mask while the Christmas effects show (ChristmasEffects; CoreActivity.checkChristmas). */
+  static volatile int christmasBit;
   /** The Potato mask the core gets: the menu's switches (potatoMask), bits 5 and 6 of the real-time shadows and bit 7 of
-   *  the Christmas hat. */
+   *  the Christmas effects. */
   static int potatoSent(android.content.SharedPreferences g) {
-    return potatoMask(g) | shadowBit | hatBit;
+    return potatoMask(g) | shadowBit | christmasBit;
   }
   /** Bloom (0.99.13; core_mode.cpp, GxRenderer::SetBloom): 0 off, 1 light, 2 strong. */
   public static native void setBloom(int level);

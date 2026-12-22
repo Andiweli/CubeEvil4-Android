@@ -836,4 +836,6 @@
     <string name="ingame_app_icon_help">主屏幕上 CubeEvil4 的图标。更换时游戏会重新启动；启动器可能需要片刻才会显示新图标。</string>
     <string name="ingame_app_icon_number">应用图标 %1$d</string>
     <string name="ingame_app_icon_text">游戏将以新图标重新启动。上次存档之后的进度将会丢失。在某些启动器上，需要重新把图标放到主屏幕上。</string>
+    <string name="ingame_christmas_on">圣诞效果：开</string>
+    <string name="ingame_christmas_off">圣诞效果：关</string>
 </resources>

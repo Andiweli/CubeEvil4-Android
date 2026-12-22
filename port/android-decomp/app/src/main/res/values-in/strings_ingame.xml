@@ -834,4 +834,6 @@
     <string name="ingame_app_icon_help">Ikon CubeEvil4 di layar utama Anda. Game dimulai ulang untuk menggantinya; launcher mungkin perlu sebentar untuk menampilkan ikon baru.</string>
     <string name="ingame_app_icon_number">Ikon aplikasi %1$d</string>
     <string name="ingame_app_icon_text">Game dimulai ulang dengan ikon baru. Progres sejak penyimpanan terakhir akan hilang. Di beberapa launcher, ikon perlu diletakkan lagi di layar utama.</string>
+    <string name="ingame_christmas_on">Efek Natal: aktif</string>
+    <string name="ingame_christmas_off">Efek Natal: nonaktif</string>
 </resources>

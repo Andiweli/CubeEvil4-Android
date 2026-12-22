@@ -838,4 +838,6 @@
     <string name="ingame_app_icon_help">होम स्क्रीन पर CubeEvil4 का आइकन। इसे बदलने के लिए गेम फिर से शुरू होता है; नया आइकन दिखाने में लॉन्चर को थोड़ा समय लग सकता है।</string>
     <string name="ingame_app_icon_number">ऐप आइकन %1$d</string>
     <string name="ingame_app_icon_text">गेम नए आइकन के साथ फिर से शुरू होगा। पिछली बार सेव करने के बाद की प्रगति खो जाएगी। कुछ लॉन्चर में आइकन को होम स्क्रीन पर फिर से रखना पड़ता है।</string>
+    <string name="ingame_christmas_on">क्रिसमस इफ़ेक्ट: चालू</string>
+    <string name="ingame_christmas_off">क्रिसमस इफ़ेक्ट: बंद</string>
 </resources>

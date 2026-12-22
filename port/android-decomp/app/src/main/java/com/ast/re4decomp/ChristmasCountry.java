@@ -10,7 +10,7 @@ import java.util.Set;
 import java.util.TimeZone;
 
 /**
- * Where the Christmas effects (SantaHat) come by themselves: in the countries with a Christmas tradition (the project
+ * Where the Christmas effects (ChristmasEffects) come by themselves: in the countries with a Christmas tradition (the project
  * owner, 22.12.2026: "Prüfe auch die Möglichkeit, dass dieser Weihnachts-Gag nur in mehrheitlich christlichen Ländern
  * automatisch aktiv ist", 23.12.2026 from three lists: "Länder mit Weihnachtstradition").
  *

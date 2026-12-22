@@ -856,4 +856,7 @@
     <string name="ingame_app_icon_help">The icon of CubeEvil4 on your home screen. The game restarts to change it; your launcher may take a moment to show the new icon.</string>
     <string name="ingame_app_icon_number">App icon %1$d</string>
     <string name="ingame_app_icon_text">The game restarts with the new icon. Progress since your last save is lost. On some launchers the icon has to be placed on the home screen again.</string>
+    <!-- a double tap on the logo in the menu's header (1.3.8, ChristmasEffects) -->
+    <string name="ingame_christmas_on">Christmas effects: on</string>
+    <string name="ingame_christmas_off">Christmas effects: off</string>
 </resources>

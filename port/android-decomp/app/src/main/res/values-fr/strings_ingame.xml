@@ -843,4 +843,6 @@
     <string name="ingame_app_icon_help">L’icône de CubeEvil4 sur votre écran d’accueil. Le jeu redémarre pour la changer\u00A0; votre lanceur peut mettre un instant à afficher la nouvelle icône.</string>
     <string name="ingame_app_icon_number">Icône de l’app %1$d</string>
     <string name="ingame_app_icon_text">Le jeu redémarre avec la nouvelle icône. La progression depuis la dernière sauvegarde est perdue. Sur certains lanceurs, il faut replacer l’icône sur l’écran d’accueil.</string>
+    <string name="ingame_christmas_on">Effets de Noël : activés</string>
+    <string name="ingame_christmas_off">Effets de Noël : désactivés</string>
 </resources>

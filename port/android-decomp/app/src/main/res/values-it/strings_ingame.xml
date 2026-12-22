@@ -841,4 +841,6 @@
     <string name="ingame_app_icon_help">L\'icona di CubeEvil4 nella schermata Home. Il gioco si riavvia per cambiarla; il launcher può impiegare un momento a mostrare la nuova icona.</string>
     <string name="ingame_app_icon_number">Icona dell\'app %1$d</string>
     <string name="ingame_app_icon_text">Il gioco si riavvia con la nuova icona. I progressi dall\'ultimo salvataggio vanno persi. Con alcuni launcher bisogna rimettere l\'icona nella schermata Home.</string>
+    <string name="ingame_christmas_on">Effetti natalizi: attivati</string>
+    <string name="ingame_christmas_off">Effetti natalizi: disattivati</string>
 </resources>

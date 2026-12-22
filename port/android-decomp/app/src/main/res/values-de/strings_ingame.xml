@@ -838,4 +838,6 @@
     <string name="ingame_app_icon_help">Das Symbol von CubeEvil4 auf deinem Startbildschirm. Das Spiel startet dafür neu; dein Launcher braucht eventuell einen Moment, bis er das neue Symbol zeigt.</string>
     <string name="ingame_app_icon_number">App-Symbol %1$d</string>
     <string name="ingame_app_icon_text">Das Spiel startet mit dem neuen Symbol neu. Fortschritt seit dem letzten Speichern geht verloren. Bei manchen Launchern musst du das Symbol danach neu auf den Startbildschirm legen.</string>
+    <string name="ingame_christmas_on">Weihnachtseffekte: an</string>
+    <string name="ingame_christmas_off">Weihnachtseffekte: aus</string>
 </resources>

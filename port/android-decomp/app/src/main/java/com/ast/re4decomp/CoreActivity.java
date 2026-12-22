@@ -987,7 +987,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     checkDiscProblem();
     checkFirstBenchmark();
     checkShadows();
-    checkSantaHat();
+    checkChristmas();
     int room = CoreBridge.wantedRoom();
     if (room >= 0 && room != preparedRoom && !roomBusy) prepareRoom(room);
     main.postDelayed(this::tick, 500);
@@ -1026,16 +1026,18 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     return christmasCountry;
   }
 
-  /** The Christmas hat (SantaHat): its days are asked at every tick, so it also comes and goes at midnight; sent to the
-   *  core when it changes. Not while the benchmark measures (it sets the Potato mask itself). */
-  private void checkSantaHat() {
+  /** The Christmas effects (ChristmasEffects): their days are asked at every tick, so they also come and go at midnight, and
+   *  at once after a double tap on the menu's logo; sent to the core when they change. Not while the benchmark measures (it
+   *  sets the Potato mask itself). */
+  private void checkChristmas() {
     if (benchFlow != null && benchFlow.running()) return;
-    int bit = SantaHat.worn(BuildConfig.DEBUG, java.util.Calendar.getInstance(), this::inChristmasCountry)
-        ? SantaHat.CORE_BIT : 0;
-    if (bit == CoreBridge.hatBit) return;
-    CoreBridge.hatBit = bit;
-    Log.i(TAG, "Christmas hat: " + (bit != 0 ? "on" : "off") + (BuildConfig.DEBUG ? " (debug build: always)" : ""));
-    CoreBridge.setPotato(CoreBridge.potatoSent(getSharedPreferences(GRAPHICS_PREFS, MODE_PRIVATE)));
+    SharedPreferences g = getSharedPreferences(GRAPHICS_PREFS, MODE_PRIVATE);
+    int bit = ChristmasEffects.active(g, java.util.Calendar.getInstance(), this::inChristmasCountry)
+        ? ChristmasEffects.CORE_BIT : 0;
+    if (bit == CoreBridge.christmasBit) return;
+    CoreBridge.christmasBit = bit;
+    Log.i(TAG, "Christmas effects: " + (bit != 0 ? "on" : "off"));
+    CoreBridge.setPotato(CoreBridge.potatoSent(g));
   }
 
   /** The FPS display's place (FPS_PLACE, else the old switch "fps": bottom left). */
@@ -1494,6 +1496,12 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
   }
 
   private final CoreMenu.Host menuHost = new CoreMenu.Host() {
+    @Override public boolean toggleChristmas() {
+      boolean on = ChristmasEffects.toggle(getSharedPreferences(GRAPHICS_PREFS, MODE_PRIVATE), java.util.Calendar.getInstance(),
+          CoreActivity.this::inChristmasCountry);
+      checkChristmas();
+      return on;
+    }
     @Override public void graphicsChanged() { applyGraphics(); }
 
     @Override public void exportAll() {

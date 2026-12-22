@@ -842,4 +842,6 @@
     <string name="ingame_app_icon_help">O ícone do CubeEvil4 na sua tela inicial. O jogo reinicia para trocá-lo; o launcher pode levar um momento para mostrar o novo ícone.</string>
     <string name="ingame_app_icon_number">Ícone do app %1$d</string>
     <string name="ingame_app_icon_text">O jogo reinicia com o novo ícone. O progresso desde o último salvamento é perdido. Em alguns launchers é preciso colocar o ícone na tela inicial de novo.</string>
+    <string name="ingame_christmas_on">Efeitos de Natal: ativados</string>
+    <string name="ingame_christmas_off">Efeitos de Natal: desligados</string>
 </resources>
