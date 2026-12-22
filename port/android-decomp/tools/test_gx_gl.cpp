@@ -3102,9 +3102,10 @@ void TestPotatoBits() {
   Check(re4::PotatoForCore(96) == 96, "potato: bit 6 (also the objects) reaches the core");
   Check(re4::PotatoForCore(16 | 32) == (16 | 32), "potato: a Potato switch and the shadows together");
   Check(re4::PotatoForCore(31) == 31, "potato: the Potato switches as before");
-  Check(re4::PotatoForCore(128 | 256) == 0, "potato: nothing above bit 6");
-  Check(re4::PotatoSwitches(96 | 5) == 5 && re4::PotatoSwitches(32) == 0,
-        "potato: the switches alone (bench, log) without the shadows");
+  Check(re4::PotatoForCore(128) == 128, "potato: bit 7 (the Christmas hat) reaches the core");
+  Check(re4::PotatoForCore(256 | 512) == 0, "potato: nothing above bit 7");
+  Check(re4::PotatoSwitches(128 | 96 | 5) == 5 && re4::PotatoSwitches(32) == 0 && re4::PotatoSwitches(128) == 0,
+        "potato: the switches alone (bench, log) without the shadows and the hat");
 }
 
 void TestBenchSteps() {

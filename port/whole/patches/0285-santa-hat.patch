@@ -1,0 +1,31 @@
+# Port patch (22.12.2026; the project owner's wish and decision of 22.12.2026: "Ja, baue eine eigene Mütze. Sie soll aber
+# vorerst nur am 24. , 25, und 26. Dezember automatisch auf Leons Kopf sein. In der Debug Version soll sie vorerst immer
+# zu sehen sein."). Not a bug of the prototype: a port feature. commonModelTrans (trans.cpp) draws a model as a chain of
+# model infos; after Leon's last one it now draws the one runtime/santa_hat.cpp gives it, a rigid model of the port's own on
+# his head's joint. The info is not linked into the chain, so nothing of the game knows it. On every other day, and for every
+# other model, re4_santa_hat gives 0 and the loop is the game's.
+--- a/src/game/trans.cpp
++++ b/src/game/trans.cpp
+@@ -1055,6 +1055,9 @@
+     }
+ }
+ 
++/* PORT (patch 0285): the Christmas hat, one more info after Leon's own ones (runtime/santa_hat.cpp) */
++extern "C" cModelInfo* re4_santa_hat(cModel* m);
++
+ // Draws every model info of `m` part by part, then the foot shadows. flag bit0 is the shadow /
+ // depth pass, which skips alpha.
+ void commonModelTrans(cModel* m, cModelInfo* info, Mtx viewMat, int flag)
+@@ -1102,7 +1105,11 @@
+     }
+     efbDone = 0;
+     matSet = 0;
+-    while (info != 0) {
++    cModelInfo* hat = re4_santa_hat(m); /* PORT (patch 0285): 0 but for Leon on the days of the hat */
++    while (info != 0 || (info = hat) != 0) {
++        if (info == hat) {
++            hat = 0;
++        }
+         cModelData* d;
+         void* tex;
+         f32 (*mat0)[4];

@@ -1030,6 +1030,32 @@ Sprachpaket von rechts nach links, Regeln und Format in `sprachpakete.md` („Ar
   pixelgleich wie vorher. Die Speicherkarten-Frage beim Start bleibt englisch (wie beim Russischen). Nicht
   geprüft: Gerät, Disc 2, Ada/Söldner-Texte, Android-Import der ZIP.
 
+## 1.3.8: Weihnachtsmütze (22.12.2026, Branch `santa-hat` auf `update-138` = 967dd8dd)
+
+Wunsch des Projektinhabers 22.12.2026: „baue eine eigene Mütze. Sie soll aber vorerst nur am 24., 25. und 26. Dezember
+automatisch auf Leons Kopf sein. In der Debug Version soll sie vorerst immer zu sehen sein.“ Version bleibt 1.3.8 (vc 153),
+Worktree `RE4-santahat`, WSL `~/re4-santa`, Bilder `builds\update-1.3.8\weihnachtsmuetze\`. Kern-Build nötig. Die OUYA hat
+sie nicht.
+
+- **Modell:** ganz selbst gebaut, nichts von der Disc und nichts aus Mods: `port/tools/santa_hat.py OUT.inc [--obj F] [--png F]`
+  rechnet Form (Stoff, Fellrand, Bommel, Fransen; 1026 Punkte, 1500 Dreiecke) und Texturen (128x128 CMPR, 64x32 RGB5A3) und
+  schreibt `port/whole/runtime/santa_hat.inc`. **Änderungen nur im Skript**, danach die `.inc` neu erzeugen.
+- **Zeichnen:** `runtime/santa_hat.cpp` baut daraus beim ersten Gebrauch ein Modell im Format des Spiels in MEM1
+  (`RE4_MEM1_CHEAT_ADDR + 0x118000`, 43104 Bytes), am Kopfgelenk (Teil 4). **Patch 0285 `0285-santa-hat.patch`** (`trans.cpp`,
+  port function): `commonModelTrans` zeichnet es als letztes Teil von Leons Kette. Nur wenn die Figur der Spieler und Leon ist
+  (`pl_type` 0, kein Vertretungs-Modell) und sein Gesicht gezeichnet wird; so verschwindet sie mit ihm (Zielfernrohr,
+  Kopf ab, Kamera zu nah, Fotomodus ohne Leon). Spielstände, Erfolge und Treffer sind nicht berührt.
+- **Wann:** `SantaHat.worn` (Java): Datum des Geräts 24. bis 26.12., jedes Jahr; im Debug-Build immer. Kein Menüpunkt.
+  `CoreActivity.checkSantaHat` fragt alle 500 ms und schickt Bit 7 (0x80) der Potato-Maske an den Kern, auch um Mitternacht.
+  Der Benchmark misst ohne sie. PC-Schalter: `RE4_SANTA_HAT=1`.
+- **Geprüft (PC, i686 -O2, Debug-Disc):** Jacke, Hemd, Weste, Spezialkostüm; Laufen, Zielen; Raumwechsel, Tod und
+  Fortsetzen, Rückkehr zum Titel und neuer Start (je genau eine Mütze, kein Absturz); Söldner; Echtzeitschatten;
+  keine Mütze bei Ashley, Ada, HUNK, Krauser, Wesker. Ohne Mütze sechs Bilder pixelgleich mit 967dd8dd (bis auf die
+  Zeitbalken des Debug-Builds). `testCoreDebugUnitTest` 332 Tests, 0 Fehler (17 übersprungen), `lintCoreDebug` ok; neu
+  `SantaHatTest` (23./24./26./27.12., Debug, Zeitzonen).
+- **Offen:** auf einem Gerät (Aussehen, Leistung), EU- und US-Discs, Laden eines Spielstands von der Speicherkarte,
+  Zwischensequenzen mit Leons eigenem Sequenz-Modell (`pl0000`, dort ohne Mütze).
+
 ## 1.3.8: Stern bei Leistungsoptionen, Gegner auf der Minimap (ab 22.12.2026, Branch `update-138` auf 1.3.7 = 2a30c261)
 
 versionName 1.3.8, versionCode 153, Releasetext `port/android-decomp/docs/releases/v1.3.8.md`. Unter-Sitzung auf dem PC

@@ -57,6 +57,7 @@
 #include <string.h>
 
 extern "C" void re4_rt_shadow_set(int on);  // runtime/rt_shadow.cpp
+extern "C" void re4_santa_hat_set(int on);  // runtime/santa_hat.cpp
 
 void EspCommonTrans(cEsp* esp);
 extern EspTransFunc EspTransTbl[0xFF];  // game/esp.cpp
@@ -316,11 +317,13 @@ int re4_potato_no_shadows(void)
 // The app's switches (core_api.cpp re4_core_set_potato): bit 0 weather effects off, bit 1 special effects off,
 // bits 2..3 the effects level (1 less, 2 none), bit 4 shadows and light effects off. Bits 5 and 6 are no Potato
 // switches: the app's real-time shadows (runtime/rt_shadow.cpp; 5 on, 6 also the
-// objects), kept apart from the mask so that the Potato switches work exactly as before.
+// objects), kept apart from the mask so that the Potato switches work exactly as before; bit 7 neither: the Christmas
+// hat (runtime/santa_hat.cpp).
 void re4_potato_set(int mask)
 {
     readEnv();
     re4_rt_shadow_set(mask & 0x60);
+    re4_santa_hat_set(mask & 0x80);
     mask &= kAll;
     if (gMask != mask) {
         logMask(mask, "");
