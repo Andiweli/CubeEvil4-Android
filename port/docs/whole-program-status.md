@@ -1030,6 +1030,26 @@ Sprachpaket von rechts nach links, Regeln und Format in `sprachpakete.md` („Ar
   pixelgleich wie vorher. Die Speicherkarten-Frage beim Start bleibt englisch (wie beim Russischen). Nicht
   geprüft: Gerät, Disc 2, Ada/Söldner-Texte, Android-Import der ZIP.
 
+## 1.3.8: Weihnachtspaket (ab 22.12.2026, Branch `xmas-138` auf `santa-hat` = 4e747341)
+
+Wunsch des Projektinhabers 22.12.2026: „kann man den gegnern auch kleine wichtelmützen aufsetzen? und durchgehend im
+freien schnee fallen lassen? dazu das typische xmas/rentier geräusch mit den schellen im hintergrund“. Gleiche Tage und
+gleicher Weg wie Leons Mütze (nächster Abschnitt): dasselbe Bit an den Kern, kein Menüpunkt, Debug-Build immer. Jede Idee
+ein eigener Commit. Bilder und Hörprobe `builds\update-1.3.8\weihnachten\`. Kern-Build nötig. Nicht auf der OUYA.
+
+- **Wichtelmützen für die Gegner:** `port/tools/elf_hat.py` (grüner Kegel, roter Zackenrand, goldene Kugel; 292 Punkte, 464
+  Dreiecke, eine Textur 64x64) schreibt `runtime/elf_hat.inc`; `runtime/elf_hat.cpp`. Kein neuer Patch: 0285 fragt für jedes
+  Modell `re4_santa_hat`, das jetzt auch die Gegner beantwortet. Den gemeinsamen Teil (Modell in MEM1 bauen) nennt
+  `christmas_hat.h`; Platz `RE4_MEM1_CHEAT_ADDR + 0x130000`, 11520 Bytes.
+  - **Wer:** Ganados, Zeloten, Soldaten (0x10 bis 0x20, em10-Arbeitsbereich), deren Kopf gezeichnet wird. Nicht: Händler
+    (0x18 und die Ganado-Form Typ 6), Garrador, Gatling, Kettensäge mit Sack, Helme, Hüte mit Krempe, Schirmmützen,
+    Kapuzen, Bosse, Tiere, Begleiter. Strickmützen (Cap_type 3/4) und Mundtücher bleiben, die Wichtelmütze sitzt darüber.
+  - **Passform:** einmal je Kopfmodell und Raum aus den gezeichneten Punkten von Kopf und Kopfschmuck gerechnet (`fit`):
+    oberster Punkt, Mitte, halbe Breiten auf Höhe des Randes. Was mehr als 24 mm absteht (Kapuze, Schirm), bekommt keine.
+  - **Weg:** sofort mit dem Kopf (`Be_flg` 0x80), vor dem Parasiten (`Parasite_on`, `pCore`, `pParasite`); beim Zerfallen des
+    Toten blendet sie mit `Compress_y` aus.
+  - Prüfschalter `RE4_ELF_HAT_LOG=1`: eine Zeile je angepasstem Kopf.
+
 ## 1.3.8: Weihnachtsmütze (22.12.2026, Branch `santa-hat` auf `update-138` = 967dd8dd)
 
 Wunsch des Projektinhabers 22.12.2026: „baue eine eigene Mütze. Sie soll aber vorerst nur am 24., 25. und 26. Dezember

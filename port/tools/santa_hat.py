@@ -412,7 +412,7 @@ def main():
         carray(f, "s16", "kHatNrm", [int(round(v * (NRM_ONE - 1))) if k < 3 else 0 for p in m.nrm for k, v in enumerate((*p, 0))], 24)
         carray(f, "u16", "kHatTex", [int(round(v * 32768)) for p in m.tex for v in p], 24)
         ofs = 0
-        f.write("struct HatPart { int tex, alpha; unsigned ofs, bytes, tris; };\nconst HatPart kHatPart[] = {\n")
+        f.write("const HatPart kHatPart[] = {\n")
         for t, a, dl, tris in parts:
             f.write("    {%d, %d, %du, %du, %du},\n" % (t, a, ofs, len(dl), tris))
             ofs += len(dl)

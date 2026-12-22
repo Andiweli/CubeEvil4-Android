@@ -16,7 +16,9 @@
 // In a cutscene Leon is not the player but an event object with the same joints (eventLeon); the same hat hangs on it.
 //
 // Not worn: by the other characters (pl_type), and when Leon's head is gone (cPlLeon::setHead takes the face away) or
-// not drawn. The hat needs MEM1 like all that GX and the game's pointer checks read; its place is in the cheats' part
+// not drawn. The enemies wear another one (elf_hat.cpp), which the patch asks for through the same function.
+//
+// The hats need MEM1 like all that GX and the game's pointer checks read; their place is in the cheats' part
 // between Leon's archive (cheats.cpp, ends at 0x118000) and Krauser's weapon buffer (0x200000).
 //
 //   RE4_SANTA_HAT=1 (the PC checks) the hat without the app
@@ -29,6 +31,7 @@
 #include "obj18.h"
 #include "tpl.h"
 #include "re4_mem1_map.h"
+#include "christmas_hat.h"
 
 #include <new>
 #include <stdint.h>
@@ -41,9 +44,11 @@ namespace {
 
 #include "santa_hat.inc"
 
-const int kHeadPart = 4;           // the head's joint (as pl_dmg.cpp's getPartsPtr(4))
-const u32 kPlace = RE4_MEM1_CHEAT_ADDR + 0x118000u;
-const u32 kPlaceEnd = RE4_MEM1_CHEAT_ADDR + 0x200000u;
+const HatModel kHat = {
+    "santa hat", RE4_MEM1_CHEAT_ADDR + 0x118000u, RE4_MEM1_CHEAT_ADDR + 0x130000u, kHatShift, kHatVtx,
+    kHatPos, kHatNrm, kHatTex, kHatDl, sizeof(kHatPos), sizeof(kHatNrm), sizeof(kHatTex),
+    kHatPart, (int) (sizeof(kHatPart) / sizeof(kHatPart[0])),
+    {{kHatTexAW, kHatTexAH, 14, kHatTexA, sizeof(kHatTexA)}, {kHatTexBW, kHatTexBH, 5, kHatTexB, sizeof(kHatTexB)}}, 2};
 const u32 kMagic = 0x48415431;     // "HAT1"
 
 struct Place {
@@ -55,7 +60,6 @@ struct Place {
     TEXDescriptor desc[2];
     TEXHeader tex[2];
 };
-alignas(16) unsigned char gInfoMem[sizeof(cModelInfo)];
 
 bool gWanted;
 
@@ -79,12 +83,12 @@ void* put(u32* at, const void* src, u32 bytes)
     return p;
 }
 
-void setTexture(TEXHeader* t, int w, int h, u32 format, void* data)
+void setTexture(TEXHeader* t, const HatTexture& from, void* data)
 {
     memset(t, 0, sizeof(*t));
-    t->width = (u16) w;
-    t->height = (u16) h;
-    t->format = format;
+    t->width = (u16) from.w;
+    t->height = (u16) from.h;
+    t->format = from.format;
     t->data = data;
     t->wrapS = 0;      // clamp: the atlas' halves do not meet
     t->wrapT = 0;
@@ -92,73 +96,7 @@ void setTexture(TEXHeader* t, int w, int h, u32 format, void* data)
     t->magFilter = 1;
 }
 
-// The model in MEM1; made again when the place was cleared (a restart of the game).
-cModelInfo* build()
-{
-    Place* p = (Place*) (uintptr_t) kPlace;
-    cModelInfo* info = (cModelInfo*) (void*) (uintptr_t) align32(kPlace + sizeof(Place));
-
-    if (p->magic == kMagic) {
-        return info;
-    }
-    memset(p, 0, sizeof(*p));
-    u32 at = align32((u32) (uintptr_t) info + sizeof(cModelInfo));
-
-    cModelData* d = &p->data;
-    d->pHead = &p->head;
-    p->head.partsNo = kHeadPart;
-    p->head.parentNo = 0xFF;
-    d->vtxOrig = put(&at, kHatPos, sizeof(kHatPos));
-    d->nrmOrig = put(&at, kHatNrm, sizeof(kHatNrm));
-    d->pTex = put(&at, kHatTex, sizeof(kHatTex));
-    d->nVtx = d->nNrm = kHatVtx;
-    d->shift = kHatShift;
-    d->nParts = 1;
-    d->nTex = 2;
-    d->version = 0x20010801;  // no blend and flip tables
-
-    // each part: its header, then its strips
-    const int parts = (int) (sizeof(kHatPart) / sizeof(kHatPart[0]));
-    d->displist_num = parts;
-    d->pParts = (cPolyHeader*) (void*) (uintptr_t) at;
-    for (int i = 0; i < parts; i++) {
-        cPolyHeader h;
-        memset(&h, 0, sizeof(h));
-        h.material_tex = (u8) kHatPart[i].tex;
-        if (kHatPart[i].alpha >= 0) {
-            h.flag = 4;
-            h.alpha_tex = (u8) kHatPart[i].alpha;
-        }
-        h.specular_tex = 0xFF;
-        h.alpha_omit = 0x60;
-        h.buff_size = kHatPart[i].bytes;
-        h.nPoly = kHatPart[i].tris;
-        put(&at, &h, sizeof(h));
-        put(&at, kHatDl + kHatPart[i].ofs, kHatPart[i].bytes);
-    }
-
-    setTexture(&p->tex[0], kHatTexAW, kHatTexAH, 14, put(&at, kHatTexA, sizeof(kHatTexA)));  // CMPR
-    setTexture(&p->tex[1], kHatTexBW, kHatTexBH, 5, put(&at, kHatTexB, sizeof(kHatTexB)));   // RGB5A3
-    p->desc[0].textureHeader = &p->tex[0];
-    p->desc[1].textureHeader = &p->tex[1];
-    p->pal.version = 0x0020AF30;
-    p->pal.numDescriptors = 2;
-    p->pal.descriptorArray = p->desc;
-
-    new (info) cModelInfo();
-    info->model_addr = d;
-    info->tpl_addr = &p->pal;
-    info->pList = 0;
-    info->be_flag = 9;  // in use, drawn
-    p->magic = kMagic;
-    re4_log("santa hat: %u bytes at %08x", at - kPlace, kPlace);
-    return info;
-}
-
 static_assert(sizeof(cPolyHeader) == 0x20, "the strips start right behind their header");
-static_assert(sizeof(Place) + sizeof(cModelInfo) + sizeof(kHatPos) + sizeof(kHatNrm) + sizeof(kHatTex) + sizeof(kHatDl) +
-                      sizeof(kHatTexA) + sizeof(kHatTexB) + 0x400 < kPlaceEnd - kPlace,
-              "the hat runs into Krauser's weapon buffer");
 
 bool drawn(const cModelInfo* info)
 {
@@ -178,6 +116,78 @@ bool eventLeon(cModel* m)
 
 }  // namespace
 
+// The model in MEM1; made again when the place was cleared (a restart of the game).
+cModelInfo* re4_hat_build(const HatModel& hat)
+{
+    Place* p = (Place*) (uintptr_t) hat.place;
+    cModelInfo* info = (cModelInfo*) (void*) (uintptr_t) align32(hat.place + sizeof(Place));
+
+    if (p->magic == kMagic) {
+        return info;
+    }
+    u32 bytes = align32(sizeof(Place)) + align32(sizeof(cModelInfo)) + hat.posBytes + hat.nrmBytes + hat.texBytes + 5 * 32;
+    for (int i = 0; i < hat.parts; i++) {
+        bytes += (u32) sizeof(cPolyHeader) + hat.part[i].bytes + 32;
+    }
+    for (int i = 0; i < hat.textures; i++) {
+        bytes += hat.texture[i].bytes + 32;
+    }
+    if (bytes > hat.placeEnd - hat.place) {
+        return 0;  // never: the models are fixed (checked by every PC run)
+    }
+    memset(p, 0, sizeof(*p));
+    u32 at = align32((u32) (uintptr_t) info + sizeof(cModelInfo));
+
+    cModelData* d = &p->data;
+    d->pHead = &p->head;
+    p->head.partsNo = kHeadPart;
+    p->head.parentNo = 0xFF;
+    d->vtxOrig = put(&at, hat.pos, hat.posBytes);
+    d->nrmOrig = put(&at, hat.nrm, hat.nrmBytes);
+    d->pTex = put(&at, hat.tex, hat.texBytes);
+    d->nVtx = d->nNrm = hat.vtx;
+    d->shift = hat.shift;
+    d->nParts = 1;
+    d->nTex = hat.textures;
+    d->version = 0x20010801;  // no blend and flip tables
+
+    // each part: its header, then its strips
+    d->displist_num = hat.parts;
+    d->pParts = (cPolyHeader*) (void*) (uintptr_t) at;
+    for (int i = 0; i < hat.parts; i++) {
+        cPolyHeader h;
+        memset(&h, 0, sizeof(h));
+        h.material_tex = (u8) hat.part[i].tex;
+        if (hat.part[i].alpha >= 0) {
+            h.flag = 4;
+            h.alpha_tex = (u8) hat.part[i].alpha;
+        }
+        h.specular_tex = 0xFF;
+        h.alpha_omit = 0x60;
+        h.buff_size = hat.part[i].bytes;
+        h.nPoly = hat.part[i].tris;
+        put(&at, &h, sizeof(h));
+        put(&at, (const unsigned char*) hat.dl + hat.part[i].ofs, hat.part[i].bytes);
+    }
+
+    for (int i = 0; i < hat.textures; i++) {
+        setTexture(&p->tex[i], hat.texture[i], put(&at, hat.texture[i].data, hat.texture[i].bytes));
+        p->desc[i].textureHeader = &p->tex[i];
+    }
+    p->pal.version = 0x0020AF30;
+    p->pal.numDescriptors = hat.textures;
+    p->pal.descriptorArray = p->desc;
+
+    new (info) cModelInfo();
+    info->model_addr = d;
+    info->tpl_addr = &p->pal;
+    info->pList = 0;
+    info->be_flag = 9;  // in use, drawn
+    p->magic = kMagic;
+    re4_log("%s: %u bytes at %08x", hat.name, at - hat.place, hat.place);
+    return info;
+}
+
 extern "C" {
 
 // From the app (potato.cpp, the options' bit 7).
@@ -196,12 +206,15 @@ cModelInfo* re4_santa_hat(cModel* m)
         return 0;
     }
     if (m != pPL) {
-        return m->nParts > kHeadPart && eventLeon(m) ? build() : 0;
+        if (m->nParts <= kHeadPart) {
+            return 0;
+        }
+        return eventLeon(m) ? re4_hat_build(kHat) : re4_elf_hat(m);
     }
     if (pG->pl_type != 0 || pPL->Body == 0 || !drawn(pPL->Body->m_pFace) || m->nParts <= kHeadPart) {
         return 0;
     }
-    return build();
+    return re4_hat_build(kHat);
 }
 
 }  // extern "C"
