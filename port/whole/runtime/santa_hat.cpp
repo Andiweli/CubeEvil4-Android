@@ -13,6 +13,8 @@
 // thermal scope and his shadows (the game's, and the app's real-time ones, which read the same drawing) come with it,
 // and it is gone with him in the scope, in photo mode without the player and in the camera's near fade.
 //
+// In a cutscene Leon is not the player but an event object with the same joints (eventLeon); the same hat hangs on it.
+//
 // Not worn: by the other characters (pl_type), and when Leon's head is gone (cPlLeon::setHead takes the face away) or
 // not drawn. The hat needs MEM1 like all that GX and the game's pointer checks read; its place is in the cheats' part
 // between Leon's archive (cheats.cpp, ends at 0x118000) and Krauser's weapon buffer (0x200000).
@@ -23,6 +25,8 @@
 #include "player.h"
 #include "pl_body.h"
 #include "model.h"
+#include "obj.h"
+#include "obj18.h"
 #include "tpl.h"
 #include "re4_mem1_map.h"
 
@@ -161,6 +165,17 @@ bool drawn(const cModelInfo* info)
     return VALID_PTR(info) && (info->be_flag & 8) != 0;
 }
 
+// Leon in a cutscene: not the player but an event object (event.cpp ExePacket_SetOm) named "pl0000", with the same joints.
+bool eventLeon(cModel* m)
+{
+    const uintptr_t a = (uintptr_t) m, first = (uintptr_t) ObjMgr.pArray;
+
+    if (first == 0 || a < first || a >= first + (uintptr_t) ObjMgr.nArray * ObjMgr.size || m->id != cObjMgr::ID_EVENT) {
+        return false;
+    }
+    return strncmp(OBJ18_WK((cObj18*) m)->NameMod, "pl0000", sizeof("pl0000")) == 0;
+}
+
 }  // namespace
 
 extern "C" {
@@ -177,10 +192,13 @@ void re4_santa_hat_set(int on)
 // The model info commonModelTrans draws after the model's own ones (patch 0285), 0: none.
 cModelInfo* re4_santa_hat(cModel* m)
 {
-    if (!wanted() || m == 0 || m != pPL || pG == 0 || pG->pl_type != 0) {
+    if (!wanted() || m == 0 || pG == 0) {
         return 0;
     }
-    if (pPL->Body == 0 || !drawn(pPL->Body->m_pFace) || m->nParts <= kHeadPart) {
+    if (m != pPL) {
+        return m->nParts > kHeadPart && eventLeon(m) ? build() : 0;
+    }
+    if (pG->pl_type != 0 || pPL->Body == 0 || !drawn(pPL->Body->m_pFace) || m->nParts <= kHeadPart) {
         return 0;
     }
     return build();

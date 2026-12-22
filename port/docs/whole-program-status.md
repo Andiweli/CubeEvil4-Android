@@ -1045,6 +1045,9 @@ sie nicht.
   port function): `commonModelTrans` zeichnet es als letztes Teil von Leons Kette. Nur wenn die Figur der Spieler und Leon ist
   (`pl_type` 0, kein Vertretungs-Modell) und sein Gesicht gezeichnet wird; so verschwindet sie mit ihm (Zielfernrohr,
   Kopf ab, Kamera zu nah, Fotomodus ohne Leon). Spielstände, Erfolge und Treffer sind nicht berührt.
+- **Zwischensequenzen** (zweiter Commit): dort ist Leon ein eigenes Ereignis-Objekt (`cObj18`, Name `pl0000`,
+  `ExePacket_SetOm`) mit denselben Gelenken; `eventLeon` erkennt es, dieselbe Mütze. In Funkgesprächen nicht (Filmbilder
+  von der Disc).
 - **Wann:** `SantaHat.worn` (Java): Datum des Geräts 24. bis 26.12., jedes Jahr; im Debug-Build immer. Kein Menüpunkt.
   `CoreActivity.checkSantaHat` fragt alle 500 ms und schickt Bit 7 (0x80) der Potato-Maske an den Kern, auch um Mitternacht.
   Der Benchmark misst ohne sie. PC-Schalter: `RE4_SANTA_HAT=1`.
@@ -1053,8 +1056,10 @@ sie nicht.
   keine Mütze bei Ashley, Ada, HUNK, Krauser, Wesker. Ohne Mütze sechs Bilder pixelgleich mit 967dd8dd (bis auf die
   Zeitbalken des Debug-Builds). `testCoreDebugUnitTest` 332 Tests, 0 Fehler (17 übersprungen), `lintCoreDebug` ok; neu
   `SantaHatTest` (23./24./26./27.12., Debug, Zeitzonen).
-- **Offen:** auf einem Gerät (Aussehen, Leistung), EU- und US-Discs, Laden eines Spielstands von der Speicherkarte,
-  Zwischensequenzen mit Leons eigenem Sequenz-Modell (`pl0000`, dort ohne Mütze).
+  Dazu Sofort-Speichern und -Laden, EU-Disc (r103), US-Disc (neues Spiel bis r100), x86_64. Sequenzen in r100, r206 (auch
+  im Spezialkostüm), r300, r332. `whole_build.sh` i686 und x86_64 (`RE4_OPT=2`) und `whole_build_android.sh --abi all` je
+  0 fehlgeschlagene Schritte, `assembleCoreDebug` gebaut.
+- **Offen:** auf einem Gerät (Aussehen, Leistung), Laden eines Spielstands von der Speicherkarte, die übrigen Sequenzen.
 
 ## 1.3.8: Stern bei Leistungsoptionen, Gegner auf der Minimap (ab 22.12.2026, Branch `update-138` auf 1.3.7 = 2a30c261)
 
