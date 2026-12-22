@@ -44,10 +44,10 @@ public class ChristmasCountryTest {
   }
 
   @Test public void theList() {
-    for (String on : "AT DE CH IT US GB BR FR NL CZ AU NZ PL ES MX PH ZA UY EE".split(" ")) {
+    for (String on : "AT DE CH IT US GB BR FR NL CZ AU NZ PL ES MX PH ZA UY EE BJ TG ET LI FO".split(" ")) {
       assertTrue(on, ChristmasCountry.celebrates(on));
     }
-    for (String off : "SA TR JP CN IN ID IR IL EG MA PK TH KR NG BA XK".split(" ")) {
+    for (String off : "SA TR JP CN IN ID IR IL EG MA PK TH KR NG BA XK TD CI ER MU".split(" ")) {
       assertFalse(off, ChristmasCountry.celebrates(off));
     }
     assertFalse(ChristmasCountry.celebrates(""));

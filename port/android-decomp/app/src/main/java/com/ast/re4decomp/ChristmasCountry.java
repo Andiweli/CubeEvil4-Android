@@ -19,20 +19,21 @@ import java.util.TimeZone;
  * the three days, kept nowhere, not logged and not sent.
  */
 final class ChristmasCountry {
-  /** The countries and territories with a Christian majority (Pew Research, 2020), ISO 3166 codes. */
+  /** The countries and territories with a Christian majority (Pew Research, Global Religious Change, appendix B, 2020;
+   *  the small ones that table leaves out by their own custom), ISO 3166 codes. */
   private static final String MAJORITY =
       // Europe and the Caucasus
-      "AD AM AT AX BE BG BY CH CY DE DK ES FI FO GE GI GR HR HU IE IS IT LI LT LU LV MC MD ME MK MT NO PL PT RO RS RU SE SI"
+      "AD AM AT AX BE BG BY CH CY DE DK EE ES FI FO GE GG GI GR HR HU IE IS IT JE LI LT LU LV MC MD ME MK MT NO PL PT RO RS RU SE SI"
           + " SJ SK SM UA VA"
           // the Americas
           + " AG AI AR AW BB BL BM BO BQ BR BS BZ CA CL CO CR CU CW DM DO EC FK GD GF GL GP GT GY HN HT JM KN KY LC MF MQ MS"
           + " MX NI PA PE PM PR PY SR SV SX TC TT US VC VE VG VI"
           // Africa
-          + " AO BI BW CD CF CG CM CV ER ET GA GH GQ KE LR LS MG MW MZ NA RE RW SC SH SS ST SZ TZ UG ZA ZM ZW"
+          + " AO BI BJ BW CD CF CG CM CV ET GA GH GQ KE LR LS MG MW MZ NA RE RW SC SH SS ST SZ TG TZ UG ZA ZM ZW"
           // Asia and the Pacific
-          + " AS CC CK FJ FM GU KI MH MP NC NF NR NU PF PG PH PN PW SB TK TL TO TV VU WF WS";
-  /** No Christian majority (any more), but Christmas is everyone's holiday; Benin and Togo: the largest group. */
-  private static final String TRADITION = "AU BJ CX CZ EE FR GB GG IM JE NL NZ TG UY";
+          + " AS CK FJ FM GU KI MH MP NC NF NR NU PF PG PH PN PW SB TK TL TO TV VU WF WS";
+  /** No Christian majority (any more), but Christmas is everyone's holiday. */
+  private static final String TRADITION = "AU CX CZ FR GB IM NL NZ UY";
 
   private static final Set<String> ALL = new HashSet<>(Arrays.asList((MAJORITY + " " + TRADITION).split(" ")));
 

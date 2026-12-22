@@ -1055,9 +1055,10 @@ ein eigener Commit. Bilder und Hörprobe `builds\update-1.3.8\weihnachten\`. Ker
   (`getSimCountryIso`, ohne Berechtigung), sonst der Zeitzone (`android.icu` `TimeZone.getRegion`, ab Android 7), sonst der
   Region der Systemsprache; unklar: aus. Gefragt nur an den drei Tagen, je Rückkehr in die App einmal; nichts wird
   gespeichert, gesendet oder geloggt. Der Debug-Build fragt nicht (immer an).
-  - `MAJORITY`: Länder und Gebiete mit christlicher Mehrheit (Pew Research 2020; aus dem Gedächtnis zusammengestellt, die
-    Tabelle lag nicht vor). `TRADITION` ohne Mehrheit: AU, CZ, EE, FR, GB (mit GG, IM, JE), NL, NZ, UY, dazu BJ, TG, CX.
-    Bewusst nicht dabei: BA, XK, NG, KR, LB, MU, BN, MY, SG, JP.
+  - `MAJORITY`: Länder und Gebiete mit christlicher Mehrheit, am 23.12.2026 mit Pew Research abgeglichen (Global religious
+    change, Anhang B, Stand 2020: 121 Codes, alle dabei; Eritrea und die Kokosinseln wieder heraus), dazu Kleinstaaten und
+    Gebiete, die dort fehlen (Liechtenstein, Monaco, Färöer, Grönland, kleine Inseln). `TRADITION` ohne Mehrheit: AU, CZ,
+    FR, GB (mit IM), NL, NZ, UY, CX. Nicht dabei: BA, TD, ER, CI, MU, NG, KR, XK, LB, JP.
   - Tests: `ChristmasCountryTest` (Liste, SIM vor Zeitzone vor Sprache, UTC, alles leer), `SantaHatTest`.
 
 ## 1.3.8: Weihnachtsmütze (22.12.2026, Branch `santa-hat` auf `update-138` = 967dd8dd)
