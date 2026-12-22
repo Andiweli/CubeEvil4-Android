@@ -28,12 +28,12 @@ public class SantaHatTest {
   }
 
   @Test public void releaseOnTheThreeDaysOnly() {
-    assertFalse(SantaHat.worn(false, at(2026, 12, 23, 0, 0, 0)));
-    assertFalse(SantaHat.worn(false, at(2026, 12, 23, 23, 59, 59)));
-    assertTrue(SantaHat.worn(false, at(2026, 12, 24, 0, 0, 0)));
-    assertTrue(SantaHat.worn(false, at(2026, 12, 25, 12, 0, 0)));
-    assertTrue(SantaHat.worn(false, at(2026, 12, 26, 23, 59, 59)));
-    assertFalse(SantaHat.worn(false, at(2026, 12, 27, 0, 0, 0)));
+    assertFalse(SantaHat.worn(false, at(2026, 12, 23, 0, 0, 0), () -> true));
+    assertFalse(SantaHat.worn(false, at(2026, 12, 23, 23, 59, 59), () -> true));
+    assertTrue(SantaHat.worn(false, at(2026, 12, 24, 0, 0, 0), () -> true));
+    assertTrue(SantaHat.worn(false, at(2026, 12, 25, 12, 0, 0), () -> true));
+    assertTrue(SantaHat.worn(false, at(2026, 12, 26, 23, 59, 59), () -> true));
+    assertFalse(SantaHat.worn(false, at(2026, 12, 27, 0, 0, 0), () -> true));
   }
 
   @Test public void everyYearAndNoOtherMonth() {
@@ -41,7 +41,7 @@ public class SantaHatTest {
       int days = 0;
       Calendar c = at(year, 1, 1, 12, 0, 0);
       while (c.get(Calendar.YEAR) == year) {
-        if (SantaHat.worn(false, c)) {
+        if (SantaHat.worn(false, c, () -> true)) {
           days++;
           assertEquals(Calendar.DECEMBER, c.get(Calendar.MONTH));
         }
@@ -56,15 +56,24 @@ public class SantaHatTest {
     Calendar vienna = at(2026, 12, 24, 1, 0, 0);
     Calendar west = new GregorianCalendar(TimeZone.getTimeZone("America/Los_Angeles"));
     west.setTimeInMillis(vienna.getTimeInMillis());
-    assertTrue(SantaHat.worn(false, vienna));
-    assertFalse(SantaHat.worn(false, west));
+    assertTrue(SantaHat.worn(false, vienna, () -> true));
+    assertFalse(SantaHat.worn(false, west, () -> true));
+  }
+
+  @Test public void onlyWhereChristmasIsAtHome() {
+    assertFalse(SantaHat.worn(false, at(2026, 12, 25, 12, 0, 0), () -> false));
+    assertTrue(SantaHat.worn(true, at(2026, 12, 25, 12, 0, 0), () -> false));
+    // on the other days, and in a debug build, the country is not even asked
+    SantaHat.Country never = () -> { throw new AssertionError("asked"); };
+    assertFalse(SantaHat.worn(false, at(2026, 12, 23, 12, 0, 0), never));
+    assertTrue(SantaHat.worn(true, at(2026, 7, 1, 12, 0, 0), never));
   }
 
   @Test public void debugAlways() {
-    assertTrue(SantaHat.worn(true, at(2026, 12, 23, 12, 0, 0)));
-    assertTrue(SantaHat.worn(true, at(2026, 12, 24, 12, 0, 0)));
-    assertTrue(SantaHat.worn(true, at(2026, 12, 27, 12, 0, 0)));
-    assertTrue(SantaHat.worn(true, at(2027, 7, 1, 12, 0, 0)));
+    assertTrue(SantaHat.worn(true, at(2026, 12, 23, 12, 0, 0), () -> true));
+    assertTrue(SantaHat.worn(true, at(2026, 12, 24, 12, 0, 0), () -> true));
+    assertTrue(SantaHat.worn(true, at(2026, 12, 27, 12, 0, 0), () -> true));
+    assertTrue(SantaHat.worn(true, at(2027, 7, 1, 12, 0, 0), () -> true));
   }
 
   @Test public void theCoresMask() {

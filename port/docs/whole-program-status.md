@@ -1049,6 +1049,16 @@ ein eigener Commit. Bilder und Hörprobe `builds\update-1.3.8\weihnachten\`. Ker
   - **Weg:** sofort mit dem Kopf (`Be_flg` 0x80), vor dem Parasiten (`Parasite_on`, `pCore`, `pParasite`); beim Zerfallen des
     Toten blendet sie mit `Compress_y` aus.
   - Prüfschalter `RE4_ELF_HAT_LOG=1`: eine Zeile je angepasstem Kopf.
+- **Nur in Ländern mit Weihnachtstradition** (Wunsch 22.12.2026: „Prüfe auch die Möglichkeit, dass dieser Weihnachts-Gag
+  nur in mehrheitlich christlichen Ländern automatisch aktiv ist“; am 23.12.2026 aus drei Listen gewählt: „Länder mit
+  Weihnachtstradition“): `ChristmasCountry.java` (nur App, kein Kern-Build). Land der SIM-Karte
+  (`getSimCountryIso`, ohne Berechtigung), sonst der Zeitzone (`android.icu` `TimeZone.getRegion`, ab Android 7), sonst der
+  Region der Systemsprache; unklar: aus. Gefragt nur an den drei Tagen, je Rückkehr in die App einmal; nichts wird
+  gespeichert, gesendet oder geloggt. Der Debug-Build fragt nicht (immer an).
+  - `MAJORITY`: Länder und Gebiete mit christlicher Mehrheit (Pew Research 2020; aus dem Gedächtnis zusammengestellt, die
+    Tabelle lag nicht vor). `TRADITION` ohne Mehrheit: AU, CZ, EE, FR, GB (mit GG, IM, JE), NL, NZ, UY, dazu BJ, TG, CX.
+    Bewusst nicht dabei: BA, XK, NG, KR, LB, MU, BN, MY, SG, JP.
+  - Tests: `ChristmasCountryTest` (Liste, SIM vor Zeitzone vor Sprache, UTC, alles leer), `SantaHatTest`.
 
 ## 1.3.8: Weihnachtsmütze (22.12.2026, Branch `santa-hat` auf `update-138` = 967dd8dd)
 

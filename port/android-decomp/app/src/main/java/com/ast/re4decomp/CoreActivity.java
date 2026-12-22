@@ -1018,11 +1018,20 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     CoreBridge.setPotato(CoreBridge.potatoSent(g));
   }
 
+  // whether the device is in a country with a Christmas tradition (ChristmasCountry), null: not asked since the last resume
+  private Boolean christmasCountry;
+
+  private boolean inChristmasCountry() {
+    if (christmasCountry == null) christmasCountry = ChristmasCountry.here(this);
+    return christmasCountry;
+  }
+
   /** The Christmas hat (SantaHat): its days are asked at every tick, so it also comes and goes at midnight; sent to the
    *  core when it changes. Not while the benchmark measures (it sets the Potato mask itself). */
   private void checkSantaHat() {
     if (benchFlow != null && benchFlow.running()) return;
-    int bit = SantaHat.worn(BuildConfig.DEBUG, java.util.Calendar.getInstance()) ? SantaHat.CORE_BIT : 0;
+    int bit = SantaHat.worn(BuildConfig.DEBUG, java.util.Calendar.getInstance(), this::inChristmasCountry)
+        ? SantaHat.CORE_BIT : 0;
     if (bit == CoreBridge.hatBit) return;
     CoreBridge.hatBit = bit;
     Log.i(TAG, "Christmas hat: " + (bit != 0 ? "on" : "off") + (BuildConfig.DEBUG ? " (debug build: always)" : ""));
@@ -4723,6 +4732,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     hideSystemUi();
     picture.onResume();
     resumed = true;
+    christmasCountry = null;  // another SIM card or time zone since
     // the game runs again unless the menu or the touch editor is open (a file picker of the menu came back)
     if (menuSupported && menu == null && !touchEditing) CoreBridge.pause(false, 0);
     startBeat();
