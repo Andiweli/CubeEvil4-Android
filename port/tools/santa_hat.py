@@ -176,7 +176,7 @@ def build_pompom(m):
             a = 2 * math.pi * (c % cols) / cols
             q = rad * (1.0 if r in (0, rows) else lump[r][c % cols])
             row.append(np.array([x + q * math.cos(th) * math.cos(a), y + q * math.sin(th), z + q * math.cos(th) * math.sin(a)]))
-            tr.append((0.51 + 0.48 * abs(((c / cols * 2.0) % 2.0) - 1.0), 0.05 + 0.9 * r / rows))
+            tr.append((0.51 + 0.48 * abs(((c / cols * 2.0) % 2.0) - 1.0), 0.14 + 0.46 * r / rows))  # the fur without the band's shade
         pts.append(row)
         uv.append(tr)
     nrm = []
@@ -264,6 +264,11 @@ def fur(w, h):
     return 1.12 * (0.5 * f + 0.125 * (np.roll(f, 1, 0) + np.roll(f, -1, 0) + np.roll(f, 1, 1) + np.roll(f, -1, 1)))
 
 
+# the shade over the band's roll, in its eighths from below over the outside (2), the top (4) and the inside (6) back
+SHADE_AT = [0.0, 0.8, 5.0, 5.8, 6.4, 7.3, 8.0]
+SHADE = [0.66, 1.0, 1.0, 0.50, 0.30, 0.32, 0.60]
+
+
 def texture_a():
     """128x128: the left half the red cloth (its foot at the top row), the right half the fur."""
     h = 128
@@ -280,6 +285,9 @@ def texture_a():
     img[:, :64, 1] = 24 * v
     img[:, :64, 2] = 25 * v
     f = fur(64, h)
+    # the band's roll runs down the texture (build_band): its underside and the side at the hair lie in the shade
+    # (close-ups in the cutscenes look up into it)
+    f = f * np.interp((np.arange(h) / (h - 1.0) - 0.02) / 0.96 * 8.0, SHADE_AT, SHADE)[:, None]
     img[:, 64:, 0] = 236 * f
     img[:, 64:, 1] = 232 * f
     img[:, 64:, 2] = 222 * f
