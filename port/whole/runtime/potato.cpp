@@ -48,6 +48,7 @@
 #include "types.h"
 #include "global.h"
 #include "esp.h"
+#include "player.h"
 #include "camera.h"
 #include "rnd.h"
 
@@ -58,6 +59,7 @@
 
 extern "C" void re4_rt_shadow_set(int on);  // runtime/rt_shadow.cpp
 extern "C" void re4_santa_hat_set(int on);  // runtime/santa_hat.cpp
+extern "C" int re4_snow_for_rain(void);     // runtime/snow.cpp
 
 void EspCommonTrans(cEsp* esp);
 extern EspTransFunc EspTransTbl[0xFF];  // game/esp.cpp
@@ -158,6 +160,21 @@ int kind(const cEsp* esp)
         return rises(esp) ? kSpecial : kWeather;
     }
     return 0;
+}
+
+// The rain in the rooms where it rains (r10c, r111 ... r11d): the sheet before the camera, the falling drops, the
+// scrolling sheets and curtains, the drops' splashes on the ground and on the player (EstSet with 0x800 in the rooms'
+// own code). The mist and fog banks stay.
+bool rain(const cEsp* esp)
+{
+    const u8 id = esp->m_Id;
+    const u8 owner = esp->info.owner;
+    if (kind(esp) == kWeather) {
+        return id == 0x04 || id == 0x08 || id == 0x15 || id == 0x48 ||
+               (id == 0x00 && (esp->m_Size_base_y > esp->m_Size_base_x * 2.0f || esp->m_Size_base_x < 200.0f));
+    }
+    return (esp->info.Core_flg & 0x1800) == 0x800 && esp->m_pMod != 0 && esp->m_pMod == (cModel*) pPL &&
+           (id == 0x00 || id == 0x02 || id == 0x10) && (owner == EFF_CORE || owner == EFF_ROOM || owner == EFF_PL00);
 }
 
 // Ids whose trans function only draws (a sprite, strip, trail or decal): the effects level may leave them out.
@@ -271,6 +288,10 @@ int re4_esp_skip(cEsp* esp)
     if (gCensusEvery) {
         census(esp, pG->Frame_cnt);
     }
+    // the Christmas snow falls instead of the rain (1.3.8)
+    if (re4_snow_for_rain() && rain(esp)) {
+        return 1;
+    }
     // events and cut scenes keep every effect (r11b: the veins on Leon's face are room table sprites)
     if (!gMask || StaFlagChk(pG, STA_EVENT)) {
         return 0;
@@ -318,7 +339,7 @@ int re4_potato_no_shadows(void)
 // bits 2..3 the effects level (1 less, 2 none), bit 4 shadows and light effects off. Bits 5 and 6 are no Potato
 // switches: the app's real-time shadows (runtime/rt_shadow.cpp; 5 on, 6 also the
 // objects), kept apart from the mask so that the Potato switches work exactly as before; bit 7 neither: the Christmas
-// hat (runtime/santa_hat.cpp).
+// effects (runtime/santa_hat.cpp, elf_hat.cpp, snow.cpp).
 void re4_potato_set(int mask)
 {
     readEnv();

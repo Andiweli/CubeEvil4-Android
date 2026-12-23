@@ -1035,7 +1035,8 @@ Sprachpaket von rechts nach links, Regeln und Format in `sprachpakete.md` („Ar
 Wunsch des Projektinhabers 22.12.2026: „kann man den gegnern auch kleine wichtelmützen aufsetzen? und durchgehend im
 freien schnee fallen lassen? dazu das typische xmas/rentier geräusch mit den schellen im hintergrund“. Gleiche Tage und
 gleicher Weg wie Leons Mütze (nächster Abschnitt): dasselbe Bit an den Kern, kein Menüpunkt. Jede Idee ein eigener Commit.
-Die Schellen hat er am 23.12.2026 gestrichen („Das Schellen lass aber weg, rieselnder Schnee im Freien bleibt“). Bilder und Hörprobe `builds\update-1.3.8\weihnachten\`. Kern-Build nötig. Nicht auf der OUYA.
+Die Schellen hat er am 23.12.2026 gestrichen („Das Schellen lass aber weg, rieselnder Schnee im Freien bleibt“). Bilder
+`builds\update-1.3.8\weihnachten\`. Kern-Build nötig. Nicht auf der OUYA.
 
 - **Wann (gilt für alle, auch Leons Mütze; seit 23.12.2026 ohne Sonderregel für den Debug-Build):** Wunsch des
   Projektinhabers 23.12.2026: „Der Weihnachts-Gag (nennen wir diese Weihnachtseffekte) sollen wie besprochen von 24.12. bis
@@ -1061,6 +1062,32 @@ Die Schellen hat er am 23.12.2026 gestrichen („Das Schellen lass aber weg, rie
   - **Weg:** sofort mit dem Kopf (`Be_flg` 0x80), vor dem Parasiten (`Parasite_on`, `pCore`, `pParasite`); beim Zerfallen des
     Toten blendet sie mit `Compress_y` aus.
   - Prüfschalter `RE4_ELF_HAT_LOG=1`: eine Zeile je angepasstem Kopf.
+- **Schnee im Freien** (Wort des Projektinhabers 23.12.2026: „rieselnder Schnee im Freien bleibt“): `runtime/snow.cpp`, kein
+  Patch; läuft in `re4_health_bars_call` (Patch 0238) mit und folgt demselben Schalter (`re4_christmas_on`). Nur fallende
+  Flocken, kein Schnee am Boden. Spiellogik, Zufallszahlen, Treffer und Spielstände sind nicht berührt.
+  - **Wo:** nur in den Räumen der Liste `kRooms` (45, alle 126 Räume am PC angesehen): 100, 101, 103–109, 10a–10c, 10f, 111,
+    113, 118–11f; 200, 202, 20b, 225, 22a; 300, 301, 30a, 31c, 31d, 320, 321, 325, 331, 332; 400, 402–406, 40e. Bewusst
+    nicht: Kirche innen (117), Vorspann (120), die Hallen und Höhlen mit offenem Rand (203, 205, 21b, 226, 22b, 31b).
+  - **Nur unter freiem Himmel:** aus den Dreiecken der festen Raum-Modelle entsteht eine Karte von oben (Zellen 0,5 m, höchster
+    Punkt je Zelle, ohne Himmelskuppel, Glas und Nebel). Eine Flocke wird nur oberhalb davon gezeichnet: sie fällt auf Dächer,
+    Bäume und Boden, nie hindurch; im Haus, in Höhlen und unter Brücken fällt nichts. Die Karte wird in Scheiben von 1,2 ms je Bild
+    gebaut (etwa 25 bis 55 Bilder), dann blendet der Schnee ein; alle 300 Bilder wird gefragt, ob sich die Kulisse geändert hat.
+  - **Flocken:** 2048 feste Plätze in zwei Kästen um die Kamera (10 m und 27 m), davon meist 400 bis 900 sichtbar, 0,6 bis
+    1 m/s, leichtes Pendeln; ein Dreieck je Flocke, 32 Zeichenaufträge, eigene Textur 16x16 (`RE4_MEM1_CHEAT_ADDR + 0x140000`).
+    Nah an der Kamera ausgeblendet; im Zielfernrohr und Fernglas keine; in Zwischensequenzen erst ab 2,5 m (Autoszene r100).
+  - **Regenräume** (z. B. 10c, 111, 118, 11c): Schnee statt Regen, `potato.cpp` `rain()` lässt die Regen-Sprites weg; Regengeräusch,
+    Blitz und Nebel bleiben.
+  - **Potato-Modus:** Wetter aus = kein Schnee, Partikel weniger = Hälfte, keine = ein Viertel.
+  - **60 FPS:** gleiche Gruppen mit gleicher Eckenzahl, kein Punkt springt weiter als 1200 je Bild (Grenze der App 1500).
+  - Prüfschalter: `RE4_SNOW=0/1/2` (2 = jeder Raum), `RE4_SNOW_LOG=1/2` (Karte je Raum, Kosten je Bild).
+  - **Geprüft (PC, i686 -O2, Debug-Disc):** alle 126 Räume ohne Absturz; Tür (r103 → r106), Neustart nach Tod, Sofort-Speichern
+    und -Laden, Ein/Aus/Ein im laufenden Raum (r118, Regen kommt zurück), Zielfernrohr, Autoszene r100, EU-Disc (r103).
+    Kosten etwa 0,25 ms je Bild am PC (Potato 0,13 und 0,07 ms), x86_64 0,07 ms. 60-FPS-Zwischenbilder (r103, r118: Drehen
+    und Laufen) ohne Doppelbilder; Vulkan (lavapipe) wie GLES (PSNR über 60 dB). US-Disc (neues Spiel bis r100), x86_64 (r103,
+    r118, r10b, r320, r404, Tür). Ohne Effekte r103, r118, r11c pixelgleich mit 967dd8dd (bis auf die Zeitbalken des
+    Debug-Builds). `whole_build.sh` i686 und x86_64 (`RE4_OPT=2`) und `whole_build_android.sh --abi all` je 0 fehlgeschlagene
+    Schritte.
+  - **Offen:** Leistung und Aussehen auf einem Gerät.
 - **Nur in Ländern mit Weihnachtstradition** (Wunsch 22.12.2026: „Prüfe auch die Möglichkeit, dass dieser Weihnachts-Gag
   nur in mehrheitlich christlichen Ländern automatisch aktiv ist“; am 23.12.2026 aus drei Listen gewählt: „Länder mit
   Weihnachtstradition“): `ChristmasCountry.java` (nur App, kein Kern-Build). Land der SIM-Karte

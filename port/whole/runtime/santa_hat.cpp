@@ -3,8 +3,8 @@
 // immer zu sehen sein."), compiled with the game's flags into libre4_main; patch 0285 asks it.
 //
 // The model and its textures are the port's own (santa_hat.inc, made by port/tools/santa_hat.py from formulas; nothing of
-// the game). The app decides the day (SantaHat.java) and says it with the options' bit 7 (potato.cpp); there is no
-// switch in the menu.
+// the game). The app decides when (ChristmasEffects.java) and says it with the options' bit 7 (potato.cpp); there is no
+// switch in the menu but a double tap on its logo.
 //
 // How it is worn: commonModelTrans (trans.cpp) draws a model as a chain of model infos. For Leon the patch lets it draw
 // one more after the last: a rigid info of our own that hangs on the head's joint (part 4), like the game's own rigid
@@ -190,13 +190,19 @@ cModelInfo* re4_hat_build(const HatModel& hat)
 
 extern "C" {
 
-// From the app (potato.cpp, the options' bit 7).
+// From the app (potato.cpp, the options' bit 7): all Christmas effects together
 void re4_santa_hat_set(int on)
 {
     if (gWanted != (on != 0)) {
         gWanted = on != 0;
-        re4_log("santa hat: %s", gWanted ? "on" : "off");
+        re4_log("christmas effects: %s", gWanted ? "on" : "off");
     }
+}
+
+// The other Christmas effects (snow.cpp) ask here
+int re4_christmas_on(void)
+{
+    return wanted();
 }
 
 // The model info commonModelTrans draws after the model's own ones (patch 0285), 0: none.

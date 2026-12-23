@@ -307,7 +307,7 @@ add_library(re4_gamehooks_obj OBJECT runtime/state_trace.cpp runtime/core_bridge
     runtime/title_skip.cpp runtime/berserker.cpp runtime/bloody.cpp runtime/rapid_fire.cpp runtime/parry.cpp
     runtime/photo_mode.cpp runtime/move_aim.cpp runtime/move_aim_legs.cpp runtime/quick_weapon.cpp
     runtime/text_rtl.cpp runtime/quiet_shot.cpp runtime/achievements.cpp runtime/santa_hat.cpp
-    runtime/elf_hat.cpp)
+    runtime/elf_hat.cpp runtime/snow.cpp)
 target_link_libraries(re4_gamehooks_obj PRIVATE re4_game_flags)
 target_include_directories(re4_gamehooks_obj PRIVATE runtime)
 string(APPEND RE4_LINK_OBJECTS "main=$<TARGET_OBJECTS:re4_gamehooks_obj>\n")

@@ -950,11 +950,13 @@ bool re4_hb_enemy(const cEm* e)
 }
 
 extern "C" void re4_aim_sight_frame(void);  // runtime/laser_colour.cpp (1.2.3)
+extern "C" void re4_snow_frame(void);       // runtime/snow.cpp (1.3.8)
 
 // Patch 0238 declares it at block scope in game.cpp (C++ linkage there); also the aim sight's crosshair (1.2.3), drawn
 // in the same table after the frame's laser sight was set up
 void re4_health_bars_call()
 {
+    re4_snow_frame();
     re4_aim_sight_frame();
     re4_health_bars();
 }
