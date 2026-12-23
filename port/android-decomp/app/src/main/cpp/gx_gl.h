@@ -165,6 +165,8 @@ struct GxStats {
   unsigned interpKind[4] = {}, interpKindUnmatched[4] = {};
   unsigned interpOwned = 0, interpOwnedNew = 0, interpTexBlends = 0, interpTexWraps = 0, interpTevBlends = 0,
            interpLightBlends = 0, interpIndBlends = 0, interpOwnedRecount = 0;
+  // draws lit as in the next picture: by other lights than before, or by one that flashes (an explosion)
+  unsigned interpLightsNext = 0;
   // draws without a counterpart moved by the camera's move instead (BlendByCamera)
   unsigned interpCameraMoved = 0;
   // one-frame effects the game makes anew each picture (the laser sight), matched to the one of their id before

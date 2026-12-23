@@ -6023,6 +6023,101 @@ void TestInterpolatedLights() {
   r.Release();
 }
 
+// 60 FPS: an object's lights in the in-between picture (owner's report 23.12.2026, a flicker at explosions). A white
+// card straight in front of its lights. A torch (the same light, a little brighter) is halfway between the two, also
+// when the game swapped its slot with another light's; a flash that fades (the same light, 40 % weaker) and another
+// light in the same slot are as in B.
+struct TestLight {
+  int slot;
+  std::uint32_t color;  // RGBA
+  float a0, x;          // its constant attenuation, its place to the right
+};
+
+void FlashScene(Builder &b, std::uint32_t sequence, const std::vector<TestLight> &lights, Re4GxChunk *out) {
+  Baseline(b);
+  b.flags = sequence == 1 ? RE4_GX_CHUNK_RESET | RE4_GX_CHUNK_XFB : RE4_GX_CHUNK_XFB;
+  DisplayCopy(b, true, kBlack);
+  const float n = 100.0f, f = 1000000.0f;
+  b.XfF(0x1020, {1.0f, 0.0f, 1.0f, 0.0f, -n / (f - n), -f * n / (f - n)});
+  b.Xf(0x1026, {0});
+  b.Xf(0x100A, {0x000000FFu});  // ambient 0: black
+  // vertex material, lighting, the lights' bits, no diffuse term, attenuation as a spot
+  std::uint32_t ctrl = 1u | 1u << 1 | 3u << 9;
+  for (const TestLight &l : lights) {
+    ctrl |= 1u << (2 + l.slot);
+    std::vector<std::uint32_t> light(16, 0);
+    light[3] = l.color;
+    light[4] = Bits(l.a0);
+    light[7] = Bits(1.0f);
+    light[10] = Bits(l.x);
+    light[12] = Bits(-900.0f);
+    light[15] = Bits(1.0f);
+    b.Xf(0x600 + 16 * static_cast<std::uint32_t>(l.slot), light);
+  }
+  b.Xf(0x100E, {ctrl});
+  b.Owner(0x80200000u, 0x81234570u, 3);
+  b.XfF(0, {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0});
+  std::vector<std::uint8_t> v;
+  for (int i = 0; i < 4; i++) {
+    const float p[3] = {i == 1 || i == 2 ? 125.0f : -125.0f, i >= 2 ? -125.0f : 125.0f, -1000.0f};
+    const float nrm[3] = {0, 0, 1};
+    v.insert(v.end(), reinterpret_cast<const std::uint8_t *>(p), reinterpret_cast<const std::uint8_t *>(p) + 12);
+    v.insert(v.end(), reinterpret_cast<const std::uint8_t *>(nrm), reinterpret_cast<const std::uint8_t *>(nrm) + 12);
+    v.insert(v.end(), kWhite, kWhite + 4);
+  }
+  b.Draw(RE4_GX_V_NORMAL | RE4_GX_V_COLOR0, 28, v, 4, 0x80);
+  DisplayCopy(b, false, kBlack);
+  *out = b.Chunk();
+  out->sequence = sequence;
+}
+
+void TestInterpolationFlash() {
+  struct Case {
+    std::vector<TestLight> a, b;
+    int mid[3], after[3];
+    unsigned blends, next;
+    const char *what;
+  } cases[] = {
+      {{{0, 0xC8C8C8FFu, 1.0f, 0.0f}}, {{0, 0xDCDCDCFFu, 1.0f, 0.0f}}, {210, 210, 210}, {220, 220, 220}, 1, 0,
+       "flash: a torch a little brighter is halfway between the two"},
+      {{{0, 0x646464FFu, 2.0f, 0.0f}}, {{0, 0x646464FFu, 1.8f, 0.0f}}, {190, 190, 190}, {180, 180, 180}, 1, 0,
+       "flash: a torch a little weaker by its attenuation is halfway between the two"},
+      {{{0, 0xC80000FFu, 1.0f, 0.0f}, {1, 0x0000C8FFu, 0.5f, 800.0f}},
+       {{1, 0xDC0000FFu, 1.0f, 0.0f}, {0, 0x0000C8FFu, 0.5f, 800.0f}}, {210, 0, 100}, {220, 0, 100}, 1, 0,
+       "flash: two lights that swapped their slots are each halfway between the two"},
+      {{{0, 0x646464FFu, 2.0f, 0.0f}}, {{0, 0x646464FFu, 1.2f, 0.0f}}, {120, 120, 120}, {120, 120, 120}, 0, 1,
+       "flash: an explosion's light 40 % weaker is as in B"},
+      {{{0, 0xC80000FFu, 1.0f, 0.0f}}, {{0, 0x0000C8FFu, 1.0f, 800.0f}}, {0, 0, 200}, {0, 0, 200}, 0, 1,
+       "flash: another light in the same slot is as in B"},
+  };
+  for (const Case &c : cases) {
+    std::string error;
+    re4gx::GxRenderer r;
+    Require(r.Init(1, &error), error.c_str());
+    r.SetRecording(true);
+    Builder ba, bb;
+    Re4GxChunk a, b;
+    FlashScene(ba, 1, c.a, &a);
+    FlashScene(bb, 2, c.b, &b);
+    r.Run(a);
+    Check(r.Interpolate(a, b, 0.5f), "flash: the in-between picture is shown");
+    const auto mid = TexPixel(r.Xfb(nullptr, nullptr), 320, 264);
+    const auto &st = r.Stats();
+    const bool ok = Near(mid, c.mid[0], c.mid[1], c.mid[2], 2) && st.interpLightBlends == c.blends &&
+                    st.interpLightsNext == c.next;
+    Check(ok, c.what);
+    if (!ok) {
+      Print("in between", mid);
+      std::printf("    lights %u blended, %u as in B\n", st.interpLightBlends, st.interpLightsNext);
+    }
+    r.Run(b);
+    Check(Near(TexPixel(r.Xfb(nullptr, nullptr), 320, 264), c.after[0], c.after[1], c.after[2], 2),
+          "flash: picture B afterwards with its own lights");
+    Check(glGetError() == GL_NO_ERROR, "flash: no GL error");
+    r.Release();
+  }
+}
+
 // The whole EFB (scale 1) as RGBA bytes.
 std::vector<std::uint8_t> Efb(re4gx::GxRenderer &r) {
   glBindFramebuffer(GL_FRAMEBUFFER, gReadFbo);
@@ -7242,6 +7337,7 @@ int main() {
   TestSmoothPacer();
   TestChunkRate();
   TestInterpolatedLights();
+  TestInterpolationFlash();
   // MSAA in its own buffers (the devices without the extensions, RE4_GX_MSAA_TILES=0)
   TestOptions(false, false);
   // the depth of field's blur at the full resolution as before GPU step e (GxOptions::halfDof)

@@ -590,6 +590,14 @@ struct GxCore {
   // against `now` (the next picture's) gives the camera's move between the two, C = mid * now^-1;
   // positions take all of it, directions its turn. False when `now` has no inverse.
   bool BlendLights(const float (&now)[3][4], const float *mid);
+  // the lights the current draw's colour channels use, one bit each (XF 0x0E..0x11)
+  std::uint32_t LightMask() const;
+  // whether the lights of `mask` are those of `before` in the picture before (by their places) and none of them got
+  // brighter or darker by more than kLightFlash. colors, was: RecordDraw's colours, and attenuation and place, of the
+  // eight slots; slot[l]: where light l was then
+  bool SameLights(std::uint32_t mask, std::uint32_t before, const float *colors, const float *was,
+                  int (&slot)[8]) const;
+  static constexpr float kLightFlash = 0.2f;
   // After the draw: the rows from XF memory again (the projection from the registers).
   void BlendRestore(std::uint32_t blended);
   // The copy filter (BP 0x53/0x54, GXSetCopyFilter): seven vertical taps in

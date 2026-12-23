@@ -168,6 +168,11 @@ void GxCore::RecordDraw(const Re4GxDraw &d, const ShaderKey &k) {
       std::memcpy(&w, &bp[0x06 + i], 4);
       recFloatsNew.push_back(w);
     }
+    // which lights light it (a mask), their attenuation and their places (SameLights)
+    recFloatsNew.push_back(static_cast<float>(LightMask()));
+    for (int l = 0; l < 8; l++)
+      for (int w = 1; w <= 3; w++)
+        recFloatsNew.insert(recFloatsNew.end(), xf.light[l][w], xf.light[l][w] + 3);
   }
   recNew.push_back(r);
 }
@@ -374,6 +379,59 @@ bool GxCore::BlendLights(const float (&now)[3][4], const float *mid) {
     }
   }
   Dirty(160, 200);
+  return true;
+}
+
+std::uint32_t GxCore::LightMask() const {
+  std::uint32_t mask = 0;
+  for (std::uint32_t i = 0; i < 4; i++) {
+    const std::uint32_t ctrl = xfReg[0x0E + i];
+    if (i % 2 < (xfReg[0x09] & 3) && (ctrl & 2))
+      mask |= ((ctrl >> 2) & 0x0F) | ((ctrl >> 7) & 0xF0);
+  }
+  return mask;
+}
+
+bool GxCore::SameLights(std::uint32_t mask, std::uint32_t before, const float *colors, const float *was,
+                        int (&slot)[8]) const {
+  if (__builtin_popcount(mask) != __builtin_popcount(before))
+    return false;
+  // how bright a light is close to it: its strongest colour times its attenuation, straight ahead of it
+  auto strength = [](const float *c, const float *cosine, const float *distance) {
+    const float a = std::max(0.0f, cosine[0] + cosine[1] + cosine[2]);
+    return std::max(c[0], std::max(c[1], c[2])) * (distance[0] > 0.0f ? a / distance[0] : a);
+  };
+  std::uint32_t left = before;
+  for (int l = 0; l < 8; l++) {
+    if (!((mask >> l) & 1))
+      continue;
+    const float *now = xf.light[l][3];
+    // the room for a light that is carried along (a lamp in the hand), as for the particles (MatchDraw)
+    float best = 0.05f * std::sqrt(now[0] * now[0] + now[1] * now[1] + now[2] * now[2]) + 300.0f;
+    slot[l] = -1;
+    for (int k = 0; k < 8; k++) {
+      const int j = (l + k) & 7;  // its own slot first
+      if (!((left >> j) & 1))
+        continue;
+      const float *q = was + j * 9 + 6;
+      float p[3] = {q[0], q[1], q[2]};
+      if (camValid)
+        CameraApply(cam, q, p);
+      const float dx = p[0] - now[0], dy = p[1] - now[1], dz = p[2] - now[2];
+      const float dist = std::sqrt(dx * dx + dy * dy + dz * dz);
+      if (dist < best) {
+        best = dist;
+        slot[l] = j;
+      }
+    }
+    if (slot[l] < 0)
+      return false;
+    left &= ~(1u << slot[l]);
+    const float a = strength(colors + slot[l] * 4, was + slot[l] * 9, was + slot[l] * 9 + 3);
+    const float b = strength(xf.light[l][0], xf.light[l][1], xf.light[l][2]);
+    if (std::fabs(b - a) > kLightFlash * std::max(a, b))
+      return false;
+  }
   return true;
 }
 
@@ -3371,17 +3429,40 @@ std::uint32_t GxCore::BlendDraw(const Re4GxDraw &d, const ShaderKey &k, const Re
         extras = true;
       }
     }
-    const float *lc = ex + 128;
-    bool lightsDiffer = false;
-    for (int l = 0; l < 8 && !lightsDiffer; l++)
-      lightsDiffer = std::memcmp(lc + l * 4, xf.light[l][0], 4 * sizeof(float)) != 0;
-    if (lightsDiffer) {
-      for (int l = 0; l < 8; l++)
-        for (int c = 0; c < 4; c++)
-          xf.light[l][0][c] = lc[l * 4 + c] + (xf.light[l][0][c] - lc[l * 4 + c]) * s;
-      Dirty(160, 200);
-      lights = true;
-      stats.interpLightBlends++;
+    // the lights' colours and attenuation (torchlight) between the two, where the same lights light the draw in both
+    // pictures and none of them flashes. Until 1.3.7 only the colours were blended, slot by slot, whatever light the
+    // slot held before. Owner's report 23.12.2026: a strange flicker at explosions with 60 FPS. The explosion's light
+    // loses a third of its strength from picture to picture while the game's glare over the whole picture and new
+    // sparks and smoke come up; those are drawn as in the next picture, the light only half as far: walls, ground and
+    // the whole picture brighter than in both pictures, several in-between pictures in a row (PC, hand grenade in
+    // r204: 98.6 [103.0] 100.4 [103.8] 99.6 of 255 on average; now 98.6 [99.6] 100.4 [101.4] 99.6). Torches and lamps
+    // change by 14 % at most (r201, r10c, r105), an explosion's light by 29 to 100 %.
+    const std::uint32_t mask = LightMask();
+    const float *lc = ex + 128, *la = ex + 266;
+    int slot[8];
+    if (mask && SameLights(mask, static_cast<std::uint32_t>(ex[265]), lc, la, slot)) {
+      bool differ = false;
+      for (int l = 0; l < 8; l++) {
+        if (!((mask >> l) & 1))
+          continue;
+        const float *colorWas = lc + slot[l] * 4, *attnWas = la + slot[l] * 9;
+        for (int c = 0; c < 4; c++) {
+          differ = differ || xf.light[l][0][c] != colorWas[c];
+          xf.light[l][0][c] = colorWas[c] + (xf.light[l][0][c] - colorWas[c]) * s;
+        }
+        for (int c = 0; c < 6; c++) {
+          float &now = xf.light[l][1 + c / 3][c % 3];
+          differ = differ || now != attnWas[c];
+          now = attnWas[c] + (now - attnWas[c]) * s;
+        }
+      }
+      if (differ) {
+        Dirty(160, 200);
+        lights = true;
+        stats.interpLightBlends++;
+      }
+    } else if (mask) {
+      stats.interpLightsNext++;
     }
   }
   // vertices the game moved itself (skinning): positions and normals between the two

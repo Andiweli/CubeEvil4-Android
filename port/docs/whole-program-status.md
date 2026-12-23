@@ -1030,6 +1030,25 @@ Sprachpaket von rechts nach links, Regeln und Format in `sprachpakete.md` („Ar
   pixelgleich wie vorher. Die Speicherkarten-Frage beim Start bleibt englisch (wie beim Russischen). Nicht
   geprüft: Gerät, Disc 2, Ada/Söldner-Texte, Android-Import der ZIP.
 
+## 1.3.8: Flackern bei Explosionen mit 60 FPS (23.12.2026, Branch `fix-60fps-explosionen` auf `xmas-138` = 59dbe92c)
+
+Meldung des Projektinhabers 23.12.2026: „Durch Explosionen dürfte die Bildfolge so schnell sein, dass mit 60 FPS das Bild
+eigenartig flackert, kann man das vermeiden?“ Nur App (`gx_core.cpp`), kein Patch, kein Kern-Build. Nicht auf der OUYA
+(kein 60 FPS). Bilder `builds\60fps-explosionen\`, WSL `~/re4-60fps`.
+
+- **Ursache:** Das Licht der Explosion verliert je Bild etwa ein Drittel. Das Zwischenbild nahm seine Farbe halb aus dem
+  Bild davor, den Blendschein des Spiels und neue Funken aber ganz aus dem nächsten: Wände, Boden und das ganze Bild waren
+  in bis zu drei Zwischenbildern hintereinander heller als beide Nachbarbilder.
+- **Regel** (`GxCore::SameLights`): Licht (Farbe und jetzt auch Abschwächung) wird nur noch zwischen zwei Bildern
+  gemischt, wenn dieselben Lichter das Modell beleuchten (nach ihrem Ort zugeordnet, auch bei getauschtem Platz) und
+  keines sich um mehr als 20 % ändert (`kLightFlash`). Sonst gilt das Licht des nächsten Bildes. Gemessen: Fackeln und
+  Lampen höchstens 14 % je Bild (r201, r10c, r105), Explosionen 29 bis 100 %.
+- **PC-Prüfung** (Handgranate, mittlere Helligkeit, Zwischenbilder in Klammern): r204 ganzes Bild vorher
+  98,6 [103,0] 100,4 [103,8] 99,6, jetzt 98,6 [99,6] 100,4 [101,4] 99,6; r105 Hauswand vorher 76,9 [81,6] 78,1 [81,1] 80,0,
+  jetzt 76,9 [78,2] 78,1 [78,4] 80,0. GLES und Vulkan gleich, Bilder des Spiels unverändert, Fackelräume wie vorher.
+  Test `TestInterpolationFlash` in `gx_gl_check`. Der Feuerball selbst ist in einzelnen Zwischenbildern noch etwas heller.
+- **Offen:** Gerätetest. Der Build des Projektinhabers vom 23.12.2026, 07:49 (59dbe92c), enthielt die Korrektur noch nicht.
+
 ## 1.3.8: Weihnachtseffekte (ab 22.12.2026, Branch `xmas-138` auf `santa-hat` = 4e747341)
 
 Wunsch des Projektinhabers 22.12.2026: „kann man den gegnern auch kleine wichtelmützen aufsetzen? und durchgehend im

@@ -477,7 +477,7 @@ int main(int argc, char **argv) {
       std::printf("%s: ohne Gegenstück Teilchen %u/%u, Figuren %u/%u, Raum %u/%u, 2D %u/%u (%u mit der Kamera "
                   "bewegt); über das Objekt %u "
                   "(%u neu belegt, %u gesprungen, %u Einbild-Effekte wiedererkannt); Texturmatrizen %u (%u über den "
-                  "Rand), TEV-Farben %u, Lichtfarben %u\n",
+                  "Rand), TEV-Farben %u, Lichtfarben %u (%u mit dem Licht des nächsten Bildes)\n",
                   Stem(path).c_str(), now.interpKindUnmatched[0] - was.interpKindUnmatched[0],
                   now.interpKind[0] - was.interpKind[0], now.interpKindUnmatched[1] - was.interpKindUnmatched[1],
                   now.interpKind[1] - was.interpKind[1], now.interpKindUnmatched[2] - was.interpKindUnmatched[2],
@@ -488,7 +488,7 @@ int main(int argc, char **argv) {
                   now.interpOneFrame - was.interpOneFrame,
                   now.interpTexBlends - was.interpTexBlends,
                   now.interpTexWraps - was.interpTexWraps, now.interpTevBlends - was.interpTevBlends,
-                  now.interpLightBlends - was.interpLightBlends);
+                  now.interpLightBlends - was.interpLightBlends, now.interpLightsNext - was.interpLightsNext);
       unsigned iw = 0, ih = 0;
       std::vector<std::uint8_t> rgba;
       if (shown && renderer->ReadXfb(&rgba, &iw, &ih) && iw && ih) {
