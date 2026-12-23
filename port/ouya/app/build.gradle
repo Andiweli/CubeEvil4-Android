@@ -13,8 +13,8 @@ android {
         applicationId 'com.ast.cubeevil4.ouya'
         minSdk 16
         targetSdk 16
-        versionCode 16
-        versionName '1.3.7-OUYA'
+        versionCode 17
+        versionName '1.3.8-OUYA'
         ndk { abiFilters 'armeabi-v7a' }
         externalNativeBuild { cmake { arguments '-DRE4_OUYA_APP=ON', '-DANDROID_STL=c++_shared' } }
     }

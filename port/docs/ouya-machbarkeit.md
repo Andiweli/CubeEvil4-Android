@@ -1509,3 +1509,50 @@ versionName 1.3.7-OUYA, versionCode 16 (Auftrag über den Koordinator, 19.12.202
   de und en, vorher und nachher) in `builds\update-1.3.7\ouya\reload\`. `testDebugUnitTest` 39 Tests, 0 Fehler (7 Bild-Tests
   übersprungen); `lintDebug` ohne neuen Befund. Nur App, kein Kern-Build. Nicht geprüft: auf der OUYA und mit einem
   PS2-Pad.
+
+### 1.3.8-OUYA (23.12.2026)
+
+Wunsch des Projektinhabers 23.12.2026 (über den Koordinator): „die minimap anpassung und den * hinweis könntest du in
+die OUYA version auch integrieren“, also die beiden Neuerungen der Haupt-App 1.3.8 (Commit 967dd8dd; `master` = Tag
+`1.3.8` = bc728a1a), nicht die Weihnachtseffekte und nicht die Korrektur gegen das Flackern bei 60 FPS (die OUYA hat
+kein 60 FPS). Weiter im Branch `ouya-137` (Worktree `RE4-ouya137`, WSL `~/re4-ouya137`), 1.3.7-OUYA wurde nicht
+veröffentlicht. versionName 1.3.8-OUYA, versionCode 17. Nur lokal; Push und Tags nur auf Wort des Projektinhabers.
+Bilder in `builds\update-1.3.8\ouya\`.
+
+- **Gegner auf der Minimap** (Kern und App, Kern-Build nötig, kein Patch). Kern wie `master` (`re4_core.h`
+  `RE4_CORE_MODEL_ENEMY`, `core_bridge.cpp` `livingEnemy`: die Auswahl der Lebensbalken, Leben über 0, sichtbar
+  geschaltet; `state_trace.cpp` Zeilen `enemy` im Abzug von `RE4_TEST_MINIMAP`; `minimap_view.h` `EnemyArrows`;
+  `minimap_check --enemies`), die Unterschiede der OUYA in `state_trace.cpp` bleiben. Neu nur für die OUYA:
+  `RE4_BRIDGE_MODELS=minimap` (vorher `player`): der Zustand, den die App ohnehin jedes Bild liest, enthält das Modell
+  des Spielers und die der lebenden Gegner, weiter keine Kulisse (Re4CoreModel je etwa 80 Bytes). `ouya_app.cpp`
+  sammelt die markierten Modelle (5 Zahlen je Gegner, wie `core_mode.cpp`) und zeichnet die Pfeile über die Schätze,
+  unter den Pfeil des Spielers. Schalter „Enemies“ (`minimapEnemies`, ab Werk aus) unter ANZEIGE › MINIMAP: die
+  Minimap jetzt allein über die ganze Zeile, darunter „Treasures and items“ und „Enemies“, beide nur mit
+  eingeschalteter Minimap (sonst ausgegraut); `nativeMinimap` hat dafür ein drittes Argument.
+  - PC (i686 -O2, Debug-Discs): r111, r10c, r20d, r103 je einmal mit allen Modellen (wie die Haupt-App) und einmal mit
+    `RE4_BRIDGE_MODELS=minimap`: Ort und Blick des Spielers und alle Zeilen `enemy` (8, 1, 2, 5) gleich. Bilder der
+    Minimap, wie `ouya_app.cpp` sie zeichnet (dieselben Ecken, Farben und Linienbreite, 4-fach abgetastet), auf
+    neutralem Grau statt des Spielbilds: `builds\update-1.3.8\ouya\minimap\` (drei Räume, aus und an, doppelt groß;
+    dieselben in Originalgröße bei 1080p).
+- **Stern bei Optionen, die Leistung kosten** (`OuyaMenu.COSTS`, `name()`, `footnote()` wie `CoreMenu` der
+  Haupt-App; Fußnote `ingame_cost_footnote` am Ende jedes Abschnitts mit Stern). Gewählt nach den Messungen auf der
+  OUYA (Tegra 3), nicht nach der Liste der Haupt-App:
+  - ANZEIGE: Auflösung (Pixel; 0,75 mit einfacher Farbe 356 → 225 ms), Sichtweite (0,5 allein 356 → 322 ms),
+    Farbberechnung (genau je Pixel etwa 50 ms im Dorf);
+  - LEISTUNG › POTATO-MODUS: Wetter, Spezialeffekte, Schatten & Licht, Partikel (je 13–17 %, Schatten 12–25 % der
+    GPU-Zeit am PC) und „Detailed lighting“ (aus −19 % im Dorf, −15 % im Wald);
+  - CHEATS: Bloody mode (bis zu 160 Blutlachen bleiben liegen und werden gezeichnet; nicht gemessen).
+  - Keinen Stern: Blood Mist (nur die Farbe des Nebels), die Minimap und was sie zeigt, Frame-Skip und
+    Leistungskerne (sollen entlasten), Steuerung, Ton, die übrigen Cheats.
+- Texte `ingame_minimap_enemies`, `ingame_minimap_enemies_help` und `ingame_cost_footnote` aus der Haupt-App 1.3.8
+  (alle 11 Sprachen) als eigene der OUYA in `menu_strings_management.json`, weil die Kopie der Haupt-App in diesem
+  Branch 1.3.7 ist.
+- **Geprüft (23.12.2026):** `whole_build.sh i686` (`RE4_OPT=2`) 0 Bauschritte fehlgeschlagen, `runtime-test: 0 failed`
+  und `core-test: 0 failed` mit Grafik-Thread an und aus (auch die Ecken nur auf dem Kern-Thread), Erfolge 77
+  Prüfungen, Fernprozess-, Film- und Speicherprüfungen ok; `minimap_check --enemies` 6 von 6 und `--photo` ok;
+  App (Java, Tests, `libre4ouya.so` für armeabi-v7a) übersetzt; `testDebugUnitTest` 45 Tests, 0 Fehler (neu
+  `MinimapStarOuyaTest`: Stern nur bei `COSTS` und genau eine Fußnote am Ende jedes Abschnitts mit Stern auf allen
+  Seiten, der Schalter folgt der Minimap, `nativeMinimap` bekommt ihn, Texte in allen Sprachen); `lintDebug` ohne
+  neuen Befund (1 Fehler `ExpiredTargetSdkVersion` wie bisher). Menübilder mit `RE4_STAR_SHOTS` (ANZEIGE, LEISTUNG,
+  CHEATS, die Minimap-Zeilen aus und an; de und en) in `builds\update-1.3.8\ouya\menue\`.
+- **Nicht geprüft:** auf der OUYA (Bild und Leistung der Pfeile), mit Verkaufs-Discs.
