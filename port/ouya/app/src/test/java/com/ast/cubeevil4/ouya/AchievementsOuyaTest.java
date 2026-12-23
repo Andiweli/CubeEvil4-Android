@@ -71,6 +71,7 @@ public class AchievementsOuyaTest {
         static int coreRule;  // not 0: op 0's bit 1 from the app's cheat switches with this mask (the core's rule)
         static int reloads;         // nativeQuickReload's calls (1.3.7-OUYA: ReloadL1OuyaTest)
         static boolean gameMenu;    // nativeGameMenu
+        static String minimap;      // nativeMinimap's last call: "on pickups enemies" (1.3.8-OUYA: MinimapStarOuyaTest)
 
         @Implementation
         protected static void __staticInitializer__() {}  // no System.loadLibrary
@@ -105,12 +106,18 @@ public class AchievementsOuyaTest {
         @Implementation
         protected static boolean nativeGameMenu() { return gameMenu; }
 
+        @Implementation
+        protected static void nativeMinimap(boolean on, int pickups, boolean enemies) {
+            minimap = on + " " + pickups + " " + enemies;
+        }
+
         static void clear() {
             state = null;
             poll = 0;
             coreRule = 0;
             reloads = 0;
             gameMenu = false;
+            minimap = null;
             waiting.clear();
             calls.clear();
         }

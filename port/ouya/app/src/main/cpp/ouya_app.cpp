@@ -54,8 +54,9 @@ const char *const kCoreSettings[][2] = {
     // the GX decoder on a thread of its own (runtime/gx_thread.cpp): r100 took the game's thread 42 ms a
     // frame, 41 % of it the decoder (07.11.2026)
     {"RE4_GX_THREAD", "1"},
-    // only the player's model in the state snapshot (1.2.0-OUYA: the minimap's place and facing; before, none)
-    {"RE4_BRIDGE_MODELS", "player"},
+    // only the player's model in the state snapshot (1.2.0-OUYA: the minimap's place and facing; before, none), since
+    // 1.3.8-OUYA also the living enemies' (the minimap's "Enemies", RE4_CORE_MODEL_ENEMY); no scenery
+    {"RE4_BRIDGE_MODELS", "minimap"},
     // no difficulty "Berserker" in the title menu (the project owner, 29.11.2026: not for the OUYA; it brings more
     // enemies, runtime/berserker.cpp)
     {"RE4_BERSERKER", "0"},
@@ -656,16 +657,18 @@ namespace {
 // --- the minimap (1.2.0-OUYA, wish of the project owner, 29.11.2026; the main app's core_mode.cpp minimapBuild and
 // minimapDraw, here with GLES 2): the room's outline (re4ipc_room_outline, asked again when the room changes and once
 // a second) around the player, his place and facing from the state snapshot (RE4_BRIDGE_MODELS=player), with
-// "Treasures and items" the room's pickups (re4ipc_room_pickups, five times a second). Drawn after the picture at its
-// bottom left (the game's life gauge is at the bottom right), only while the player plays (the main loop, no event,
-// no sub screen, no film or menu: RE4_CORE_SCREEN_NOHUD).
+// "Treasures and items" the room's pickups (re4ipc_room_pickups, five times a second), with "Enemies" (1.3.8-OUYA, the
+// main app's 1.3.8) the living enemies as red arrows from the same snapshot (re4mm::EnemyArrows). Drawn after the
+// picture at its bottom left (the game's life gauge is at the bottom right), only while the player plays (the main
+// loop, no event, no sub screen, no film or menu: RE4_CORE_SCREEN_NOHUD).
 std::atomic<bool> gMinimap{false};
 std::atomic<int> gMinimapPickups{0};  // 0 off, 1 shown, 2 the hidden ones too
+std::atomic<bool> gMinimapEnemies{false};
 
 struct OuyaMinimap {
   bool failed = false, logged = false;
   GLuint program = 0, vbo = 0;
-  std::vector<float> edges, lines, verts, picks, dotTris, dotLines;
+  std::vector<float> edges, lines, verts, picks, dotTris, dotLines, enemies;
   unsigned serial = ~0u, room = 0xFFFF, askedRoom = 0xFFFF, pickRoom = 0xFFFF;
   float radius = 10000.0f;
   long long asked = 0, pickAsked = 0;
@@ -725,12 +728,15 @@ void MinimapDraw(unsigned xh) {
   const unsigned room = snap->room;
   re4mm::Pose pose;
   bool placed = false;
+  // the living enemies (x, z, height and the way each faces: 5 floats each), as the main app's minimapBuild
+  const bool enemies = gMinimapEnemies.load();
+  gMap.enemies.clear();
   for (unsigned i = 0; playing && i < snap->nModels && i < RE4_CORE_MAX_MODELS; i++) {
     const Re4CoreModel &m = snap->models[i];
-    if (m.manager == 0 && m.id == 0 && re4mm::PlayerModel(m.beFlag, false)) {
+    if (!placed && m.manager == 0 && m.id == 0 && re4mm::PlayerModel(m.beFlag, false))
       placed = re4mm::PoseFromMatrix(m.matrix, &pose);
-      break;
-    }
+    else if (enemies && (m.flags & RE4_CORE_MODEL_ENEMY))
+      gMap.enemies.insert(gMap.enemies.end(), {m.matrix[3], m.matrix[11], m.matrix[7], m.matrix[2], m.matrix[10]});
   }
   re4ipc_release(snap);
   if (!playing || !placed)
@@ -792,6 +798,10 @@ void MinimapDraw(unsigned xh) {
       re4mm::PickupDots(gMap.picks.data(), static_cast<int>(gMap.picks.size() / 4), pose, gMap.radius, pickMode,
                         gMap.dotTris, gMap.dotLines);
   }
+  // (1.3.8-OUYA) the living enemies over them
+  if (!gMap.enemies.empty())
+    re4mm::EnemyArrows(gMap.enemies.data(), static_cast<int>(gMap.enemies.size() / 5), pose, gMap.radius,
+                       gMap.dotTris);
   for (size_t i = 0; i + 4 < gMap.lines.size(); i += 5) {
     const float a = 0.85f * gMap.lines[i + 4];
     put(gMap.lines[i], gMap.lines[i + 1], 0.86f, 0.92f, 0.86f, a);
@@ -860,13 +870,17 @@ void MinimapDraw(unsigned xh) {
 
 }  // namespace
 
-// The menu's minimap (1.2.0-OUYA): on or off, "Treasures and items" 0 off, 1 shown, 2 the hidden ones too
+// The menu's minimap (1.2.0-OUYA): on or off, "Treasures and items" 0 off, 1 shown, 2 the hidden ones too; "Enemies"
+// (1.3.8-OUYA) on or off
 extern "C" JNIEXPORT void JNICALL Java_com_ast_cubeevil4_ouya_OuyaActivity_nativeMinimap(JNIEnv *, jclass, jboolean on,
-                                                                                        jint pickups) {
+                                                                                        jint pickups, jboolean enemies) {
   const bool want = on == JNI_TRUE;
   if (gMinimap.exchange(want) != want)
     LOG("minimap: %s (the menu)", want ? "on" : "off");
   gMinimapPickups.store(pickups < 0 ? 0 : pickups > 2 ? 2 : static_cast<int>(pickups));
+  const bool shown = enemies == JNI_TRUE;
+  if (gMinimapEnemies.exchange(shown) != shown)
+    LOG("minimap: enemies %s (the menu)", shown ? "shown" : "off");
 }
 
 // The menu's Blood Mist (1.3.0-OUYA, the project owner 11.12.2026; the main app's 1.3.0): the game's fog blood red,

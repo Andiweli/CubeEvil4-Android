@@ -356,5 +356,8 @@
     <string name="ingame_laser_visibility_help">Visibilità del laser: Normale è come nel gioco. Forte disegna il raggio laser più spesso e luminoso fino alla fine e il punto tre volte più grande, così si vedono meglio. Funziona con l\'aiuto mira Raggio laser e Punto laser.</string>
     <string name="ouya_reload_l1">Ricarica con L1</string>
     <string name="ouya_reload_l1_help">Ricarica con L1 (controller): L1 da solo ricarica l’arma in mano senza alzarla prima; su un pad in stile PS2 anche L1 (tasto 7). Dove il gioco stesso non ricaricherebbe (caricatore pieno, niente munizioni, il coltello) non succede nulla. Predefinito: attivo.</string>
+    <string name="ingame_minimap_enemies">Nemici</string>
+    <string name="ingame_minimap_enemies_help">Nemici: la minimappa mostra i nemici vivi della stanza come frecce rosse che puntano dove guardano; una freccia sparisce quando il nemico muore. Il mercante, gli animali e le trappole non vengono mostrati. Solo con la minimappa attiva.</string>
+    <string name="ingame_cost_footnote">* Incide sulle prestazioni: può rallentare il gioco sui dispositivi meno potenti.</string>
     <string name="ouya_gentle_qte_help">QTE più facili: in Professional gli eventi a pulsante danno lo stesso tempo e chiedono le stesse pressioni di Normal; danni e nemici restano quelli di Professional.</string>
 </resources>

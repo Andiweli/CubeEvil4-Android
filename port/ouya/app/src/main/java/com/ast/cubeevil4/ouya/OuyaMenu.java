@@ -116,7 +116,10 @@ final class OuyaMenu extends Dialog {
                 // 1.3.7-OUYA (the project owner, 20.12.2026: "L1, eigener Schalter an"): "Reload with L1", the
                 // controller's L1 (a PS2-style pad's button 7) alone asks for one reload (re4ipc_quick_reload, patch
                 // 0241), on by default (L1 had no use before)
-                RELOAD_L1 = "reloadL1";
+                RELOAD_L1 = "reloadL1",
+                // 1.3.8-OUYA (the project owner, 23.12.2026: "die minimap anpassung ... in die OUYA version auch"; the
+                // main app's 1.3.8): the minimap's "Enemies", the living enemies as red arrows, off by default
+                MINIMAP_ENEMIES = "minimapEnemies";
         static final int GRENADES_OFF = 0, GRENADES_CYCLE = 1, GRENADES_UP_DOWN = 2;
         /** re4_core_set_sound_volume: music | effects << 8 in percent, a muted one 0. */
         static int sound(SharedPreferences p) {
@@ -141,6 +144,8 @@ final class OuyaMenu extends Dialog {
         static int bloodMist(SharedPreferences p) { return Math.max(0, Math.min(2, p.getInt(BLOOD_MIST, 0))); }
         static boolean minimap(SharedPreferences p) { return p.getBoolean(MINIMAP, false); }
         static int minimapPickups(SharedPreferences p) { return Math.max(0, Math.min(2, p.getInt(MINIMAP_PICKUPS, 0))); }
+        /** The minimap's "Enemies" (1.3.8-OUYA): off unless switched on. */
+        static boolean minimapEnemies(SharedPreferences p) { return p.getBoolean(MINIMAP_ENEMIES, false); }
         static boolean quickWeapon(SharedPreferences p) { return p.getBoolean(QUICK_WEAPON, false); }
         /** "Grenades": GRENADES_OFF, _CYCLE or _UP_DOWN; without it the switch of 1.2.0-OUYA (on: In the cycle). */
         static int quickWeaponGrenades(SharedPreferences p) {
@@ -374,6 +379,7 @@ final class OuyaMenu extends Dialog {
             return;
         page = next;
         body.removeAllViews();
+        starred = false;
         cheatStatus = null;
         lastChoices = null;
         achvCheatLine = null;
@@ -407,6 +413,7 @@ final class OuyaMenu extends Dialog {
             achievements();
         else
             management();
+        footnote();
         final Button focus = page == HOME ? (from != null ? from : navigation[DISPLAY]) : back;
         main.post(new Runnable() {
             @Override
@@ -476,15 +483,15 @@ final class OuyaMenu extends Dialog {
     /** DISPLAY: resolution, view distance, colours and the minimap. */
     private void display() {
         heading(R.string.ingame_graphics);
-        Button resolution = choices(s(R.string.ingame_resolution), new String[] {"62 %", "75 %", "100 %"},
+        Button resolution = choices(name(R.string.ingame_resolution), new String[] {"62 %", "75 %", "100 %"},
                 new int[] {5, 6, 8}, Settings.eighths(prefs), Settings.EIGHTHS)[0];
         first = resolution;
         // 35 %: fewer vertices for the core and the GPU (wish of the project owner, 07.11.2026: a steady
         // 30, whatever it takes)
-        choices(s(R.string.ouya_view_distance), new String[] {"35 %", "50 %", "75 %", "100 %"},
+        choices(name(R.string.ouya_view_distance), new String[] {"35 %", "50 %", "75 %", "100 %"},
                 new int[] {35, 50, 75, 100}, Settings.view(prefs), Settings.VIEW);
         // the two as wide as the rows above together (wish of the project owner, 14.11.2026)
-        final Button[] colours = choices(s(R.string.ouya_colours),
+        final Button[] colours = choices(name(R.string.ouya_colours),
                 new String[] {s(R.string.ouya_colours_simple), s(R.string.ouya_colours_exact)}, new int[] {1, 0},
                 Settings.fastTev(prefs) ? 1 : 0, null, false);
         colours[0].setOnClickListener(choose(colours, 0, Settings.FAST_TEV, true));
@@ -710,13 +717,16 @@ final class OuyaMenu extends Dialog {
 
     /**
      * The minimap (1.2.0-OUYA, the main app's DISPLAY "Features"): on or off, beside it "Treasures and items" Off / On /
-     * With hidden, which works only with the minimap on (greyed while it is off).
+     * With hidden, which works only with the minimap on (greyed while it is off). Since 1.3.8-OUYA (the main app's 1.3.8)
+     * the minimap over the whole row, under it "Treasures and items" and "Enemies" (only with the minimap on too).
      */
     private void minimapRows() {
         heading(R.string.ingame_minimap);
         LinearLayout row = captionRow(s(R.string.ingame_side_features));
+        LinearLayout shows = captionRow("");
         final Button map = button("", null);
         final Button picks = button("", null);
+        final Button enemies = button("", null);
         final int[] values = {R.string.ingame_off, R.string.ingame_on, R.string.ingame_minimap_pickups_hidden};
         map.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -725,6 +735,7 @@ final class OuyaMenu extends Dialog {
                 toggleLabel(map, R.string.ingame_minimap, next);
                 prefs.edit().putBoolean(Settings.MINIMAP, next).apply();
                 usable(picks, next);
+                usable(enemies, next);
                 host.settingsChanged();
             }
         });
@@ -737,13 +748,26 @@ final class OuyaMenu extends Dialog {
                 host.settingsChanged();
             }
         });
+        enemies.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                boolean next = !enemies.isSelected();
+                toggleLabel(enemies, R.string.ingame_minimap_enemies, next);
+                prefs.edit().putBoolean(Settings.MINIMAP_ENEMIES, next).apply();
+                host.settingsChanged();
+            }
+        });
         toggleLabel(map, R.string.ingame_minimap, Settings.minimap(prefs));
         int now = Settings.minimapPickups(prefs);
         picksLabel(picks, values[now], now != 0);
+        toggleLabel(enemies, R.string.ingame_minimap_enemies, Settings.minimapEnemies(prefs));
         usable(picks, Settings.minimap(prefs));
+        usable(enemies, Settings.minimap(prefs));
         row.addView(map, cell());
-        row.addView(picks, cell());
+        shows.addView(picks, cell());
+        shows.addView(enemies, cell());
         help(R.string.ingame_minimap_pickups_help);
+        help(R.string.ingame_minimap_enemies_help);
     }
 
     private void picksLabel(Button b, int value, boolean lit) {
@@ -2276,7 +2300,43 @@ final class OuyaMenu extends Dialog {
     }
 
     /** A section's heading (upper case, muted) with a faint line to the row's end, as in the main app. */
+    /**
+     * (1.3.8-OUYA, the main app's 1.3.8 CoreMenu.COSTS; the project owner, 23.12.2026: "den * hinweis ... in die OUYA
+     * version auch") The options that cost performance on the OUYA: switched on or set higher they give its Tegra 3
+     * more to do, so their name has a star and their section a footnote (footnote()). Chosen by the OUYA's own
+     * measurements (port/docs/ouya-machbarkeit.md), not the main app's list: the resolution (pixels), the view distance
+     * (vertices; 0.5 took 356 to 322 ms in the village), the exact colour calculation (about 50 ms of a village picture
+     * per pixel), the Potato mode's four switches (each 13 to 17 %, shadows 12 to 25 % of the GPU time on the PC),
+     * "Detailed lighting" (19 % more GPU time in the village), and the cheat "Bloody mode" (up to 160 blood pools stay to
+     * be drawn). Not: Blood Mist (only the fog's colour), the minimap and what it shows, the laser's look, the frame
+     * skip and the performance cores (made to help), the controls and the other cheats.
+     */
+    static final java.util.Set<Integer> COSTS = java.util.Collections.unmodifiableSet(new java.util.HashSet<Integer>(
+            java.util.Arrays.asList(R.string.ingame_resolution, R.string.ouya_view_distance, R.string.ouya_colours,
+                    R.string.ingame_potato_weather, R.string.ingame_potato_special, R.string.ingame_potato_shadows,
+                    R.string.ingame_potato_particles, R.string.ouya_light_detail, R.string.ingame_cheat_bloody)));
+    static final String STAR = "*";
+    /** The section being built has a star (its footnote comes at its end). */
+    private boolean starred;
+
+    /** An option's name: with the star when it costs performance. */
+    private String name(int id) {
+        if (!COSTS.contains(id))
+            return s(id);
+        starred = true;
+        return s(id) + STAR;
+    }
+
+    /** The star's footnote at the end of a section that has one: before the next heading and at the page's end. */
+    private void footnote() {
+        if (!starred)
+            return;
+        starred = false;
+        help(R.string.ingame_cost_footnote);
+    }
+
     private void heading(int id) {
+        footnote();
         LinearLayout line = row();
         line.setPadding(dp(GAP), dp(16), dp(GAP), dp(8));
         TextView v = text(s(id).toUpperCase(Locale.getDefault()), 14, true);
@@ -2384,7 +2444,7 @@ final class OuyaMenu extends Dialog {
 
     private void toggleLabel(Button b, int label, boolean on) {
         b.setSelected(on);
-        b.setText(getContext().getString(R.string.ingame_toggle_value, s(label),
+        b.setText(getContext().getString(R.string.ingame_toggle_value, name(label),
                 s(on ? R.string.ingame_on : R.string.ingame_off)));
     }
 

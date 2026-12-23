@@ -1,5 +1,5 @@
 {
-  "_comment": "The OUYA menu's own texts of MANAGEMENT (wish of the project owner, 14.11.2026): Android 4.1 has no file dialog, the exports go to a folder, the import lists files; no RetroTouch. Read by menu_strings.py. Also the Potato switch \"Detailed lighting\" (OUYA improvement 3, 15.11.2026). Since 1.0.0 (merged 18.11.2026) also the help of \"Invert vertical\" and of keyboard and mouse. Since 1.3.0-OUYA (11.12.2026) also Blood Mist (its name, help, Light and Strong: the main app's 1.3.0 texts). 1.3.0-OUYA (11.12.2026): the achievements' texts (ingame_achievement*, ingame_achv_*, ingame_backup_*achievements*) from the main app's 0268e07d without \"Seeing Red\" (20), the reset question with 19; ouya_wipe_text's first sentence with the achievements (the main app's). Later 11.12.2026: ingame_achv_help from main eb3bd6d1 (the new cheat rule), its sections named as the OUYA cheat page's side labels (Player, Into the case, Health, Unlocks, Stacking, Merchant; Enemies and world). 12.12.2026 (1.3.2-OUYA): ingame_achv_group_weapons, ingame_achv_21..30(_text) and ingame_achv_reset_text (now with %1$d, the app passes 29) from main 9e8f8ae0. 16.12.2026 (1.3.5-OUYA): ingame_achv_13(_text) (\"Steady Hands\", retired) out, ingame_achv_31(_text) (\"Limited Healing\") in, from main achv-limited-healing. 16.12.2026 (1.3.5-OUYA): ingame_achv_32(_text) (\"Couch Potato\", 2 hours of play time), the OUYA's own (not in the main app), the reset question now with 30. 1.3.5-OUYA (16.12.2026): the app icon choice of MANAGEMENT (ingame_app_icon, _number, _text: the main app's 1.3.5 texts; ouya_app_icon_help the OUYA's own: the app list, the PLAY tile stays). 1.3.6-OUYA (19.12.2026): the laser visibility under CONTROLS (ingame_laser_visibility, _normal, _strong, _help: the main app's 1.3.6 texts). 20.12.2026 (1.3.7-OUYA): ouya_reload_l1 and ouya_reload_l1_help (\"Reload with L1\", the controller's L1 reloads; the project owner's choice), the OUYA's own.",
+  "_comment": "The OUYA menu's own texts of MANAGEMENT (wish of the project owner, 14.11.2026): Android 4.1 has no file dialog, the exports go to a folder, the import lists files; no RetroTouch. Read by menu_strings.py. Also the Potato switch \"Detailed lighting\" (OUYA improvement 3, 15.11.2026). Since 1.0.0 (merged 18.11.2026) also the help of \"Invert vertical\" and of keyboard and mouse. Since 1.3.0-OUYA (11.12.2026) also Blood Mist (its name, help, Light and Strong: the main app's 1.3.0 texts). 1.3.0-OUYA (11.12.2026): the achievements' texts (ingame_achievement*, ingame_achv_*, ingame_backup_*achievements*) from the main app's 0268e07d without \"Seeing Red\" (20), the reset question with 19; ouya_wipe_text's first sentence with the achievements (the main app's). Later 11.12.2026: ingame_achv_help from main eb3bd6d1 (the new cheat rule), its sections named as the OUYA cheat page's side labels (Player, Into the case, Health, Unlocks, Stacking, Merchant; Enemies and world). 12.12.2026 (1.3.2-OUYA): ingame_achv_group_weapons, ingame_achv_21..30(_text) and ingame_achv_reset_text (now with %1$d, the app passes 29) from main 9e8f8ae0. 16.12.2026 (1.3.5-OUYA): ingame_achv_13(_text) (\"Steady Hands\", retired) out, ingame_achv_31(_text) (\"Limited Healing\") in, from main achv-limited-healing. 16.12.2026 (1.3.5-OUYA): ingame_achv_32(_text) (\"Couch Potato\", 2 hours of play time), the OUYA's own (not in the main app), the reset question now with 30. 1.3.5-OUYA (16.12.2026): the app icon choice of MANAGEMENT (ingame_app_icon, _number, _text: the main app's 1.3.5 texts; ouya_app_icon_help the OUYA's own: the app list, the PLAY tile stays). 1.3.6-OUYA (19.12.2026): the laser visibility under CONTROLS (ingame_laser_visibility, _normal, _strong, _help: the main app's 1.3.6 texts). 20.12.2026 (1.3.7-OUYA): ouya_reload_l1 and ouya_reload_l1_help (\"Reload with L1\", the controller's L1 reloads; the project owner's choice), the OUYA's own. 23.12.2026 (1.3.8-OUYA): ingame_minimap_enemies, ingame_minimap_enemies_help and ingame_cost_footnote from the main app's 1.3.8 (967dd8dd), its texts as they are (the minimap's \"Enemies\", the star's footnote).",
   "values": {
     "ouya_card_help": "Export Player Data: your saves as .gci (for Dolphin or GameCube), or everything in one .zip (saves and instant save; CubeEvil4 on a phone reads it too). The files go to the folder CubeEvil4-Potato on the drive with the game data; the import lists the .gci and .zip files there and in the Download folder. Delete All Data empties the memory card.",
     "ouya_exported_to": "Saved in %1$s",
@@ -119,7 +119,10 @@
     "ingame_laser_visibility_strong": "Strong",
     "ingame_laser_visibility_help": "Laser visibility: Normal is the game\\'s. Strong draws the laser beam thicker and bright to its end and the dot three times as large, so they are easier to see. It works with the aim sight Laser beam and Laser dot.",
     "ouya_reload_l1": "Reload with L1",
-    "ouya_reload_l1_help": "Reload with L1 (controller): L1 alone reloads the weapon in hand, without raising it first; on a PS2-style pad L1 (button 7) does it too. Where the game itself would not reload (a full magazine, no ammo, the knife), nothing happens. Default: on."
+    "ouya_reload_l1_help": "Reload with L1 (controller): L1 alone reloads the weapon in hand, without raising it first; on a PS2-style pad L1 (button 7) does it too. Where the game itself would not reload (a full magazine, no ammo, the knife), nothing happens. Default: on.",
+    "ingame_minimap_enemies": "Enemies",
+    "ingame_minimap_enemies_help": "Enemies: the minimap shows the room\\'s living enemies as red arrows that point where each one looks; an arrow goes when the enemy dies. The merchant, animals and traps are not shown. Only with the minimap on.",
+    "ingame_cost_footnote": "* Costs performance: can slow the game down on weaker devices."
   },
   "values-de": {
     "ouya_card_help": "Spieldaten exportieren: die Spielstände als .gci (für Dolphin oder GameCube) oder alles in einer .zip (Spielstände und Instant-Spielstand; CubeEvil4 auf dem Handy liest sie auch). Die Dateien kommen in den Ordner CubeEvil4-Potato auf dem Laufwerk mit den Spieldaten; der Import zeigt die .gci- und .zip-Dateien dort und im Download-Ordner. „Alle Daten löschen“ leert die Speicherkarte.",
@@ -240,7 +243,10 @@
     "ingame_laser_visibility_strong": "Stark",
     "ingame_laser_visibility_help": "Lasersichtbarkeit: Normal ist wie im Spiel. Stark zeichnet den Laserstrahl dicker und bis zum Ende hell und den Punkt dreimal so groß, damit beide leichter zu sehen sind. Wirkt mit der Zielhilfe Laserstrahl und Laserpunkt.",
     "ouya_reload_l1": "Nachladen mit L1",
-    "ouya_reload_l1_help": "Nachladen mit L1 (Controller): L1 allein lädt die Waffe in der Hand nach, ohne sie erst anzulegen; auf einem Pad im PS2-Stil ebenso L1 (Taste 7). Wo das Spiel selbst nicht nachladen würde (volles Magazin, keine Munition, Messer), passiert nichts. Standard: an."
+    "ouya_reload_l1_help": "Nachladen mit L1 (Controller): L1 allein lädt die Waffe in der Hand nach, ohne sie erst anzulegen; auf einem Pad im PS2-Stil ebenso L1 (Taste 7). Wo das Spiel selbst nicht nachladen würde (volles Magazin, keine Munition, Messer), passiert nichts. Standard: an.",
+    "ingame_minimap_enemies": "Gegner",
+    "ingame_minimap_enemies_help": "Gegner: Die Minikarte zeigt die lebenden Gegner des Raums als rote Pfeile, die in ihre Blickrichtung zeigen; ein Pfeil verschwindet, wenn der Gegner stirbt. Händler, Tiere und Fallen werden nicht angezeigt. Nur mit eingeschalteter Minikarte.",
+    "ingame_cost_footnote": "* Kostet Leistung: kann das Spiel auf schwächeren Geräten verlangsamen."
   },
   "values-fr": {
     "ouya_card_help": "Exporter les données de jeu : les sauvegardes au format .gci (pour Dolphin ou GameCube), ou tout dans un .zip (sauvegardes et sauvegarde instantanée ; CubeEvil4 sur un téléphone le lit aussi). Les fichiers vont dans le dossier CubeEvil4-Potato sur le support des données du jeu ; l’importation liste les fichiers .gci et .zip qui s’y trouvent et dans le dossier Download. Supprimer toutes les données vide la carte mémoire.",
@@ -361,7 +367,10 @@
     "ingame_laser_visibility_strong": "Forte",
     "ingame_laser_visibility_help": "Visibilité du laser : Normale est celle du jeu. Forte dessine le rayon laser plus épais et lumineux jusqu\\'au bout, et le point trois fois plus grand, pour mieux les voir. Fonctionne avec l\\'aide à la visée Rayon laser et Point laser.",
     "ouya_reload_l1": "Recharger avec L1",
-    "ouya_reload_l1_help": "Recharger avec L1 (manette) : L1 seul recharge l’arme en main sans la lever d’abord ; sur une manette de style PS2, L1 (bouton 7) aussi. Là où le jeu lui-même ne rechargerait pas (chargeur plein, plus de munitions, couteau), rien ne se passe. Par défaut : activé."
+    "ouya_reload_l1_help": "Recharger avec L1 (manette) : L1 seul recharge l’arme en main sans la lever d’abord ; sur une manette de style PS2, L1 (bouton 7) aussi. Là où le jeu lui-même ne rechargerait pas (chargeur plein, plus de munitions, couteau), rien ne se passe. Par défaut : activé.",
+    "ingame_minimap_enemies": "Ennemis",
+    "ingame_minimap_enemies_help": "Ennemis : la mini-carte montre les ennemis vivants de la salle sous forme de flèches rouges pointées vers où ils regardent ; une flèche disparaît quand l’ennemi meurt. Le marchand, les animaux et les pièges ne sont pas affichés. Seulement avec la mini-carte activée.",
+    "ingame_cost_footnote": "* Gourmand en performances : peut ralentir le jeu sur les appareils moins puissants."
   },
   "values-es": {
     "ouya_card_help": "Exportar datos del juego: las partidas como .gci (para Dolphin o GameCube), o todo en un .zip (partidas y guardado instantáneo; CubeEvil4 en un móvil también lo lee). Los archivos van a la carpeta CubeEvil4-Potato de la unidad con los datos del juego; la importación muestra los archivos .gci y .zip de allí y de la carpeta Download. Borrar todos los datos vacía la tarjeta de memoria.",
@@ -482,7 +491,10 @@
     "ingame_laser_visibility_strong": "Fuerte",
     "ingame_laser_visibility_help": "Visibilidad del láser: Normal es como en el juego. Fuerte dibuja el rayo láser más grueso y brillante hasta el final, y el punto tres veces más grande, para que se vean mejor. Funciona con la ayuda de puntería Rayo láser y Punto láser.",
     "ouya_reload_l1": "Recargar con L1",
-    "ouya_reload_l1_help": "Recargar con L1 (mando): L1 solo recarga el arma en la mano sin levantarla antes; en un mando de estilo PS2, también L1 (botón 7). Donde el propio juego no recargaría (cargador lleno, sin munición, el cuchillo), no pasa nada. Por defecto: activado."
+    "ouya_reload_l1_help": "Recargar con L1 (mando): L1 solo recarga el arma en la mano sin levantarla antes; en un mando de estilo PS2, también L1 (botón 7). Donde el propio juego no recargaría (cargador lleno, sin munición, el cuchillo), no pasa nada. Por defecto: activado.",
+    "ingame_minimap_enemies": "Enemigos",
+    "ingame_minimap_enemies_help": "Enemigos: el minimapa muestra los enemigos vivos de la sala como flechas rojas que apuntan hacia donde miran; una flecha desaparece cuando el enemigo muere. El comerciante, los animales y las trampas no se muestran. Solo con el minimapa activado.",
+    "ingame_cost_footnote": "* Consume rendimiento: puede ralentizar el juego en dispositivos menos potentes."
   },
   "values-it": {
     "ouya_card_help": "Esporta dati di gioco: i salvataggi come .gci (per Dolphin o GameCube), oppure tutto in un .zip (salvataggi e salvataggio istantaneo; anche CubeEvil4 sul telefono lo legge). I file vanno nella cartella CubeEvil4-Potato dell’unità con i dati di gioco; l’importazione elenca i file .gci e .zip lì e nella cartella Download. Elimina tutti i dati svuota la Memory Card.",
@@ -603,7 +615,10 @@
     "ingame_laser_visibility_strong": "Forte",
     "ingame_laser_visibility_help": "Visibilità del laser: Normale è come nel gioco. Forte disegna il raggio laser più spesso e luminoso fino alla fine e il punto tre volte più grande, così si vedono meglio. Funziona con l\\'aiuto mira Raggio laser e Punto laser.",
     "ouya_reload_l1": "Ricarica con L1",
-    "ouya_reload_l1_help": "Ricarica con L1 (controller): L1 da solo ricarica l’arma in mano senza alzarla prima; su un pad in stile PS2 anche L1 (tasto 7). Dove il gioco stesso non ricaricherebbe (caricatore pieno, niente munizioni, il coltello) non succede nulla. Predefinito: attivo."
+    "ouya_reload_l1_help": "Ricarica con L1 (controller): L1 da solo ricarica l’arma in mano senza alzarla prima; su un pad in stile PS2 anche L1 (tasto 7). Dove il gioco stesso non ricaricherebbe (caricatore pieno, niente munizioni, il coltello) non succede nulla. Predefinito: attivo.",
+    "ingame_minimap_enemies": "Nemici",
+    "ingame_minimap_enemies_help": "Nemici: la minimappa mostra i nemici vivi della stanza come frecce rosse che puntano dove guardano; una freccia sparisce quando il nemico muore. Il mercante, gli animali e le trappole non vengono mostrati. Solo con la minimappa attiva.",
+    "ingame_cost_footnote": "* Incide sulle prestazioni: può rallentare il gioco sui dispositivi meno potenti."
   },
   "values-pt": {
     "ouya_card_help": "Exportar dados do jogo: os jogos salvos como .gci (para Dolphin ou GameCube), ou tudo em um .zip (jogos salvos e salvamento instantâneo; o CubeEvil4 no celular também o lê). Os arquivos vão para a pasta CubeEvil4-Potato na unidade com os dados do jogo; a importação lista os arquivos .gci e .zip ali e na pasta Download. Apagar todos os dados esvazia o cartão de memória.",
@@ -724,7 +739,10 @@
     "ingame_laser_visibility_strong": "Forte",
     "ingame_laser_visibility_help": "Visibilidade do laser: Normal é como no jogo. Forte desenha o feixe laser mais grosso e brilhante até o fim e o ponto com o triplo do tamanho, para que se vejam melhor. Funciona com o auxílio de mira Feixe laser e Ponto laser.",
     "ouya_reload_l1": "Recarregar com L1",
-    "ouya_reload_l1_help": "Recarregar com L1 (controle): L1 sozinho recarrega a arma na mão sem erguê-la antes; num controle no estilo PS2, também L1 (botão 7). Onde o próprio jogo não recarregaria (pente cheio, sem munição, a faca), nada acontece. Padrão: ativado."
+    "ouya_reload_l1_help": "Recarregar com L1 (controle): L1 sozinho recarrega a arma na mão sem erguê-la antes; num controle no estilo PS2, também L1 (botão 7). Onde o próprio jogo não recarregaria (pente cheio, sem munição, a faca), nada acontece. Padrão: ativado.",
+    "ingame_minimap_enemies": "Inimigos",
+    "ingame_minimap_enemies_help": "Inimigos: o minimapa mostra os inimigos vivos da sala como setas vermelhas que apontam para onde eles olham; uma seta some quando o inimigo morre. O mercador, os animais e as armadilhas não aparecem. Só com o minimapa ligado.",
+    "ingame_cost_footnote": "* Exige desempenho: pode deixar o jogo mais lento em aparelhos mais fracos."
   },
   "values-ru": {
     "ouya_card_help": "Экспорт игровых данных: сохранения в формате .gci (для Dolphin или GameCube) или всё в одном .zip (сохранения и мгновенное сохранение; CubeEvil4 на телефоне тоже его читает). Файлы попадают в папку CubeEvil4-Potato на накопителе с данными игры; импорт показывает файлы .gci и .zip оттуда и из папки Download. «Удалить все данные» очищает карту памяти.",
@@ -845,7 +863,10 @@
     "ingame_laser_visibility_strong": "Сильная",
     "ingame_laser_visibility_help": "Видимость лазера: «Обычная» — как в игре. «Сильная» рисует лазерный луч толще и ярким до самого конца, а точку — втрое больше, чтобы их было легче видеть. Действует с прицелом «Лазерный луч» и «Лазерная точка».",
     "ouya_reload_l1": "Перезарядка на L1",
-    "ouya_reload_l1_help": "Перезарядка на L1 (контроллер): одна кнопка L1 перезаряжает оружие в руках, не поднимая его сначала; на геймпаде в стиле PS2 — тоже L1 (кнопка 7). Там, где игра сама не стала бы перезаряжать (полный магазин, нет патронов, нож), ничего не происходит. По умолчанию: вкл."
+    "ouya_reload_l1_help": "Перезарядка на L1 (контроллер): одна кнопка L1 перезаряжает оружие в руках, не поднимая его сначала; на геймпаде в стиле PS2 — тоже L1 (кнопка 7). Там, где игра сама не стала бы перезаряжать (полный магазин, нет патронов, нож), ничего не происходит. По умолчанию: вкл.",
+    "ingame_minimap_enemies": "Враги",
+    "ingame_minimap_enemies_help": "Враги: мини-карта показывает живых врагов комнаты красными стрелками, которые указывают, куда враг смотрит; стрелка исчезает, когда враг погибает. Торговец, животные и ловушки не показаны. Только при включённой мини-карте.",
+    "ingame_cost_footnote": "* Влияет на производительность: может замедлить игру на слабых устройствах."
   },
   "values-ar": {
     "ouya_card_help": "تصدير بيانات اللعبة: ملفات الحفظ بصيغة &#x200E;.gci (لـ Dolphin أو GameCube)، أو كل شيء في ملف &#x200E;.zip واحد (ملفات الحفظ والحفظ الفوري، ويقرؤه CubeEvil4 على الهاتف أيضًا). تُحفظ الملفات في المجلد &#x200E;CubeEvil4-Potato على وحدة التخزين التي عليها بيانات اللعبة، ويعرض الاستيراد ملفات &#x200E;.gci و&#x200E;.zip الموجودة هناك وفي مجلد Download. يفرغ «حذف كل البيانات» بطاقة الذاكرة.",
@@ -966,7 +987,10 @@
     "ingame_laser_visibility_strong": "قوي",
     "ingame_laser_visibility_help": "وضوح الليزر: «عادي» كما في اللعبة. «قوي» يرسم شعاع الليزر أعرض وساطعًا حتى نهايته والنقطة بثلاثة أضعاف الحجم، ليسهل رؤيتهما. يعمل مع مساعد التصويب «شعاع الليزر» و«نقطة الليزر».",
     "ouya_reload_l1": "&#x200F;إعادة التلقيم بزر L1",
-    "ouya_reload_l1_help": "&#x200F;إعادة التلقيم بزر L1 (وحدة التحكم): زر L1 وحده يعيد تلقيم السلاح الذي في اليد دون رفعه أولًا؛ وفي يد تحكم بطراز PS2 يفعل ذلك L1 أيضًا (الزر 7). حيث لا تعيد اللعبة نفسها التلقيم (مخزن ممتلئ، أو لا ذخيرة، أو السكين) لا يحدث شيء. الافتراضي: تشغيل."
+    "ouya_reload_l1_help": "&#x200F;إعادة التلقيم بزر L1 (وحدة التحكم): زر L1 وحده يعيد تلقيم السلاح الذي في اليد دون رفعه أولًا؛ وفي يد تحكم بطراز PS2 يفعل ذلك L1 أيضًا (الزر 7). حيث لا تعيد اللعبة نفسها التلقيم (مخزن ممتلئ، أو لا ذخيرة، أو السكين) لا يحدث شيء. الافتراضي: تشغيل.",
+    "ingame_minimap_enemies": "الأعداء",
+    "ingame_minimap_enemies_help": "الأعداء: تعرض الخريطة المصغرة أعداء الغرفة الأحياء كأسهم حمراء تشير إلى اتجاه نظرهم؛ يختفي السهم عند موت العدو. لا يظهر التاجر والحيوانات والفخاخ. فقط عند تشغيل الخريطة المصغرة.",
+    "ingame_cost_footnote": "* يؤثر على الأداء: قد يبطئ اللعبة على الأجهزة الأضعف."
   },
   "values-hi": {
     "ouya_card_help": "गेम डेटा एक्सपोर्ट करें: सेव गेम .gci के रूप में (Dolphin या GameCube के लिए), या सब कुछ एक .zip में (सेव और तुरंत सेव; फ़ोन पर CubeEvil4 भी इसे पढ़ता है)। फ़ाइलें गेम डेटा वाली ड्राइव के CubeEvil4-Potato फ़ोल्डर में जाती हैं; इम्पोर्ट वहाँ और Download फ़ोल्डर की .gci और .zip फ़ाइलें दिखाता है। सारा डेटा हटाएँ मेमोरी कार्ड खाली कर देता है।",
@@ -1087,7 +1111,10 @@
     "ingame_laser_visibility_strong": "प्रबल",
     "ingame_laser_visibility_help": "लेज़र दृश्यता: सामान्य खेल जैसा है। प्रबल लेज़र किरण को मोटा और अंत तक चमकीला बनाता है और बिंदु को तीन गुना बड़ा, ताकि उन्हें देखना आसान हो। यह निशाना सहायक लेज़र किरण और लेज़र बिंदु के साथ काम करता है।",
     "ouya_reload_l1": "L1 से रीलोड",
-    "ouya_reload_l1_help": "L1 से रीलोड (कंट्रोलर): सिर्फ़ L1 हाथ के हथियार को उठाए बिना रीलोड करता है; PS2 जैसे पैड पर भी L1 (बटन 7)। जहाँ गेम ख़ुद रीलोड नहीं करता (भरी मैगज़ीन, गोला-बारूद नहीं, चाकू), वहाँ कुछ नहीं होता। डिफ़ॉल्ट: चालू।"
+    "ouya_reload_l1_help": "L1 से रीलोड (कंट्रोलर): सिर्फ़ L1 हाथ के हथियार को उठाए बिना रीलोड करता है; PS2 जैसे पैड पर भी L1 (बटन 7)। जहाँ गेम ख़ुद रीलोड नहीं करता (भरी मैगज़ीन, गोला-बारूद नहीं, चाकू), वहाँ कुछ नहीं होता। डिफ़ॉल्ट: चालू।",
+    "ingame_minimap_enemies": "दुश्मन",
+    "ingame_minimap_enemies_help": "दुश्मन: मिनीमैप कमरे के ज़िंदा दुश्मनों को लाल तीरों के रूप में दिखाता है, जो उनके देखने की दिशा बताते हैं; दुश्मन के मरते ही तीर गायब हो जाता है। व्यापारी, जानवर और जाल नहीं दिखते। सिर्फ़ मिनीमैप चालू होने पर।",
+    "ingame_cost_footnote": "* परफ़ॉर्मेंस पर असर: कमज़ोर डिवाइस पर गेम धीमा हो सकता है।"
   },
   "values-in": {
     "ouya_card_help": "Ekspor data game: data simpanan sebagai .gci (untuk Dolphin atau GameCube), atau semuanya dalam satu .zip (data simpanan dan simpan cepat; CubeEvil4 di ponsel juga bisa membacanya). File masuk ke folder CubeEvil4-Potato di drive tempat data game; impor menampilkan file .gci dan .zip di sana dan di folder Download. Hapus Semua Data mengosongkan kartu memori.",
@@ -1208,7 +1235,10 @@
     "ingame_laser_visibility_strong": "Kuat",
     "ingame_laser_visibility_help": "Visibilitas laser: Normal seperti di game. Kuat menggambar sinar laser lebih tebal dan terang sampai ujungnya, dan titiknya tiga kali lebih besar, agar lebih mudah dilihat. Berlaku dengan bantuan bidik Sinar laser dan Titik laser.",
     "ouya_reload_l1": "Isi ulang dengan L1",
-    "ouya_reload_l1_help": "Isi ulang dengan L1 (kontroler): L1 saja mengisi ulang senjata di tangan tanpa mengangkatnya dulu; pada pad gaya PS2 juga L1 (tombol 7). Di saat game sendiri tidak akan mengisi ulang (magasin penuh, tanpa amunisi, pisau), tidak terjadi apa-apa. Bawaan: aktif."
+    "ouya_reload_l1_help": "Isi ulang dengan L1 (kontroler): L1 saja mengisi ulang senjata di tangan tanpa mengangkatnya dulu; pada pad gaya PS2 juga L1 (tombol 7). Di saat game sendiri tidak akan mengisi ulang (magasin penuh, tanpa amunisi, pisau), tidak terjadi apa-apa. Bawaan: aktif.",
+    "ingame_minimap_enemies": "Musuh",
+    "ingame_minimap_enemies_help": "Musuh: minimap menampilkan musuh yang masih hidup di ruangan sebagai panah merah yang menunjuk ke arah pandangannya; panah hilang saat musuh mati. Pedagang, hewan, dan jebakan tidak ditampilkan. Hanya saat minimap aktif.",
+    "ingame_cost_footnote": "* Memengaruhi performa: bisa memperlambat game di perangkat yang lebih lemah."
   },
   "values-zh": {
     "ouya_card_help": "导出游戏数据：存档为 .gci 格式（用于 Dolphin 或 GameCube），或将全部内容放进一个 .zip（存档和即时存档；手机上的 CubeEvil4 也能读取）。文件保存在游戏数据所在驱动器的 CubeEvil4-Potato 文件夹中；导入时会列出那里和 Download 文件夹中的 .gci 与 .zip 文件。“删除所有数据”会清空记忆卡。",
@@ -1329,6 +1359,9 @@
     "ingame_laser_visibility_strong": "强",
     "ingame_laser_visibility_help": "激光可见度：普通为游戏原样。强会将激光束画得更粗并一直亮到末端，激光点放大到三倍，更容易看清。仅在瞄准辅助为“激光束”或“激光点”时有效。",
     "ouya_reload_l1": "按 L1 装弹",
-    "ouya_reload_l1_help": "按 L1 装弹（手柄）：单按 L1 即可为手中的武器装弹，无需先举起武器；PS2 式手柄同样是 L1（7 号键）。游戏本身不会装弹时（弹匣已满、没有弹药、小刀），不会有任何反应。默认：开。"
+    "ouya_reload_l1_help": "按 L1 装弹（手柄）：单按 L1 即可为手中的武器装弹，无需先举起武器；PS2 式手柄同样是 L1（7 号键）。游戏本身不会装弹时（弹匣已满、没有弹药、小刀），不会有任何反应。默认：开。",
+    "ingame_minimap_enemies": "敌人",
+    "ingame_minimap_enemies_help": "敌人：小地图以红色箭头显示房间内存活的敌人，箭头指向其面朝的方向；敌人死亡后箭头消失。不显示商人、动物和陷阱。仅在小地图开启时有效。",
+    "ingame_cost_footnote": "* 影响性能：在性能较弱的设备上可能会使游戏变慢。"
   }
 }

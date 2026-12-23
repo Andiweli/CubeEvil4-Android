@@ -355,5 +355,8 @@
     <string name="ingame_laser_visibility_help">Laser visibility: Normal is the game\'s. Strong draws the laser beam thicker and bright to its end and the dot three times as large, so they are easier to see. It works with the aim sight Laser beam and Laser dot.</string>
     <string name="ouya_reload_l1">Reload with L1</string>
     <string name="ouya_reload_l1_help">Reload with L1 (controller): L1 alone reloads the weapon in hand, without raising it first; on a PS2-style pad L1 (button 7) does it too. Where the game itself would not reload (a full magazine, no ammo, the knife), nothing happens. Default: on.</string>
+    <string name="ingame_minimap_enemies">Enemies</string>
+    <string name="ingame_minimap_enemies_help">Enemies: the minimap shows the room\'s living enemies as red arrows that point where each one looks; an arrow goes when the enemy dies. The merchant, animals and traps are not shown. Only with the minimap on.</string>
+    <string name="ingame_cost_footnote">* Costs performance: can slow the game down on weaker devices.</string>
     <string name="ouya_gentle_qte_help">Gentler QTEs: in Professional the quick-time events give as much time and need as many presses as in Normal; damage and enemies stay Professional\'s.</string>
 </resources>

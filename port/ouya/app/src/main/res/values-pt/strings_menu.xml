@@ -356,5 +356,8 @@
     <string name="ingame_laser_visibility_help">Visibilidade do laser: Normal é como no jogo. Forte desenha o feixe laser mais grosso e brilhante até o fim e o ponto com o triplo do tamanho, para que se vejam melhor. Funciona com o auxílio de mira Feixe laser e Ponto laser.</string>
     <string name="ouya_reload_l1">Recarregar com L1</string>
     <string name="ouya_reload_l1_help">Recarregar com L1 (controle): L1 sozinho recarrega a arma na mão sem erguê-la antes; num controle no estilo PS2, também L1 (botão 7). Onde o próprio jogo não recarregaria (pente cheio, sem munição, a faca), nada acontece. Padrão: ativado.</string>
+    <string name="ingame_minimap_enemies">Inimigos</string>
+    <string name="ingame_minimap_enemies_help">Inimigos: o minimapa mostra os inimigos vivos da sala como setas vermelhas que apontam para onde eles olham; uma seta some quando o inimigo morre. O mercador, os animais e as armadilhas não aparecem. Só com o minimapa ligado.</string>
+    <string name="ingame_cost_footnote">* Exige desempenho: pode deixar o jogo mais lento em aparelhos mais fracos.</string>
     <string name="ouya_gentle_qte_help">QTEs mais suaves: no Professional, os eventos de botão dão tanto tempo e pedem tantos toques quanto no Normal; o dano e os inimigos continuam os do Professional.</string>
 </resources>

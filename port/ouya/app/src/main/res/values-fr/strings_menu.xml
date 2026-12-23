@@ -356,5 +356,8 @@
     <string name="ingame_laser_visibility_help">Visibilité du laser : Normale est celle du jeu. Forte dessine le rayon laser plus épais et lumineux jusqu\'au bout, et le point trois fois plus grand, pour mieux les voir. Fonctionne avec l\'aide à la visée Rayon laser et Point laser.</string>
     <string name="ouya_reload_l1">Recharger avec L1</string>
     <string name="ouya_reload_l1_help">Recharger avec L1 (manette) : L1 seul recharge l’arme en main sans la lever d’abord ; sur une manette de style PS2, L1 (bouton 7) aussi. Là où le jeu lui-même ne rechargerait pas (chargeur plein, plus de munitions, couteau), rien ne se passe. Par défaut : activé.</string>
+    <string name="ingame_minimap_enemies">Ennemis</string>
+    <string name="ingame_minimap_enemies_help">Ennemis : la mini-carte montre les ennemis vivants de la salle sous forme de flèches rouges pointées vers où ils regardent ; une flèche disparaît quand l’ennemi meurt. Le marchand, les animaux et les pièges ne sont pas affichés. Seulement avec la mini-carte activée.</string>
+    <string name="ingame_cost_footnote">* Gourmand en performances : peut ralentir le jeu sur les appareils moins puissants.</string>
     <string name="ouya_gentle_qte_help">QTE plus doux\u00A0: en Professional, les séquences de boutons laissent autant de temps et demandent autant d’appuis qu’en Normal\u00A0; les dégâts et les ennemis restent ceux de Professional.</string>
 </resources>

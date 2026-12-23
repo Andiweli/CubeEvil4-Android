@@ -70,7 +70,7 @@ public class OuyaActivity extends Activity implements OuyaMenu.Host, OuyaInstall
     /** The game shows a menu (the core's bit 4 of its rumble word, as the main app's input.menu()). */
     static native boolean nativeGameMenu();
     /** The minimap (1.2.0-OUYA): on or off, "Treasures and items" 0 off, 1 shown, 2 the hidden ones too. */
-    static native void nativeMinimap(boolean on, int pickups);
+    static native void nativeMinimap(boolean on, int pickups, boolean enemies);
     /** "Blood Mist" (1.3.0-OUYA): the game's fog blood red, 0 off, 1 light, 2 strong (the renderer's next frame). */
     static native void nativeBloodMist(int level);
     /** The own achievements (1.3.0-OUYA, the main app's CoreBridge.achievements; runtime/achievements.cpp, patch
@@ -558,7 +558,8 @@ public class OuyaActivity extends Activity implements OuyaMenu.Host, OuyaInstall
         aimCurve = OuyaMenu.Settings.aimCurve(p);
         quickReload = OuyaMenu.Settings.quickReload(p);
         reloadL1 = OuyaMenu.Settings.reloadL1(p);
-        nativeMinimap(OuyaMenu.Settings.minimap(p), OuyaMenu.Settings.minimapPickups(p));
+        nativeMinimap(OuyaMenu.Settings.minimap(p), OuyaMenu.Settings.minimapPickups(p),
+                OuyaMenu.Settings.minimapEnemies(p));
         nativeBloodMist(OuyaMenu.Settings.bloodMist(p));
         if (running)
             quickWeaponSend();

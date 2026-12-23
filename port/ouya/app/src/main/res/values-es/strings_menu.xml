@@ -356,5 +356,8 @@
     <string name="ingame_laser_visibility_help">Visibilidad del láser: Normal es como en el juego. Fuerte dibuja el rayo láser más grueso y brillante hasta el final, y el punto tres veces más grande, para que se vean mejor. Funciona con la ayuda de puntería Rayo láser y Punto láser.</string>
     <string name="ouya_reload_l1">Recargar con L1</string>
     <string name="ouya_reload_l1_help">Recargar con L1 (mando): L1 solo recarga el arma en la mano sin levantarla antes; en un mando de estilo PS2, también L1 (botón 7). Donde el propio juego no recargaría (cargador lleno, sin munición, el cuchillo), no pasa nada. Por defecto: activado.</string>
+    <string name="ingame_minimap_enemies">Enemigos</string>
+    <string name="ingame_minimap_enemies_help">Enemigos: el minimapa muestra los enemigos vivos de la sala como flechas rojas que apuntan hacia donde miran; una flecha desaparece cuando el enemigo muere. El comerciante, los animales y las trampas no se muestran. Solo con el minimapa activado.</string>
+    <string name="ingame_cost_footnote">* Consume rendimiento: puede ralentizar el juego en dispositivos menos potentes.</string>
     <string name="ouya_gentle_qte_help">QTE más suaves: en Professional, los eventos de botones dan tanto tiempo y piden tantas pulsaciones como en Normal; el daño y los enemigos siguen como en Professional.</string>
 </resources>

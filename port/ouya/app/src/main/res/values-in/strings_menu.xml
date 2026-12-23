@@ -354,5 +354,8 @@
     <string name="ingame_laser_visibility_help">Visibilitas laser: Normal seperti di game. Kuat menggambar sinar laser lebih tebal dan terang sampai ujungnya, dan titiknya tiga kali lebih besar, agar lebih mudah dilihat. Berlaku dengan bantuan bidik Sinar laser dan Titik laser.</string>
     <string name="ouya_reload_l1">Isi ulang dengan L1</string>
     <string name="ouya_reload_l1_help">Isi ulang dengan L1 (kontroler): L1 saja mengisi ulang senjata di tangan tanpa mengangkatnya dulu; pada pad gaya PS2 juga L1 (tombol 7). Di saat game sendiri tidak akan mengisi ulang (magasin penuh, tanpa amunisi, pisau), tidak terjadi apa-apa. Bawaan: aktif.</string>
+    <string name="ingame_minimap_enemies">Musuh</string>
+    <string name="ingame_minimap_enemies_help">Musuh: minimap menampilkan musuh yang masih hidup di ruangan sebagai panah merah yang menunjuk ke arah pandangannya; panah hilang saat musuh mati. Pedagang, hewan, dan jebakan tidak ditampilkan. Hanya saat minimap aktif.</string>
+    <string name="ingame_cost_footnote">* Memengaruhi performa: bisa memperlambat game di perangkat yang lebih lemah.</string>
     <string name="ouya_gentle_qte_help">QTE Lebih Ringan: di Professional, event quick-time memberi waktu dan meminta jumlah tekanan sama seperti di Normal; kerusakan dan musuh tetap seperti Professional.</string>
 </resources>
