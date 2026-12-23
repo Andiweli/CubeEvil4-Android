@@ -39,6 +39,7 @@ extern cObjMgr ObjMgr;
 extern "C" int re4_dvd_inserted_disc(void);
 extern "C" int re4_valid_port_ptr(const void* p);
 extern "C" int re4_hud_off_now(void);       // runtime/health_bars.cpp (1.1.0)
+bool re4_hb_enemy(const cEm* e);            // runtime/health_bars.cpp: an enemy that gets a health bar
 
 extern "C" void re4_gx_screen(int flags);  // runtime/gx_decode.cpp
 
@@ -179,6 +180,17 @@ bool gameHides(cModel* m, u8 manager)
     return m->invisible_factor * m->invisible_factor2 == 0.0f;
 }
 
+// (1.3.8) A living enemy for the app's minimap (RE4_CORE_MODEL_ENEMY): the health bars' choice, life left, switched
+// visible (one that waits unseen for its entry is not told).
+bool livingEnemy(cModel* m, u8 manager)
+{
+    if (manager != 0 || m == (cModel*) pPL || m == (cModel*) pSUB || !(m->be_flag & 2)) {
+        return false;
+    }
+    const cEm* e = (const cEm*) m;
+    return re4_hb_enemy(e) && e->hp > 0;
+}
+
 void captureModel(Re4CoreSnapshot* s, cModel* m, u8 manager, u32 slot)
 {
     if (s->nModels >= RE4_CORE_MAX_MODELS) {
@@ -195,7 +207,7 @@ void captureModel(Re4CoreSnapshot* s, cModel* m, u8 manager, u32 slot)
     copy34(out.matrix, m->mat);
     out.scrollIndex = RE4_CORE_NO_SCROLL;
     out.scrollBlock = -1;
-    out.flags = gameHides(m, manager) ? RE4_CORE_MODEL_HIDDEN : 0;
+    out.flags = (gameHides(m, manager) ? RE4_CORE_MODEL_HIDDEN : 0) | (livingEnemy(m, manager) ? RE4_CORE_MODEL_ENEMY : 0);
     out.opacity = m->invisible_factor * m->invisible_factor2;
     out.zMode = m->z_mode;
     out.cullMode = m->CullMode;
@@ -278,8 +290,11 @@ void captureModel(Re4CoreSnapshot* s, cModel* m, u8 manager, u32 slot)
     s->nModels++;
 }
 
+// captureManager's choice of models: all, the player's alone, the player's and the living enemies'
+enum Only { kAll, kPlayer, kMinimap };
+
 template <class Mgr>
-void captureManager(Re4CoreSnapshot* s, Mgr& mgr, u8 manager, bool playerOnly = false)
+void captureManager(Re4CoreSnapshot* s, Mgr& mgr, u8 manager, Only only = kAll)
 {
     u8* arr = (u8*) mgr.pArray;
     u32 n = mgr.nArray;
@@ -295,8 +310,9 @@ void captureManager(Re4CoreSnapshot* s, Mgr& mgr, u8 manager, bool playerOnly = 
         if ((m->be_flag & 0x201) != 1 || m->nParts == 0) {
             continue;
         }
-        // RE4_BRIDGE_MODELS=player (the OUYA app's minimap, 29.11.2026): the player's model alone (id 0)
-        if (playerOnly && m->id != 0) {
+        // RE4_BRIDGE_MODELS=player (the OUYA app's minimap, 29.11.2026): the player's model alone (id 0); =minimap
+        // (1.3.8-OUYA, its "Enemies"): the living enemies' too
+        if (only != kAll && m->id != 0 && !(only == kMinimap && livingEnemy(m, manager))) {
             continue;
         }
         captureModel(s, m, manager, manager == 1 ? i : kScrollSlots);
@@ -387,14 +403,15 @@ extern "C" void re4_bridge_capture(Re4CoreSnapshot* s)
     s->cameraFovy = cam.Fovy;
     s->cameraValid = cam.Fovy > 0.0f && cam.Fovy < 180.0f;
     // RE4_BRIDGE_MODELS=0 (the OUYA app, which reads no snapshots; 07.11.2026: 3 % of the game's
-    // thread in r100): room, screen and camera only, no models; =player (the OUYA app since 1.2.0-OUYA, its minimap):
-    // the player's model alone
+    // thread in r100): room, screen and camera only, no models; =player (the OUYA app 1.2.0-OUYA to 1.3.7-OUYA, its
+    // minimap): the player's model alone; =minimap (the OUYA app since 1.3.8-OUYA, its minimap with "Enemies"): the
+    // player's and the living enemies' (RE4_CORE_MODEL_ENEMY), no scenery
     static const int models = [] {
         const char* v = getenv("RE4_BRIDGE_MODELS");
-        return v && strcmp(v, "player") == 0 ? 2 : !(v && *v == '0') ? 1 : 0;
+        return v && strcmp(v, "minimap") == 0 ? 3 : v && strcmp(v, "player") == 0 ? 2 : !(v && *v == '0') ? 1 : 0;
     }();
-    if (models == 2) {
-        captureManager(s, EmMgr, 0, true);
+    if (models >= 2) {
+        captureManager(s, EmMgr, 0, models == 3 ? kMinimap : kPlayer);
     } else if (models) {
         captureManager(s, EmMgr, 0);
         captureManager(s, ObjMgr, 1);

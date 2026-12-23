@@ -3,10 +3,13 @@
 // PPM, as core_mode.cpp draws it: the dark disc, the outline (other storeys fainter), the ring, the arrow.
 //
 //   g++ -O2 -std=c++17 -I app/src/main/cpp tools/minimap_check.cpp -o minimap_check
-//   minimap_check DUMP OUT.ppm [radius] [pickups mode 0..2]
+//   minimap_check DUMP OUT.ppm [radius] [pickups mode 0..2] [enemies 0 off, 1 on]
 //
 // 1.1.6: the dump's "pick x z height kind" lines are the room's treasures and items (re4mm::PickupDots), drawn with
 // mode 1 (shown) unless the fifth argument says otherwise.
+//
+// 1.3.8: its "enemy x z height fx fz id" lines are the living enemies (re4mm::EnemyArrows), drawn unless the sixth
+// argument is 0. "minimap_check --enemies" checks where the arrows sit and point.
 //
 // Prints the edges, the segments inside the map and how many end within 2 % of the ring (clipped there).
 #include "minimap_view.h"
@@ -39,6 +42,35 @@ int main(int argc, char **argv) {
     }
     return bad ? 1 : 0;
   }
+  // minimap_check --enemies (1.3.8): the arrows of enemies around a player who faces +x, map radius 10 m. The tip is the
+  // red triangles' first corner; expected in the map's square (right, up = the way the player faces).
+  if (argc == 2 && std::string(argv[1]) == "--enemies") {
+    struct Case { float e[5]; bool drawn; float x, y, ux, uy; const char *what; } cases[] = {
+        {{5000, 0, 0, -1, 0}, true, 0, 0.5f, 0, -1, "ahead, looks at the player: points down"},
+        {{5000, 0, 0, 1, 0}, true, 0, 0.5f, 0, 1, "ahead, turns its back: points up"},
+        {{0, 5000, 0, 0, -1}, true, 0.5f, 0, -1, 0, "right of the player, looks at him: points left"},
+        {{0, -5000, 0, 1, 0}, true, -0.5f, 0, 0, 1, "left of the player, looks his way: points up"},
+        {{9000, 0, 0, -1, 0}, false, 0, 0, 0, 0, "at the ring: left out"},
+        {{5000, 0, 6000, -1, 0}, false, 0, 0, 0, 0, "two storeys up: left out"},
+    };
+    re4mm::Pose player;
+    player.fx = 1;
+    player.fz = 0;
+    int bad = 0;
+    for (const Case &c : cases) {
+      std::vector<float> t;
+      re4mm::EnemyArrows(c.e, 1, player, 10000, t);
+      bool ok = t.empty() != c.drawn;
+      if (ok && c.drawn) {
+        const float *tip = &t[t.size() / 2];
+        ok = t.size() == 4 * 18 && std::fabs(tip[0] - c.x - 0.085f * c.ux) < 1e-3f && std::fabs(tip[1] - c.y - 0.085f * c.uy) < 1e-3f;
+        for (size_t i = 0; i < t.size(); i += 6) ok = ok && std::hypot(t[i], t[i + 1]) < 1.0f;
+      }
+      bad += !ok;
+      std::printf("%s %s\n", ok ? "ok  " : "FAIL", c.what);
+    }
+    return bad ? 1 : 0;
+  }
   if (argc < 3) {
     std::fprintf(stderr, "usage: minimap_check DUMP OUT.ppm [radius]\n");
     return 2;
@@ -66,6 +98,9 @@ int main(int argc, char **argv) {
     picks.insert(picks.end(), e, e + 3);
     picks.push_back(static_cast<float>(kind));
   }
+  std::vector<float> enemies;
+  while (std::fscanf(f, " enemy %f %f %f %f %f %d", &e[0], &e[1], &e[2], &e[3], &e[4], &kind) == 6)
+    enemies.insert(enemies.end(), e, e + 5);
   std::fclose(f);
   re4mm::Pose pose;
   if (!re4mm::PoseFromMatrix(m, &pose))
@@ -108,6 +143,10 @@ int main(int argc, char **argv) {
   const int pickMode = argc > 4 ? std::atoi(argv[4]) : 1;
   std::vector<float> dotTris, dotLines;
   re4mm::PickupDots(picks.data(), static_cast<int>(picks.size() / 4), pose, radius, pickMode, dotTris, dotLines);
+  const size_t before = dotTris.size();
+  if (argc <= 5 || std::atoi(argv[5]) != 0)
+    re4mm::EnemyArrows(enemies.data(), static_cast<int>(enemies.size() / 5), pose, radius, dotTris);
+  std::printf("enemies: %zu in the room, %zu triangles drawn\n", enemies.size() / 5, (dotTris.size() - before) / 18);
   for (size_t t = 0; t + 17 < dotTris.size(); t += 18) {
     const float *a = &dotTris[t], *b = &dotTris[t + 6], *c = &dotTris[t + 12];
     const float minx = std::fmin(a[0], std::fmin(b[0], c[0])), maxx = std::fmax(a[0], std::fmax(b[0], c[0]));

@@ -142,6 +142,11 @@ typedef struct Re4CoreModel {
  * player, the parked police car and the two officers of the room: the event
  * shows its own models instead. Drawn = (beFlag & 6) == 6 and not HIDDEN. */
 #define RE4_CORE_MODEL_HIDDEN 1
+/* ENEMY (cores since 1.3.8, for the app's minimap): a living enemy that fights the player, as the enemy health bars
+ * choose them (runtime/health_bars.cpp re4_hb_enemy: Ganados, Plaga dogs, parasites, bosses ...; not the merchant, the
+ * partners, animals, traps, vehicles), with life left and switched visible (be_flag bit 1). An older core never sets
+ * it. */
+#define RE4_CORE_MODEL_ENEMY 2
 
 /* Pose of one cParts: world matrix and bind position (the translation that
  * cParts::lt_inv_mat removes: palette = mat * lt_inv_mat). */
