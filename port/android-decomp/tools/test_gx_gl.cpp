@@ -47,6 +47,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <random>
+#include <set>
 #include <string>
 #include <array>
 #include <iterator>
@@ -3977,6 +3978,189 @@ void QuadAt(Builder &b, float sx0, float sy0, float sx1, float sy1, float distan
   b.Draw(RE4_GX_V_COLOR0, 16, v, 4, 0x80);
 }
 
+// Grim Mist (1.3.9, SetGrimMist): a row of squares in the scene, each another object by its owner tag, all of the same
+// brown but the effects; what turns grey and darker, what keeps its colour, and what must not be touched.
+struct GrimLook {
+  std::vector<std::uint8_t> room, figure, item, weapon, fire, haze, hud, shape, factor, fog, night, back, copy, water;
+};
+
+void GrimScene(Builder &b, bool still) {
+  const std::uint8_t brown[4] = {180, 120, 60, 255}, fire[4] = {255, 120, 20, 255}, pale[4] = {200, 190, 170, 255},
+                     half[4] = {128, 128, 128, 255}, fogged[4] = {100, 95, 80, 255};
+  const float n = 100.0f, f = 1000000.0f;
+  Baseline(b);
+  b.flags |= RE4_GX_CHUNK_XFB | (still ? RE4_GX_CHUNK_STILL : 0);
+  DisplayCopy(b, true, kBlack);
+  const std::uint32_t blend = b.bp[0x41], depth = b.bp[0x40];
+  // the background as bio4_AddBgColor draws it, before any object: the fog's colour added at the far plane, flat
+  b.Bp(0x40, 0x1F);
+  b.Bp(0x41, (blend & ~0x7E1u) | 1u | 1u << 5 | 1u << 8);
+  Quad(b, 0, 300, 640, 340, 0, fogged);
+  b.Bp(0x41, blend);
+  b.Bp(0x40, depth);
+  b.XfF(0x1020, {1.0f, 0.0f, 1.0f, 0.0f, -n / (f - n), -f * n / (f - n)});
+  b.Xf(0x1026, {0});
+  const auto at = [&](int i, std::uint32_t table, std::uint32_t life, const std::uint8_t c[4]) {
+    b.Owner(0x80001000u + static_cast<std::uint32_t>(i) * 0x100u, 0x80002000u, table, life);
+    QuadAt(b, static_cast<float>(i) * 40.0f, 100, static_cast<float>(i) * 40.0f + 30.0f, 130, 2000.0f, c);
+  };
+  at(0, 0x0B, ~0u, brown);                          // the room
+  at(1, 0x0D | RE4_GX_OWNER_FIGURE, ~0u, brown);    // a figure
+  at(2, 0x0D | RE4_GX_OWNER_KEEP, ~0u, brown);      // an item
+  at(3, 0x0D | RE4_GX_OWNER_PART, ~0u, brown);      // a weapon in a picture with real-time shadows
+  at(4, 0x10, 0x00050010u, fire);                   // a flame
+  at(5, 0x11, 0x00060010u, pale);                   // mist
+  at(6, 0x13, ~0u, brown);                          // the HUD (drawn in perspective too)
+  at(7, 0x08, ~0u, brown);                          // a shape for the game's own shadows
+  at(8, 0x0B, ~0u, brown);                          // the room with a draw over it that halves it
+  b.Bp(0x40, 0x1F);
+  b.Bp(0x41, (blend & ~0x7E1u) | 1u | 0u << 5 | 2u << 8);  // colour below * this one
+  at(8, 0x0B, ~0u, half);
+  b.Bp(0x41, blend);
+  b.Bp(0x40, depth);
+  // a copy of the first two squares, shown again by an effect (heat haze) and by the room (water)
+  b.Bp(0x49, 0 | 100u << 10);
+  b.Bp(0x4A, 63 | 31u << 10);
+  b.Bp(0x4D, 64);
+  b.Bp(0x4B, 0x600000 >> 5);
+  b.Bp(0x52, 6u << 4 | 2u << 15);
+  b.Bp(0x4A, 639 | 527u << 10);
+  b.Bp(0x00, 1u | 1u << 4);
+  b.Xf(0x103F, {1});
+  b.Xf(0x1040, {5u << 7});
+  const std::uint32_t order = b.bp[0x28], combine = b.bp[0xC0];
+  b.Bp(0x28, 0 | 0 << 3 | 1 << 6 | 0 << 7 | 0x3F7u << 12);
+  b.Bp(0xC0, 8u | 15u << 4 | 15u << 8 | 15u << 12 | 1u << 19);
+  b.Bp(0x88, 63 | 31 << 10 | 6u << 20);
+  b.Bp(0x30, 63);
+  b.Bp(0x31, 31);
+  b.Texture(0, 0x600000ull | 1ull << 32, RE4_GX_TEX_COPY, 0x600000, 64, 32, 6, {});
+  for (int i = 0; i < 2; i++) {
+    b.Owner(0x80003000u + static_cast<std::uint32_t>(i) * 0x100u, 0x80002000u, 0x10, i == 0 ? 0x00070010u : ~0u);
+    const auto x = [](float sx) { return (sx - 320.0f) / 320.0f * 2000.0f; };
+    const auto y = [](float sy) { return (264.0f - sy) / 264.0f * 2000.0f; };
+    const float left = static_cast<float>(i) * 80.0f;
+    std::vector<std::uint8_t> v;
+    VT(v, x(left), y(200), -2000.0f, kWhite, 0, 0);
+    VT(v, x(left + 64), y(200), -2000.0f, kWhite, 1, 0);
+    VT(v, x(left + 64), y(232), -2000.0f, kWhite, 1, 1);
+    VT(v, x(left), y(232), -2000.0f, kWhite, 0, 1);
+    b.Draw(RE4_GX_V_COLOR0 | RE4_GX_V_TEX0, 24, v, 4, 0x80);
+  }
+  b.Bp(0x00, 1u << 4);
+  b.Xf(0x103F, {0});
+  b.Bp(0x28, order);
+  b.Bp(0xC0, combine);
+  // full fog on the room: a haze by day, then the night's
+  const auto fogWord = [](float value) {
+    const std::uint32_t v = Bits(value);
+    return ((v >> 12) & 0x7FF) | ((v >> 23) & 0xFF) << 11 | (v >> 31) << 19;
+  };
+  b.Bp(0xEE, fogWord(1.0f));
+  b.Bp(0xEF, 0x800000);
+  b.Bp(0xF0, 1);
+  b.Bp(0xF1, fogWord(-10.0f) | 2u << 21);
+  b.Bp(0xF2, 100u << 16 | 95u << 8 | 80u);
+  at(9, 0x0B, ~0u, brown);
+  b.Bp(0xF2, 40u << 16 | 30u << 8 | 20u);
+  at(10, 0x0B, ~0u, brown);
+  b.Bp(0xF1, 0);
+  b.Owner(0, 0, 0xFF);
+}
+
+GrimLook GrimRun(re4gx::GxRenderer &r, int level, bool still = false) {
+  r.SetGrimMist(level);
+  Builder b;
+  GrimScene(b, still);
+  r.Run(b.Chunk());
+  const auto at = [&](int i) { return EfbPixel(r, i * 40 + 15, 115); };
+  return {at(0), at(1), at(2), at(3), at(4), at(5), at(6), at(7), at(8), at(9), at(10),
+          EfbPixel(r, 600, 320), EfbPixel(r, 15, 215), EfbPixel(r, 95, 215)};
+}
+
+void TestGrimMist(re4gx::GxRenderer &r) {
+  const GrimLook off = GrimRun(r, 0), light = GrimRun(r, 1), strong = GrimRun(r, 2), still = GrimRun(r, 2, true),
+                 again = GrimRun(r, 0);
+  const auto print = [](const char *what, const GrimLook &l) {
+    std::printf("  Grim Mist %s:", what);
+    for (const auto *p : {&l.room, &l.figure, &l.item, &l.weapon, &l.fire, &l.haze, &l.hud, &l.shape, &l.factor, &l.fog,
+                          &l.night, &l.back, &l.copy, &l.water})
+      std::printf(" %d,%d,%d", (*p)[0], (*p)[1], (*p)[2]);
+    std::printf("\n");
+  };
+  print("off", off), print("light", light), print("strong", strong);
+  const auto same = [](const GrimLook &a, const GrimLook &b) {
+    return a.room == b.room && a.figure == b.figure && a.item == b.item && a.weapon == b.weapon && a.fire == b.fire &&
+           a.haze == b.haze && a.hud == b.hud && a.shape == b.shape && a.factor == b.factor && a.fog == b.fog &&
+           a.night == b.night && a.back == b.back && a.copy == b.copy && a.water == b.water;
+  };
+  Check(Near(off.room, 180, 120, 60) && Near(off.fire, 255, 120, 20) && Near(off.factor, 90, 60, 30) &&
+            Near(off.fog, 100, 95, 80) && Near(off.back, 100, 95, 80) && Near(off.copy, 180, 120, 60),
+        "Grim Mist off: the scene as the game sets it");
+  Check(same(off, again), "Grim Mist off again: nothing stays behind");
+  Check(same(off, still), "Grim Mist: the game's menu screens (RE4_GX_CHUNK_STILL) stay as they are");
+  Check(Near(strong.room, 76, 76, 76), "Grim Mist strong: the room grey and darker");
+  Check(Near(strong.figure, 158, 106, 53) && strong.item == strong.figure && strong.weapon == strong.figure,
+        "Grim Mist strong: a figure, an item and a weapon keep their colours");
+  Check(Near(strong.fire, 230, 108, 18) && Near(strong.haze, 172, 172, 172),
+        "Grim Mist strong: fire keeps its colour, pale mist turns grey");
+  Check(strong.hud == off.hud && strong.shape == off.shape && light.hud == off.hud,
+        "Grim Mist: the HUD and the shapes of the game's shadows untouched");
+  Check(Near(strong.factor, 38, 38, 38), "Grim Mist: a draw that multiplies darkens the room only once");
+  Check(Near(strong.fog, 199, 199, 199, 3) && Near(strong.night, 32, 32, 32),
+        "Grim Mist strong: the day's haze pale grey, the night's fog as dark as it was");
+  Check(Near(strong.back, strong.fog[0], strong.fog[1], strong.fog[2], 3),
+        "Grim Mist: the empty background in the colour of the fog before it");
+  Check(strong.copy == strong.room && Near(strong.water, 76, 76, 76),
+        "Grim Mist: heat haze and water that show the scene again do not darken it twice");
+  Check(Near(light.room, 86, 69, 53) && light.fog[0] < off.fog[0], "Grim Mist light: half as grey, the fog darker");
+
+  // merged draw calls: a run ends where another kind of object begins, the picture as with single draws
+  std::string error;
+  re4gx::GxRenderer merged;
+  Require(merged.Init(1, &error), error.c_str());
+  merged.SetMerge(true);
+  GrimRun(merged, 2);
+  merged.Prewarm(1e9);
+  Check(same(strong, GrimRun(merged, 2)), "Grim Mist, merged draws: every object as with single draw calls");
+  Check(same(off, GrimRun(merged, 0)), "Grim Mist off, merged draws: the same");
+  const auto roomRow = [](Builder &b, bool mixed) {
+    const std::uint8_t brown[4] = {180, 120, 60, 255};
+    Baseline(b);
+    DisplayCopy(b, true, kBlack);
+    b.XfF(0x1020, {1.0f, 0.0f, 1.0f, 0.0f, -100.0f / 999900.0f, -1e8f / 999900.0f});
+    b.Xf(0x1026, {0});
+    for (std::uint32_t i = 0; i < 8; i++) {
+      b.Owner(0x80001000u + i * 0x100u, 0x80002000u, 0x0B | (mixed && i >= 4 ? RE4_GX_OWNER_FIGURE : 0u));
+      QuadAt(b, static_cast<float>(i) * 40.0f, 100, static_cast<float>(i) * 40.0f + 30.0f, 130, 2000.0f, brown);
+    }
+    b.Owner(0, 0, 0xFF);
+  };
+  const auto calls = [&](bool mixed) {
+    for (int run = 0; run < 2; run++) {
+      Builder b;
+      roomRow(b, mixed);
+      const re4gx::GxStats was = merged.Stats();
+      merged.SetGrimMist(2);
+      merged.Run(b.Chunk());
+      if (run == 1)
+        return std::array<unsigned, 2>{merged.Stats().mergeBatches - was.mergeBatches,
+                                       merged.Stats().mergeTaken - was.mergeTaken};
+      merged.Prewarm(1e9);
+    }
+    return std::array<unsigned, 2>{0, 0};
+  };
+  const auto one = calls(false), two = calls(true);
+  char what[160];
+  std::snprintf(what, sizeof(what), "Grim Mist, merged draws: 8 of the room in %u call, 4 + 4 of two kinds in %u", one[0],
+                two[0]);
+  Check(one[0] == 1 && one[1] == 8 && two[0] == 2 && two[1] == 8, what);
+  Check(Near(EfbPixel(merged, 135, 115), 76, 76, 76) && Near(EfbPixel(merged, 175, 115), 158, 106, 53),
+        "Grim Mist, merged draws: the fourth square the room's, the fifth the figure's");
+  merged.Release();
+  r.SetGrimMist(0);
+}
+
 void AutofocusScene(Builder &b, bool nearCentre, bool mark) {
   Baseline(b);
   DisplayCopy(b, true, kBlack);
@@ -6502,20 +6686,36 @@ void TestPrewarm() {
   // every MSAA setting)
   re4gx::ShaderKey old{}, fresh{};
   {
-    FILE *f = std::fopen((dir + "/" + keys[0]).c_str(), "rb");
+    FILE *f = nullptr;
     char head[8];
-    Require(f && std::fread(head, 8, 1, f) == 1 && std::fread(&old, sizeof(old), 1, f) == 1, "prewarm: a key file");
-    std::fclose(f);
-    fresh = old;
-    old.alphaTest ^= 0x40;  // the logic of the two comparisons
+    const auto sources = [](const re4gx::ShaderKey &k) { return re4gx::GxVertexShader(k) + re4gx::GxFragmentShader(k); };
+    std::vector<re4gx::ShaderKey> all;
+    std::set<std::string> known;
+    for (const std::string &name : keys) {
+      re4gx::ShaderKey k{};
+      f = std::fopen((dir + "/" + name).c_str(), "rb");
+      Require(f && std::fread(head, 8, 1, f) == 1 && std::fread(&k, sizeof(k), 1, f) == 1, "prewarm: a key file");
+      std::fclose(f);
+      all.push_back(k);
+      known.insert(sources(k));
+    }
+    // (1.3.9) one whose sources the two changes below really change: the folder's order follows the sources' hashes, and
+    // an alpha test that always passes stays the same shader
+    bool found = false;
+    for (std::size_t i = 0; i < all.size() && !found; i++) {
+      old = fresh = all[i];
+      old.alphaTest ^= 0x40;  // the logic of the two comparisons
+      fresh.alphaTest ^= 0x80;
+      fresh.centroid = 1;
+      found = !known.count(sources(old)) && !known.count(sources(fresh)) && sources(old) != sources(fresh);
+    }
+    Require(found, "prewarm: a key the two changes make a new program of");
     f = std::fopen((dir + "/0123456789abcdef.key").c_str(), "wb");
     Require(f && std::fwrite(head, 8, 1, f) == 1 && std::fwrite(&old, sizeof(old), 1, f) == 1, "prewarm: a key file");
     std::fclose(f);
     f = std::fopen((dir + "/0123456789abcdef.bin").c_str(), "wb");
     Require(f && std::fwrite("RE4P", 4, 1, f) == 1, "prewarm: a binary");
     std::fclose(f);
-    fresh.alphaTest ^= 0x80;
-    fresh.centroid = 1;
     f = std::fopen((dir + ".keys").c_str(), "wb");
     const std::uint32_t listHead[3] = {0x4C344552u, static_cast<std::uint32_t>(sizeof(fresh)), 1};  // "RE4L"
     Require(f && std::fwrite(listHead, sizeof(listHead), 1, f) == 1 && std::fwrite(&fresh, sizeof(fresh), 1, f) == 1,
@@ -7300,6 +7500,7 @@ int main() {
     }
     TestFrameSkip(renderer);
     TestFog(renderer);
+    TestGrimMist(renderer);
     TestShaderVariety(renderer);
     TestCopyFilter(renderer);
     TestAutofocus(renderer);

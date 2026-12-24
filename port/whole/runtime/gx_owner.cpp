@@ -17,6 +17,8 @@
 #include "em.h"
 
 #include "obj.h"
+#include "obj18.h"
+#include "obj1d.h"
 #include "cloth.h"
 #include "shadow.h"
 #include "re4_gx_fifo.h"
@@ -28,6 +30,7 @@ namespace {
 const unsigned kFigure = 0x100;  // re4_gx_frame.h RE4_GX_OWNER_FIGURE
 const unsigned kObject = 0x200;  // RE4_GX_OWNER_OBJECT
 const unsigned kPart = 0x400;    // RE4_GX_OWNER_PART
+const unsigned kKeep = 0x800;    // RE4_GX_OWNER_KEEP
 
 bool isFigure(const void* p)
 {
@@ -129,6 +132,63 @@ unsigned shadowClass(const void* p, const void* func, int level)
     return 0;
 }
 
+// A figure or a weapon of a cutscene: an event draws its cast as objects of its own (ObjMgr EVENT, game/obj18.cpp), whose
+// type comes from the model's name (Event::ExePacket_SetOm: pl.., em.., wep..). The other types are the event's props.
+bool isEventCast(const cObj* ob)
+{
+    switch (OBJ18_WK((const cObj18*) ob)->obj18_type) {
+    case OBJ18_TYPE_OBMXX:
+    case OBJ18_TYPE_EVXX:
+    case OBJ18_TYPE_ETXX:
+    case OBJ18_TYPE_SCRXX:
+    case OBJ18_TYPE_EFFECT:
+        return false;
+    default:
+        return true;
+    }
+}
+
+// The objects that keep their colours under the app's Grim Mist (1.3.9, RE4_GX_OWNER_KEEP; the figures have their own
+// bit): what the figures hold (shadowClass's parts, here in every picture), a cutscene's cast, and what the player looks
+// for: items to pick up and the blue medallions (EmMgr ITEM: type 0 an item, type 1 a medallion).
+bool keepsColours(const void* p, const void* func)
+{
+    if (shadowClass(p, func, 1) == kPart) {
+        return true;
+    }
+    const u8* a = (const u8*) EmMgr.pArray;
+    if (a && EmMgr.size && (const u8*) p >= a && (const u8*) p < a + (size_t) EmMgr.nArray * EmMgr.size &&
+        ((const u8*) p - a) % EmMgr.size == 0) {
+        return ((const cEm*) p)->id == 0x4C;
+    }
+    const u8* o = (const u8*) ObjMgr.pArray;
+    if (o && ObjMgr.size && (const u8*) p >= o && (const u8*) p < o + (size_t) ObjMgr.nArray * ObjMgr.size &&
+        ((const u8*) p - o) % ObjMgr.size == 0) {
+        const cObj* ob = (const cObj*) p;
+        if (ob->kindid == 2) {
+            return false;  // the room's scroll models
+        }
+        switch (ob->id) {
+        case 24:  // EVENT
+            return isEventCast(ob);
+        case 29: {  // CHAIN: what hangs from a figure (the ribbon of a dress, the El Gigante's rope), not the rooms' chains
+            const cModel* parent = CHAIN_WK((const cObjChain*) ob)->pEm_oya;
+            return isFigure(parent) || (parent && parent->kindid == 1 && parent->id == 24 && isEventCast((const cObj*) parent));
+        }
+        case 1:   // MAGAZINE
+        case 8:   // MISSILE
+        case 10:  // WEP_ITEM
+        case 25:  // ITEM (setItemObj: the ordinary pick-ups)
+        case 30:  // LUIS_ITEM
+        case 67:  // PL_BATTERY
+            return true;
+        default:
+            return false;
+        }
+    }
+    return false;
+}
+
 // The game's own texture shadows of this frame ("Characters and objects"): ExecOt runs ordering
 // table 8 (shadowModelRender, an entry per ShadowMng of game/shadow.cpp) before the models' tables. An object one of
 // them casts (be_flag 0x10 in a room with a shadow light reaching it: r100, r206, r228, ...) gets no real-time shadow
@@ -202,6 +262,7 @@ extern "C" void re4_gx_owner(void* data, void* func, int table)
             shadow = 0;  // the game's own shadow already
         }
     }
+    const unsigned keep = data && !figure && keepsColours(data, func) ? kKeep : 0;
     re4_gx_put_owner((unsigned) (size_t) data, (unsigned) (size_t) func,
-                     data ? (unsigned) table | figure | shadow : 0xFFu, life);
+                     data ? (unsigned) table | figure | shadow | keep : 0xFFu, life);
 }

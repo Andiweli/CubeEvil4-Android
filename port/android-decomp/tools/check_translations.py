@@ -58,7 +58,9 @@ KEEP = {"ingame_source_only": ("CubeEvil4", "Android", "OUYA/Potato"),
         # the labels on the aim and knife sticks (1.0)
         "ingame_touch_aim_help": ("AIM", "KNIFE"),
         # (1.3.0) the red fog's name (the project owner: "Ja, Blood Mist")
-        "ingame_blood_mist": ("Blood Mist",), "ingame_blood_mist_help": ("Blood Mist",)}
+        "ingame_blood_mist": ("Blood Mist",), "ingame_blood_mist_help": ("Blood Mist",),
+        # (1.3.9) the grey, dark filter's name (the project owner: "Grim Mist")
+        "ingame_grim_mist": ("Grim Mist",), "ingame_grim_mist_help": ("Grim Mist",)}
 
 
 def texts(path):

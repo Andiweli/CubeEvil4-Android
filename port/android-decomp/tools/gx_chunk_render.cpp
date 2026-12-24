@@ -320,6 +320,9 @@ int main(int argc, char **argv) {
       // RE4_GX_FOG_TINT=1|2: (1.3.0) Blood Mist, the fog blood red (SetFogTint)
       const char *fogTint = std::getenv("RE4_GX_FOG_TINT");
       renderer->SetFogTint(fogTint ? std::atoi(fogTint) : 0);
+      // RE4_GX_GRIM_MIST=1|2: (1.3.9) Grim Mist, the room and its fog grey and dark (SetGrimMist)
+      const char *grimMist = std::getenv("RE4_GX_GRIM_MIST");
+      renderer->SetGrimMist(grimMist ? std::atoi(grimMist) : 0);
       // RE4_GX_EDGES=1: (1.3.3) "Side edges: Mirrored" with "Native" (RE4_GX_SCREEN format 5), as drawGx sets it
       const char *edges = std::getenv("RE4_GX_EDGES");
       renderer->SetSideEdges(screenFormat == 5 && edges && *edges == '1');

@@ -430,6 +430,9 @@ public final class CoreBridge {
   public static native void setColour(int mode, int level);
   /** Blood Mist (1.3.0; core_mode.cpp, GxRenderer::SetFogTint): the game's fog blood red; 0 off, 1 light, 2 strong. */
   public static native void setBloodMist(int level);
+  /** Grim Mist (1.3.9; core_mode.cpp, GxRenderer::SetGrimMist): the rooms and their fog grey and dark; 0 off, 1 light,
+   *  2 strong. */
+  public static native void setGrimMist(int level);
   /**
    * Gyro aiming (GyroAim): the device's turn rates in rad/s about the screen's axes (yaw, pitch);
    * the core turns the aim by them while Leon aims a gun. 0, 0: still.

@@ -739,6 +739,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       CoreBridge.setBloom(CoreBridge.bloomSent(g));
       CoreBridge.setColour(CoreMenu.colourMode(g), CoreMenu.colourLevel(g));
       CoreBridge.setBloodMist(CoreMenu.bloodMist(g));
+      CoreBridge.setGrimMist(CoreMenu.grimMist(g));
       CoreBridge.setTvFilter(g.getBoolean("tvFilter", false));
       CoreBridge.setPsx(g.getBoolean("psx", false));
       TexturePacks.apply(this, g);
@@ -3577,6 +3578,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     CoreBridge.setBloom(CoreBridge.bloomSent(g));
     CoreBridge.setColour(CoreMenu.colourMode(g), CoreMenu.colourLevel(g));
     CoreBridge.setBloodMist(CoreMenu.bloodMist(g));
+    CoreBridge.setGrimMist(CoreMenu.grimMist(g));
     CoreBridge.setTvFilter(g.getBoolean("tvFilter", false));
     CoreBridge.setPsx(g.getBoolean("psx", false));
     CoreBridge.setFlares(CoreBridge.flareMode(g));

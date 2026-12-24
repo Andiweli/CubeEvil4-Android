@@ -1030,6 +1030,35 @@ Sprachpaket von rechts nach links, Regeln und Format in `sprachpakete.md` („Ar
   pixelgleich wie vorher. Die Speicherkarten-Frage beim Start bleibt englisch (wie beim Russischen). Nicht
   geprüft: Gerät, Disc 2, Ada/Söldner-Texte, Android-Import der ZIP.
 
+## 1.3.9: Grim Mist (24.12.2026, Branch `grim-mist` auf 1.3.8 = bc728a1a)
+
+Wunsch des Projektinhabers 24.12.2026: ein dunkler Filter wie auf seinem Beispielbild, zusätzlich zu Blood Mist. Seine Wahl
+aus den Bildern: „Ja, C und A wie vorgeschlagen“ (Light = Variante C, Strong = Variante A), Name „Grim Mist“. Worktree
+`RE4-grimmist`, WSL `~/re4-dark`, Bilder `builds\update-1.3.9\dunkler-filter\` (Entwürfe) und `…\grim-mist\` (Ergebnis).
+**Kern-Build nötig** (Laufzeitcode, kein Patch). Nicht auf der OUYA.
+
+- **Menü:** eigene Zeile unter Blood Mist (Display, Colour): Off (Standard) / Light / Strong, mit Blood Mist kombinierbar;
+  der Name bleibt in allen 11 Sprachen (`check_translations.py` KEEP). Einstellung `grimMist`, `CoreBridge.setGrimMist`,
+  `GxRenderer::SetGrimMist`, Test-Schalter `RE4_GX_GRIM_MIST=1|2`.
+- **Wirkung:** kein Filter über das fertige Bild, sondern je Zeichenauftrag nach seinem Besitzer-Etikett (Patch 0137,
+  `GxCore::GrimKindOf`): Raum grau und dunkler, Nebel grau (Strong: heller Nebel heller, dunkler bleibt dunkel), Figuren,
+  Waffen, Gegenstände, Medaillons, Feuer, Blut und HUD behalten ihre Farben, blasser Dunst wird grau. Zeigt ein Auftrag die
+  Szene noch einmal aus einer Kopie (Hitzeflimmern, Wasser), wird sie nicht ein zweites Mal dunkler. Aus auf den
+  Menübildschirmen des Spiels. Werte in freien Plätzen des PX-Blocks (`coordSize[0..2].zw`), kein eigener Durchgang; der
+  geänderte Shader-Text wird nach dem Update einmal neu übersetzt.
+- **Kern** (`runtime/gx_owner.cpp`, neues Bit `RE4_GX_OWNER_KEEP` 0x800): Waffen und Schilde, aufhebbare Gegenstände, blaue
+  Medaillons, die Besetzung der Zwischensequenzen (dort eigene Objekte, `obj18`, nach ihrem Typ) und was an einer Figur
+  hängt (Band, Seil). Mit einem älteren Kern werden diese Dinge grau. Requisiten der Zwischensequenzen und die blauen
+  Zettel an den Bäumen gehören zur Umgebung und werden grau.
+- **PC-Prüfung** (GLES, wenn nicht anders genannt): Off gegen 1.3.8 in 26 Szenen und 4 Bildpaaren mit 60 FPS 0 Pixel anders;
+  Light/Strong gegen die gezeigten Entwürfe 0 Pixel anders (eine Szene 28/43 Pixel, höchstens 5 über 3 %);
+  zusammengefasste Zeichenaufträge 0 Pixel anders; Vulkan gegen GLES wie ohne Filter; 40 Räume und Zwischensequenzen
+  angesehen; Kern-Prüfungen i686 und x86_64 ohne Fehler; `gx_gl_check` 0 Fehler (neu `TestGrimMist`); App-Tests 344, 0 Fehler (neu
+  `grimMistMovesThroughThreeSteps`), Lint 0 Fehler, `check_translations.py` in Ordnung, App-Code für armeabi-v7a und arm64-v8a mit dem NDK übersetzt; 64-Bit-Kern zeigt dieselben Dinge farbig wie der 32-Bit-Kern.
+- `TestPrewarm` in `gx_gl_check` nahm den ersten Schlüssel des Ordners; mit dem neuen Shader-Text war das einer, den die
+  Änderung am Alpha-Test nicht ändert (4 Fehlmeldungen). Jetzt nimmt er einen, den sie wirklich ändert.
+- **Offen:** Gerätetest (Retroid, Handy), Leistung auf dem Gerät. Die Versionsnummer ist noch 1.3.8 (vc 153).
+
 ## 1.3.8: Flackern bei Explosionen mit 60 FPS (23.12.2026, Branch `fix-60fps-explosionen` auf `xmas-138` = 59dbe92c)
 
 Meldung des Projektinhabers 23.12.2026: „Durch Explosionen dürfte die Bildfolge so schnell sein, dass mit 60 FPS das Bild

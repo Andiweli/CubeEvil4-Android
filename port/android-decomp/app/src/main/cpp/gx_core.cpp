@@ -740,7 +740,75 @@ void GxCore::FillPixel(const ShaderKey &k) {
     px.indMtx[2 * m + 1][2] = Signed11(c >> 11);
     px.indMtx[2 * m + 1][3] = 17 - scale;
   }
+  if (grimKind != kGrimNone)
+    GrimPixel();
   (void)k;
+}
+
+GxCore::GrimKind GxCore::GrimOwner(std::uint32_t table, std::uint32_t life) {
+  // the scene's ordering tables: before them the game draws textures (0..7: render textures, 8: its shadows' shapes),
+  // from 0x12 on the screen's filters, the HUD, item pictures and messages
+  const std::uint32_t t = table & 0xFF;
+  if (t < 9 || t >= 0x12)
+    return kGrimNone;
+  if (table & (RE4_GX_OWNER_FIGURE | RE4_GX_OWNER_PART | RE4_GX_OWNER_KEEP))
+    return kGrimFigure;
+  return life != ~0u ? kGrimEffect : kGrimRoom;
+}
+
+GxCore::GrimKind GxCore::GrimKindOf(const ShaderKey &k) const {
+  const std::uint32_t c = bp[0x41];
+  const unsigned sf = (c >> 8) & 7, df = (c >> 5) & 7;
+  const bool blend = (c & 1) && !((c >> 11) & 1);
+  if (k.orthographic) {
+    // the background (gx_sub.cpp bio4_AddBgColor): the fog's colour added over the whole empty picture, at the far
+    // plane, no texture, no object
+    return ownerWords[2] == 0xFF && blend && sf == 1 && df == 1 && k.numTexGens == 0 && (bp[0x40] & 0x1F) == 0x1F &&
+                   ((c >> 3) & 1)
+               ? kGrimBackground
+               : kGrimNone;
+  }
+  const GrimKind kind = GrimOwner(ownerWords[2], ownerLife);
+  if (kind == kGrimNone)
+    return kind;
+  // a draw that multiplies what is there (its colour a factor): the picture below has the filter already
+  if (blend && (sf == 2 || sf == 3 || (sf == 0 && (df == 2 || df == 3))))
+    return kGrimNone;
+  // a draw that shows the scene again from a copy (heat haze; water: the ground below through its waves): not darker a
+  // second time, water still grey by the room's share (its tint)
+  for (int m = 0; m < 8; m++) {
+    if (!(k.texMaps & (1u << m)) || !(boundKey[m] >> 63))
+      continue;
+    const std::uint32_t address = static_cast<std::uint32_t>(boundKey[m]);
+    const auto &from = interpPass && interpCopied.count(address) ? interpCopies : copies;
+    const auto it = from.find(address);
+    if (it != from.end() && it->second.grim)
+      return kind == kGrimRoom ? kGrimWater : kGrimHaze;
+  }
+  return kind;
+}
+
+void GxCore::GrimPixel() {
+  struct Look {
+    float room[2], figure[2], effect[2], fog[2];  // grey share (below 0: pale colours only), darkening; the fog's gain
+  };
+  // the project owner's choice from the mock-ups (24.12.2026): light = C, strong = A
+  static const Look kLight{{0.5f, 0.45f}, {0.1f, 0.2f}, {-0.5f, 0.1f}, {0.6f, 0.8f}};
+  static const Look kStrong{{1.0f, 0.42f}, {0.0f, 0.12f}, {-1.0f, 0.1f}, {1.0f, 2.1f}};
+  const Look &l = grimMist >= 2 ? kStrong : kLight;
+  float grey = 0.0f, dark = 0.0f;
+  switch (grimKind) {
+  case kGrimRoom: grey = l.room[0]; dark = l.room[1]; break;
+  case kGrimFigure: grey = l.figure[0]; dark = l.figure[1]; break;
+  case kGrimEffect: grey = l.effect[0]; dark = l.effect[1]; break;
+  case kGrimWater: grey = l.room[0]; break;
+  default: break;  // haze: only its fog
+  }
+  px.coordSize[0][2] = grey;
+  px.coordSize[0][3] = dark;
+  px.coordSize[1][2] = l.fog[0];
+  px.coordSize[1][3] = l.fog[1];
+  px.coordSize[2][2] = grimKind == kGrimBackground ? 2.0f : 1.0f;
 }
 
 void GxCore::MergePlan(const Re4GxChunk &chunk) {
@@ -842,12 +910,17 @@ void GxCore::MergePlan(const Re4GxChunk &chunk) {
 
 bool GxCore::MergeQuiet(const Re4GxChunk &chunk, std::uint32_t from, std::uint32_t to, int *why) const {
   std::uint32_t touched[8] = {}, last[256];
+  const GrimKind grimNow = grimOn ? GrimOwner(ownerWords[2], ownerLife) : kGrimNone;
+  GrimKind grimNext = grimNow;
   *why = GxStats::kRunOtherOp;
   for (std::uint32_t at = from; at < to;) {
     const std::uint32_t head = chunk.ops[at], op = head & 0xFF, n = head >> 8;
     const std::uint32_t *p = chunk.ops + at + 1;
     switch (op) {
     case RE4_GX_OP_OWNER:
+      if (grimOn)
+        grimNext = GrimOwner(p[2], p[3]);
+      break;
     case RE4_GX_OP_TLUT:
       break;
     case RE4_GX_OP_BP: {
@@ -905,6 +978,10 @@ bool GxCore::MergeQuiet(const Re4GxChunk &chunk, std::uint32_t from, std::uint32
       return false;
     }
     at += 1 + n;
+  }
+  if (grimNext != grimNow) {  // one draw call has one set of Grim Mist's values
+    *why = GxStats::kRunOtherOp;
+    return false;
   }
   for (unsigned reg = 0; reg < 256; reg++)
     if (((touched[reg / 32] >> (reg % 32)) & 1) && last[reg] != bp[reg]) {
@@ -1621,6 +1698,7 @@ void GxCore::SetColour(int mode, int level) {
   this->colourStrength = level >= 2 ? 1.0f : 0.5f;
 }
 void GxCore::SetFogTint(int level) { this->fogTint = level < 0 ? 0 : level > 2 ? 2 : level; }
+void GxCore::SetGrimMist(int level) { this->grimMist = level < 0 ? 0 : level > 2 ? 2 : level; }
 void GxCore::SetFlares(bool on) { this->flaresOn = on; }
 void GxCore::SetFlareHalos(bool on) { this->flareHalos = on; }
 void GxCore::SetBloom(int level) { this->bloomLevel = level < 0 ? 0 : level > 2 ? 2 : level; }
@@ -2759,6 +2837,10 @@ void GxCore::Run(const Re4GxChunk &chunk) {
   m.ownerWords[2] = 0xFF;
   m.ownerWords[3] = ~0u;
   m.Split(GxStats::kSplitState);
+  // Grim Mist: not on the game's menu screens either (their pictures of the scene hold it already)
+  m.grimOn = m.grimMist > 0 && !(chunk.flags & RE4_GX_CHUNK_STILL);
+  m.grimDrawn = false;
+  m.pxDirty = true;  // (its level may have changed)
   // lens flares: after the scene's last 3D draw (FlareScan); its light sources noted on the way (FlareNote)
   // none on a menu screen of the game (RE4_GX_CHUNK_STILL: the option screen, the retry / load menu, sub screens,
   // card screens, results; project owner 04.11.2026: stars on the "NEUER VERSUCH oder LADEN" menu's letters)
@@ -2867,6 +2949,12 @@ void GxCore::Draw(const Re4GxDraw &d, const Re4GxChunk &chunk, const MergeCall *
   if (merge)
     UploadMerged(merge->draws);
   UploadXf(merge != nullptr);
+  const int grim = grimOn ? GrimKindOf(k) : kGrimNone;
+  if (grim != grimKind) {
+    grimKind = grim;
+    pxDirty = true;
+  }
+  grimDrawn = grimDrawn || grim != kGrimNone;
   if (pxDirty || !pxValid) {
     FillPixel(k);
     pxDirty = false;
@@ -3864,6 +3952,7 @@ void GxCore::EfbCopy(std::uint32_t control) {
     CopyTarget(c, ow, oh);
     c.serial = ++copySerial;
     c.kind = kind;
+    c.grim = grimDrawn && !depth;
     p.target = c.id;
     stats.textureCopies++;
     // copies read through a palette are made anew from this copy (their key holds the copy's

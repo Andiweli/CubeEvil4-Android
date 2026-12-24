@@ -52,6 +52,28 @@ const char kPixelBlock[] =
     "  ivec4 indMtx[6];\n"
     "};\n";
 
+// (1.3.9) Grim Mist (GxCore::GrimPixel sets the values by what the draw is, coordSize[0..2].zw): the colours turn grey
+// by a share and darker. A share below 0 (effects) leaves strong colours alone: fire, blood, the laser stay, pale mist
+// turns grey. The fog's colour turns grey and, where it is a bright haze, brighter by its gain (black fog and the
+// night's stay as dark as they are).
+const char kGrimMist[] =
+    "const vec3 kGrimLum = vec3(0.299, 0.587, 0.114);\n"
+    "vec3 GrimFog(vec3 c) {\n"
+    "  float l = dot(c, kGrimLum);\n"
+    "  float gain = mix(min(1.0, coordSize[1].w), coordSize[1].w, smoothstep(45.0, 80.0, l));\n"
+    "  return min(vec3(255.0), mix(c, vec3(l), coordSize[1].z) * gain);\n"
+    "}\n"
+    "vec3 GrimColour(vec3 c) {\n"
+    "  if (coordSize[2].z > 1.5)\n"
+    "    return GrimFog(c);\n"
+    "  float share = coordSize[0].z;\n"
+    "  if (share < 0.0) {\n"
+    "    float hi = max(c.r, max(c.g, c.b)), lo = min(c.r, min(c.g, c.b));\n"
+    "    share = -share * (1.0 - smoothstep(0.30, 0.55, (hi - lo) / max(hi, 1.0)));\n"
+    "  }\n"
+    "  return mix(c, vec3(dot(c, kGrimLum)), share) * (1.0 - coordSize[0].w);\n"
+    "}\n";
+
 bool Has(const ShaderKey &k, std::uint32_t bit) { return (k.layout & bit) != 0; }
 
 // One lighting channel: `dest` (vec3 or float) from control word `ctrl`.
@@ -488,6 +510,7 @@ void GxSetSoftAlpha(bool on) { gSoftAlpha.store(on); }
 std::string GxFragmentShader(const ShaderKey &k) {
   std::string out = "#version 300 es\nprecision highp float;\nprecision highp int;\n";
   out += kPixelBlock;
+  out += kGrimMist;
   const bool psx = (k.centroid & 2) && !k.orthographic;  // as in GxVertexShader
   if (psx)
     out += RE4_XFL_BLOCK "in vec3 vPsxPos;\nin vec3 vPsxClip;\n";
@@ -740,6 +763,8 @@ std::string GxFragmentShader(const ShaderKey &k) {
       Add(out, "  if (!(%s %s %s)) discard;\n", AlphaFunc(f0, "alphaRef.x"), logicOp[logic],
           AlphaFunc(f1, "alphaRef.y"));
   }
+  // (1.3.9) Grim Mist, before the fog (its colour below has values of its own)
+  out += "  if (coordSize[2].z > 0.5)\n    prev.rgb = ivec3(round(GrimColour(vec3(prev.rgb))));\n";
   // fog
   {
     const unsigned proj = k.fog & 1, fsel = (k.fog >> 1) & 7;
@@ -762,7 +787,10 @@ std::string GxFragmentShader(const ShaderKey &k) {
       // (1.3.0) Blood Mist (fogParam[1].w, GxCore::fogTint): the fog's colour turns a dark crimson by
       // its brightness (black fog stays black, pale fog no brighter than 105), the more the thicker the fog is here:
       // near things (little fog) keep their colours, the haze far away turns red
+      // (1.3.9) Grim Mist first: the fog grey (and brighter), Blood Mist on top of it
       out += "  vec3 fogCol = fogParam[1].xyz;\n"
+             "  if (coordSize[2].z > 0.5)\n"
+             "    fogCol = GrimFog(fogCol);\n"
              "  if (fogParam[1].w > 0.0) {\n"
              "    float fogRed = min(105.0, dot(fogCol, vec3(0.299, 0.587, 0.114)) * 0.75);\n"
              "    fogCol = mix(fogCol, vec3(fogRed, fogRed * 0.32, fogRed * 0.42),\n"

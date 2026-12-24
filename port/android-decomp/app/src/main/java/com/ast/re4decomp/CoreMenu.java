@@ -1022,6 +1022,12 @@ final class CoreMenu extends Dialog {
   static int bloodMist(SharedPreferences g) {
     return Math.max(0, Math.min(2, g.getInt(BLOOD_MIST, 0)));
   }
+  /** (1.3.9) The row "Grim Mist" under it (the project owner: "Grim Mist", 24.12.2026): the rooms and their fog grey and
+   *  dark, figures, items, fire and blood in their colours; 0 off (the default), 1 light, 2 strong. */
+  static final String GRIM_MIST = "grimMist";
+  static int grimMist(SharedPreferences g) {
+    return Math.max(0, Math.min(2, g.getInt(GRIM_MIST, 0)));
+  }
   /** (1.3.0) The minimap's place: 0 bottom left (the default, the place it always had), 1 top left, 2 top right. */
   static int minimapPlace(SharedPreferences g) {
     int p = g.getInt(MINIMAP_PLACE, 0);
@@ -1706,8 +1712,15 @@ final class CoreMenu extends Dialog {
       graphics.edit().putInt(BLOOD_MIST, next).apply();
       CoreBridge.setBloodMist(next);
     });
+    // (1.3.9) Grim Mist under it (the project owner, 24.12.2026): the rooms and their fog grey and dark; off, light,
+    // strong; both mists can be on together; the name stays English in every language as well
+    selector(buttonsRow(colours), R.string.ingame_grim_mist, texts(sharpenLabels), grimMist(graphics), 0, next -> {
+      graphics.edit().putInt(GRIM_MIST, next).apply();
+      CoreBridge.setGrimMist(next);
+    });
     indentedHelp(s(R.string.ingame_colour_help));
     indentedHelp(s(R.string.ingame_blood_mist_help));
+    indentedHelp(s(R.string.ingame_grim_mist_help));
     heading(R.string.ingame_optional_features);
     // the current room's outline at the bottom left, turning with the player (wish of the project owner, 04.11.2026)
     // (1.1.0, the project owner's third menu round, 21.11.2026) minimap | photo mode on top, the Information HUD under

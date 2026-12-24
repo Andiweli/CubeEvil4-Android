@@ -105,6 +105,7 @@ struct Copy {
   unsigned serial = 0;
   unsigned kind = 0; // 0 colour, 1 one channel (value in .r), 2 two channels (.a high, .r low)
   bool read = false;  // read as a texture since it was made (GxStats::copyRead, a measurement)
+  bool grim = false;  // the scene with Grim Mist on it (GxCore::grimDrawn)
 };
 
 // The draw state the GX registers ask for (GxCore::ApplyState), in terms both APIs have: the scissor, depth test,
@@ -228,6 +229,14 @@ struct GxCore {
   // 2 strong; the fog colour the game sets (GX fog, FillPixel) turned deep red by its brightness, so only what the
   // fog covers turns red
   int fogTint = 0;
+  // (1.3.9) Grim Mist (the menu, the project owner: "Ja, C und A wie vorgeschlagen", "Grim Mist", 24.12.2026;
+  // SetGrimMist): 0 off, 1 light, 2 strong; the room and the fog grey and dark, the figures and what they hold, items,
+  // fire, blood and the HUD keep their colours. By draw: what it belongs to (GrimKindOf), its values in the PX block
+  // (GrimPixel). grimOn: on for this chunk (not on the game's menu screens); grimDrawn: a draw of this chunk had it,
+  // so a picture copied from now on holds it already (Copy::grim)
+  enum GrimKind { kGrimNone, kGrimRoom, kGrimFigure, kGrimEffect, kGrimHaze, kGrimWater, kGrimBackground };
+  int grimMist = 0, grimKind = kGrimNone;
+  bool grimOn = false, grimDrawn = false;
   bool colourShown = false, colourFailed = false;
   // CRT (GxRenderer::SetCrt, 0.99.9): 0 off, 1 light, 2 strong; after each display copy its game lines (crtLines,
   // with the colour bleed) and their glow in pictures of their own (crtReady), from which Present draws the screen
@@ -629,13 +638,18 @@ struct GxCore {
   void FillPixel(const ShaderKey &k);
   // The chains of `chunk` (mergeMarks) and their moved indices (mergeIndices); see MergeMark.
   void MergePlan(const Re4GxChunk &chunk);
+  // Grim Mist: what the owner tag's draws are (kGrimNone / Room / Figure / Effect), what this draw is, and its values
+  // into the PX block.
+  static GrimKind GrimOwner(std::uint32_t table, std::uint32_t life);
+  GrimKind GrimKindOf(const ShaderKey &k) const;
+  void GrimPixel();
   // The ops of the chunk in [from, to) change nothing a merged draw call depends on but what its
   // slots hold (the XFM part, the material colours, the matrix indices): BP registers that end with
   // the values in place (the game sets a blend mode and back between two objects; no copy,
   // autofocus or depth marker; the TEV colours never changed), XF writes to the matrices, the
   // material colours (0x100A-0x100D) or of the values in place (and the matrix index registers
   // 0x1018/0x1019, which only CP's copy in the draws uses), textures already bound, palette loads
-  // (a paletted texture's key has its palette), owner tags.
+  // (a paletted texture's key has its palette), owner tags (with Grim Mist only those of its kind).
   bool MergeQuiet(const Re4GxChunk &chunk, std::uint32_t from, std::uint32_t to, int *why) const;
   // "4:3 (exact)": a flat draw over the whole screen (its viewport starts at the left edge and is
   // at least 500 of the game's 512 pixels wide: HUD, menus, text, fades, the letterbox) gets the
@@ -1051,6 +1065,7 @@ struct GxCore {
   void SetCrt(int level);
   void SetColour(int mode, int level);
   void SetFogTint(int level);
+  void SetGrimMist(int level);
   void SetFlares(bool on);
   void SetFlareHalos(bool on);
   void SetBloom(int level);

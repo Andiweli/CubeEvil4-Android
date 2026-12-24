@@ -770,6 +770,7 @@ std::atomic<int> optShadows{0};  // real-time shadows (CoreBridge.setShadows, Re
 std::atomic<int> optBloom{0};     // the menu's bloom (CoreBridge.setBloom, 0.99.13: 0 off, 1 light, 2 strong; or RE4_GX_BLOOM)
 std::atomic<int> optColour{0};    // the menu's colour (CoreBridge.setColour: mode * 4 + level; or RE4_GX_COLOUR=M,L)
 std::atomic<int> optBloodMist{0}; // the menu's Blood Mist (CoreBridge.setBloodMist, 1.3.0: 0 off, 1 light, 2 strong; or RE4_GX_FOG_TINT)
+std::atomic<int> optGrimMist{0};  // the menu's Grim Mist (CoreBridge.setGrimMist, 1.3.9: 0 off, 1 light, 2 strong; or RE4_GX_GRIM_MIST)
 std::atomic<int> optPsx{0};       // the menu's PSone demake (CoreBridge.setPsx; or RE4_GX_PSX=1)
 // HD textures of the player's pack (CoreBridge.setTexturePack, port/docs/textur-lader-plan.md): the open pack (null:
 // off), its first level (1: "Sharpness: Half"), the replacements' budget; what the renderer did with it (texturePackUse)
@@ -2902,6 +2903,8 @@ bool drawGx() {
     gx->SetColour(colour / 4, colour % 4);
   static const int bloodMistEnv = getenv("RE4_GX_FOG_TINT") ? atoi(getenv("RE4_GX_FOG_TINT")) : 0;
   gx->SetFogTint(bloodMistEnv > 0 ? bloodMistEnv : optBloodMist.load());
+  static const int grimMistEnv = getenv("RE4_GX_GRIM_MIST") ? atoi(getenv("RE4_GX_GRIM_MIST")) : 0;
+  gx->SetGrimMist(grimMistEnv > 0 ? grimMistEnv : optGrimMist.load());
   static const bool flaresEnv = getenv("RE4_GX_FLARES") && *getenv("RE4_GX_FLARES") == '1';
   gx->SetFlares(optFlares.load() != 0 || flaresEnv);
   gx->SetFlareHalos(optFlares.load() != 1);
@@ -4877,6 +4880,14 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setBloodMist
   const int want = level < 0 ? 0 : level > 2 ? 2 : level;
   if (optBloodMist.exchange(want) != want)
     LOG("Blood Mist: %s", want == 2 ? "strong" : want == 1 ? "light" : "off");
+}
+
+// Grim Mist (the menu, 1.3.9, the project owner: "Grim Mist"; GxRenderer::SetGrimMist): the room and its fog grey and
+// dark; 0 off, 1 light, 2 strong.
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setGrimMist(JNIEnv *, jclass, jint level) {
+  const int want = level < 0 ? 0 : level > 2 ? 2 : level;
+  if (optGrimMist.exchange(want) != want)
+    LOG("Grim Mist: %s", want == 2 ? "strong" : want == 1 ? "light" : "off");
 }
 
 // Sharpen (the menu, 0.99.2): a contrast-adaptive sharpening of every picture after FXAA, movies left out

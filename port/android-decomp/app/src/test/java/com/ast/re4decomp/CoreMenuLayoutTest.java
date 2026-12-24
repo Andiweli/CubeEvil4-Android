@@ -1730,6 +1730,38 @@ public class CoreMenuLayoutTest {
     }
   }
 
+  /** Grim Mist, 1.3.9 (the project owner: "Grim Mist"): a row of its own under Blood Mist, off by default,
+   *  Off -> Light -> Strong, its own line of help; the two mists are set apart; the name the same in every language. */
+  @Test public void grimMistMovesThroughThreeSteps() throws Exception {
+    try (var controller = Robolectric.buildActivity(Activity.class).create()) {
+      Activity activity = controller.get();
+      android.content.SharedPreferences g = activity.getSharedPreferences(CoreActivity.GRAPHICS_PREFS, 0);
+      g.edit().clear().apply();
+      assertEquals(0, CoreMenu.grimMist(g));
+      CoreMenu menu = new CoreMenu(activity, null, false, 1920, 1080);
+      Method show = CoreMenu.class.getDeclaredMethod("showPage", int.class, boolean.class); show.setAccessible(true);
+      show.invoke(menu, 1, false);  // DISPLAY
+      View root = (View) field(menu, "root");
+      assertEquals("Grim Mist", activity.getString(R.string.ingame_grim_mist));
+      ArrowSelector mist = CoreMenuShotTest.findSelector(root, "Grim Mist");
+      assertNotNull(mist);
+      assertFalse(mist.isSelected());
+      assertTrue(hasText(root, activity.getString(R.string.ingame_grim_mist_help)));
+      for (int want = 1; want <= 2; want++) {
+        try {
+          assertTrue(mist.step(1));
+        } catch (UnsatisfiedLinkError e) {
+          // (no native library in the host tests: CoreBridge.setGrimMist is the last thing the step does)
+        }
+        assertEquals(want, CoreMenu.grimMist(g));
+      }
+      assertTrue(mist.isSelected());
+      assertEquals("Blood Mist stays as it was", 0, CoreMenu.bloodMist(g));
+      g.edit().putInt(CoreMenu.GRIM_MIST, 7).apply();
+      assertEquals(2, CoreMenu.grimMist(g));
+    }
+  }
+
   /** Potato mode, 0.99.6: "View distance" in a third row with its own line of help, each press one step on; since
    *  0.99.18 (the project owner, 15.11.2026) Normal, Medium, Short, None (the 35 %), Far, then Normal again, lit but at
    *  None, and after the text eyes: 3, 2, 1, a crossed-out one, 4 (CoreMenu.Eyes); TalkBack reads the text alone. */

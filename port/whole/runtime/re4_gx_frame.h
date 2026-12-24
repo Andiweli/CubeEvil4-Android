@@ -111,6 +111,11 @@ enum Re4GxOp {
  * never marked: its light and shadows are pre-lit. */
 #define RE4_GX_OWNER_OBJECT 0x200u
 #define RE4_GX_OWNER_PART 0x400u
+/* RE4_GX_OP_OWNER word 2, in every picture (1.3.9, runtime/gx_owner.cpp keepsColours): the object keeps its colours
+ * under the app's Grim Mist as the figures do: what a figure holds (weapons, shields, parasites), a cutscene's cast
+ * (objects of its own there), items to pick up and the blue medallions. An older core lacks the bit: they turn grey
+ * with the room. */
+#define RE4_GX_OWNER_KEEP 0x800u
 
 /* Primitive classes (Re4GxDraw.primitive bits 0-7). Quads, strips and fans
  * arrive as triangle lists with GX's winding kept (strips: every second

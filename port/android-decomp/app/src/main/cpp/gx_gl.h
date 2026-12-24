@@ -366,6 +366,10 @@ public:
   // (1.3.0) Blood Mist, the game's fog turned blood red: 0 off, 1 light, 2 strong (GxCore::fogTint). Every
   // fog shader has it (a uniform, no shaders of its own): switching costs nothing.
   void SetFogTint(int level);
+  // (1.3.9) Grim Mist: the room and the game's fog grey and dark, figures, items, fire, blood and the HUD in their
+  // colours; 0 off, 1 light, 2 strong (GxCore::grimMist). By draw, in the draws' own shaders (uniforms): no pass of
+  // its own.
+  void SetGrimMist(int level);
   // Lens flares (wish of the project owner, 04.11.2026; off by default): a small, faint glow and streak around
   // what the game draws as light (additive 3D effects: flames, candles, lamp glows), drawn after the scene's
   // last 3D draw (under the HUD), only where the source is not hidden in the EFB depth, faded in and out over
