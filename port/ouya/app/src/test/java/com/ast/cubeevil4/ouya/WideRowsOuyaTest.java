@@ -63,7 +63,7 @@ public class WideRowsOuyaTest {
     }
 
     /** `wide` alone in its row, as wide as `left` and `right` above it together; the controller's way down and up. */
-    private static void wideUnder(ViewGroup body, Button left, Button right, Button wide) {
+    static void wideUnder(ViewGroup body, Button left, Button right, Button wide) {
         assertNotNull(left);
         assertNotNull(right);
         assertNotNull(wide);

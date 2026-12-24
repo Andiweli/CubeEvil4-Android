@@ -357,5 +357,7 @@
     <string name="ingame_minimap_enemies">敌人</string>
     <string name="ingame_minimap_enemies_help">敌人：小地图以红色箭头显示房间内存活的敌人，箭头指向其面朝的方向；敌人死亡后箭头消失。不显示商人、动物和陷阱。仅在小地图开启时有效。</string>
     <string name="ingame_cost_footnote">* 影响性能：在性能较弱的设备上可能会使游戏变慢。</string>
+    <string name="ingame_cheat_keep_drops">掉落物不消失</string>
+    <string name="ingame_cheat_keep_drops_help">掉落物不消失：敌人、木箱和木桶掉落的物品会一直留在原地，直到你拾取，而不是约 30 秒后消失；离开房间或读取存档后也还在。每个房间最多这样保留 24 件；超出的物品以及 The Mercenaries 中的所有物品会留到你离开房间为止。房间里的物品过多时，最旧的先消失。</string>
     <string name="ouya_gentle_qte_help">更宽松的 QTE：在 Professional 难度下，快速反应事件给出与 Normal 相同的时间和所需按键次数；伤害和敌人仍保持 Professional。</string>
 </resources>

@@ -359,5 +359,7 @@
     <string name="ingame_minimap_enemies">Ennemis</string>
     <string name="ingame_minimap_enemies_help">Ennemis : la mini-carte montre les ennemis vivants de la salle sous forme de flèches rouges pointées vers où ils regardent ; une flèche disparaît quand l’ennemi meurt. Le marchand, les animaux et les pièges ne sont pas affichés. Seulement avec la mini-carte activée.</string>
     <string name="ingame_cost_footnote">* Gourmand en performances : peut ralentir le jeu sur les appareils moins puissants.</string>
+    <string name="ingame_cheat_keep_drops">Le butin reste</string>
+    <string name="ingame_cheat_keep_drops_help">Le butin reste\u00A0: ce que laissent tomber les ennemis, les caisses et les tonneaux reste là jusqu’à ce que vous le preniez, au lieu de disparaître après environ 30 secondes, même si vous quittez la salle ou chargez votre partie. Jusqu’à 24 objets par salle sont gardés ainsi\u00A0; les autres, et tous ceux de The Mercenaries, restent jusqu’à ce que vous quittiez la salle. Si une salle devient trop pleine, les plus anciens partent en premier.</string>
     <string name="ouya_gentle_qte_help">QTE plus doux\u00A0: en Professional, les séquences de boutons laissent autant de temps et demandent autant d’appuis qu’en Normal\u00A0; les dégâts et les ennemis restent ceux de Professional.</string>
 </resources>

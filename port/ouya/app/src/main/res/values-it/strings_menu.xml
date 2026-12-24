@@ -359,5 +359,7 @@
     <string name="ingame_minimap_enemies">Nemici</string>
     <string name="ingame_minimap_enemies_help">Nemici: la minimappa mostra i nemici vivi della stanza come frecce rosse che puntano dove guardano; una freccia sparisce quando il nemico muore. Il mercante, gli animali e le trappole non vengono mostrati. Solo con la minimappa attiva.</string>
     <string name="ingame_cost_footnote">* Incide sulle prestazioni: può rallentare il gioco sui dispositivi meno potenti.</string>
+    <string name="ingame_cheat_keep_drops">Il bottino resta</string>
+    <string name="ingame_cheat_keep_drops_help">Il bottino resta: ciò che lasciano cadere nemici, casse e barili resta lì finché non lo prendi, invece di sparire dopo circa 30 secondi, anche se lasci la stanza o carichi la partita. Così si conservano fino a 24 oggetti per stanza; gli altri, e tutti quelli in The Mercenaries, restano finché non lasci la stanza. Se una stanza si riempie troppo, i più vecchi spariscono per primi.</string>
     <string name="ouya_gentle_qte_help">QTE più facili: in Professional gli eventi a pulsante danno lo stesso tempo e chiedono le stesse pressioni di Normal; danni e nemici restano quelli di Professional.</string>
 </resources>

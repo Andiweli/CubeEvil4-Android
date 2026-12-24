@@ -119,7 +119,10 @@ final class OuyaMenu extends Dialog {
                 RELOAD_L1 = "reloadL1",
                 // 1.3.8-OUYA (the project owner, 23.12.2026: "die minimap anpassung ... in die OUYA version auch"; the
                 // main app's 1.3.8): the minimap's "Enemies", the living enemies as red arrows, off by default
-                MINIMAP_ENEMIES = "minimapEnemies";
+                MINIMAP_ENEMIES = "minimapEnemies",
+                // 1.3.8-OUYA (the project owner, 24.12.2026, through the coordinator; the main app's 1.3.9): the cheat
+                // "Drops stay" (aim bit 18, runtime/keep_drops.cpp, patch 0287), off by default
+                KEEP_DROPS = "keepDrops";
         static final int GRENADES_OFF = 0, GRENADES_CYCLE = 1, GRENADES_UP_DOWN = 2;
         /** re4_core_set_sound_volume: music | effects << 8 in percent, a muted one 0. */
         static int sound(SharedPreferences p) {
@@ -226,7 +229,8 @@ final class OuyaMenu extends Dialog {
                     | stackStep(p) << 21
                     | (p.getBoolean(MERCHANT_WEAPONS, false) ? 1 << 6 : 0) | (p.getBoolean(MERCHANT_TUNES, false) ? 1 << 7 : 0)
                     | (p.getBoolean(BLOODY, false) ? 1 << 23 : 0) | ((rapidMode(p) & 1) != 0 ? 1 << 30 : 0)
-                    | ((rapidMode(p) & 2) != 0 ? 1 << 19 : 0) | (p.getBoolean(KNIFE_PARRY, false) ? 1 << 31 : 0);
+                    | ((rapidMode(p) & 2) != 0 ? 1 << 19 : 0) | (p.getBoolean(KNIFE_PARRY, false) ? 1 << 31 : 0)
+                    | (p.getBoolean(KEEP_DROPS, false) ? 1 << 18 : 0);
         }
         static boolean fastCores(SharedPreferences p) { return p.getBoolean(FAST_CORES, false); }
     }
@@ -899,6 +903,10 @@ final class OuyaMenu extends Dialog {
         LinearLayout world = captionRow(s(R.string.ingame_cheat_section_world));
         toggle(world, R.string.ingame_cheat_bloody, Settings.BLOODY);
         toggle(world, R.string.ingame_cheat_neck_break, Settings.NECK_BREAK);
+        // 1.3.8-OUYA (the main app's 1.3.9): "Drops stay" under them, alone over the whole row as the OUYA's other
+        // single buttons (the project owner, 19.12.2026)
+        LinearLayout drops = captionRow("");
+        toggle(drops, R.string.ingame_cheat_keep_drops, Settings.KEEP_DROPS);
         cheatStatus = text("", 15, false);
         cheatStatus.setTextColor(GOLD);
         cheatStatus.setPadding(dp(GAP), dp(6), dp(GAP), dp(2));
@@ -910,6 +918,7 @@ final class OuyaMenu extends Dialog {
         help(R.string.ingame_cheat_merchant_help);
         help(R.string.ingame_cheat_bloody_help);
         help(R.string.ingame_cheat_neck_break_help);
+        help(R.string.ingame_cheat_keep_drops_help);
     }
 
     // "Into the case" (1.2.5-OUYA, the main app's CoreMenu.PICK_*): the core's action 0x100 + the item (runtime/cheats.cpp)

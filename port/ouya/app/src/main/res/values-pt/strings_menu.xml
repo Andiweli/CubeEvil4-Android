@@ -359,5 +359,7 @@
     <string name="ingame_minimap_enemies">Inimigos</string>
     <string name="ingame_minimap_enemies_help">Inimigos: o minimapa mostra os inimigos vivos da sala como setas vermelhas que apontam para onde eles olham; uma seta some quando o inimigo morre. O mercador, os animais e as armadilhas não aparecem. Só com o minimapa ligado.</string>
     <string name="ingame_cost_footnote">* Exige desempenho: pode deixar o jogo mais lento em aparelhos mais fracos.</string>
+    <string name="ingame_cheat_keep_drops">Itens não somem</string>
+    <string name="ingame_cheat_keep_drops_help">Itens não somem: o que inimigos, caixas e barris deixam cair fica lá até você pegar, em vez de sumir após cerca de 30 segundos, mesmo que você saia da sala ou carregue o jogo salvo. Até 24 itens por sala são guardados assim; os demais, e todos em The Mercenaries, ficam até você sair da sala. Se uma sala ficar cheia demais, os mais antigos somem primeiro.</string>
     <string name="ouya_gentle_qte_help">QTEs mais suaves: no Professional, os eventos de botão dão tanto tempo e pedem tantos toques quanto no Normal; o dano e os inimigos continuam os do Professional.</string>
 </resources>

@@ -1556,3 +1556,39 @@ Bilder in `builds\update-1.3.8\ouya\`.
   neuen Befund (1 Fehler `ExpiredTargetSdkVersion` wie bisher). Menübilder mit `RE4_STAR_SHOTS` (ANZEIGE, LEISTUNG,
   CHEATS, die Minimap-Zeilen aus und an; de und en) in `builds\update-1.3.8\ouya\menue\`.
 - **Nicht geprüft:** auf der OUYA (Bild und Leistung der Pfeile), mit Verkaufs-Discs.
+
+**Nachtrag 24.12.2026** (Wunsch des Projektinhabers über den Koordinator, „Ja bitte an den OUYA Thread übergeben“): zwei
+Punkte der Haupt-App 1.3.9 (Commit 5eff7199, nur lokal in `master`), Version bleibt 1.3.8-OUYA, versionCode 17. Nicht
+übernommen: Grim Mist, die gemeinsame Zeile Blood/Grim Mist und die Korrektur der Tastenbelegung beim Klettern (die
+OUYA hat noch das ältere `re4_game_menu_open`).
+
+- **Hütten in r119** (Patch 0286, Kern-Build nötig): mit EU-, JP- und KR-Discs lagen die Gegenstände der drei Hütten
+  doppelt, auf dem Tisch und darunter am Boden. `src/st1/r119.cpp` ist in beiden Ständen gleich, kein anderer Patch
+  der OUYA berührt die Datei; `re4_disc_retail_eu/jp` gibt es in `runtime/dvd.cpp`. Der Patch gilt unverändert.
+- **Cheat „Drops stay“** (Patch 0287, `runtime/keep_drops.cpp`, Kern-Build nötig): Beute von Gegnern, Kisten und
+  Fässern bleibt liegen (bis zu 24 je Raum mit einem Eintrag im Spielstand wie Peseten, weitere bis zum Verlassen des
+  Raums; nicht in der Schießbude). `src/game/sce_at.cpp` und `runtime/aim_options.cpp` sind gleich wie in `master`
+  vor der Änderung, beide Dateien daher wie dort (Bit 18 des Aim-Worts, die Zielgeschwindigkeit jetzt in Bit 8..17);
+  in `port/whole/CMakeLists.txt` nur der Eintrag `runtime/keep_drops.cpp` (die Liste der OUYA ist eine andere). App:
+  `Settings.KEEP_DROPS` (`keepDrops`, ab Werk aus) setzt Bit 18 in `Settings.aim()`; der Schalter steht auf der
+  Seite CHEATS unter „Bloody mode“ und „Neck break (HUNK)“ allein über die ganze Zeile (wie die anderen einzelnen
+  Schalter der OUYA), der Hilfetext nach dem des Genickbruchs. Texte `ingame_cheat_keep_drops` und
+  `ingame_cheat_keep_drops_help` aus `master` (11 Sprachen) in `menu_strings_management.json`.
+  - Erfolge: pausiert keine (wie die Haupt-App; das Wort der Cheats, nach dem der Kern urteilt, ändert sich nicht).
+  - Kein Stern: Der Cheat legt nie mehr in einen Raum, als das Spiel selbst gleichzeitig zeigt. Gemessen (PC, r10a,
+    40 Gegenstände): das GX-Bild eines Frames mit den 40 liegenden 4 173 658 Bytes gegen 3 954 386 ohne (+5,5 %,
+    Texturen eingerechnet), genauso groß wie ohne Cheat, solange die 40 noch nicht verschwunden sind (4 174 618 in
+    beiden Läufen); im selben Raum lagen ohne Cheat zeitweise 90. Im normalen Spiel (r103) liegen 4–5.
+- **Geprüft (24.12.2026):** `whole_build.sh i686` (`RE4_OPT=2`) 0 Bauschritte fehlgeschlagen, `runtime-test` und
+  `core-test` 0 Fehler mit Grafik-Thread an und aus, Erfolge 77 Prüfungen 0 Fehler; im vorbereiteten Baum r119 mit 8
+  Abfragen der Disc, `sce_at.cpp` mit 6 Aufrufen. r119 mit EU-, US-, JP- und KR-Discs (`RE4_TRACE_ITEMS`): Hütten
+  stehend 0x93–0x99 an und 0x9F–0xA4 aus, eingestürzt (`RE4_TEST_RSF=0x119:1,2,3`) umgekehrt; US hat 0x9F–0xA4 nicht.
+  Cheat (EU, `RE4_KEEP_DROPS=1`, Zählung mit einem Hilfsstück nur im Testklon): r103 mit Raumwechsel nach r106 und
+  zurück, aus verschwinden die Beutestücke, an liegen sie wieder da (3, dann 5 mit Eintrag); r10a mit 40 Gegenständen
+  verschwindet keiner (24 mit Eintrag, 16 angehalten), mit 120 gehen die 36 ältesten, ohne Cheat sind alle weg. App:
+  `testDebugUnitTest` 49 Tests, 0 Fehler (neu `DropsStayOuyaTest`: Zeile unter Bloody mode über die ganze Breite und
+  der Weg des Controllers, Bit 18 frei und gesetzt, kein Stern, das Wort der Cheats unverändert, Texte in allen
+  Sprachen); `lintDebug` 1 Fehler (`ExpiredTargetSdkVersion`) und 50 Warnungen wie bisher. Bilder der Seite CHEATS
+  (de, en; aus und an) mit `RE4_DROPS_SHOTS` in `builds\update-1.3.8\ouya\cheat-beute\`.
+- **Nicht geprüft:** auf der OUYA (Schalter, Beute über Raumwechsel und Laden, Leistung mit vielen liegenden
+  Gegenständen).

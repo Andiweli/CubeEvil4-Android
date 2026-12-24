@@ -362,5 +362,7 @@
     <string name="ingame_minimap_enemies">الأعداء</string>
     <string name="ingame_minimap_enemies_help">الأعداء: تعرض الخريطة المصغرة أعداء الغرفة الأحياء كأسهم حمراء تشير إلى اتجاه نظرهم؛ يختفي السهم عند موت العدو. لا يظهر التاجر والحيوانات والفخاخ. فقط عند تشغيل الخريطة المصغرة.</string>
     <string name="ingame_cost_footnote">* يؤثر على الأداء: قد يبطئ اللعبة على الأجهزة الأضعف.</string>
+    <string name="ingame_cheat_keep_drops">الغنائم تبقى</string>
+    <string name="ingame_cheat_keep_drops_help">الغنائم تبقى: ما يسقط من الأعداء والصناديق والبراميل يبقى مكانه حتى تأخذه، بدل أن يختفي بعد نحو 30 ثانية، حتى إذا غادرت الغرفة أو حمّلت لعبتك المحفوظة. يُحفظ هكذا حتى 24 غرضًا في كل غرفة؛ أما الباقي، وكل الأغراض في The Mercenaries، فيبقى حتى تغادر الغرفة. وإذا امتلأت الغرفة أكثر من اللازم تختفي الأقدم أولًا.</string>
     <string name="ouya_gentle_qte_help">أحداث QTE أسهل: في Professional تمنح أحداث الأزرار السريعة الوقت نفسه وتطلب عدد الضغطات نفسه كما في Normal؛ ويبقى الضرر والأعداء كما في Professional.</string>
 </resources>

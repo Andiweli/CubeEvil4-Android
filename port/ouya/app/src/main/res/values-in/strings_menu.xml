@@ -357,5 +357,7 @@
     <string name="ingame_minimap_enemies">Musuh</string>
     <string name="ingame_minimap_enemies_help">Musuh: minimap menampilkan musuh yang masih hidup di ruangan sebagai panah merah yang menunjuk ke arah pandangannya; panah hilang saat musuh mati. Pedagang, hewan, dan jebakan tidak ditampilkan. Hanya saat minimap aktif.</string>
     <string name="ingame_cost_footnote">* Memengaruhi performa: bisa memperlambat game di perangkat yang lebih lemah.</string>
+    <string name="ingame_cheat_keep_drops">Jarahan tetap ada</string>
+    <string name="ingame_cheat_keep_drops_help">Jarahan tetap ada: barang yang dijatuhkan musuh, peti, dan tong tetap di tempatnya sampai kamu mengambilnya, bukan hilang setelah sekitar 30 detik, juga saat kamu meninggalkan ruangan atau memuat simpanan. Hingga 24 barang per ruangan disimpan seperti itu; selebihnya, dan semuanya di The Mercenaries, tetap ada sampai kamu meninggalkan ruangan. Jika ruangan terlalu penuh, yang tertua hilang lebih dulu.</string>
     <string name="ouya_gentle_qte_help">QTE Lebih Ringan: di Professional, event quick-time memberi waktu dan meminta jumlah tekanan sama seperti di Normal; kerusakan dan musuh tetap seperti Professional.</string>
 </resources>
