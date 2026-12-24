@@ -1089,7 +1089,7 @@ aus den Bildern: „Ja, C und A wie vorgeschlagen“ (Light = Variante C, Strong
   `grimMistMovesThroughThreeSteps`), Lint 0 Fehler, `check_translations.py` in Ordnung, App-Code für armeabi-v7a und arm64-v8a mit dem NDK übersetzt; 64-Bit-Kern zeigt dieselben Dinge farbig wie der 32-Bit-Kern.
 - `TestPrewarm` in `gx_gl_check` nahm den ersten Schlüssel des Ordners; mit dem neuen Shader-Text war das einer, den die
   Änderung am Alpha-Test nicht ändert (4 Fehlmeldungen). Jetzt nimmt er einen, den sie wirklich ändert.
-- **Offen:** Gerätetest (Retroid, Handy), Leistung auf dem Gerät. Die Versionsnummer ist noch 1.3.8 (vc 153).
+- **Offen:** Gerätetest (Retroid, Handy), Leistung auf dem Gerät. Die Versionsnummer ist seit der zweiten Runde 1.3.9 (vc 154).
 
 ## 1.3.8: Flackern bei Explosionen mit 60 FPS (23.12.2026, Branch `fix-60fps-explosionen` auf `xmas-138` = 59dbe92c)
 
