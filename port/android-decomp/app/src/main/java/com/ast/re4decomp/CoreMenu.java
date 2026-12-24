@@ -49,8 +49,8 @@ final class CoreMenu extends Dialog {
   static final String MINIMAP_PLACE = "minimapPlace", MINIMAP_SIZE = "minimapSize";
   interface Host {
     /** A double tap on the logo in the header: the Christmas effects the other way round (ChristmasEffects); returns whether
-     *  they show now. */
-    boolean toggleChristmas();
+     *  they show now, null outside their time (December 1 to 26, since 1.3.9): nothing happens then. */
+    Boolean toggleChristmas();
     /** Picture options changed (the preferences hold them). */
     void graphicsChanged();
     void exportAll();
@@ -380,7 +380,7 @@ final class CoreMenu extends Dialog {
   /**
    * A double tap (or a mouse's double click) on the logo and its name in the main page's header turns the Christmas effects
    * on or off, with a short message (the project owner, 23.12.2026: "per Doppel-Tap auf das CubeEvil4 Logo oben links im
-   * Ingame-Menu aktivieren und deaktivieren"). The title stays a text: no focus, no click, nothing on a single tap.
+   * Ingame-Menu aktivieren und deaktivieren"), from December 1 to 26 only (ChristmasEffects). The title stays a text: no focus, no click, nothing on a single tap.
    */
   @android.annotation.SuppressLint("ClickableViewAccessibility")
   private void logoTaps() {
@@ -389,8 +389,10 @@ final class CoreMenu extends Dialog {
           @Override public boolean onDown(MotionEvent e) { return true; }
           @Override public boolean onDoubleTap(MotionEvent e) {
             if (host == null || !onLogo(e)) return true;
+            Boolean on = host.toggleChristmas();
+            if (on == null) return true;  // not from December 1 to 26: no message either
             if (christmasToast != null) christmasToast.cancel();
-            christmasToast = android.widget.Toast.makeText(getContext(), s(host.toggleChristmas()
+            christmasToast = android.widget.Toast.makeText(getContext(), s(on
                 ? R.string.ingame_christmas_on : R.string.ingame_christmas_off), android.widget.Toast.LENGTH_SHORT);
             christmasToast.show();
             return true;

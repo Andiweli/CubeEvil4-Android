@@ -1503,8 +1503,8 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
   }
 
   private final CoreMenu.Host menuHost = new CoreMenu.Host() {
-    @Override public boolean toggleChristmas() {
-      boolean on = ChristmasEffects.toggle(getSharedPreferences(GRAPHICS_PREFS, MODE_PRIVATE), java.util.Calendar.getInstance(),
+    @Override public Boolean toggleChristmas() {
+      Boolean on = ChristmasEffects.toggle(getSharedPreferences(GRAPHICS_PREFS, MODE_PRIVATE), java.util.Calendar.getInstance(),
           CoreActivity.this::inChristmasCountry);
       checkChristmas();
       return on;

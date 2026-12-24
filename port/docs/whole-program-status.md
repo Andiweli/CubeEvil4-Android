@@ -1057,6 +1057,10 @@ Drei Punkte des Projektinhabers vom 24.12.2026. **Kern-Build nötig.** Nicht auf
 - Prüfungen: Kern i686 und x86_64 ohne Fehler (Cheat auch im 64-Bit-Kern gelaufen), App-Tests 345 (13 übersprungen), 0 Fehler
   (neu `dropsStaySwitchUnderBloodyMode`), Lint 0 Fehler, `check_translations.py` in Ordnung (813 Texte), App-Code mit dem NDK
   übersetzt. Menübilder `builds\update-1.3.9\menue-und-cheat\`.
+- **Weihnachtseffekte nur noch vom 1. bis 26.12.** (Projektinhaber 24.12.2026: „nur bis inklusive 26.12 nutzbar … (auch mit
+  Doppeltippen aufs Icon)“, „jedes Jahr von 1.12 bis inkl 26.12.“; nur App, `ChristmasEffects.java`): Der Doppel-Tap wirkt in
+  diesen Tagen, sonst macht er nichts (keine Meldung); eingeschaltet gilt bis zum Ende des 26.12. desselben Jahres
+  (`christmasOnYear`). Der Schalter aus 1.3.8 (`christmasOn`, ohne Jahr) zählt für 2026. Automatisch weiter am 24. bis 26.12.
 - Beobachtung (Original, nicht geändert): Für jeden verschwundenen oder genommenen Gegenstand bleibt bis zum
   Raumwechsel ein unsichtbares Objekt übrig.
 - **Offen:** Gerätetest aller drei Punkte (DualSense mit eigener Belegung), The Mercenaries mit dem Cheat nicht gespielt,
@@ -1125,7 +1129,7 @@ Die Schellen hat er am 23.12.2026 gestrichen („Das Schellen lass aber weg, rie
   Debugversion, sie soll per Default außerhalb des Zeitraumes auch nichts anzeigen“. `ChristmasEffects.java` (nur App):
   - Automatisch am 24., 25. und 26.12. in Ländern mit Weihnachtstradition (`ChristmasCountry`, unten).
   - **Doppel-Tap** (oder Doppelklick) auf das Logo samt Namen in der Kopfzeile der Hauptseite (`CoreMenu.logoTaps`): sofort
-    umgekehrt, an jedem Tag, in jedem Land, mit kurzer Meldung (`ingame_christmas_on/_off`, 11 Sprachen). Kein Fokus, kein
+    umgekehrt, an jedem Tag (seit 1.3.9 nur vom 1. bis 26.12.), in jedem Land, mit kurzer Meldung (`ingame_christmas_on/_off`, 11 Sprachen). Kein Fokus, kein
     Klick, einfaches Tippen macht nichts; mit dem Controller allein nicht erreichbar.
   - Prefs (`GRAPHICS_PREFS`): `christmasOn` bleibt an bis zum nächsten Doppel-Tap; „aus“ ist die Automatik, an den drei
     Tagen merkt `christmasOffYear` das Jahr (aus bis zum 26.12., nächstes Jahr wieder von selbst).
