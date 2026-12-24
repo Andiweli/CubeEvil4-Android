@@ -1510,13 +1510,16 @@ versionName 1.3.7-OUYA, versionCode 16 (Auftrag über den Koordinator, 19.12.202
   übersprungen); `lintDebug` ohne neuen Befund. Nur App, kein Kern-Build. Nicht geprüft: auf der OUYA und mit einem
   PS2-Pad.
 
-### 1.3.8-OUYA (23.12.2026)
+### 1.3.9-OUYA (23.–25.12.2026, zuerst als 1.3.8-OUYA)
 
 Wunsch des Projektinhabers 23.12.2026 (über den Koordinator): „die minimap anpassung und den * hinweis könntest du in
 die OUYA version auch integrieren“, also die beiden Neuerungen der Haupt-App 1.3.8 (Commit 967dd8dd; `master` = Tag
 `1.3.8` = bc728a1a), nicht die Weihnachtseffekte und nicht die Korrektur gegen das Flackern bei 60 FPS (die OUYA hat
 kein 60 FPS). Weiter im Branch `ouya-137` (Worktree `RE4-ouya137`, WSL `~/re4-ouya137`), 1.3.7-OUYA wurde nicht
-veröffentlicht. versionName 1.3.8-OUYA, versionCode 17. Nur lokal; Push und Tags nur auf Wort des Projektinhabers.
+veröffentlicht. Zuerst versionName 1.3.8-OUYA, versionCode 17 (nie veröffentlicht); seit 25.12.2026 1.3.9-OUYA,
+versionCode 18, passend zur Haupt-App 1.3.9 (der Projektinhaber, 24.12.2026: „Müsste OUYA nicht auch 1.3.9
+sein?!“); 18 installiert sich auch über eine schon gebaute 1.3.8-OUYA. „1.3.8-OUYA“ in Kommentaren des Codes meint
+diese Runde. Nur lokal; Push und Tags nur auf Wort des Projektinhabers.
 Bilder in `builds\update-1.3.8\ouya\`.
 
 - **Gegner auf der Minimap** (Kern und App, Kern-Build nötig, kein Patch). Kern wie `master` (`re4_core.h`
@@ -1558,7 +1561,7 @@ Bilder in `builds\update-1.3.8\ouya\`.
 - **Nicht geprüft:** auf der OUYA (Bild und Leistung der Pfeile), mit Verkaufs-Discs.
 
 **Nachtrag 24.12.2026** (Wunsch des Projektinhabers über den Koordinator, „Ja bitte an den OUYA Thread übergeben“): zwei
-Punkte der Haupt-App 1.3.9 (Commit 5eff7199, nur lokal in `master`), Version bleibt 1.3.8-OUYA, versionCode 17. Nicht
+Punkte der Haupt-App 1.3.9 (Commit 5eff7199, nur lokal in `master`), damals noch als 1.3.8-OUYA, versionCode 17. Nicht
 übernommen: Grim Mist, die gemeinsame Zeile Blood/Grim Mist und die Korrektur der Tastenbelegung beim Klettern (die
 OUYA hat noch das ältere `re4_game_menu_open`).
 
