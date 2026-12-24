@@ -317,6 +317,8 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
   static final String NECK_BREAK = "neckBreak";
   /** The cheat "Bloody mode" (1.1.3, GAME_PREFS; CoreBridge.setBloody, patch 0258): off by default. */
   static final String BLOODY = "bloodyMode";
+  /** The cheat "Drops stay" (1.3.9, GAME_PREFS; CoreBridge.setKeepDrops, patch 0287): off by default. */
+  static final String KEEP_DROPS = "keepDrops";
   /** "More enemies" (1.1.0, GAME_PREFS; CoreBridge.setMoreEnemies): its seed, 0 off. */
   static final String MORE_ENEMIES = "moreEnemiesSeed";
   private static final int REQUEST_EXPORT_ALL = 2, REQUEST_IMPORT = 3, REQUEST_REPORT = 4, REQUEST_TEXTURES = 5,
@@ -799,6 +801,10 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       boolean bloody = getSharedPreferences(GAME_PREFS, MODE_PRIVATE).getBoolean(BLOODY, false);
       if (bloody) Log.i(TAG, "cheats: bloody mode on");
       CoreBridge.setBloody(bloody);
+      // the cheat "Drops stay" (1.3.9)
+      boolean drops = getSharedPreferences(GAME_PREFS, MODE_PRIVATE).getBoolean(KEEP_DROPS, false);
+      if (drops) Log.i(TAG, "cheats: drops stay");
+      CoreBridge.setKeepDrops(drops);
       // the cheat "Neck break (HUNK)" (1.2.2; a test script's RE4_NECK_BREAK wins)
       if (!settings.contains("RE4_NECK_BREAK=")) {
         boolean neck = getSharedPreferences(GAME_PREFS, MODE_PRIVATE).getBoolean(NECK_BREAK, false);
@@ -1847,6 +1853,12 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       getSharedPreferences(GAME_PREFS, MODE_PRIVATE).edit().putBoolean(BLOODY, on).apply();
       Log.i(TAG, "cheats: bloody mode " + (on ? "on" : "off"));
       CoreBridge.setBloody(on);
+    }
+
+    @Override public void keepDropsChanged(boolean on) {
+      getSharedPreferences(GAME_PREFS, MODE_PRIVATE).edit().putBoolean(KEEP_DROPS, on).apply();
+      Log.i(TAG, "cheats: drops stay " + (on ? "on" : "off"));
+      CoreBridge.setKeepDrops(on);
     }
 
     @Override public void neckBreakChanged(boolean on) {

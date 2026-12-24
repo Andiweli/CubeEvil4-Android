@@ -1252,6 +1252,8 @@ std::atomic<int> optHealthBars{0};
 std::atomic<int> optStackItems{0};
 // the cheat "Bloody mode" (CoreBridge.setBloody, 1.1.3): bit 23 of the aim bits (runtime/bloody.cpp, patch 0258)
 std::atomic<int> optBloody{0};
+// the cheat "Drops stay" (CoreBridge.setKeepDrops, 1.3.9): bit 18 of the aim bits (runtime/keep_drops.cpp, patch 0287)
+std::atomic<int> optKeepDrops{0};
 // "Rapid fire" (CoreBridge.setRapidFire, 1.1.6, Controls): bit 30 of the aim bits (runtime/rapid_fire.cpp, patch 0263);
 // since 1.1.8 a mode, bit 0 the guns (aim bit 30), bit 1 the knife (aim bit 19, patch 0265)
 std::atomic<int> optRapidFire{0};
@@ -3235,6 +3237,7 @@ bool drawGx() {
                     | (optHealthBars.load() ? 1 << 20 : 0)            // bit 20 the enemy health bars (1.1.0)
                     | (optStackItems.load() & 3) << 21                 // bits 21..22 the cheat "Stack items" (1.1.0)
                     | (optBloody.load() ? 1 << 23 : 0)                 // bit 23 the cheat "Bloody mode" (1.1.3)
+                    | (optKeepDrops.load() ? 1 << 18 : 0)              // bit 18 the cheat "Drops stay" (1.3.9)
                     | ((optRapidFire.load() & 1) ? 1 << 30 : 0)        // bit 30 "Rapid fire" for the guns (1.1.6)
                     | ((optRapidFire.load() & 2) ? 1 << 19 : 0)        // bit 19 ... for the knife (1.1.8)
                     | (optKnifeParry.load() ? static_cast<int>(0x80000000u) : 0)  // bit 31 "Knife parry" (1.1.8)
@@ -4526,6 +4529,12 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setMerchantA
 extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setBloody(JNIEnv *, jclass, jboolean on) {
   const int want = on == JNI_TRUE ? 1 : 0;
   if (optBloody.exchange(want) != want) LOG("bloody mode: %s (the menu)", want ? "on" : "off");
+}
+
+// The cheat "Drops stay" (1.3.9, Cheats & Mods): drawGx tells the core (bit 18 of the aim bits, patch 0287).
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setKeepDrops(JNIEnv *, jclass, jboolean on) {
+  const int want = on == JNI_TRUE ? 1 : 0;
+  if (optKeepDrops.exchange(want) != want) LOG("drops stay: %s (the menu)", want ? "on" : "off");
 }
 
 // The minimap's "Treasures and items" (1.1.6, Display): 0 off, 1 shown, 2 the hidden ones too (re4mm::PickupDots).

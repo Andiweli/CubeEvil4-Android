@@ -151,6 +151,9 @@ public final class CoreBridge {
   /** The cheat "Bloody mode" (1.1.3, Cheats & Mods): blood pools on the floor stay until the room changes (patch 0258,
    *  runtime/bloody.cpp). */
   public static native void setBloody(boolean on);
+  /** The cheat "Drops stay" (1.3.9, Cheats & Mods): what enemies and crates drop does not disappear (patch 0287,
+   *  runtime/keep_drops.cpp). */
+  public static native void setKeepDrops(boolean on);
   /** "Rapid fire" (1.1.6, Controls): the guns of every playable character fire twice as fast (patch 0263,
    *  runtime/rapid_fire.cpp); since 1.1.8 `mode` bit 0 the guns, bit 1 the knife's slash (patch 0265). */
   public static native void setRapidFire(int mode);

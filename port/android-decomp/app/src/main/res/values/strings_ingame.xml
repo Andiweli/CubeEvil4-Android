@@ -595,6 +595,8 @@
     <string name="ingame_cheat_bloody_help">Bloody mode: the blood pools of hits and fallen enemies stay on the floor until you leave the room, instead of fading after a few seconds. Up to 160 pools at once (fewer with Potato mode\'s reduced effects); the oldest go first, so other effects never run short.</string>
     <string name="ingame_cheat_neck_break">Neck break (HUNK)</string>
     <string name="ingame_cheat_neck_break_help">Neck break (HUNK): Leon finishes a staggered Ganado with HUNK\'s neck break from The Mercenaries; it always kills. With the parasite out he kicks; a kneeling Ganado or one from behind gets his own kick or suplex as before.</string>
+    <string name="ingame_cheat_keep_drops">Drops stay</string>
+    <string name="ingame_cheat_keep_drops_help">Drops stay: what enemies, crates and barrels drop lies there until you take it, instead of disappearing after about 30 seconds, also when you leave the room or load your save. Up to 24 items per room are kept that way; any more, and all in The Mercenaries, stay until you leave the room. When a room gets too full, the oldest go first.</string>
     <string name="ingame_dof_light">Light</string>
     <string name="ingame_dof_strong">Strong</string>
     <string name="ingame_player_view">Player View</string>

@@ -741,6 +741,35 @@ public class CoreMenuLayoutTest {
     }
   }
 
+  // (1.3.9) "Drops stay" under "Bloody mode", half a row, off by default, the host told at each press
+  @Test public void dropsStaySwitchUnderBloodyMode() throws Exception {
+    final java.util.List<Boolean> told = new java.util.ArrayList<>();
+    CoreMenu.Host host = (CoreMenu.Host) Proxy.newProxyInstance(CoreMenu.Host.class.getClassLoader(),
+        new Class<?>[] {CoreMenu.Host.class}, (proxy, method, args) -> {
+          if (method.getName().equals("keepDropsChanged")) told.add((Boolean) args[0]);
+          return method.getReturnType() == boolean.class ? Boolean.FALSE : method.getReturnType() == int.class ? 0
+              : method.getReturnType() == float.class ? (Object) 1f : method.getReturnType() == double.class ? (Object) 60.0 : null;
+        });
+    try (var controller = Robolectric.buildActivity(Activity.class).create()) {
+      Activity activity = controller.get();
+      activity.getSharedPreferences(CoreActivity.GAME_PREFS, 0).edit().clear().commit();
+      CoreMenu menu = new CoreMenu(activity, host, false, 1920, 1080);
+      Method show = CoreMenu.class.getDeclaredMethod("showPage", int.class, boolean.class); show.setAccessible(true);
+      show.invoke(menu, 5, false);
+      ViewGroup body = (ViewGroup) field(menu, "body");
+      Button drops = findButtonWith(body, activity.getString(R.string.ingame_cheat_keep_drops));
+      Button bloody = findButtonWith(body, activity.getString(R.string.ingame_cheat_bloody));
+      assertNotNull(drops);
+      assertSame("the row after Bloody mode's", ((View) bloody.getParent()).getParent(), ((View) drops.getParent()).getParent());
+      assertEquals("half a row: the other half stays free", 2, ((ViewGroup) drops.getParent()).getChildCount());
+      assertFalse("off by default", drops.isSelected());
+      assertNotNull("its help", findText(body, activity.getString(R.string.ingame_cheat_keep_drops_help)));
+      drops.performClick();
+      drops.performClick();
+      assertEquals(java.util.Arrays.asList(true, false), told);
+    }
+  }
+
   // (1.2.9) "Recording mode" beside "Photo mode" (Display, Optional features): it shows the host's state (never kept,
   // nothing in the preferences), tells the host on each press, and has its help; the button mapping lists its action
   @Test public void recordingModeSwitchBesidePhotoMode() throws Exception {
@@ -1701,7 +1730,7 @@ public class CoreMenuLayoutTest {
     }
   }
 
-  /** Blood Mist, 1.3.0 (the project owner: "Ja, Blood Mist"): a row of its own under the colour on Display, off by
+  /** Blood Mist, 1.3.0 (the project owner: "Ja, Blood Mist"): in the row under the colour on Display, off by
    *  default, Off -> Light -> Strong, its own line of help; the name the same in every language. */
   @Test public void bloodMistMovesThroughThreeSteps() throws Exception {
     try (var controller = Robolectric.buildActivity(Activity.class).create()) {
@@ -1730,7 +1759,7 @@ public class CoreMenuLayoutTest {
     }
   }
 
-  /** Grim Mist, 1.3.9 (the project owner: "Grim Mist"): a row of its own under Blood Mist, off by default,
+  /** Grim Mist, 1.3.9 (the project owner: "Grim Mist"): beside Blood Mist in one row, off by default,
    *  Off -> Light -> Strong, its own line of help; the two mists are set apart; the name the same in every language. */
   @Test public void grimMistMovesThroughThreeSteps() throws Exception {
     try (var controller = Robolectric.buildActivity(Activity.class).create()) {
@@ -1747,6 +1776,7 @@ public class CoreMenuLayoutTest {
       assertNotNull(mist);
       assertFalse(mist.isSelected());
       assertTrue(hasText(root, activity.getString(R.string.ingame_grim_mist_help)));
+      assertSame("one row with Blood Mist", CoreMenuShotTest.findSelector(root, "Blood Mist").getParent(), mist.getParent());
       for (int want = 1; want <= 2; want++) {
         try {
           assertTrue(mist.step(1));

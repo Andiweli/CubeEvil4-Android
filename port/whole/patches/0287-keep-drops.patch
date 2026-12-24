@@ -1,0 +1,49 @@
+# Port patch (1.3.9; a player's wish through the project owner, 24.12.2026: "a cheat so that items from enemies never
+# disappear"; a port feature, not a bug of the prototype). An item dropped in the room (SceAtCreateItemAt with saveNo -1:
+# enemies, crates, barrels, fish, eggs) that is neither pesetas nor a key or treasure lies for 61 half seconds and goes.
+# With the cheat page's "Drops stay" (runtime/keep_drops.cpp) such a drop gets a record of the save as pesetas have
+# (pG->item_save, in the story and Assignment Ada, within limits), the time of every other one stands still while the
+# player is in the room (sceAtItemFindCheck), and an item of the room's data that comes free with its enemy's death
+# (sceAtLink_check) gets no time and is not marked as taken before it is. Off (the default) nothing changes.
+--- a/src/game/sce_at.cpp
++++ b/src/game/sce_at.cpp
+@@ -315,6 +315,9 @@
+     }
+ }
+ 
++extern "C" int re4_keep_drop(void* at); /* port (patch 0287): runtime/keep_drops.cpp */
++extern "C" int re4_keep_drop_record(int id, void* parent);
++extern "C" int re4_keep_drops(void);
+ // Iteration start for sceAtGetOtAddr: the ordering table head (ot[15]).
+ SCE_AT_DATA* sceAtSetOtStart()
+ {
+@@ -2961,7 +2964,8 @@
+                 sceAtCheckItemModelParent((SCE_AT_ITEM*) w);
+             }
+         }
+-        if (it->ctrl_flag & 0x20) {
++        /* port (patch 0287): the cheat "Drops stay" holds its time (runtime/keep_drops.cpp) */
++        if ((it->ctrl_flag & 0x20) && !(it->disappear_timer != 0 && re4_keep_drop(w))) {
+             if (it->disappear_timer != 0) {
+                 if (pG->Frame_cnt % 30 == 0) {
+                     it->disappear_timer--;
+@@ -3231,7 +3235,8 @@
+         return -1;
+     }
+     if (saveNo < 0) {
+-        if (sceAtCheckSaveItem(id) == 1) {
++        /* port (patch 0287): the cheat "Drops stay": a drop gets the record pesetas get */
++        if (sceAtCheckSaveItem(id) == 1 || (saveNo == -1 && re4_keep_drop_record(id, parent))) {
+             saveNo = sceAtPullItemSaveWork();
+             if (saveNo >= 0) {
+                 SAVE_ITEM_ROOM(saveNo) = pG->room_id;
+@@ -3492,7 +3497,8 @@
+                     if (((SCE_AT_ITEM*) w)->item.eff_type == 0 || ((SCE_AT_ITEM*) w)->item.eff_type == 6) {
+                         ((SCE_AT_ITEM*) w)->item.eff_type = sceAtCheckItemEffectCol(((SCE_AT_ITEM*) w)->item.item_id);
+                     }
+-                    if (sceAtCheckSaveItem(((SCE_AT_ITEM*) w)->item.item_id) == 0) {
++                    /* port (patch 0287): with the cheat "Drops stay" no time and not taken yet */
++                    if (sceAtCheckSaveItem(((SCE_AT_ITEM*) w)->item.item_id) == 0 && !re4_keep_drops()) {
+                         SceAtSetEnable(w->no, 1);
+                         sceAtItemFlgOn(&((SCE_AT_ITEM*) w)->item);
+                         ((SCE_AT_ITEM*) w)->item.disappear_timer = 0x3D;

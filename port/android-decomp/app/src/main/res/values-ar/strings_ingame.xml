@@ -594,6 +594,8 @@
     <string name="ingame_cheat_bloody_help">الوضع الدموي: تبقى برك الدم من الإصابات والأعداء الساقطين على الأرض حتى تغادر الغرفة، بدل أن تتلاشى بعد ثوانٍ قليلة. حتى 160 بركة في وقت واحد (أقل مع التأثيرات المخفّضة لوضع Potato)؛ تختفي الأقدم أولًا، كي لا تنقص التأثيرات الأخرى أبدًا.</string>
     <string name="ingame_cheat_neck_break">كسر الرقبة (HUNK)</string>
     <string name="ingame_cheat_neck_break_help">كسر الرقبة (HUNK): يُجهز ليون على الغانادو المترنّح بكسر رقبته كما يفعل HUNK في The Mercenaries، وهو قاتل دائمًا. إذا كان الطفيلي خارجًا يركل؛ ومع غانادو جاثٍ على ركبتيه أو من الخلف تبقى ركلته أو السوبلكس كما كانا.</string>
+    <string name="ingame_cheat_keep_drops">الغنائم تبقى</string>
+    <string name="ingame_cheat_keep_drops_help">الغنائم تبقى: ما يسقط من الأعداء والصناديق والبراميل يبقى مكانه حتى تأخذه، بدل أن يختفي بعد نحو 30 ثانية، حتى إذا غادرت الغرفة أو حمّلت لعبتك المحفوظة. يُحفظ هكذا حتى 24 غرضًا في كل غرفة؛ أما الباقي، وكل الأغراض في The Mercenaries، فيبقى حتى تغادر الغرفة. وإذا امتلأت الغرفة أكثر من اللازم تختفي الأقدم أولًا.</string>
     <string name="ingame_dof_light">خفيف</string>
     <string name="ingame_dof_strong">قوي</string>
     <string name="ingame_player_view">رؤية اللاعب</string>

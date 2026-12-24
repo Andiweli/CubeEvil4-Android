@@ -200,6 +200,8 @@ final class CoreMenu extends Dialog {
     void merchantChanged(boolean weapons, boolean on);
     /** The cheat "Bloody mode" (1.1.3, ENEMIES AND WORLD; CoreActivity.BLOODY holds it). */
     void bloodyChanged(boolean on);
+    /** The cheat "Drops stay" (1.3.9, ENEMIES AND WORLD; CoreActivity.KEEP_DROPS holds it). */
+    void keepDropsChanged(boolean on);
     /** The cheat "Neck break (HUNK)" (1.2.2, ENEMIES AND WORLD beside "Bloody mode"; CoreActivity.NECK_BREAK holds it). */
     void neckBreakChanged(boolean on);
     /** "More enemies" (1.1.0, ENEMIES AND WORLD): a new seed each time it goes on, 0 off (CoreActivity.MORE_ENEMIES). */
@@ -1708,13 +1710,14 @@ final class CoreMenu extends Dialog {
     valueLabel(strength[0], R.string.ingame_colour_strength, sharpenLabels[colourLevel(graphics)], colourMode(graphics) != 0);
     // (1.3.0) Blood Mist under it (the project owner: "Ja, Blood Mist", 11.12.2026): the game's fog blood red; off,
     // light, strong; the name stays English in every language
-    selector(buttonsRow(colours), R.string.ingame_blood_mist, texts(sharpenLabels), bloodMist(graphics), 0, next -> {
+    MenuLayout.Buttons mistRow = buttonsRow(colours);
+    selector(mistRow, R.string.ingame_blood_mist, texts(sharpenLabels), bloodMist(graphics), 0, next -> {
       graphics.edit().putInt(BLOOD_MIST, next).apply();
       CoreBridge.setBloodMist(next);
     });
-    // (1.3.9) Grim Mist under it (the project owner, 24.12.2026): the rooms and their fog grey and dark; off, light,
+    // (1.3.9) Grim Mist beside it (the project owner, 24.12.2026): the rooms and their fog grey and dark; off, light,
     // strong; both mists can be on together; the name stays English in every language as well
-    selector(buttonsRow(colours), R.string.ingame_grim_mist, texts(sharpenLabels), grimMist(graphics), 0, next -> {
+    selector(mistRow, R.string.ingame_grim_mist, texts(sharpenLabels), grimMist(graphics), 0, next -> {
       graphics.edit().putInt(GRIM_MIST, next).apply();
       CoreBridge.setGrimMist(next);
     });
@@ -3046,12 +3049,19 @@ final class CoreMenu extends Dialog {
     // staggered Ganado as HUNK does in The Mercenaries; off by default
     toggle(blood, R.string.ingame_cheat_neck_break, game.getBoolean(CoreActivity.NECK_BREAK, false),
         on -> host.neckBreakChanged(on));
+    // "Drops stay" (1.3.9, a player's wish, the project owner, 24.12.2026): what enemies and crates drop does not
+    // disappear; half a row as the others, the place beside it free
+    MenuLayout.Buttons drops = cheatRow(advanced);
+    toggle(drops, R.string.ingame_cheat_keep_drops, game.getBoolean(CoreActivity.KEEP_DROPS, false),
+        on -> host.keepDropsChanged(on));
+    drops.addGap();
     help(R.string.ingame_cheat_random_items_help);
     help(R.string.ingame_cheat_random_enemies_help);
     help(R.string.ingame_health_bars_help);
     help(R.string.ingame_more_enemies_help);
     help(R.string.ingame_cheat_bloody_help);
     help(R.string.ingame_cheat_neck_break_help);
+    help(R.string.ingame_cheat_keep_drops_help);
     help(R.string.ingame_cheats_help);
     playerCharacter();
     mods();

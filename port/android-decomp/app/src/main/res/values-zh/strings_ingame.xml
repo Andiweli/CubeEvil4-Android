@@ -575,6 +575,8 @@
     <string name="ingame_cheat_bloody_help">血腥模式：命中和倒下敌人留下的血泊会一直留在地上，直到你离开房间，而不是几秒后消失。最多同时保留 160 个血泊（开启 土豆模式的减少特效时更少）；最旧的先消失，其他特效永远不会不够用。</string>
     <string name="ingame_cheat_neck_break">扭断脖子 (HUNK)</string>
     <string name="ingame_cheat_neck_break_help">扭断脖子 (HUNK)：里昂像 The Mercenaries 中的 HUNK 一样，扭断踉跄的村民（Ganado）的脖子来终结，必定致死。寄生体露出时改为踢击；对跪地的村民或从背后，仍是原来的踢击或背摔。</string>
+    <string name="ingame_cheat_keep_drops">掉落物不消失</string>
+    <string name="ingame_cheat_keep_drops_help">掉落物不消失：敌人、木箱和木桶掉落的物品会一直留在原地，直到你拾取，而不是约 30 秒后消失；离开房间或读取存档后也还在。每个房间最多这样保留 24 件；超出的物品以及 The Mercenaries 中的所有物品会留到你离开房间为止。房间里的物品过多时，最旧的先消失。</string>
     <string name="ingame_dof_light">轻度</string>
     <string name="ingame_dof_strong">强烈</string>
     <string name="ingame_player_view">玩家视角</string>

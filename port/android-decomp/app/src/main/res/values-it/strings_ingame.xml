@@ -580,6 +580,8 @@
     <string name="ingame_cheat_bloody_help">Modalità sanguinosa: le pozze di sangue dei colpi e dei nemici caduti restano a terra finché non lasci la stanza, invece di svanire dopo pochi secondi. Fino a 160 pozze insieme (meno con gli effetti ridotti della modalità Potato); le più vecchie spariscono per prime, così agli altri effetti non manca mai spazio.</string>
     <string name="ingame_cheat_neck_break">Spezzacollo (HUNK)</string>
     <string name="ingame_cheat_neck_break_help">Spezzacollo (HUNK): Leon finisce un Ganado stordito spezzandogli il collo come HUNK in The Mercenaries; uccide sempre. Se il parassita è fuori tira un calcio; un Ganado in ginocchio o preso da dietro riceve il suo solito calcio o la sua suplex.</string>
+    <string name="ingame_cheat_keep_drops">Il bottino resta</string>
+    <string name="ingame_cheat_keep_drops_help">Il bottino resta: ciò che lasciano cadere nemici, casse e barili resta lì finché non lo prendi, invece di sparire dopo circa 30 secondi, anche se lasci la stanza o carichi la partita. Così si conservano fino a 24 oggetti per stanza; gli altri, e tutti quelli in The Mercenaries, restano finché non lasci la stanza. Se una stanza si riempie troppo, i più vecchi spariscono per primi.</string>
     <string name="ingame_dof_light">Leggera</string>
     <string name="ingame_dof_strong">Forte</string>
     <string name="ingame_player_view">Visuale del giocatore</string>

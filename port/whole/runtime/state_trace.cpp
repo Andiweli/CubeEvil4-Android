@@ -3378,15 +3378,24 @@ extern "C" void re4_trace_snd_look(int reset, unsigned out[3])
 // message shown; the subtitles of events keep the mapping). Found by RE4_TRACE_MENU on the PC (r101's typewriter
 // screen, r103's messages): until 1.2.4 the mapping applied there, so A and B moved with it. RE4_MENU_TEST_OLD=1: the
 // test as until 1.2.4 (the PC comparison).
+//
+// (1.3.9, a tester's report of 24.12.2026, r119: Leon on El Gigante's back fell off at once, with the run button moved to
+// another key) The action button writes its own label ("Climb", "Rapidly") into message slot 1 (act_btn.cpp disp). Where
+// the game stands still for a quick-time prompt (El Gigante's back and his grip, em2b; the ambush grab, em3c: STA_SUSPEND
+// without an event) that label counted as a message of the room: a menu, so the own mapping was off just then and its
+// presses came as the default layout's. Slot 1 is no message of the room (else only the binoculars' caption and the sub
+// screens write there).
 extern "C" int re4_picture_still(void);  // runtime/picture.cpp
 namespace {
+const int kActionLabelSlot = 1;  // act_btn.cpp disp
+
 bool roomMessageShown(GLOBAL_WK* g)
 {
     if (!StaFlagChk(g, STA_SUSPEND) || StaFlagChk(g, STA_EVENT)) {
         return false;
     }
     for (int i = 0; i < 16; i++) {
-        if (cMes.GetMesStatus(i) & 1u) {
+        if (i != kActionLabelSlot && (cMes.GetMesStatus(i) & 1u)) {
             return true;
         }
     }

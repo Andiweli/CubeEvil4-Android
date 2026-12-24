@@ -1030,6 +1030,38 @@ Sprachpaket von rechts nach links, Regeln und Format in `sprachpakete.md` („Ar
   pixelgleich wie vorher. Die Speicherkarten-Frage beim Start bleibt englisch (wie beim Russischen). Nicht
   geprüft: Gerät, Disc 2, Ada/Söldner-Texte, Android-Import der ZIP.
 
+## 1.3.9: doppelte Gegenstände, Tastenbelegung beim Klettern, Cheat „Drops stay“ (24.12.2026, Branch `grim-mist`)
+
+Drei Punkte des Projektinhabers vom 24.12.2026. **Kern-Build nötig.** Nicht auf der OUYA.
+
+- **Patch 0286 `0286-r119-hut-floor-items.patch`** (`r119.cpp`, Verkaufs-Discs EU/JP/KR): im Tal mit El Gigante lagen die
+  Gegenstände der drei Hütten doppelt, auf dem Tisch und auf dem Boden darunter. Die Daten dieser Discs haben beide
+  Bereiche (0x93–0x99 Tisch, 0x9F–0xA4 Boden, gleiche Merker); ihr Code schaltet den Boden aus, solange die Hütte steht,
+  und beim Einsturz um (wie Patch 0182 in r11e). Jetzt genauso. Geprüft mit EU, JP, KR und US, Hütten stehend und
+  eingestürzt; US unverändert. Alle 127 Räume nach solchen Paaren durchsucht: nur r119 und r11e.
+- **Eigene Tastenbelegung beim Klettern** (`runtime/state_trace.cpp`, `roomMessageShown`; Meldung eines Testers mit
+  DualSense, 1.3.8): Die Aktionstaste schreibt ihren eigenen Text in Meldungsplatz 1. Hält das Spiel für eine
+  Tastenabfrage alles andere an (STA_SUSPEND ohne STA_EVENT: Klettern `em2b_R1_Dm_Parasite`, Griff `em2b_R1_Strangle`,
+  em3c), galt dieser Text als Raum-Meldung, also als Menü, und die App nahm die Standardbelegung statt der eigenen. Platz 1
+  zählt nicht mehr. Nachgestellt in r119: Abfrage beim Klettern vorher „Menü“ (30 Bilder, dann abgeworfen), jetzt
+  „Tastenabfrage“, ebenso im Griff; Lesen einer Meldung zählt weiter als Menü.
+- **Cheat „Drops stay“** (Cheats & Mods, ENEMIES AND WORLD, aus; pausiert keine Erfolge). **Patch 0287
+  `0287-keep-drops.patch`** (`sce_at.cpp`, drei Stellen) und `runtime/keep_drops.cpp`: Fallengelassenes (Gegner, Kisten,
+  Fässer …) bekommt wie Peseten einen Platz im Spielstand (höchstens 24 je Raum, 112 der 256 Plätze bleiben dem Spiel) und
+  liegt nach Raumwechsel und Laden noch da; alles Weitere und alles in The Mercenaries bleibt, bis der Raum verlassen wird
+  (die Zeit steht bei 8 halben Sekunden). Wird der Raum zu voll (Objekte, Modelle, Effekte, Bereiche), gehen die
+  ältesten zuerst, nie früher als im Original. Nicht in der Schießbude. Bit 18 des Zielhilfe-Worts, `CoreBridge.setKeepDrops`,
+  Einstellung `keepDrops`, PC-Schalter `RE4_KEEP_DROPS=1`.
+  PC-Prüfung (EU): r103 fünf Gegner besiegt, ohne Cheat nach 30 s alles weg, mit Cheat bis zum Ende da, auch nach
+  r106 und zurück; r10a mit 40 Gegenständen alle da, mit 120 in 40 s gehen die ältesten, kein Absturz.
+- Prüfungen: Kern i686 und x86_64 ohne Fehler (Cheat auch im 64-Bit-Kern gelaufen), App-Tests 345 (13 übersprungen), 0 Fehler
+  (neu `dropsStaySwitchUnderBloodyMode`), Lint 0 Fehler, `check_translations.py` in Ordnung (813 Texte), App-Code mit dem NDK
+  übersetzt. Menübilder `builds\update-1.3.9\menue-und-cheat\`.
+- Beobachtung (Original, nicht geändert): Für jeden verschwundenen oder genommenen Gegenstand bleibt bis zum
+  Raumwechsel ein unsichtbares Objekt übrig.
+- **Offen:** Gerätetest aller drei Punkte (DualSense mit eigener Belegung), The Mercenaries mit dem Cheat nicht gespielt,
+  Speichern und Laden mit liegenden Gegenständen nicht nachgestellt (gleicher Weg wie Peseten).
+
 ## 1.3.9: Grim Mist (24.12.2026, Branch `grim-mist` auf 1.3.8 = bc728a1a)
 
 Wunsch des Projektinhabers 24.12.2026: ein dunkler Filter wie auf seinem Beispielbild, zusätzlich zu Blood Mist. Seine Wahl
@@ -1037,7 +1069,7 @@ aus den Bildern: „Ja, C und A wie vorgeschlagen“ (Light = Variante C, Strong
 `RE4-grimmist`, WSL `~/re4-dark`, Bilder `builds\update-1.3.9\dunkler-filter\` (Entwürfe) und `…\grim-mist\` (Ergebnis).
 **Kern-Build nötig** (Laufzeitcode, kein Patch). Nicht auf der OUYA.
 
-- **Menü:** eigene Zeile unter Blood Mist (Display, Colour): Off (Standard) / Light / Strong, mit Blood Mist kombinierbar;
+- **Menü:** neben Blood Mist in einer Zeile (Display, Colour; Wunsch des Inhabers 24.12.2026): Off (Standard) / Light / Strong, mit Blood Mist kombinierbar;
   der Name bleibt in allen 11 Sprachen (`check_translations.py` KEEP). Einstellung `grimMist`, `CoreBridge.setGrimMist`,
   `GxRenderer::SetGrimMist`, Test-Schalter `RE4_GX_GRIM_MIST=1|2`.
 - **Wirkung:** kein Filter über das fertige Bild, sondern je Zeichenauftrag nach seinem Besitzer-Etikett (Patch 0137,
