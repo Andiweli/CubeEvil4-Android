@@ -1,0 +1,84 @@
+# Port patch for retail data (EU, JP and Korean discs; a player's picture through the project owner, 24.12.2026: in the
+# hut of the valley with El Gigante the shotgun shells and the pesetas lay on the table and a second time on the floor
+# below). As patch 0182 (r11e), which was the only room looked at then: these discs' r119 data hold the three huts'
+# items twice, on the tables (areas 0x93..0x95 hut C, 0x97 hut B, 0x98 and 0x99 hut A) and on the floor (0x9F..0xA1,
+# 0xA2, 0xA3 and 0xA4, at the same places 900 lower, with the same item flags). Their code (st1_2.rel, European text
+# 0x4d18 R119Init: 0x50a8..0x513c; koyaA / B / C_delete 0x64a4 / 0x65b8 / 0x6624; the same in the Japanese and Korean
+# ones; read with retail_code.py on 24.12.2026) switches the floor areas off while a hut stands and on when the giant
+# smashes it (then the table ones go off): the items fall with the hut. The debug and US data and code have only the
+# table areas; with those discs nothing changes. All 127 rooms of the retail discs were searched for item areas with one
+# flag or one place: only r119 and r11e have such pairs.
+--- a/src/st1/r119.cpp
++++ b/src/st1/r119.cpp
+@@ -100,6 +100,8 @@
+ 
+ // Third SetTree block: the pRoomArc read goes through the struct view `pG` so the `lwz pG` depends
+ // on the preceding pos/rot stores (a plain `pG` load is a fixed scalar that sched2 hoists above them).
++extern "C" int re4_disc_retail_eu(void); /* port: runtime/dvd.cpp */
++extern "C" int re4_disc_retail_jp(void);
+ void R119Init()
+ {
+     Vec pos;
+@@ -144,14 +146,26 @@
+     if (RsfCheck(G_ROOM_ID, 6)) {
+         YaneC_delete();
+     }
++    /* port (patch 0286): with the European, Japanese and Korean discs the huts' items lie twice in the data, on the
++       tables (areas 0x93..0x99) and on the floor below (0x9F..0xA4, the same item flags): those discs' code
++       switches the floor ones off while a hut stands and on when it falls */
+     if (RsfCheck(G_ROOM_ID, 1)) {
+         koyaA_delete();
++    } else if (re4_disc_retail_eu() || re4_disc_retail_jp()) {
++        SceAtSetEnable(0xA3, 0);
++        SceAtSetEnable(0xA4, 0);
+     }
+     if (RsfCheck(G_ROOM_ID, 2)) {
+         koyaB_delete();
++    } else if (re4_disc_retail_eu() || re4_disc_retail_jp()) {
++        SceAtSetEnable(0xA2, 0);
+     }
+     if (RsfCheck(G_ROOM_ID, 3)) {
+         koyaC_delete();
++    } else if (re4_disc_retail_eu() || re4_disc_retail_jp()) {
++        SceAtSetEnable(0x9F, 0);
++        SceAtSetEnable(0xA0, 0);
++        SceAtSetEnable(0xA1, 0);
+     }
+     SceExec(0x12, (TaskFunc) r119_ThunderMove, 0, 0, SCE_PRIO_DEF_2, 0);
+     SceAtSetEnable(3, 0);
+@@ -529,6 +543,11 @@
+     SmdSetTrans(0x26, 0);
+     SceAtSetEnable(0x98, 0);
+     SceAtSetEnable(0x99, 0);
++    /* port (patch 0286): the items now lie on the floor (European, Japanese and Korean discs) */
++    if (re4_disc_retail_eu() || re4_disc_retail_jp()) {
++        SceAtSetEnable(0xA3, 1);
++        SceAtSetEnable(0xA4, 1);
++    }
+ }
+ 
+ // Hide hut B's scroll objects (2/6/7/0x28/0x29); shared with the s00 event's setup.
+@@ -548,6 +567,10 @@
+     EatMgr.destroy(r119_work->eat[1]);
+     koyaB_smd_delete();
+     SceAtSetEnable(0x97, 0);
++    /* port (patch 0286): the items now lie on the floor (European, Japanese and Korean discs) */
++    if (re4_disc_retail_eu() || re4_disc_retail_jp()) {
++        SceAtSetEnable(0xA2, 1);
++    }
+ }
+ 
+ // Remove hut C: collision pieces, scroll objects 3/8/9/0x2A/0x2B, item areas 0x93..0x95 off.
+@@ -563,6 +586,12 @@
+     SceAtSetEnable(0x93, 0);
+     SceAtSetEnable(0x94, 0);
+     SceAtSetEnable(0x95, 0);
++    /* port (patch 0286): the items now lie on the floor (European, Japanese and Korean discs) */
++    if (re4_disc_retail_eu() || re4_disc_retail_jp()) {
++        SceAtSetEnable(0x9F, 1);
++        SceAtSetEnable(0xA0, 1);
++        SceAtSetEnable(0xA1, 1);
++    }
+ }
+ 
+ // Hut A without its roof: the attribute collision becomes the roofless piece (archive 0x21), roof

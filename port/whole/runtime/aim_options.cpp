@@ -45,6 +45,7 @@ extern "C" void re4_rapid_fire_set(int on);                  // runtime/rapid_fi
 extern "C" void re4_rapid_knife_set(int on);                 // runtime/rapid_fire.cpp (1.1.8, patch 0265)
 extern "C" void re4_parry_set(int on);                       // runtime/parry.cpp (1.1.8, patch 0264)
 extern "C" void re4_merchant_all_set(int bits);              // runtime/cheats.cpp (1.1.3, patch 0259)
+extern "C" void re4_keep_drops_set(int on);                  // runtime/keep_drops.cpp (1.3.9, patch 0287)
 
 namespace {
 
@@ -149,7 +150,7 @@ struct StartSetting {
     {
         if (const char* v = getenv("RE4_TEST_AIM")) {
             const int bits = (int) strtoul(v, 0, 0);  // strtoul: bit 31 (the knife parry) on 32-bit longs
-            const int speed = (bits >> 8) & 0x7FF;  // (1.1.8: bits 8..18; at most 300)
+            const int speed = (bits >> 8) & 0x3FF;  // (1.3.9: bits 8..17; at most 300)
             gSpeed = speed >= 50 && speed <= 300 ? speed : 100;
             gFov = fovOf(bits);
             gInvert = bits & 1;
@@ -160,6 +161,7 @@ struct StartSetting {
             re4_health_bars_set((bits >> 20) & 1);
             re4_stack_items_set((bits >> 21) & 3);
             re4_bloody_set((bits >> 23) & 1);
+            re4_keep_drops_set((bits >> 18) & 1);
             re4_merchant_all_set((bits >> 6) & 3);
             re4_rapid_fire_set((bits >> 30) & 1);
             re4_rapid_knife_set((bits >> 19) & 1);
@@ -207,7 +209,8 @@ extern "C" {
 // The app (core_api.cpp re4_core_set_aim): bit 0 "Invert vertical", bit 1 "Auto aim", bit 2 "Always run",
 // bit 3 "Far camera", bit 4 the game's vibration on with bit 5 set (1.1.0; bit 5 clear: the game's own switch), bits 6/7
 // the cheats "All weapons" / "All tune-ups at the merchant" (1.1.3, runtime/cheats.cpp, patch 0259),
-// bits 8..18 the aim speed in percent (at most 300), bit 19 "Rapid fire" for the knife (1.1.8, runtime/rapid_fire.cpp,
+// bits 8..17 the aim speed in percent (at most 300), bit 18 the cheat "Drops stay" (1.3.9, runtime/keep_drops.cpp,
+// patch 0287; until 1.3.8 the speed's last bit, never set), bit 19 "Rapid fire" for the knife (1.1.8, runtime/rapid_fire.cpp,
 // patch 0265; until 1.1.7 the speed's last bit, never set), bit 20 "Enemy health bars" (1.1.0, runtime/health_bars.cpp), bits 21..22 the cheat
 // "Stack items" (1.1.0, runtime/cheats.cpp, patch 0254: 0 Standard, 1 250, 2 500, 3 999), bit 23 the cheat "Bloody mode"
 // (1.1.3, runtime/bloody.cpp, patch 0258), bits 24..29
@@ -221,8 +224,9 @@ void re4_aim_set(int bits)
     re4_health_bars_set((bits >> 20) & 1);
     re4_stack_items_set((bits >> 21) & 3);
     re4_bloody_set((bits >> 23) & 1);
+    re4_keep_drops_set((bits >> 18) & 1);
     re4_merchant_all_set((bits >> 6) & 3);
-    int speed = (bits >> 8) & 0x7FF;  // (1.1.8) bits 8..18 (at most 300); bit 19 the knife's "Rapid fire"
+    int speed = (bits >> 8) & 0x3FF;  // (1.3.9) bits 8..17 (at most 300); bit 18 "Drops stay", bit 19 the knife's "Rapid fire"
     if (speed < 50) speed = 50;
     if (speed > 300) speed = 300;
     const int invert = bits & 1;
