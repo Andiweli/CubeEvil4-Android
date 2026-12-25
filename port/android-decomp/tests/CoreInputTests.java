@@ -791,6 +791,85 @@ public final class CoreInputTests {
       d.motion(1, 0.5f, 0f, 0f, -0.8f, 0f, 1f, 0f, 0f);
       check(d.pad()[1] == Math.round(0.5f * 101f) && d.controllerAim() == CoreInput.CONTROLLER_AIM_LEFT);
     }
+    // (1.4.0) held by an enemy (QTE_STRUGGLE): the left stick and the move keys are the main stick with the aim held too
+    {
+      final int held = CoreInput.GC_A | CoreInput.QTE_STRUGGLE;
+      // keyboard and mouse, "Move and aim" on, the right mouse button held (R): A and D walk; held by an enemy they push
+      // the main stick, and walk again after it
+      CoreInput k = new CoreInput();
+      k.setControllerAim(CoreInput.CONTROLLER_AIM_RIGHT);
+      k.setTouchAim(1);
+      k.setMoveAim(true);
+      k.keyboardKey(5, com.ast.re4decomp.ActionMap.MOUSE_RIGHT, true);
+      k.keyboardKey(5, 29, true);  // A
+      int[] pads = k.pad();
+      check(pads[1] == 0 && k.moveStick()[0] == -1f && (pads[0] & CoreInput.GC_R) != 0);
+      k.setQtePrompt(held);
+      check(k.qtePrompt() == CoreInput.GC_A && k.qtePromptBits() == held);
+      pads = k.pad();
+      check(pads[1] == -101 && k.moveStick()[0] == 0 && (pads[0] & CoreInput.GC_R) != 0);
+      k.keyboardKey(5, 29, false);
+      k.keyboardKey(5, 32, true);  // D
+      check(k.pad()[1] == 101);
+      // the action key counts as before
+      k.keyboardKey(5, 33, true);
+      check((k.pad()[0] & CoreInput.GC_A) != 0);
+      k.keyboardKey(5, 33, false);
+      k.setQtePrompt(0);
+      check(k.qtePromptBits() == 0);
+      pads = k.pad();
+      check(pads[1] == 0 && k.moveStick()[0] == 1f);
+      // another prompt (a mash of A): as before
+      k.setQtePrompt(CoreInput.GC_A);
+      pads = k.pad();
+      check(pads[1] == 0 && k.moveStick()[0] == 1f);
+      // a controller aiming with its right stick, R held: the left stick shakes, the right one too; without R as well
+      for (int own = 0; own < 2; own++) {
+        CoreInput c = new CoreInput();
+        if (own == 1) {
+          c.setControllerMap(com.ast.re4decomp.ActionMap.defaults(com.ast.re4decomp.ActionMap.KIND_CONTROLLER)
+              .assign(com.ast.re4decomp.ActionMap.MAP, new int[] {106}));
+          check(c.ownControllerMap());
+        }
+        c.setControllerAim(CoreInput.CONTROLLER_AIM_RIGHT);
+        c.motion(1, -1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f);
+        check(c.pad()[1] == 0);
+        c.setQtePrompt(held);
+        check(c.pad()[1] == -101);
+        c.motion(1, 0f, 0f, 1f, 0f, 0f, 1f, 0f, 0f);
+        check(c.pad()[1] == 101);
+        c.motion(1, 1f, 0f, 0f, 0f, 0f, 0f, 0f, 0f);
+        check(c.pad()[1] == 101);
+        c.setQtePrompt(0);
+        c.motion(1, 0f, 0f, 1f, 0f, 0f, 1f, 0f, 0f);
+        check(c.pad()[1] == 101);  // aims with it again
+      }
+      // the default aim (left stick): the right stick stays the C stick
+      CoreInput d = new CoreInput();
+      d.setQtePrompt(held);
+      d.motion(1, 0f, 0f, 1f, 0f, 0f, 1f, 0f, 0f);
+      pads = d.pad();
+      check(pads[1] == 0 && pads[3] > 60);
+      // the alternate controls with L2 held (aiming)
+      CoreInput l2r2 = new CoreInput();
+      l2r2.setAlternate(true);
+      l2r2.motion(1, 1f, 0f, 0f, 0f, 1f, 0f, 0f, 0f);
+      check(l2r2.pad()[1] == 0);
+      l2r2.setQtePrompt(held);
+      check(l2r2.pad()[1] == 101);
+      // the touch controls, "Move and aim" by the touch area, R held (or latched): the move stick shakes
+      CoreInput t = new CoreInput();
+      t.setControllerAim(CoreInput.CONTROLLER_AIM_RIGHT);
+      t.setTouchAim(1);
+      t.setMoveAim(true);
+      t.touchButton(CoreInput.GC_R, true);
+      t.touchStick(false, -1f, 0f);
+      check(t.pad()[1] == 0);
+      t.setQtePrompt(held);
+      check(t.pad()[1] == -101 && t.moveStick()[0] == 0);
+      t.setQtePrompt(0);
+      check(t.pad()[1] == 0 && t.moveStick()[0] == -1f);
+    }
     {
       // (1.2.5, the project owner: every controller key free but the D-pad; A and B confirm and go back in the menus)
       final int ACTION = com.ast.re4decomp.ActionMap.ACTION, RUN = com.ast.re4decomp.ActionMap.RUN,

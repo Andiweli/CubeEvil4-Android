@@ -4258,10 +4258,11 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       // (1.2.5) a quick-time prompt (bit 5 a prompt of the action button; its buttons from the core, 0 for the plain A
       // of doors and ladders): with the controller's own mapping the keys that show its buttons press them
       int qte = (r & 0x20) != 0 ? CoreBridge.qtePrompt() : 0;
-      if (qte != input.qtePrompt()) {
+      if (qte != input.qtePromptBits()) {
         input.setQtePrompt(qte);
         if (qte != 0 && qteLines++ < 40) {
-          Log.i(TAG, "quick-time prompt " + CoreInput.names(qte) + (input.ownControllerMap()
+          Log.i(TAG, "quick-time prompt " + CoreInput.names(qte)
+              + ((qte & CoreInput.QTE_STRUGGLE) != 0 ? " (held by an enemy)" : "") + (input.ownControllerMap()
               ? ": the keys that show it press it, the others keep the mapping" : ""));
         }
         send();

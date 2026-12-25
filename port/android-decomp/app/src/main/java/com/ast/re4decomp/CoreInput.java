@@ -137,6 +137,15 @@ public final class CoreInput {
    */
   private int qte;
   private static final int QTE_BUTTONS = GC_A | GC_B | GC_X | GC_Y | GC_Z | GC_L | GC_R;
+  /**
+   * (1.4.0) The struggle prompt, an enemy holds the player (re4_core.h RE4_QTE_STRUGGLE, with the prompt's buttons in
+   * setQtePrompt). The game counts the main stick's pushes to free him. Held while he aimed, the player usually still
+   * holds R (or it is latched), and "Move and aim" and the aim by the right stick kept the left stick and the move keys
+   * off the main stick then: they did nothing (found with GitHub issue 590, 25.12.2026). While the prompt stays the
+   * left stick and the move keys are the main stick, aim held or not; the right stick too where it aims.
+   */
+  public static final int QTE_STRUGGLE = 0x10000;
+  private boolean struggle;
   private static final ActionMap CONTROLLER_DEFAULT = ActionMap.defaults(ActionMap.KIND_CONTROLLER);
   /**
    * (1.2.8) The actions that open a game menu (the case, the map, the options): in the menus (the devices' defaults) the
@@ -197,6 +206,7 @@ public final class CoreInput {
    * keys held as it comes up keep their mapped meaning until let go (a run key held is no press of the prompt).
    */
   public void setQtePrompt(int buttons) {
+    struggle = (buttons & QTE_STRUGGLE) != 0;
     buttons &= QTE_BUTTONS;
     if (buttons == qte) return;
     for (Device d : devices.values()) {
@@ -210,6 +220,9 @@ public final class CoreInput {
   }
 
   public int qtePrompt() { return qte; }
+
+  /** (1.4.0) The prompt as setQtePrompt got it: its buttons and QTE_STRUGGLE. */
+  public int qtePromptBits() { return qte | (struggle ? QTE_STRUGGLE : 0); }
 
   /** (1.2.5) The GameCube button a controller key (its label) gives in the default layout alone, 0 for none (SELECT, L1, L3, R3, the D-pad). */
   static int defaultButton(int label) {
@@ -976,13 +989,16 @@ public final class CoreInput {
             || Math.round(padL * 255f) >= TRIGGER_PRESSED || Math.round(padR * 255f) >= TRIGGER_PRESSED);
     if (!touchAiming) swipeX = swipeY = 0;  // a swipe left over from the aim before turns nothing
     // L or R held (a weapon or the knife ready): the touch move stick keeps its plain way (touchWalk)
-    boolean weaponReady = !photo && (touchDevice != null && (touchDevice.l2Key || touchDevice.r2Key)
+    // (1.4.0) not while an enemy holds the player (QTE_STRUGGLE): the sticks shake him off then, none aims or walks
+    final boolean struggling = struggle && !photo && !menu;
+    boolean weaponReady = !photo && !struggling && (touchDevice != null && (touchDevice.l2Key || touchDevice.r2Key)
         || Math.round(padL * 255f) >= TRIGGER_PRESSED || Math.round(padR * 255f) >= TRIGGER_PRESSED);
     this.touchAiming = touchAiming;
     // "Move and aim": with a weapon ready the left sticks walk Leon (moveX, moveY) and keep off the main stick; a
     // controller aims with its right stick ("Controller aim with: Right Stick", or the alternate controls)
     final boolean moving = weaponReady && moveAimActive();
     final boolean rightAim = weaponReady && controllerAim == CONTROLLER_AIM_RIGHT;
+    final boolean rightToo = struggling && (alternate || controllerAim == CONTROLLER_AIM_RIGHT);
     // (1.2.2) "Turn Leon with mouse / look area": a controller's right stick sideways turns Leon, not the camera
     final boolean stickTurns = bodyTurn && !weaponReady && !aiming && !menu && !photo;
     float turnStick = 0;
@@ -1027,6 +1043,9 @@ public final class CoreInput {
           mainY = d.ry;
           cX = 0;
           cY = d.ly;
+        } else if (rightToo && d.rx * d.rx + d.ry * d.ry > mainX * mainX + mainY * mainY) {
+          mainX = d.rx;  // (1.4.0) held by an enemy: the stick that aims shakes him off as well
+          mainY = d.ry;
         }
         if (stickTurns && !d.keyboard) {
           if (Math.abs(cX) > Math.abs(turnStick)) turnStick = cX;
@@ -1053,7 +1072,12 @@ public final class CoreInput {
         mainX = walk[0];
         mainY = walk[1];
       }
-      if ((aiming || rightAim) && !touch) {
+      if (rightToo && !touch) {
+        if (d.rx * d.rx + d.ry * d.ry > mainX * mainX + mainY * mainY) {
+          mainX = d.rx;  // (1.4.0) held by an enemy: the stick that aims shakes him off as well
+          mainY = d.ry;
+        }
+      } else if ((aiming || rightAim) && !touch) {
         if (moving && d.lx * d.lx + d.ly * d.ly > mvX * mvX + mvY * mvY) {
           mvX = d.lx;  // "Move and aim": the left stick walks Leon
           mvY = d.ly;
