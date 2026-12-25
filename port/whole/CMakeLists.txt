@@ -303,7 +303,7 @@ add_library(re4_gamehooks_obj OBJECT runtime/state_trace.cpp runtime/core_bridge
     runtime/qte_touch.cpp runtime/instant_game.cpp runtime/game_language.cpp runtime/cheats.cpp
     runtime/gx_owner.cpp runtime/potato.cpp runtime/aim_options.cpp
     runtime/sound_volume.cpp runtime/minimap.cpp runtime/laser_colour.cpp runtime/benchmark.cpp
-    runtime/glow_check.cpp runtime/view_distance.cpp runtime/cpu_skip.cpp runtime/wheel_zoom.cpp
+    runtime/glow_check.cpp runtime/view_distance.cpp runtime/cpu_skip.cpp runtime/wheel_zoom.cpp runtime/struggle.cpp
     runtime/enemy_random.cpp runtime/rt_shadow.cpp runtime/ashley_catchup.cpp runtime/health_bars.cpp runtime/mouse_menu.cpp
     runtime/title_skip.cpp runtime/berserker.cpp runtime/bloody.cpp runtime/rapid_fire.cpp runtime/parry.cpp
     runtime/photo_mode.cpp runtime/move_aim.cpp runtime/move_aim_legs.cpp runtime/quick_weapon.cpp

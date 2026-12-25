@@ -1315,6 +1315,7 @@ int re4probe_knife_swipe(void);
 int re4probe_qte_touch(void);
 int re4probe_qte_level(void);
 int re4probe_qte_auto(void);
+int re4probe_struggle(void);  // (1.4.0)
 int re4probe_cheat_extras(void);
 int re4probe_potato(void);
 int re4probe_handcannon(void);
@@ -2322,6 +2323,16 @@ static void testQteTouch()
     report("qtetouch", bad == 0 && logged);
 }
 
+// Shaking an enemy off with the mouse (1.4.0, runtime/struggle.cpp; game_probe.cpp re4probe_struggle)
+static void testStruggle()
+{
+    const int bad = re4probe_struggle();
+    if (bad) {
+        re4_log("  struggle: failed checks 0x%x", bad);
+    }
+    report("struggle", bad == 0);
+}
+
 // Automatic QTEs, the cheat switch (runtime/qte_touch.cpp re4_qte_auto; game_probe.cpp
 // re4probe_qte_auto): the prompt's buttons by themselves, not the player's own prompts
 static void testQteAuto()
@@ -2959,6 +2970,7 @@ int re4_runtime_tests()
     testQteTouch();
     testQteLevel();
     testQteAuto();
+    testStruggle();
     testCheatExtras();
     testPotato();
     testHandcannon();

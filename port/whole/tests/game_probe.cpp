@@ -2416,6 +2416,107 @@ extern "C" int re4probe_qte_touch(void)
     return bad;
 }
 
+extern "C" int re4_struggle_prompt(void);
+
+// Shaking an enemy off with the mouse (1.4.0, runtime/struggle.cpp): while the struggle prompt shows, every stroke of
+// the mouse pushes the main stick to the other side; nothing without the prompt. Bits: each failed case.
+extern "C" int re4probe_struggle(void)
+{
+    const int keepSub = StaFlagChk(pG, STA_SUB_SCRN) != 0;
+    const int keepActive = ActBtn.isActive();
+    const u8 keepShown = *reinterpret_cast<const u8*>(&Cckpt.m_ActBttn);
+    const u8 keepRno0 = pG->Rno0;
+    pG->Rno0 = 3;
+    PADStatus pads[4];
+    int bad = 0;
+    int last = 0, pushes = 0;
+    // a frame with the mouse moved by yaw, pitch: the main stick; counts the new sides
+    auto frame = [&](float yaw, float pitch) -> int {
+        if (yaw != 0.0f || pitch != 0.0f) {
+            re4_core_aim_turn(yaw, pitch);
+        }
+        PADRead(pads);
+        const int x = pads[0].stickX;
+        const int side = x > 45 ? 1 : x < -45 ? -1 : 0;
+        pushes += side != 0 && side != last;
+        last = side;
+        return x;
+    };
+    auto rest = [&]() {
+        for (int f = 0; f < 6; f++) {
+            frame(0.0f, 0.0f);
+        }
+        pushes = 0;
+        last = 0;
+    };
+    StaFlagOff(pG, STA_SUB_SCRN);
+    ActBtn.setActive(1);
+
+    // another prompt (a mash of A) and none: the mouse pushes nothing
+    Cckpt.m_ActBttn.setDispFlag(DISP_A_RAPID);
+    bad |= re4_struggle_prompt() || re4_core_qte_buttons() != 0x0100 ? 1 : 0;
+    for (int f = 0; f < 12; f++) {
+        frame(f / 3 % 2 ? 0.2f : -0.2f, 0.0f);
+    }
+    bad |= pushes != 0 ? 1 : 0;
+    Cckpt.m_ActBttn.setDispFlag(DISP_GACHA);
+    ActBtn.setActive(0);
+    for (int f = 0; f < 12; f++) {
+        frame(f / 3 % 2 ? 0.2f : -0.2f, 0.0f);
+    }
+    bad |= pushes != 0 || re4_struggle_prompt() ? 2 : 0;
+    ActBtn.setActive(1);
+    // the app's question: A and the struggle
+    bad |= !re4_struggle_prompt() || re4_core_qte_buttons() != 0x10100 ? 4 : 0;
+    // shaken sideways, three frames a stroke, eight strokes: eight pushes, the first to the right (yaw negative)
+    rest();
+    int first = 0;
+    for (int f = 0; f < 24; f++) {
+        const int x = frame(f / 3 % 2 ? 0.2f : -0.2f, 0.0f);
+        if (!first) first = x;
+    }
+    bad |= pushes != 8 || first < 80 ? 8 : 0;
+    // up and down the same
+    rest();
+    for (int f = 0; f < 24; f++) {
+        frame(0.0f, f / 3 % 2 ? 0.2f : -0.2f);
+    }
+    bad |= pushes != 8 ? 0x10 : 0;
+    // one long pull, with frames without a report of the mouse in it: one push; then let go
+    rest();
+    for (int f = 0; f < 24; f++) {
+        frame(f % 3 ? 0.1f : 0.0f, 0.0f);
+    }
+    bad |= pushes != 1 ? 0x20 : 0;
+    int x = 1;
+    for (int f = 0; f < 6; f++) {
+        x = frame(0.0f, 0.0f);
+    }
+    bad |= x != 0 ? 0x40 : 0;
+    // a trembling hand (a few counts back and forth): nothing
+    rest();
+    for (int f = 0; f < 24; f++) {
+        frame(f % 2 ? 0.01f : -0.01f, 0.0f);
+    }
+    bad |= pushes != 0 ? 0x80 : 0;
+    // turned round in every frame: a side stays two frames at least
+    rest();
+    for (int f = 0; f < 24; f++) {
+        frame(f % 2 ? 0.2f : -0.2f, 0.0f);
+    }
+    bad |= pushes < 6 || pushes > 12 ? 0x100 : 0;
+
+    ActBtn.setActive(0);
+    rest();
+    Cckpt.m_ActBttn.setDispFlag(keepShown);
+    ActBtn.setActive(keepActive);
+    pG->Rno0 = keepRno0;
+    if (keepSub) {
+        StaFlagOn(pG, STA_SUB_SCRN);
+    }
+    return bad;
+}
+
 extern "C" int re4_qte_level(void);
 extern "C" void re4_core_set_gentle_qte(int on);
 

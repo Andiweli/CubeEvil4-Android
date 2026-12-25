@@ -225,7 +225,10 @@ unsigned re4_core_rumble(void);
  * doors and ladders, the stick prompts, a sub screen or no play
  * (runtime/qte_touch.cpp). A button mapping lets the keys that show these
  * buttons press them while the prompt stays (CoreInput.setQtePrompt; the
- * Windows shell the same). Optional for the app (cores since 03.12.2026). */
+ * Windows shell the same). Optional for the app (cores since 03.12.2026).
+ * (1.4.0) RE4_QTE_STRUGGLE on top of A: the struggle prompt, an enemy holds the
+ * player (runtime/struggle.cpp); the game counts the main stick's pushes there. */
+#define RE4_QTE_STRUGGLE 0x10000u
 unsigned re4_core_qte_buttons(void);
 /* A vsync of the device's display at `ns` (CLOCK_MONOTONIC, e.g. the
  * Choreographer's frame time), any thread, every vsync while the game is

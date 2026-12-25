@@ -75,6 +75,7 @@ extern cPlayer* pPL;
 extern "C" void re4_log(const char* fmt, ...);
 extern "C" void re4_add_frame_hook(void (*hook)(unsigned));
 extern "C" int re4_binocular_look(float yaw, float pitch);  // runtime/wheel_zoom.cpp
+extern "C" int re4_struggle_shake(float yaw, float pitch);  // runtime/struggle.cpp (1.4.0)
 extern "C" long re4_trace_free_at(void);                     // runtime/state_trace.cpp
 
 namespace {
@@ -307,8 +308,10 @@ void gyroHook(unsigned frame)
             re4_log("turn: Leon turned by the mouse or the look area (%u frames so far)", gBodyFrames);
         }
     }
+    // held by an enemy the movement shakes him off (1.4.0, runtime/struggle.cpp; every frame, a resting mouse too)
+    const bool struggling = re4_struggle_shake(swipeYaw, swipePitch) != 0;
     // in the binoculars the swipe (the mouse) looks around (0.99.12, runtime/wheel_zoom.cpp)
-    if ((swipeYaw != 0.0f || swipePitch != 0.0f) && !re4_binocular_look(swipeYaw, swipePitch)) {
+    if (!struggling && (swipeYaw != 0.0f || swipePitch != 0.0f) && !re4_binocular_look(swipeYaw, swipePitch)) {
         const bool harpoon = pPL && pPL->r_no_1 == 0xF;
         const bool knife = pPL && pPL->r_no_0 == 0 && pPL->r_no_1 == 0xB;
         if (turnAim(swipeYaw, swipePitch, true) && (knife ? gSwipedKnife++ : gSwiped++) % 900 == 0) {

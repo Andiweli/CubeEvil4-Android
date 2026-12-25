@@ -34,6 +34,7 @@ extern "C" void re4_log(const char* fmt, ...);
 extern "C" void re4_add_frame_hook(void (*hook)(unsigned));
 extern "C" void re4_pad_add(unsigned short buttons);
 extern "C" unsigned short re4_qte_buttons(int disp);
+extern "C" int re4_struggle_prompt(void);  // runtime/struggle.cpp (1.4.0)
 
 namespace {
 
@@ -250,14 +251,15 @@ extern "C" void re4_core_set_gentle_qte(int on)
 // (1.2.5) The buttons of the quick-time prompt shown now for the app's button mapping (re4_core.h
 // re4_core_qte_buttons): the prompts re4_qte_buttons answers, while the game plays (Rno0 3, events included) and no
 // sub screen is open; 0 otherwise (the plain A of doors and ladders, the stick prompts). Any thread (a byte and two
-// flags read; a frame late at worst).
+// flags read; a frame late at worst). (1.4.0) RE4_QTE_STRUGGLE with them for the struggle prompt (an enemy holds the
+// player): the app then keeps the left stick and the move keys on the game's main stick, aim held or not.
 extern "C" unsigned re4_core_qte_buttons(void)
 {
     if (!pG || pG->Rno0 != 3 || StaFlagChk(pG, STA_SUB_SCRN) || !ActBtn.isActive()) {
         return 0;
     }
     const u8 shown = *reinterpret_cast<const u8*>(&Cckpt.m_ActBttn);
-    return shown ? re4_qte_buttons(shown) : 0;
+    return shown ? re4_qte_buttons(shown) | (re4_struggle_prompt() ? 0x10000u : 0u) : 0;
 }
 
 // (1.2.0) Whether the action button shows a quick-time prompt now (a button pair, a single button or a mash: the prompts
