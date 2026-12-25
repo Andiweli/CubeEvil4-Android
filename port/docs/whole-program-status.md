@@ -1030,6 +1030,31 @@ Sprachpaket von rechts nach links, Regeln und Format in `sprachpakete.md` („Ar
   pixelgleich wie vorher. Die Speicherkarten-Frage beim Start bleibt englisch (wie beim Russischen). Nicht
   geprüft: Gerät, Disc 2, Ada/Söldner-Texte, Android-Import der ZIP.
 
+## 1.4.0: Losreißen mit der Maus, Losreißen bei gehaltener Zieltaste (25.12.2026, Branch `update-140` auf 1.3.9 = 63d1fd94)
+
+Meldung eines Spielers mit Tastatur und Maus (GitHub #590): am Hals gepackt, „when I move the mouse nothing happens“,
+mehrere Tasten versucht, keine half. **Kern-Build nötig** (kein Patch). Nicht auf der OUYA (die Mausbewegung steuert dort im Spiel nichts, A/D wirken).
+
+- **Was das Spiel zählt** (`pl_sub.cpp` `PlGachaMove`, Anzeige `DISP_GACHA`): jede neue Richtung des linken Sticks oder
+  Steuerkreuzes, links und rechts doppelt, dazu A und B je einmal. Der Halsgriff der Ganados (`em10_R1_NeckHang`) verlangt
+  10 in rund 33 Spielbildern (1,1 s). Die Maus ist dort der C-Stick, den es nicht zählt.
+- **Maus** (`runtime/struggle.cpp`, aus `gyro.cpp` je Spielbild): Solange die Anzeige steht, drückt jeder Strich der Maus,
+  egal in welche Richtung, den linken Stick ganz auf die andere Seite (`re4_pad_stick_add`); das Spiel zählt selbst. Ein
+  Strich beginnt nach 0,03 rad (12 Schritte bei Empfindlichkeit 1) und endet beim Umkehren oder nach 4 Bildern Ruhe; eine
+  Seite bleibt mindestens 2 Bilder. Ein langer Zug zählt also nur einmal.
+- **Zieltaste gehalten** (`CoreInput`, alle Eingabegeräte; beim Suchen gefunden): Mit „Bewegen und Zielen“, „Zielen mit
+  rechtem Stick“ oder der alternativen Steuerung kamen der linke Stick und die Lauftasten nicht am linken Stick des Spiels
+  an, solange R gehalten (oder eingerastet) war, auch im Griff. `re4_core_qte_buttons` meldet die Anzeige jetzt zusätzlich mit
+  `RE4_QTE_STRUGGLE` (0x10000); solange sie steht, gelten linker Stick und Lauftasten wieder, der rechte Stick dort auch,
+  wo er zielt.
+- **Geprüft am PC** (i686, Debug-Disc, r103, Ganado stellt sich in den Halsgriff: `RE4_TEST_GRAB`, `RE4_TEST_SHAKE`,
+  `RE4_TRACE_GRAB`), Zähler nach 33 Bildern: ohne Eingabe 0 (Griff geht durch), Maus schütteln alle 4/6 Bilder 18/12 (frei),
+  hoch und runter 14 (frei), ein langer Zug 2 (nicht frei), A/D im Wechsel je 5/4 Mal je Sekunde 12/10 (frei), E allein mit 6
+  bis 7,5 Drücken je Sekunde 7 bis 9 (nicht frei: darum halfen die Tasten dem Spieler nicht). Neuer Laufzeittest `struggle`;
+  `CoreInputTests` 2005 Prüfungen (ohne die Korrektur schlagen die neuen fehl).
+- **Offen:** Gerätetest mit echter Maus und Tastatur; Hilfetext unter „Tastatur & Maus“ wartet auf das OK des
+  Projektinhabers (Bild `builds\update-1.4.0\hilfetext\`).
+
 ## 1.3.9: doppelte Gegenstände, Tastenbelegung beim Klettern, Cheat „Drops stay“ (24.12.2026, Branch `grim-mist`)
 
 Drei Punkte des Projektinhabers vom 24.12.2026. **Kern-Build nötig.** Nicht auf der OUYA.
