@@ -1,0 +1,200 @@
+# Bugs of the prototype (Nov 2004 debug build; the code matches the GameCube SHA1) in the shooting gallery (room r22c,
+# targets em3e), fixed as the final game does them (US retail disc st2_4.rel and em3e's module compared instruction by
+# instruction; the rounds' data is the same on the US, EU, JP and Korean discs). A user's report of 26.12.2026 (1.3.9):
+# with more than three caps "many figures appear one on top of another", and a higher score gives no more prizes.
+# Decision of the project owner 22.10.2026: prototype bugs the final game does not have are fixed.
+# - The rounds: the port played the prototype's scripts (which target rises when and where). The second round of level A
+#   (patch 0246 plays it once three of the level's caps are owned, as the final game) is unfinished there: 22 of its 25
+#   records are used and 14 of them come at the same time, up to four on one spot. All eight rounds are different in the
+#   final game: 25 to 30 targets to hit in each (the prototype has 18 to 25, so the special cap for more than 24 hits was
+#   out of reach in most of them), at places that fit the retail discs' room. They are read from the player's own disc
+#   (runtime/gallery_script.cpp); the debug disc keeps the prototype's, in place of the unfinished one its first round.
+# - What those rounds need: target 4 is an Ashley target that stays until the round's record 252 folds it down (one hit,
+#   -1000 points, not waited for, not counted; the prototype's 4 was an unused Ganado with five hit points). The final
+#   game's target 5, the bonus target, is the prototype's 6 (renumbered while reading).
+# - The bonus UFO is none of the round's targets or hits (its points count), the round does not end while it is out; a hit
+#   on a wall or on an Ashley target ends the row of five hits that brings it; the score of a round is never below 0.
+--- a/src/em3e/em3e.cpp
++++ b/src/em3e/em3e.cpp
+@@ -81,8 +81,9 @@
+         tpl = EM_ARC(this, EM3E_TPL_016);
+         break;
+     case 4:
+-        bin = EM_ARC(this, EM3E_BIN_005);
+-        tpl = EM_ARC(this, EM3E_TPL_006);
++        /* PORT (patch 0288): the final game's type 4, an Ashley target that stays until the round's record 252 */
++        bin = EM_ARC(this, EM3E_BIN_00D);
++        tpl = EM_ARC(this, EM3E_TPL_00E);
+         break;
+     case 5:
+         bin = EM_ARC(this, EM3E_BIN_005);
+@@ -153,7 +154,7 @@
+         hp = 1;
+         break;
+     case 4:
+-        hp = 5;
++        hp = 1;  /* PORT (patch 0288): as the final game's */
+         break;
+     case 5:
+         hp = 10;
+@@ -431,6 +432,7 @@
+     if (hp > 0 && dmg.m_Flag) {
+         if (type > 9) {
+             setEffWall();
++            R22cHitMark(type, 0, &dmg.m_pDamageYarare->cross, 1, 0);  /* PORT (patch 0288): ends the row of hits */
+             dmg.clear();
+             return;
+         }
+@@ -483,7 +485,7 @@
+         EstSet(this, -1, &pos, 0, EFF_EM3E, k, 0, ESP_CORE_KIND_NONE, this, 0);
+         SndCall(6, 7, &p, 0, 0, 0);
+         be_flag &= ~2;
+-    } else if (type == 2) {
++    } else if (type == 2 || type == 4) {  /* PORT (patch 0288): the final game's second Ashley target */
+         int k = dmg.m_Wep == 7;
+ 
+         EstSet(this, -1, &dmg.m_pDamageYarare->cross, 0, EFF_EM3E, k, 0, ESP_CORE_KIND_NONE, this, 0);
+--- a/src/st2/r22c.cpp
++++ b/src/st2/r22c.cpp
+@@ -133,6 +133,11 @@
+ 
+ static R22cWork* r22c_work;
+ 
++/* port (patch 0288): a round's script from the player's own disc (runtime/gallery_script.cpp), none on the debug disc */
++extern "C" int re4_gallery_script(int level, int state, int** table, int maxTable, int* words, int maxWords);
++static s32* r22c_ownTbl[2 + 64];
++static s32 r22c_ownWords[1024];
++
+ 
+ static s32 r22c_d0[] = {0, 0, 0, 200, -22000, 0, 2, 240, 1};
+ static s32 r22c_d24[] = {300, 0, -2500, 200, -22000, 0, 2, 240, 1};
+@@ -397,7 +402,7 @@
+     {50, 200, 20, 50, 0},
+     {-1000, -1000, -1000, -1000, 0},
+     {500, 500, 100, 100, 0},
+-    {100, 250, 20, 30, 0},
++    {-1000, -1000, -1000, -1000, 0},  /* port (patch 0288): 4 = the final game's Ashley target that stays */
+     {100, 250, 20, 30, 0},
+     {50, 100, 10, 25, 0},
+ };
+@@ -1135,6 +1140,14 @@
+             break;
+         }
+     }
++    /* port (patch 0288, a bug of the prototype): the rounds as the final game has them, read from the disc's own
++       st2_4.rel. The debug disc has only the prototype's; its second round of level A is unfinished (14 of its 22
++       records at the same time, up to four on one spot): there the first round again */
++    if (re4_gallery_script(r22c_work->level, r22c_work->state, (int**) r22c_ownTbl, 2 + 64, (int*) r22c_ownWords, 1024)) {
++        r22c_work->tbl = r22c_ownTbl;
++    } else if (r22c_work->tbl == r22c_dA50) {
++        r22c_work->tbl = r22c_d4AC;
++    }
+     r22c_work->strId = SndStrReq(0, 0x32, 0x80000003, 0, 0, 0.0f);
+     r22c_work->step = 1;
+ }
+@@ -1165,6 +1178,18 @@
+     }
+ }
+ 
++// port (patch 0288): the final game's record 252 folds the Ashley targets down that stay until then (type 4).
++static void r22c_ashleyDown()
++{
++    cEm* em;
++
++    for (em = EmMgr.getActiveWork(); em; em = EmMgr.getNext(em)) {
++        if (em->isAlive() && em->id == 0x3E && em->type == 4) {
++            ((cEmMark*) em)->setDown();
++        }
++    }
++}
++
+ // Game step 2: the level script's records are spawned as cEmMark targets when their time comes
+ // (pauses via `{time, 0xFE}`, the UFO wait), hits are scored, the time counts down; the game ends
+ // into step 3 when the script is exhausted / cancelled.
+@@ -1190,7 +1215,8 @@
+                 if (d->time == r22c_work->timer) {
+                     switch (d->flag) {
+                     default:
+-                        if (d->flag != 2) {
++                        /* port (patch 0288): as the final game, neither Ashley target counts */
++                        if (d->flag != 2 && d->flag != 4) {
+                             r22c_work->total++;
+                         }
+                         ((cEmMark*) EmMgr.create(0x3E))->init((EmMarkData*) d);
+@@ -1203,10 +1229,15 @@
+                     case 0xFD:
+                         r22c_work->ufoWait = 30;
+                         break;
++                    case 0xFC:
++                        r22c_ashleyDown();  /* port (patch 0288): the final game's record 252 */
++                        break;
+                     }
+                 }
+             }
+-            if (r22c_work->timer > (int) r22c_work->tbl[1]) {
++            if (r22c_work->timer > (int) r22c_work->tbl[1] && (pG->Room_flg[0] & 0x40000000)) {
++                r22c_work->ufoWait = 1;  /* port (patch 0288): as the final game, not while the bonus target is out */
++            } else if (r22c_work->timer > (int) r22c_work->tbl[1]) {
+                 r22c_work->timer = 0;
+                 r22c_work->resultStep = 0;
+                 r22c_work->step = 3;
+@@ -1270,6 +1301,9 @@
+                 EatMgr.destroy(r22c_work->eat);
+                 r22c_work->eat = 0;
+             }
++            if (r22c_work->score < 0) {
++                r22c_work->score = 0;  /* port (patch 0288): as the final game */
++            }
+             scoreRegist();
+             checkBottleCap();
+             EffectEspDelete(0, ESP_CORE_KIND_MARK, 0, 0);
+@@ -1339,10 +1373,10 @@
+             case 0:
+             case 1:
+             case 3:
+-            case 4:
+             case 5:
+                 n++;
+                 break;
++            case 4:  /* port (patch 0288): an Ashley target, not waited for (the final game) */
+             case 2:
+             default:
+                 break;
+@@ -1363,6 +1397,10 @@
+     if (r22c_work->step != 2) {
+         return;
+     }
++    if (type > 9) {
++        r22c_work->combo = 0;  /* port (patch 0288): as the final game, a hit on a wall ends the row of hits */
++        return;
++    }
+     if (type == 3) {
+         r22c_work->cnt46++;
+     } else if (type == 2) {
+@@ -1379,13 +1417,16 @@
+     }
+     ScoreSet(pt, pos);
+     if (hit == 1) {
+-        if (pt > 0) {
++        /* port (patch 0288): as the final game, the bonus target is none of the round's (its points count) */
++        if (pt > 0 && type != 3) {
+             r22c_work->hits++;
+         }
+         r22c_work->ageSum += age;
+     }
+     if (pt > 0) {
+         r22c_work->combo++;
++    } else {
++        r22c_work->combo = 0;  /* port (patch 0288): as the final game (an Ashley target hit) */
+     }
+ }
+ 
+@@ -1406,7 +1447,7 @@
+     m = (cEmMark*) EmMgr.create(0x3E);
+     m->init((EmMarkData*) r22c_d38F0);
+     se = SndCall(6, 6, &m->pos, 0, 0, 0);
+-    r22c_work->total++;
++    /* port (patch 0288): as the final game, not counted among the round's targets */
+     while (m->isAlive() && m->type == 3 && m->hp > 0) {
+         if (se) {
+             SndStop(se, 0);

@@ -154,6 +154,34 @@ void mirrorList()
 
 extern "C" {
 
+// The section `section` of the linked module `name` as its REL lies in game memory (big-endian, not relocated: the game
+// keeps the file there while the module is linked), its size in *size; 0 when the module is not linked or has none.
+const void* re4_module_section(const char* name, int section, unsigned* size)
+{
+    const void* found = 0;
+    *size = 0;
+    pthread_mutex_lock(&gLinkedLock);
+    for (int i = gLinkedCount - 1; i >= 0 && !found; i--) {
+        const ModuleInfo* m = gLinked[i].info;
+        if (strcmp(gLinked[i].name, name) != 0) {
+            continue;
+        }
+        const char* now = validVersion(m->version) ? re4_module_name(m->id) : 0;  // a freed header's memory may be other data
+        if (!now || strcmp(now, name) != 0 || section < 0 || (u32) section >= m->numSections ||
+            m->numSections > 64 || m->sectionInfoOffset > 0x100) {
+            continue;
+        }
+        const u32* s = (const u32*) ((const char*) m + m->sectionInfoOffset) + 2 * section;
+        const u32 offset = swap32(s[0]) & ~1u, bytes = swap32(s[1]);
+        if (offset >= m->sectionInfoOffset && bytes && offset < 0x1000000 && bytes < 0x1000000) {
+            found = (const char*) m + offset;
+            *size = bytes;
+        }
+    }
+    pthread_mutex_unlock(&gLinkedLock);
+    return found;
+}
+
 // 1 when the header was converted now, 0 when it already was in host order,
 // -1 when it is no REL header.
 int re4_rel_header_to_host(void* rel)

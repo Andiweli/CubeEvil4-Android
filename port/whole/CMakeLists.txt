@@ -297,7 +297,8 @@ string(APPEND RE4_LINK_OBJECTS "runtime=$<TARGET_OBJECTS:re4_formats_obj>\n")
 # (runtime/health_bars.cpp, patch 0238, 1.1.0) and the mouse in the title and options menus (runtime/mouse_menu.cpp,
 # patch 0239, 1.1.0) and "Move and aim" (runtime/move_aim.cpp, its legs runtime/move_aim_legs.cpp) and the quiet
 # silencer (runtime/quiet_shot.cpp, patch 0273, 1.2.4) and the Christmas hat (runtime/santa_hat.cpp, patch 0285),
-# the cheat "Drops stay" (runtime/keep_drops.cpp, patch 0287).
+# the cheat "Drops stay" (runtime/keep_drops.cpp, patch 0287) and the shooting gallery's rounds from the disc
+# (runtime/gallery_script.cpp, patch 0288).
 add_library(re4_gamehooks_obj OBJECT runtime/state_trace.cpp runtime/core_bridge.cpp runtime/movie_status.cpp
     runtime/dof.cpp runtime/gyro.cpp runtime/menu_touch.cpp runtime/picture.cpp runtime/knife_swipe.cpp
     runtime/qte_touch.cpp runtime/instant_game.cpp runtime/game_language.cpp runtime/cheats.cpp
@@ -308,7 +309,7 @@ add_library(re4_gamehooks_obj OBJECT runtime/state_trace.cpp runtime/core_bridge
     runtime/title_skip.cpp runtime/berserker.cpp runtime/bloody.cpp runtime/rapid_fire.cpp runtime/parry.cpp
     runtime/photo_mode.cpp runtime/move_aim.cpp runtime/move_aim_legs.cpp runtime/quick_weapon.cpp
     runtime/text_rtl.cpp runtime/quiet_shot.cpp runtime/achievements.cpp runtime/santa_hat.cpp
-    runtime/elf_hat.cpp runtime/snow.cpp runtime/keep_drops.cpp)
+    runtime/elf_hat.cpp runtime/snow.cpp runtime/keep_drops.cpp runtime/gallery_script.cpp)
 target_link_libraries(re4_gamehooks_obj PRIVATE re4_game_flags)
 target_include_directories(re4_gamehooks_obj PRIVATE runtime)
 string(APPEND RE4_LINK_OBJECTS "main=$<TARGET_OBJECTS:re4_gamehooks_obj>\n")
