@@ -360,5 +360,7 @@
     <string name="ingame_cost_footnote">* Kostet Leistung: kann das Spiel auf schwächeren Geräten verlangsamen.</string>
     <string name="ingame_cheat_keep_drops">Beute bleibt liegen</string>
     <string name="ingame_cheat_keep_drops_help">Beute bleibt liegen: Was Gegner, Kisten und Fässer fallen lassen, bleibt liegen, bis du es nimmst, statt nach etwa 30 Sekunden zu verschwinden – auch wenn du den Raum verlässt oder deinen Spielstand lädst. So bleiben bis zu 24 Gegenstände pro Raum; alle weiteren und die in The Mercenaries bleiben, bis du den Raum verlässt. Wird ein Raum zu voll, verschwinden die ältesten zuerst.</string>
+    <string name="ouya_compressed_textures">Komprimierte Texturen</string>
+    <string name="ouya_compressed_textures_help">Komprimierte Texturen: an gibt dem Grafikchip die meisten Texturen in der gepackten Form, die er direkt liest, statt sie erst auszupacken; weniger Grafikspeicher und schnelleres Laden, die Farben weichen um ein Haar ab. Wirkt sofort. Ausgegraut, wo der Chip sie nicht lesen kann.</string>
     <string name="ouya_gentle_qte_help">Sanftere QTEs: In Professional lassen die Tastenaufforderungen so viel Zeit und brauchen so viele Drücke wie in Normal; Schaden und Gegner bleiben wie in Professional.</string>
 </resources>

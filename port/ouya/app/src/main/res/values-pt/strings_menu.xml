@@ -361,5 +361,7 @@
     <string name="ingame_cost_footnote">* Exige desempenho: pode deixar o jogo mais lento em aparelhos mais fracos.</string>
     <string name="ingame_cheat_keep_drops">Itens não somem</string>
     <string name="ingame_cheat_keep_drops_help">Itens não somem: o que inimigos, caixas e barris deixam cair fica lá até você pegar, em vez de sumir após cerca de 30 segundos, mesmo que você saia da sala ou carregue o jogo salvo. Até 24 itens por sala são guardados assim; os demais, e todos em The Mercenaries, ficam até você sair da sala. Se uma sala ficar cheia demais, os mais antigos somem primeiro.</string>
+    <string name="ouya_compressed_textures">Texturas comprimidas</string>
+    <string name="ouya_compressed_textures_help">Texturas comprimidas: ligadas, o chip gráfico recebe a maioria das texturas na forma comprimida que lê diretamente, em vez de descomprimi-las antes; menos memória gráfica e carregamento mais rápido, as cores mudam muito pouco. Vale de imediato. Em cinza se o chip não conseguir lê-las.</string>
     <string name="ouya_gentle_qte_help">QTEs mais suaves: no Professional, os eventos de botão dão tanto tempo e pedem tantos toques quanto no Normal; o dano e os inimigos continuam os do Professional.</string>
 </resources>

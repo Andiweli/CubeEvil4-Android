@@ -1,5 +1,6 @@
 #include "gx_gl2.h"
 
+#include "gx_gl2_dxt.h"
 #include "gx_gl2_shader.h"
 #include "gx_texture.h"
 #include "re4_gx_frame.h"
@@ -30,6 +31,9 @@
 #endif
 
 #define GXLOG(...) re4gx2::LogTo("RE4GX2", __VA_ARGS__)
+#ifndef GL_COMPRESSED_RGB_S3TC_DXT1_EXT
+#define GL_COMPRESSED_RGB_S3TC_DXT1_EXT 0x83F0
+#endif
 
 namespace re4gx2 {
 
@@ -660,7 +664,10 @@ struct GxRenderer::Impl {
     unsigned w = t.width, h = t.height, levels = 0, lw = w, lh = h;
     std::vector<std::uint8_t> rgba, smaller;
     int form = 0; // TextureForm of level 0: every level the same (else the texture is incomplete)
-    for (unsigned l = 0; l < want; l++) {
+    // GxOptions::dxt: a CMPR texture as DXT1 blocks (0 levels: not taken, unpacked below as before)
+    const unsigned dxtLevels =
+        options.dxt && caps.s3tc && t.format == re4gx::kTexCMPR ? UploadDxt(data, left, t.width, t.height, want) : 0;
+    for (unsigned l = 0; l < want && dxtLevels == 0; l++) {
       const std::size_t bytes = re4gx::GxTextureLevelBytes(t.format, w, h);
       if (bytes > left)
         break;
@@ -685,7 +692,9 @@ struct GxRenderer::Impl {
       w = std::max(1u, w / 2);
       h = std::max(1u, h / 2);
     }
-    if (levels > 1 && caps.maxLevel) {
+    if (dxtLevels) {
+      levels = dxtLevels;  // the chain made whole there, or ended as GX's
+    } else if (levels > 1 && caps.maxLevel) {
       // the chain ends where GX's does (APPLE_texture_max_level): sampled as the GameCube does
       glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL_APPLE, static_cast<GLint>(levels - 1));
     } else if (levels > 1) {
@@ -710,6 +719,107 @@ struct GxRenderer::Impl {
     textures[key] = tex;
     stats.textures++;
   }
+
+  // GxOptions::dxt: the levels of a CMPR texture (`data`, `left` bytes, level 0 `w0` x `h0`, at most `want` levels) as
+  // DXT1 into the bound texture object; a chain that stops before 1x1 made whole from its last level (decoded, halved,
+  // encoded again: gx_gl2_dxt.h EncodeDxt1) unless APPLE_texture_max_level ends it there. 0: not taken, nothing given
+  // to GL (see-through texels, level 0 not whole blocks, short data, or the GPU refused the first: GxCaps::s3tc off).
+  unsigned UploadDxt(const std::uint8_t *data, std::size_t left, unsigned w0, unsigned h0, unsigned want) {
+    if (w0 % 4 || h0 % 4 || dxt::CmprBytes(w0, h0) > left)
+      return 0;
+    const auto start = std::chrono::steady_clock::now();
+    {
+      const std::uint8_t *at = data;
+      std::size_t rest = left;
+      for (unsigned l = 0, w = w0, h = h0; l < want; l++) {
+        const std::size_t bytes = dxt::CmprBytes(w, h);
+        if (bytes > rest)
+          break;
+        if (dxt::CmprSeeThrough(at, w, h)) {
+          stats.dxtSeeThrough++;
+          return 0;
+        }
+        at += bytes;
+        rest -= bytes;
+        if (w == 1 && h == 1)
+          break;
+        w = std::max(1u, w / 2);
+        h = std::max(1u, h / 2);
+      }
+    }
+    unsigned levels = 0, w = w0, h = h0, lw = w, lh = h;
+    const std::uint8_t *last = data;
+    long long repackMicros = 0, uploadMicros = 0;
+    auto lap = [](std::chrono::steady_clock::time_point &from) {
+      const auto now = std::chrono::steady_clock::now();
+      const long long us = std::chrono::duration_cast<std::chrono::microseconds>(now - from).count();
+      from = now;
+      return us;
+    };
+    auto clock = start;
+    repackMicros += lap(clock);
+    for (unsigned l = 0; l < want; l++) {
+      const std::size_t bytes = dxt::CmprBytes(w, h);
+      if (bytes > left)
+        break;
+      dxtBlocks.resize(dxt::Dxt1Bytes(w, h));
+      dxt::CmprToDxt1(data, w, h, dxtBlocks.data());
+      repackMicros += lap(clock);
+      glCompressedTexImage2D(GL_TEXTURE_2D, static_cast<GLint>(l), GL_COMPRESSED_RGB_S3TC_DXT1_EXT,
+                             static_cast<GLsizei>(w), static_cast<GLsizei>(h), 0,
+                             static_cast<GLsizei>(dxtBlocks.size()), dxtBlocks.data());
+      if (!dxtProven) {
+        // the first: the driver takes them (else unpacked from now on, as without the extension)
+        const GLenum error = glGetError();
+        if (error != GL_NO_ERROR) {
+          GXLOG("compressed textures: the GPU refused DXT1 (GL error 0x%04x), textures unpacked", error);
+          caps.s3tc = false;
+          return 0;
+        }
+        dxtProven = true;
+      }
+      uploadMicros += lap(clock);
+      levels++;
+      lw = w;
+      lh = h;
+      last = data;
+      data += bytes;
+      left -= bytes;
+      if (w == 1 && h == 1)
+        break;
+      w = std::max(1u, w / 2);
+      h = std::max(1u, h / 2);
+    }
+    if (levels > 1 && caps.maxLevel) {
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL_APPLE, static_cast<GLint>(levels - 1));
+    } else if (levels > 1 && (lw > 1 || lh > 1)) {
+      // the rest from the last level, as the unpacked path makes it (NextLevel), each level encoded as DXT1
+      std::vector<std::uint8_t> rgba, smaller;
+      re4gx::GxDecodeTexture(last, dxt::CmprBytes(lw, lh), re4gx::kTexCMPR, lw, lh, nullptr, 0, 0, rgba);
+      while (lw > 1 || lh > 1) {
+        NextLevel(rgba, lw, lh, smaller);
+        rgba.swap(smaller);
+        lw = std::max(1u, lw / 2);
+        lh = std::max(1u, lh / 2);
+        dxtBlocks.resize(dxt::Dxt1Bytes(lw, lh));
+        dxt::EncodeDxt1(rgba.data(), lw, lh, dxtBlocks.data());
+        repackMicros += lap(clock);
+        glCompressedTexImage2D(GL_TEXTURE_2D, static_cast<GLint>(levels), GL_COMPRESSED_RGB_S3TC_DXT1_EXT,
+                               static_cast<GLsizei>(lw), static_cast<GLsizei>(lh), 0,
+                               static_cast<GLsizei>(dxtBlocks.size()), dxtBlocks.data());
+        uploadMicros += lap(clock);
+        levels++;
+        stats.mipmapsMade++;
+      }
+    }
+    stats.decodeMicros += static_cast<unsigned>(repackMicros);
+    stats.uploadMicros += static_cast<unsigned>(uploadMicros);
+    if (levels)
+      stats.texturesDxt++;
+    return levels;
+  }
+  std::vector<std::uint8_t> dxtBlocks;
+  bool dxtProven = false;  // the driver took a DXT1 level once
 
   void DeleteTexture(GLuint id) {
     auto fbo = targetFbos.find(id);
@@ -2158,6 +2268,9 @@ struct GxRenderer::Impl {
     // RE4_GX2_MAKE_LEVELS=1 (tests): the missing mipmap levels made, as on the Tegra 3
     const char *makeLevels = std::getenv("RE4_GX2_MAKE_LEVELS");
     caps.maxLevel = !tegra3 && !(makeLevels && *makeLevels == '1') && HasExtension(ext, "GL_APPLE_texture_max_level");
+    caps.s3tc = HasExtension(ext, "GL_EXT_texture_compression_s3tc") ||
+                HasExtension(ext, "GL_EXT_texture_compression_dxt1") ||
+                HasExtension(ext, "GL_NV_texture_compression_s3tc");
     GLint range[2] = {}, precision = 0;
     glGetShaderPrecisionFormat(GL_FRAGMENT_SHADER, GL_HIGH_FLOAT, range, &precision);
     caps.fragmentHigh = precision > 0;
@@ -2218,6 +2331,8 @@ bool GxRenderer::Init(int scale, std::string *error) {
     m.options.levelLight = *level == '1';
   if (const char *soft = std::getenv("RE4_GX2_SOFT_COPIES"))
     m.options.softCopies = *soft == '1';
+  if (const char *dxt = std::getenv("RE4_GX2_DXT"))  // (test version 1.3.9-OUYA-tex1) "Compressed textures"
+    m.options.dxt = *dxt == '1';
   if (const char *lights = std::getenv("RE4_GX2_LIGHTS"))
     m.options.maxLights = std::min(7, std::max(0, std::atoi(lights)));
   const char *tegra3 = std::getenv("RE4_GX2_TEGRA3");

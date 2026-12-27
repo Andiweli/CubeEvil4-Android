@@ -361,5 +361,7 @@
     <string name="ingame_cost_footnote">* Consume rendimiento: puede ralentizar el juego en dispositivos menos potentes.</string>
     <string name="ingame_cheat_keep_drops">El botín no desaparece</string>
     <string name="ingame_cheat_keep_drops_help">El botín no desaparece: lo que sueltan los enemigos, las cajas y los barriles se queda ahí hasta que lo recoges, en lugar de desaparecer a los 30 segundos más o menos, también si sales de la sala o cargas tu partida. Así se conservan hasta 24 objetos por sala; los demás, y todos en The Mercenaries, se quedan hasta que sales de la sala. Si una sala se llena demasiado, los más antiguos desaparecen primero.</string>
+    <string name="ouya_compressed_textures">Texturas comprimidas</string>
+    <string name="ouya_compressed_textures_help">Texturas comprimidas: activadas, el chip gráfico recibe la mayoría de las texturas en la forma comprimida que lee directamente, en lugar de descomprimirlas antes; menos memoria gráfica y carga más rápida, los colores apenas cambian. Se aplica al instante. En gris si el chip no puede leerlas.</string>
     <string name="ouya_gentle_qte_help">QTE más suaves: en Professional, los eventos de botones dan tanto tiempo y piden tantas pulsaciones como en Normal; el daño y los enemigos siguen como en Professional.</string>
 </resources>

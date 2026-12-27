@@ -63,7 +63,9 @@ struct GxStats {
   unsigned skippedChunks = 0;    // chunks run without drawing (Skip): state and textures only
   unsigned texturesDeferred = 0; // textures of skipped chunks kept as they came, not decoded (a movie's)
   unsigned deferredUploaded = 0; // of them decoded later: a drawn chunk bound them
-  unsigned decodeMicros = 0;     // time decoding texels (GX formats to RGBA)
+  unsigned decodeMicros = 0;     // time decoding texels (GX formats to RGBA; with GxOptions::dxt also the repacking)
+  unsigned texturesDxt = 0;      // CMPR textures handed to the GPU as DXT1 (GxOptions::dxt)
+  unsigned dxtSeeThrough = 0;    // CMPR textures unpacked as before all the same: see-through texels (gx_gl2_dxt.h)
   unsigned uploadMicros = 0;     // time in glTexImage2D
   // GL work per draw
   unsigned uniformUploads = 0, programSwitches = 0, textureBinds = 0, stateChanges = 0, attributeSetups = 0;
@@ -81,6 +83,8 @@ struct GxCaps {
   bool maxLevel = false;        // APPLE_texture_max_level: mipmap chains may stop early, as GX's
                                 // (else the missing levels are made; not on the Tegra 3)
   bool fragmentHigh = false;    // highp in fragment shaders
+  bool s3tc = false;            // DXT1 textures (EXT_texture_compression_s3tc, _dxt1, NV_texture_compression_s3tc):
+                                // GxOptions::dxt can act (the Tegra 3 has them)
   int depthBits = 0;            // the EFB's
   int maxAttribs = 0, maxVertexUniforms = 0, maxVaryings = 0, maxTextureSize = 0;
   std::string renderer;         // GL_RENDERER, GL_VERSION
@@ -134,6 +138,12 @@ struct GxOptions {
   // not a figure (the core's owner tag, RE4_GX_OWNER_FIGURE) get no light per vertex, every light as the constant
   // at the draw's origin that maxLights gives the lights beyond its count; figures keep theirs. Flatter.
   bool levelLight = false;
+  // "Compressed textures" (test version 1.3.9-OUYA-tex1, the project owner, 27.12.2026; RE4_GX2_DXT=1): the
+  // GameCube's CMPR textures (74 % of the texels in r100/r101) go to the GPU as DXT1 blocks, repacked (gx_gl2_dxt.h),
+  // not unpacked to RGBA8: an eighth of the memory, repacking about a third of the unpacking's time on the PC. The GPU
+  // mixes the two colours in between by 2/3 where the GameCube mixes 5/8 (1 of 255 steps on average). Textures with
+  // see-through texels stay unpacked; without GxCaps::s3tc nothing changes.
+  bool dxt = false;
 };
 
 class GxRenderer {

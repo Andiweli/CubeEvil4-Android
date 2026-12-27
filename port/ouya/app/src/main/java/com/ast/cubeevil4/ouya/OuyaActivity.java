@@ -73,6 +73,11 @@ public class OuyaActivity extends Activity implements OuyaMenu.Host, OuyaInstall
     static native void nativeMinimap(boolean on, int pickups, boolean enemies);
     /** "Blood Mist" (1.3.0-OUYA): the game's fog blood red, 0 off, 1 light, 2 strong (the renderer's next frame). */
     static native void nativeBloodMist(int level);
+    /** "Compressed textures" (test version 1.3.9-OUYA-tex1): the GameCube's CMPR textures to the GPU as DXT1 (a new
+     *  renderer at the next frame, the textures sent anew). */
+    static native void nativeCompressedTextures(boolean on);
+    /** The GPU has no S3TC (the renderer asked it at its start): "Compressed textures" cannot act. False before. */
+    static native boolean nativeNoCompressedTextures();
     /** The own achievements (1.3.0-OUYA, the main app's CoreBridge.achievements; runtime/achievements.cpp, patch
      *  0279): op 0 the state for the overlay (bit 0 the player plays, bit 1 a cheat blocks them, bit 2 the game is
      *  marked, bits 8..15 how many wait to be shown), 1 the next one to show (its number, 0 none; arg 1 with the
@@ -532,6 +537,11 @@ public class OuyaActivity extends Activity implements OuyaMenu.Host, OuyaInstall
     }
 
     @Override
+    public boolean noCompressedTextures() {
+        return nativeNoCompressedTextures();
+    }
+
+    @Override
     public int touchLook() {
         return touchControls == null ? TouchStyle.DEFAULT_LOOK : touchControls.look();
     }
@@ -564,6 +574,7 @@ public class OuyaActivity extends Activity implements OuyaMenu.Host, OuyaInstall
         nativeMinimap(OuyaMenu.Settings.minimap(p), OuyaMenu.Settings.minimapPickups(p),
                 OuyaMenu.Settings.minimapEnemies(p));
         nativeBloodMist(OuyaMenu.Settings.bloodMist(p));
+        nativeCompressedTextures(OuyaMenu.Settings.compressedTextures(p));
         if (running)
             quickWeaponSend();
     }

@@ -1595,3 +1595,55 @@ OUYA hat noch das ältere `re4_game_menu_open`).
   (de, en; aus und an) mit `RE4_DROPS_SHOTS` in `builds\update-1.3.8\ouya\cheat-beute\`.
 - **Nicht geprüft:** auf der OUYA (Schalter, Beute über Raumwechsel und Laden, Leistung mit vielen liegenden
   Gegenständen).
+
+### Testversion 1.3.9-OUYA-tex1: „Compressed textures“ (27.12.2026)
+
+Aus der Studie `reports\spieldaten-konvertierung-2026-12-27.md` (Frage des Projektinhabers 27.12.2026, ob konvertierte
+Spieldaten wie bei den Skyrim- und Morrowind-Ports die OUYA schneller machen): Umgewandelte Spieldaten lohnen nicht,
+die OUYA hängt an der GPU; der eine kleine Gewinn ist, CMPR-Texturen beim Laden als DXT1 an den Grafikchip zu geben.
+Der Projektinhaber wählte am 27.12.2026 „Ja, Testversion bauen“ und nach den Bildern der Menüzeile „Passt so“.
+Branch `ouya-texcomp` von `ccc552e4` (1.3.9-OUYA), Worktree `RE4-ouyatexcomp`, WSL `~/re4-ouya137`; 1.3.9-OUYA
+(`ouya-137`, `RE4-OUYA`) bleibt unverändert. Nur lokal; Push und Tags nur auf Wort des Projektinhabers. Kein Kern-Build,
+kein Patch (nur der Renderer der App).
+
+- **Version:** versionName `1.3.9-OUYA-tex1`, versionCode 18 wie 1.3.9-OUYA. Android installiert eine APK mit gleichem
+  versionCode über die vorhandene, so geht die Testversion über 1.3.9-OUYA und 1.3.9-OUYA danach wieder zurück, beide
+  ohne Deinstallation und ohne Verlust der Spielstände; mit 19 ginge der Weg zurück nur mit Deinstallation.
+- **Schalter „Compressed textures“** (`Settings.COMPRESSED_TEXTURES`, `compressedTextures`, ab Werk aus): LEISTUNG ›
+  POTATO-MODUS unter „Detailed lighting“, ebenso breit, Hilfetext nach dem der Beleuchtung; kein Stern (er soll
+  entlasten). Ausgegraut, wo der Grafikchip kein S3TC kann (`Host.noCompressedTextures()` = `nativeNoCompressedTextures`,
+  nach dem Start des Renderers). Texte `ouya_compressed_textures` und `ouya_compressed_textures_help` in allen 11
+  Sprachen in `menu_strings_management.json`. Umschalten wirkt sofort: `nativeCompressedTextures` → beim nächsten Bild
+  ein neuer Renderer (wie Auflösung und Farbberechnung).
+- **Renderer** (`gx_gl2_dxt.h`, `gx_gl2.cpp` `UploadDxt`): mit `GxOptions::dxt` und S3TC (`GL_EXT_texture_compression_s3tc`,
+  `_dxt1` oder `GL_NV_texture_compression_s3tc`) gehen CMPR-Texturen ohne Entpacken als `GL_COMPRESSED_RGB_S3TC_DXT1_EXT`
+  hoch: die 8×8-Kacheln in Blockzeilen umgestellt, die Farben byteweise getauscht, die 2-Bit-Indizes gespiegelt.
+  Ausnahmen bleiben entpackt wie bisher: Texturen, deren Größe kein Vielfaches von 4 ist, und Texturen mit einem
+  durchsichtigen Texel (Dreifarbenblock mit Index 3: der GameCube gibt dort die Mittelfarbe mit Alpha 0, DXT1 Schwarz).
+  Fehlt `APPLE_texture_max_level` (Tegra 3), entstehen die fehlenden Mipmap-Stufen wie bisher aus der letzten Stufe und
+  werden als DXT1 gepackt (`EncodeDxt1`). Meldet der Treiber beim ersten Hochladen einen Fehler, schaltet der Renderer
+  DXT1 für sich ab und entpackt (Log „refused DXT1“). Unterschied zur Entpackung: die Mischfarben rechnet der Chip mit
+  2/3 und 1/3 statt 5/8 und 3/8. Zähler `GxStats::texturesDxt` und `dxtSeeThrough`; die 10-s-Zeile „textures:“ nennt
+  sie, die Zeile „renderer: resolution …“ den Stand („textures unpacked/compressed (DXT1)“). Am PC `RE4_GX2_DXT=1`.
+- **Geprüft (27.12.2026, PC):** `gx_dxt_check` (neu, in CMake und `check.sh`): 640 zufällige CMPR-Texturen (1×1 bis
+  256×64, auch Stufen kleiner als eine Kachel) als DXT1 und mit der Regel des GameCube gelesen geben genau die Texel des
+  Decoders der App; durchsichtige Texel nur innerhalb der Stufe erkannt; gepackte Stufen höchstens 11/255 daneben (eine
+  Farbe 4, wie RGB565 sie hält); Umstellen 3,6-mal schneller als Entpacken, 130 statt 1040 KB für den Grafikchip.
+  `gx_texture_check`, `gx_gl2_check` grün, Renderer mit NDK r23c für Android 4.1 übersetzt. Bildvergleich mit
+  `gx_gl2_render` (Mesa bietet S3TC, Tegra-3-Nachbildung, Optionen der OUYA), EU-Discs: r100 (12 Bilder) und r101 (9)
+  frisch aus dem Kern von 1.3.9-OUYA, r10a (11) aus der vorigen Runde. Je Bild gingen bis zu 72 von 112 Texturen als
+  DXT1, eine mit durchsichtigen Texeln blieb entpackt. Aus gegen an: mittlere Abweichung 0,40/255 (schlechtestes Bild
+  0,82), größte 15, 0,43 % der Pixel über 4, keines über 16; 6 Bilder gleich. r101 mit Grafik-Thread des Kerns aus:
+  dieselben Bilder wie mit Thread (aus und an), bis auf zwei Startbilder (Zeitpunkt der Logos, in beiden Ständen
+  gleich). App: `testDebugUnitTest` 54 Tests, 0 Fehler, 11 übersprungen (neu `CompressedTexturesOuyaTest`: Platz und
+  Breite unter „Detailed lighting“, Weg des Controllers, ab Werk aus, kein Stern, der Schalter erreicht
+  `settingsChanged`, ausgegraut ohne S3TC, Texte in allen Sprachen; Bilder mit `RE4_TEXCOMP_SHOTS`);
+  `lintDebug` 1 Fehler (`ExpiredTargetSdkVersion`) und 50 Warnungen wie bisher; `assembleDebug` mit den
+  Kern-Bibliotheken von 1.3.9-OUYA (aus `RE4-OUYA` kopiert, Kern seit `4bacc537` unverändert): APK 1.3.9-OUYA-tex1,
+  versionCode 18. Menübilder in `builds\spieldaten-konvertierung\menue\`.
+- **Messen auf der OUYA:** `port/scripts/ouya-texcomp-messung.ps1` liest unter der ADB-Sperre nur das Protokoll der
+  App mit (installiert und ändert nichts), bis Enter, und vergleicht aus gegen an: Spielbilder je Sekunde, Zeit des
+  Renderers, längstes Bild, Zeit für Texturen bei Raumwechseln und beim Neuaufbau nach dem Umschalten. Ablauf im Kopf
+  des Skripts; `-FromLog` wertet eine geholte Datei aus (am PC mit einem nachgebauten Protokoll geprüft).
+- **Nicht geprüft:** auf der OUYA (ob der Tegra 3 die DXT1-Texturen nimmt, Bild, Ladezeiten, Bildrate), mit
+  US-, JP- und KR-Discs.

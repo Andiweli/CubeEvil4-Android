@@ -64,6 +64,9 @@ final class OuyaMenu extends Dialog {
         boolean touchAvailable();
         /** RetroTouch's skin shown (TouchStyle.RE, GC, PS2, XBOX). */
         int touchLook();
+        /** (test version 1.3.9-OUYA-tex1) The GPU cannot read compressed textures (no S3TC, the renderer's answer):
+         *  "Compressed textures" is greyed out. False while no renderer has asked the GPU yet. */
+        boolean noCompressedTextures();
         /** The touch settings changed (Settings), `look` the skin chosen (TouchStyle). */
         void touchSettingsChanged(int look);
     }
@@ -80,6 +83,10 @@ final class OuyaMenu extends Dialog {
                 // "Detailed lighting" (OUYA improvement 3, 15.11.2026): off (the default) lights the room's geometry
                 // once per draw (gx_gl2 GxOptions::levelLight), about 19 % less GPU time in the village
                 DETAILED_LIGHT = "detailedLight",
+                // test version 1.3.9-OUYA-tex1 (the project owner, 27.12.2026, after the study
+                // reports/spieldaten-konvertierung-2026-12-27.md): "Compressed textures", the GameCube's CMPR textures
+                // handed to the GPU as DXT1 (S3TC) instead of unpacked to RGBA8 (gx_gl2 GxOptions::dxt); off by default
+                COMPRESSED_TEXTURES = "compressedTextures",
                 // 1.0.0 (wish of the project owner, 17.11.2026): "Invert vertical" (the game's own option, also with
                 // the keyboard), "Use performance cores" (old phones with fast and slow cores; the OUYA's are alike)
                 INVERT = "invertVertical", FAST_CORES = "fastCores",
@@ -191,6 +198,8 @@ final class OuyaMenu extends Dialog {
         static boolean touchLatchB(SharedPreferences p) { return p.getBoolean(TOUCH_LATCH_B, false); }
         /** The room's light once per draw (the renderer's levelLight): when "Detailed lighting" is off. */
         static boolean simpleLight(SharedPreferences p) { return !p.getBoolean(DETAILED_LIGHT, false); }
+        /** "Compressed textures" (test version 1.3.9-OUYA-tex1): off by default, the textures as before. */
+        static boolean compressedTextures(SharedPreferences p) { return p.getBoolean(COMPRESSED_TEXTURES, false); }
         /** The Potato mode's particle effects, a switch since 14.11.2026 (wish of the project owner): on Normal (0),
          *  off None (2; fire and explosions stay at half as a warning). */
         static int particles(SharedPreferences p) { return p.getBoolean(PARTICLES_ON, false) ? 0 : 2; }
@@ -630,8 +639,15 @@ final class OuyaMenu extends Dialog {
         // "Detailed lighting" alone over the whole row (the project owner, 19.12.2026)
         LinearLayout detail = captionRow("");
         toggle(detail, R.string.ouya_light_detail, Settings.DETAILED_LIGHT);
+        // (test version 1.3.9-OUYA-tex1, the project owner, 27.12.2026) "Compressed textures" alone over the whole row
+        // under "Detailed lighting", off by default, no star (on saves work); greyed out where the GPU has no S3TC
+        LinearLayout textures = captionRow("");
+        Button compressed = toggle(textures, R.string.ouya_compressed_textures, Settings.COMPRESSED_TEXTURES);
+        if (host.noCompressedTextures())
+            usable(compressed, false);
         help(R.string.ingame_potato_help);
         help(R.string.ouya_light_help);
+        help(R.string.ouya_compressed_textures_help);
     }
 
     /** CONTROLS: with a touch screen the touch controls first, then the comfort controls and the assists. */
@@ -2432,11 +2448,11 @@ final class OuyaMenu extends Dialog {
     }
 
     /** A switch "Label · On" (selected) or "Label · Off", as the main app's. */
-    private void toggle(LinearLayout parent, int label, String key) {
-        toggle(parent, label, key, false);
+    private Button toggle(LinearLayout parent, int label, String key) {
+        return toggle(parent, label, key, false);
     }
 
-    private void toggle(LinearLayout parent, final int label, final String key, boolean fallback) {
+    private Button toggle(LinearLayout parent, final int label, final String key, boolean fallback) {
         final Button b = button("", null);
         b.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -2449,6 +2465,7 @@ final class OuyaMenu extends Dialog {
         });
         toggleLabel(b, label, prefs.getBoolean(key, fallback));
         parent.addView(b, cell());
+        return b;
     }
 
     private void toggleLabel(Button b, int label, boolean on) {

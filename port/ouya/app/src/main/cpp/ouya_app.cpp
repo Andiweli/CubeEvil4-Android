@@ -107,6 +107,10 @@ std::atomic<bool> gWantFastTev{true};
 std::atomic<int> gBloodMist{0};  // (1.3.0-OUYA) the menu's Blood Mist: 0 off, 1 light, 2 strong (SetFogTint)
 std::atomic<bool> gWantSimpleLight{true};  // GxOptions::levelLight (the menu's "Detailed lighting" off)
 bool gHaveSimpleLight = true;              // GL thread: the renderer's
+// (test version 1.3.9-OUYA-tex1) "Compressed textures": GxOptions::dxt, off by default; gNoDxt: the renderer found no
+// S3TC (the menu greys the switch out)
+std::atomic<bool> gWantDxt{false}, gNoDxt{false};
+bool gHaveDxt = false;  // GL thread: the renderer's
 std::atomic<bool> gFrameSkip{true};  // older pictures left out while the renderer lags (off: each drawn)
 // Frame skip Aggressive (master 0.99.15, merged 14.11.2026): the game itself leaves out a picture while it
 // falls behind (runtime/cpu_skip.cpp, patch 0227): its Trans and Render, the processor's time the OUYA lacks
@@ -514,6 +518,8 @@ void MakeRenderer() {
   options.fastTev = gHaveFastTev;              // the TEV in fractions
   gHaveSimpleLight = gWantSimpleLight.load();
   options.levelLight = gHaveSimpleLight;       // the room's light once per draw (improvement 3)
+  gHaveDxt = gWantDxt.load();
+  options.dxt = gHaveDxt;                      // CMPR textures as DXT1 ("Compressed textures")
   options.resolutionEighths = gHaveEighths;    // 6: 480 x 396
   options.maxLights = 2;                       // the two strongest lights per vertex
   // effect copies at half the resolution once more (OUYA improvement 4, 14.11.2026; on the PC the pictures of
@@ -527,8 +533,10 @@ void MakeRenderer() {
     LOG("renderer: %s", error.c_str());
     gRenderer.reset();
   } else {
-    LOG("renderer: resolution %d/8, colour calculation %s, room light %s", gHaveEighths,
-        gHaveFastTev ? "simplified" : "exact", gHaveSimpleLight ? "once per draw" : "per vertex");
+    gNoDxt = !gRenderer->Caps().s3tc;
+    LOG("renderer: resolution %d/8, colour calculation %s, room light %s, textures %s", gHaveEighths,
+        gHaveFastTev ? "simplified" : "exact", gHaveSimpleLight ? "once per draw" : "per vertex",
+        !gHaveDxt ? "unpacked" : gNoDxt ? "unpacked (no S3TC)" : "compressed (DXT1)");
   }
 }
 
@@ -890,6 +898,19 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_cubeevil4_ouya_OuyaActivity_nativ
 
 // The menu's Blood Mist (1.3.0-OUYA, the project owner 11.12.2026; the main app's 1.3.0): the game's fog blood red,
 // 0 off, 1 light, 2 strong; the renderer takes it at the next frame (GxRenderer::SetFogTint)
+// (test version 1.3.9-OUYA-tex1) "Compressed textures": a new renderer at the next frame (nativeFrame)
+extern "C" JNIEXPORT void JNICALL Java_com_ast_cubeevil4_ouya_OuyaActivity_nativeCompressedTextures(JNIEnv *, jclass,
+                                                                                                  jboolean on) {
+  const bool want = on == JNI_TRUE;
+  if (gWantDxt.exchange(want) != want)
+    LOG("compressed textures: %s (the menu)", want ? "on" : "off");
+}
+
+extern "C" JNIEXPORT jboolean JNICALL Java_com_ast_cubeevil4_ouya_OuyaActivity_nativeNoCompressedTextures(JNIEnv *,
+                                                                                                    jclass) {
+  return gNoDxt.load() ? JNI_TRUE : JNI_FALSE;
+}
+
 extern "C" JNIEXPORT void JNICALL Java_com_ast_cubeevil4_ouya_OuyaActivity_nativeBloodMist(JNIEnv *, jclass, jint level) {
   const int want = level < 0 ? 0 : level > 2 ? 2 : static_cast<int>(level);
   if (gBloodMist.exchange(want) != want)
@@ -922,8 +943,9 @@ extern "C" JNIEXPORT jstring JNICALL Java_com_ast_cubeevil4_ouya_OuyaActivity_na
 
 extern "C" JNIEXPORT void JNICALL Java_com_ast_cubeevil4_ouya_OuyaActivity_nativeFrame(JNIEnv *, jclass) {
   if (gRenderer && (gWantEighths != gHaveEighths || gWantFastTev != gHaveFastTev ||
-                    gWantSimpleLight != gHaveSimpleLight)) {
-    // the menu changed the resolution or the colour calculation: a new renderer, the state anew
+                    gWantSimpleLight != gHaveSimpleLight || gWantDxt != gHaveDxt)) {
+    // the menu changed the resolution or the colour calculation (or the room light, the textures' form): a new
+    // renderer, the state anew
     gRenderer.reset();
     MakeRenderer();
     StartOver();
@@ -1074,12 +1096,15 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_cubeevil4_ouya_OuyaActivity_nativ
           LOG("shaders ahead: %u taken over, %u the renderer had built itself already", ahead::gAdopted, ahead::gTaken);
         ahead::gAdopted = ahead::gTaken = 0;
         ahead::Save();
+        // (test version 1.3.9-OUYA-tex1) and how many went to the GPU as DXT1 ("Compressed textures"), how many
+        // CMPR ones stayed unpacked for their see-through texels; port/scripts/ouya-texcomp-messung.ps1 reads it
         LOG("textures: %.0f ms decoding, %.0f ms into the GPU; %u of skipped pictures kept as they came "
-            "(%u of them drawn later)",
+            "(%u of them drawn later); %u as DXT1 (%u CMPR see-through unpacked)",
             since(st.decodeMicros, gStatsBefore.decodeMicros) / 1000.0,
             since(st.uploadMicros, gStatsBefore.uploadMicros) / 1000.0,
             since(st.texturesDeferred, gStatsBefore.texturesDeferred),
-            since(st.deferredUploaded, gStatsBefore.deferredUploaded));
+            since(st.deferredUploaded, gStatsBefore.deferredUploaded), since(st.texturesDxt, gStatsBefore.texturesDxt),
+            since(st.dxtSeeThrough, gStatsBefore.dxtSeeThrough));
         gStatsBefore = st;
       }
     }

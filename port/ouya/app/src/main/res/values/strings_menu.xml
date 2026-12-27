@@ -360,5 +360,7 @@
     <string name="ingame_cost_footnote">* Costs performance: can slow the game down on weaker devices.</string>
     <string name="ingame_cheat_keep_drops">Drops stay</string>
     <string name="ingame_cheat_keep_drops_help">Drops stay: what enemies, crates and barrels drop lies there until you take it, instead of disappearing after about 30 seconds, also when you leave the room or load your save. Up to 24 items per room are kept that way; any more, and all in The Mercenaries, stay until you leave the room. When a room gets too full, the oldest go first.</string>
+    <string name="ouya_compressed_textures">Compressed textures</string>
+    <string name="ouya_compressed_textures_help">Compressed textures: on gives the graphics chip most textures in the compressed form it reads directly instead of unpacking them first; less graphics memory and quicker loading, the colours differ by a hair. It takes effect at once. Greyed out where the chip cannot read them.</string>
     <string name="ouya_gentle_qte_help">Gentler QTEs: in Professional the quick-time events give as much time and need as many presses as in Normal; damage and enemies stay Professional\'s.</string>
 </resources>

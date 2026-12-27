@@ -359,5 +359,7 @@
     <string name="ingame_cost_footnote">* Memengaruhi performa: bisa memperlambat game di perangkat yang lebih lemah.</string>
     <string name="ingame_cheat_keep_drops">Jarahan tetap ada</string>
     <string name="ingame_cheat_keep_drops_help">Jarahan tetap ada: barang yang dijatuhkan musuh, peti, dan tong tetap di tempatnya sampai kamu mengambilnya, bukan hilang setelah sekitar 30 detik, juga saat kamu meninggalkan ruangan atau memuat simpanan. Hingga 24 barang per ruangan disimpan seperti itu; selebihnya, dan semuanya di The Mercenaries, tetap ada sampai kamu meninggalkan ruangan. Jika ruangan terlalu penuh, yang tertua hilang lebih dulu.</string>
+    <string name="ouya_compressed_textures">Tekstur terkompresi</string>
+    <string name="ouya_compressed_textures_help">Tekstur terkompresi: jika aktif, chip grafis menerima sebagian besar tekstur dalam bentuk terkompresi yang langsung bisa dibacanya, tanpa dibongkar dulu; memori grafis lebih sedikit dan pemuatan lebih cepat, warna hanya berubah sangat sedikit. Langsung berlaku. Berwarna abu-abu jika chip tidak bisa membacanya.</string>
     <string name="ouya_gentle_qte_help">QTE Lebih Ringan: di Professional, event quick-time memberi waktu dan meminta jumlah tekanan sama seperti di Normal; kerusakan dan musuh tetap seperti Professional.</string>
 </resources>
