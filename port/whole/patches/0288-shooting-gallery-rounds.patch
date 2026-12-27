@@ -6,8 +6,8 @@
 # - The rounds: the port played the prototype's scripts (which target rises when and where). The second round of level A
 #   (patch 0246 plays it once three of the level's caps are owned, as the final game) is unfinished there: 22 of its 25
 #   records are used and 14 of them come at the same time, up to four on one spot. All eight rounds are different in the
-#   final game: 25 to 30 targets to hit in each (the prototype has 18 to 25, so the special cap for more than 24 hits was
-#   out of reach in most of them), at places that fit the retail discs' room. They are read from the player's own disc
+#   final game, with exactly 25 targets to hit in each (the prototype has 18 to 24 in six of them: the special cap for more
+#   than 24 hits was out of reach there, and 4000 points hard to get). They are read from the player's own disc
 #   (runtime/gallery_script.cpp); the debug disc keeps the prototype's, in place of the unfinished one its first round.
 # - What those rounds need: target 4 is an Ashley target that stays until the round's record 252 folds it down (one hit,
 #   -1000 points, not waited for, not counted; the prototype's 4 was an unused Ganado with five hit points). The final

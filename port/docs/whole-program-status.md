@@ -1055,6 +1055,41 @@ mehrere Tasten versucht, keine half. **Kern-Build nötig** (kein Patch). Nicht a
 - **Offen:** Gerätetest mit echter Maus und Tastatur; Hilfetext unter „Tastatur & Maus“ wartet auf das OK des
   Projektinhabers (Bild `builds\update-1.4.0\hilfetext\`).
 
+### 1.4.0: Schießbude, die Runden des fertigen Spiels (27.12.2026, Patch 0288)
+
+Meldung eines Spielers (GitHub #595, 1.3.9, Samsung S24): ab der vierten Kappe erscheinen viele Figuren übereinander, und
+mehr Punkte bringen keine weiteren Kappen. **Kern-Build nötig. Gemeinsamer Kern-Code: die OUYA hat denselben Fehler.**
+
+- **Ursache:** Das Spiel spielte die Abläufe der Runden (welche Figur wann und wo hochklappt) aus dem Code des Prototyps. Die
+  zweite Runde von Level A (seit Patch 0246 ab drei Kappen, wie im fertigen Spiel) ist dort nicht fertig: 14 ihrer 22
+  Einträge haben dieselbe Zeit, bis zu vier stehen auf demselben Platz. Im fertigen Spiel sind alle acht Runden anders als
+  im Prototyp und haben je genau 25 Ziele; im Prototyp haben sechs davon nur 18 bis 24, dort war die Sonderkappe über „mehr
+  als 24 Treffer“ nie zu bekommen. US, EU, JP und die koreanische Disc haben dieselben Abläufe (Disc 1 und 2 auch).
+- **`runtime/gallery_script.cpp`:** liest die Runde beim Start aus der `st2_4.rel` der eigenen Disc (Abschnitt 6), die das
+  Spiel im Speicher hat (`re4_module_section`, `os_link.cpp`). Keine Spieldaten im Repo. Anzahl, Endzeit und jeder Eintrag
+  werden geprüft; passt etwas nicht (Debug-Disc), bleiben die Abläufe des Prototyps, statt der unfertigen zweiten Runde von A
+  läuft dort die erste. Protokollzeile „shooting gallery: level L round R: the disc's own, N records“.
+- **Patch 0288** (`src/st2/r22c.cpp`, `src/em3e/em3e.cpp`, „a bug of the prototype“; US-Disc Befehl für Befehl): Figur 4 =
+  Ashley-Figur, die bis zum Eintrag 252 stehen bleibt (ein Treffer, −1000, zählt nicht als Ziel); die Bonus-Figur zählt weder
+  als Ziel noch als Treffer (ihre Punkte schon), solange sie fliegt, endet die Runde nicht; ein Treffer auf Wand oder
+  Ashley-Figur beendet die Fünferserie; die Punktzahl wird nie negativ gewertet.
+- **Wie im Original geblieben:** eine Kappe je Runde (ab 3000 Punkten), die Sonderkappe ab 4000 Punkten oder mit allen 25
+  Treffern ohne Ashley-Treffer.
+- **Geprüft am PC** (i686, Raum r22c im laufenden Spiel, `RE4_TEST_GALLERY=LR` wählt die Runde): alle acht Runden mit der
+  US-Disc, Runde A2 auch mit EU, JP und KR, alle bis zum Ende. Vorher (A2, Kappen 1–3): 13 Figuren zugleich, bis zu 4 auf
+  einem Platz; jetzt höchstens 5 zugleich, keine zwei auf einem Platz. In A1 laufen zwei nicht getroffene Figuren am selben
+  Platz zusammen: so steht es auch auf der Disc. Die Ashley-Figuren 4 (C2, D1, D2) klappen beim Eintrag 252 ein. Drei Runden mit
+  Schüssen (Treffer, Fehlschüsse auf die Wände) ohne Fehler. Debug-Disc: A1 und als A2 die erste Runde. Neuer Laufzeittest
+  `gallery`, `link` erweitert.
+- **Offen:** ein echter Durchgang am Gerät (Kappen ab der vierten, die Sonderkappe).
+
+### 1.4.0: Tastenbelegung, Steuerkreuz fest (27.12.2026, nur App)
+
+GitHub #592 (eigener Controller STK-7051 und PS5-Controller): „it won't recognize the d-pads at all in the control mapping“. Das
+Steuerkreuz ist absichtlich fest; den Hinweis „The D-pad stays fixed.“ gab es aber nur, wenn es als Tasten kommt. Die meisten
+Controller schicken es als Achsen (HAT), dann blieb die Seite stumm. Jetzt derselbe Hinweis auch dort (`CoreMenu`,
+Test in `CoreMenuLayoutTest`). Waffen wechseln mit dem Steuerkreuz: „Quick weapon switch“. Kein Kern-Build, nicht auf der OUYA.
+
 ## 1.3.9: doppelte Gegenstände, Tastenbelegung beim Klettern, Cheat „Drops stay“ (24.12.2026, Branch `grim-mist`)
 
 Drei Punkte des Projektinhabers vom 24.12.2026. **Kern-Build nötig.** Nicht auf der OUYA.
