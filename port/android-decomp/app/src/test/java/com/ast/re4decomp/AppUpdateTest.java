@@ -51,6 +51,12 @@ public class AppUpdateTest {
     older("1.0", "1.0.1");
     older("1.0", "1.1");
     older("1.9", "1.10");
+    older("1.3.9", "1.3.10");  // 1.3.10 (27.12.2026): what the released 1.3.x see, their code is the same since 1.0.0
+    older("1.3.9-core", "1.3.10");
+    older("1.3.9-sideload", "1.3.10");
+    older("1.3.2", "1.3.10");
+    older("1.3.10", "1.3.11");
+    older("1.3.10", "1.4.0");
   }
 
   @Test public void aReleaseWithoutSuffixIsAheadOfOneWithIt() {

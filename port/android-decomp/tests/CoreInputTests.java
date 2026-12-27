@@ -791,7 +791,7 @@ public final class CoreInputTests {
       d.motion(1, 0.5f, 0f, 0f, -0.8f, 0f, 1f, 0f, 0f);
       check(d.pad()[1] == Math.round(0.5f * 101f) && d.controllerAim() == CoreInput.CONTROLLER_AIM_LEFT);
     }
-    // (1.4.0) held by an enemy (QTE_STRUGGLE): the left stick and the move keys are the main stick with the aim held too
+    // (1.3.10) held by an enemy (QTE_STRUGGLE): the left stick and the move keys are the main stick with the aim held too
     {
       final int held = CoreInput.GC_A | CoreInput.QTE_STRUGGLE;
       // keyboard and mouse, "Move and aim" on, the right mouse button held (R): A and D walk; held by an enemy they push

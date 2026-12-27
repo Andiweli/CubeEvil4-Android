@@ -670,7 +670,7 @@ public class CoreMenuLayoutTest {
       menu.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_UNKNOWN));
       assertEquals(activity.getString(R.string.ingame_map_no_code), ((TextView) field(menu, "mapStatus")).getText().toString());
       assertEquals(ActionMap.MAP, (int) (Integer) field(menu, "captureAction"));
-      // (1.4.0) a D-pad that comes as the hat's axes (most pads): the same words as for its keys, still waiting; a stick
+      // (1.3.10) a D-pad that comes as the hat's axes (most pads): the same words as for its keys, still waiting; a stick
       // or a resting hat says nothing
       menu.onGenericMotionEvent(joystick(android.view.MotionEvent.AXIS_X, 1f));
       assertEquals(activity.getString(R.string.ingame_map_no_code), ((TextView) field(menu, "mapStatus")).getText().toString());

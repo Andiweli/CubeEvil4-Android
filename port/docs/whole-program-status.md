@@ -1030,7 +1030,11 @@ Sprachpaket von rechts nach links, Regeln und Format in `sprachpakete.md` („Ar
   pixelgleich wie vorher. Die Speicherkarten-Frage beim Start bleibt englisch (wie beim Russischen). Nicht
   geprüft: Gerät, Disc 2, Ada/Söldner-Texte, Android-Import der ZIP.
 
-## 1.4.0: Losreißen mit der Maus, Losreißen bei gehaltener Zieltaste (25.12.2026, Branch `update-140` auf 1.3.9 = 63d1fd94)
+## 1.3.10: Losreißen mit der Maus, Losreißen bei gehaltener Zieltaste (25.12.2026, Branch `update-140` auf 1.3.9 = 63d1fd94)
+
+Name: bis zum 27.12.2026 hieß diese Version 1.4.0 (Entscheidung des Projektinhabers: 1.3.10; versionCode 155 bleibt, 1.4.0 ist nie
+erschienen). In den Kommentaren von `port/whole` steht noch 1.4.0, damit der Kern unverändert bleibt. Der Update-Hinweis
+vergleicht Zahlen (`AppUpdate.compare`, derselbe Code in jeder Version seit 1.0.0): 1.3.10 ist neuer als 1.3.9.
 
 Meldung eines Spielers mit Tastatur und Maus (GitHub #590): am Hals gepackt, „when I move the mouse nothing happens“,
 mehrere Tasten versucht, keine half. **Kern-Build nötig** (kein Patch). Nicht auf der OUYA (die Mausbewegung steuert dort im Spiel nichts, A/D wirken).
@@ -1055,7 +1059,7 @@ mehrere Tasten versucht, keine half. **Kern-Build nötig** (kein Patch). Nicht a
 - **Offen:** Gerätetest mit echter Maus und Tastatur; Hilfetext unter „Tastatur & Maus“ wartet auf das OK des
   Projektinhabers (Bild `builds\update-1.4.0\hilfetext\`).
 
-### 1.4.0: Schießbude, die Runden des fertigen Spiels (27.12.2026, Patch 0288)
+### 1.3.10: Schießbude, die Runden des fertigen Spiels (27.12.2026, Patch 0288)
 
 Meldung eines Spielers (GitHub #595, 1.3.9, Samsung S24): ab der vierten Kappe erscheinen viele Figuren übereinander, und
 mehr Punkte bringen keine weiteren Kappen. **Kern-Build nötig. Gemeinsamer Kern-Code: die OUYA hat denselben Fehler.**
@@ -1083,7 +1087,7 @@ mehr Punkte bringen keine weiteren Kappen. **Kern-Build nötig. Gemeinsamer Kern
   `gallery`, `link` erweitert.
 - **Offen:** ein echter Durchgang am Gerät (Kappen ab der vierten, die Sonderkappe).
 
-### 1.4.0: Tastenbelegung, Steuerkreuz fest (27.12.2026, nur App)
+### 1.3.10: Tastenbelegung, Steuerkreuz fest (27.12.2026, nur App)
 
 GitHub #592 (eigener Controller STK-7051 und PS5-Controller): „it won't recognize the d-pads at all in the control mapping“. Das
 Steuerkreuz ist absichtlich fest; den Hinweis „The D-pad stays fixed.“ gab es aber nur, wenn es als Tasten kommt. Die meisten
