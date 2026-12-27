@@ -35,8 +35,9 @@ import org.robolectric.annotation.GraphicsMode;
 
 /**
  * Test version 1.3.9-OUYA-tex1 (the project owner, 27.12.2026, after the study
- * reports/spieldaten-konvertierung-2026-12-27.md): "Compressed textures" in the Potato mode, under "Detailed lighting"
- * and as wide, off by default, without a star (on saves work), greyed out where the GPU has no S3TC
+ * reports/spieldaten-konvertierung-2026-12-27.md), in 1.4.0-OUYA: "Compressed textures" in the Potato mode, beside
+ * "Detailed lighting" (the project owner, 27.12.2026: "die beiden buttons ... nebeneinander"), the two as wide as the
+ * switches above them, off by default, without a star (on saves work), greyed out where the GPU has no S3TC
  * (OuyaMenu.Host.noCompressedTextures); the switch goes to the renderer through settingsChanged. Pictures for the
  * project owner only with RE4_TEXCOMP_SHOTS (a folder).
  */
@@ -93,24 +94,37 @@ public class CompressedTexturesOuyaTest {
     }
 
     @Test
-    public void underDetailedLightingAsWide() throws Exception {
+    public void besideDetailedLighting() throws Exception {
         Activity activity = Robolectric.buildActivity(Activity.class).create().get();
         ViewGroup body = page(activity, false);
+        Button shadows = LaserOuyaTest.find(body, activity.getString(R.string.ingame_potato_shadows));
+        Button particles = LaserOuyaTest.find(body, activity.getString(R.string.ingame_potato_particles));
         Button light = LaserOuyaTest.find(body, activity.getString(R.string.ouya_light_detail));
         Button textures = compressed(activity, body);
+        assertNotNull(shadows);
+        assertNotNull(particles);
         assertNotNull(light);
         assertNotNull(textures);
-        assertTrue("under it", LaserOuyaTest.topIn(textures, body) > LaserOuyaTest.topIn(light, body));
-        assertEquals("its caption column and the button alone", 2, ((ViewGroup) textures.getParent()).getChildCount());
-        assertEquals(light.getLeft(), textures.getLeft());
-        assertEquals(light.getRight(), textures.getRight());
+        assertSame("one row", light.getParent(), textures.getParent());
+        assertEquals("its caption column and the two", 3, ((ViewGroup) textures.getParent()).getChildCount());
+        assertTrue("under the shadows and the particles",
+                LaserOuyaTest.topIn(light, body) > LaserOuyaTest.topIn(shadows, body));
+        // the lighting left under the shadows, the textures right under the particles, as wide as they
+        assertEquals(shadows.getLeft(), light.getLeft());
+        assertEquals(shadows.getRight(), light.getRight());
+        assertEquals(particles.getLeft(), textures.getLeft());
+        assertEquals(particles.getRight(), textures.getRight());
         List<Button> all = new ArrayList<Button>();
         AchievementsOuyaTest.buttonsOf(body, all);
         for (Button b : all)
             b.setFocusableInTouchMode(true);
         try {
-            assertSame(textures, light.focusSearch(View.FOCUS_DOWN));
-            assertSame(light, textures.focusSearch(View.FOCUS_UP));
+            assertSame(textures, light.focusSearch(View.FOCUS_RIGHT));
+            assertSame(light, textures.focusSearch(View.FOCUS_LEFT));
+            assertSame(light, shadows.focusSearch(View.FOCUS_DOWN));
+            assertSame(textures, particles.focusSearch(View.FOCUS_DOWN));
+            assertSame(shadows, light.focusSearch(View.FOCUS_UP));
+            assertSame(particles, textures.focusSearch(View.FOCUS_UP));
         } finally {
             for (Button b : all)
                 b.setFocusableInTouchMode(false);
@@ -150,9 +164,12 @@ public class CompressedTexturesOuyaTest {
         assertNotNull(textures);
         assertFalse(textures.isEnabled());
         assertFalse(textures.isFocusable());
-        // the light's row above keeps its place, the page does not jump
+        // it keeps its place beside the lighting, under the particles: the page does not jump
         Button light = LaserOuyaTest.find(body, activity.getString(R.string.ouya_light_detail));
-        assertEquals(light.getLeft(), textures.getLeft());
+        Button particles = LaserOuyaTest.find(body, activity.getString(R.string.ingame_potato_particles));
+        assertSame(light.getParent(), textures.getParent());
+        assertEquals(particles.getLeft(), textures.getLeft());
+        assertEquals(particles.getRight(), textures.getRight());
     }
 
     @Test

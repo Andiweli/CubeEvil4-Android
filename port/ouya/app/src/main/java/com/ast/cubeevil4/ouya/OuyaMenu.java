@@ -636,13 +636,12 @@ final class OuyaMenu extends Dialog {
         LinearLayout light = captionRow("");
         toggle(light, R.string.ingame_potato_shadows, Settings.SHADOWS);
         toggle(light, R.string.ingame_potato_particles, Settings.PARTICLES_ON);
-        // "Detailed lighting" alone over the whole row (the project owner, 19.12.2026)
+        // "Detailed lighting" and (1.4.0-OUYA) "Compressed textures" side by side, as wide as the switches above (the
+        // project owner, 27.12.2026: "die beiden buttons ... nebeneinander"; before that each alone over the whole row);
+        // the textures off by default, no star (on saves work), greyed out where the GPU has no S3TC
         LinearLayout detail = captionRow("");
         toggle(detail, R.string.ouya_light_detail, Settings.DETAILED_LIGHT);
-        // (test version 1.3.9-OUYA-tex1, the project owner, 27.12.2026) "Compressed textures" alone over the whole row
-        // under "Detailed lighting", off by default, no star (on saves work); greyed out where the GPU has no S3TC
-        LinearLayout textures = captionRow("");
-        Button compressed = toggle(textures, R.string.ouya_compressed_textures, Settings.COMPRESSED_TEXTURES);
+        Button compressed = toggle(detail, R.string.ouya_compressed_textures, Settings.COMPRESSED_TEXTURES);
         if (host.noCompressedTextures())
             usable(compressed, false);
         help(R.string.ingame_potato_help);

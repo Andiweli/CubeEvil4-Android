@@ -1647,3 +1647,50 @@ kein Patch (nur der Renderer der App).
   des Skripts; `-FromLog` wertet eine geholte Datei aus (am PC mit einem nachgebauten Protokoll geprüft).
 - **Nicht geprüft:** auf der OUYA (ob der Tegra 3 die DXT1-Texturen nimmt, Bild, Ladezeiten, Bildrate), mit
   US-, JP- und KR-Discs.
+
+### 1.4.0-OUYA (27.12.2026)
+
+Auftrag über den Koordinator nach dem Wunsch des Projektinhabers 27.12.2026 („Prüfe auch für OUYA sobald hier der Fix
+von gestern erfolgreich getestet wurde, sollte der Textur-Fix in die normale OUYA Version übernommen werden“; „bitte auf
+der ouya version die beiden buttons "detailliertes licht" und "komprimierte texturen" nebeneinander“, nach dem Bild
+„Passt so“). Branch `ouya-140` von `ccc552e4` (1.3.9-OUYA, veröffentlicht am 24.12.2026; GitHub-Zweig
+`ouya-potatomode` steht noch auf 1.3.6-OUYA), Worktree `RE4-ouya140`, WSL `~/re4-ouya137`. versionName 1.4.0-OUYA,
+versionCode 19. Nur lokal; Push und Tags nur auf Wort des Projektinhabers. Bilder in `builds\update-1.4.0\ouya\`.
+
+- **Schießbude, die Runden des fertigen Spiels** (GitHub #595, Patch 0288 aus `master` a5c67b1d/78f7e1d7, Kern-Build
+  nötig): `runtime/gallery_script.cpp` und der Patch byte-gleich wie in `master`, `re4_module_section` in `os_link.cpp`
+  und `re4_runtime.h` wie dort; in `port/whole/CMakeLists.txt` nur der Eintrag `runtime/gallery_script.cpp` (die Liste
+  der OUYA ist eine andere), in `runtime_tests.cpp` die Prüfungen `gallery` und `link` wie in `master`. Die
+  Patches der OUYA, die `r22c.cpp` oder `em3e.cpp` berühren (0090, 0110, 0124, 0131, 0187, 0246, 0248, 0279, 0281),
+  sind gleich wie in `master`. Beschreibung in `whole-program-status.md` von `master` („1.4.0: Schießbude …“).
+- **Start mit der App auf USB-Speicher** (aus `ouya-texcomp` 441bc914, `CoreProgram.java`): Liegt die App in einem
+  ASEC-Container (auf USB verschoben), darf Android das Kernprogramm dort nicht starten; die App startet dann eine Kopie
+  in ihrem eigenen Ordner (`app_core/re4_coreproc`). Auf der OUYA des Projektinhabers bestätigt (27.12.2026, Testversion
+  als Release: „a copy runs: /data/data/com.ast.cubeevil4.ouya/app_core/re4_coreproc“). Die Fehlersuche steht im
+  Abschnitt der Testversion 1.3.9-OUYA-tex1.
+- **Schalter „Compressed textures“** (aus `ouya-texcomp` 93dbe7af, Beschreibung im Abschnitt der Testversion): ab Werk
+  aus. Jetzt neben „Detailed lighting“ in einer Zeile, die beiden so breit wie „Shadows & light“ und „Particle effects“
+  darüber; der Controller geht links/rechts zwischen beiden und hinauf zum Knopf darüber. Wie die übrigen Zeilen der
+  Seite nicht gespiegelt (die OUYA spiegelt nur die Erfolgsseite). Messung des Projektinhabers auf der OUYA (zweiter
+  Lauf, 27.12.2026): Neuaufbau mit 188 Texturen aus 222 ms, an 114 ms (134 als DXT1), keine Fehler im Bild, Bildrate
+  ohne klaren Unterschied.
+- **Update-Prüfung auf der OUYA (nur Befund, nichts geändert):** Im Protokoll des Projektinhabers scheitert sie mit
+  „SSLHandshakeException … SSL23_GET_SERVER_HELLO:unsupported protocol“. TLS 1.2 schaltet `OuyaUpdate.Tls12` schon seit
+  1.0.0 ein. Am PC geprüft (27.12.2026, `openssl s_client`): `api.github.com`, `github.com`, `raw.githubusercontent.com`
+  und `codeload.github.com` nehmen mit TLS 1.2 nur noch AES-GCM (ECDHE-…-GCM-SHA256 an, ECDHE-RSA-AES128-SHA, AES128-SHA
+  und die übrigen CBC-Verfahren abgelehnt, TLS 1.0 gar nicht). Android 4.1 hat GCM erst ab API 20; dazu stammen die
+  Zertifikate von Let's Encrypt (ISRG Root X1/X2) und Sectigo (USERTrust ECC), deren Wurzeln Android 4.1 nicht kennt. Mit
+  den Mitteln des Systems kann die OUYA GitHub also nicht mehr erreichen; nur ein eigener TLS-Stapel mit eigenen
+  Wurzelzertifikaten (eine neue Bibliothek) oder ein anderer Server ginge. Die App zeigt wie vorgesehen die letzte
+  Antwort.
+- **Geprüft (27.12.2026):** `whole_build.sh i686` (`RE4_OPT=2`) 0 Bauschritte fehlgeschlagen, `runtime-test` und
+  `core-test` 0 Fehler mit Grafik-Thread an und aus (neu `gallery`, `link` erweitert), Erfolge 77 Prüfungen 0 Fehler.
+  Schießbude (r22c, `RE4_TEST_GALLERY`, `RE4_TRACE_EM=3e:15`): alle acht Runden mit der US-Disc lesen die Runde der
+  Disc (26, 29, 31, 27, 28, 31, 48, 64 Einträge), A2 mit EU-, JP- und KR-Discs gleich (28 Figuren, höchstens 8
+  zugleich, höchstens 2 auf einem Platz; vorher bis zu 13 zugleich und 4 auf einem Platz), alle bis zum Ende ohne
+  Fehler; Debug-Disc (`RE4-OUYA-Daten`): A1 von der Disc, für A2 „the prototype's“ mit den Figuren der ersten Runde, wie
+  in `master`. App: `testDebugUnitTest` 56 Tests, 0 Fehler, 10 übersprungen (neu `CoreProgramOuyaTest`,
+  `CompressedTexturesOuyaTest.besideDetailedLighting`; `WideRowsOuyaTest` ohne die Zeile „Detailed lighting“);
+  `lintDebug` 1 Fehler (`ExpiredTargetSdkVersion`) und 50 Warnungen wie bisher. Bilder der Zeile (de, en; aus, an,
+  ausgegraut; ganze Seite) mit `RE4_TEXCOMP_SHOTS` in `builds\update-1.4.0\ouya\licht-texturen\`.
+- **Nicht geprüft:** die Schießbude auf der OUYA (Kappen ab der vierten, die Sonderkappe), die neue Zeile auf der OUYA.

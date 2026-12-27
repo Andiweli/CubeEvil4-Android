@@ -27,8 +27,9 @@ import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 
 /**
- * Rows of one button over the whole width (the project owner, 19.12.2026): PERFORMANCE "Detailed lighting" under the
- * Potato mode's switches and CONTROLS "Reload without aiming" (Keyboard & Mouse), as "Laser visibility" above it. Each
+ * Rows of one button over the whole width (the project owner, 19.12.2026): CONTROLS "Reload without aiming" (Keyboard &
+ * Mouse), as "Laser visibility" above it; PERFORMANCE "Detailed lighting" was one until 1.4.0-OUYA, now it is beside
+ * "Compressed textures" (CompressedTexturesOuyaTest.besideDetailedLighting). Each
  * button alone in its row from the left edge of the buttons above to their right edge; the controller goes down onto
  * it from both buttons above and from it up into their row. Pictures for the project owner only with RE4_WIDE_SHOTS (a
  * folder) and RE4_WIDE_TAG (a word in the names, "vorher" or "nachher").
@@ -86,15 +87,6 @@ public class WideRowsOuyaTest {
             for (Button b : all)
                 b.setFocusableInTouchMode(false);
         }
-    }
-
-    @Test
-    public void detailedLightingOverTheWholeRow() throws Exception {
-        Activity activity = Robolectric.buildActivity(Activity.class).create().get();
-        ViewGroup body = page(activity, OuyaMenu.PERFORMANCE);
-        wideUnder(body, LaserOuyaTest.find(body, activity.getString(R.string.ingame_potato_shadows)),
-                LaserOuyaTest.find(body, activity.getString(R.string.ingame_potato_particles)),
-                LaserOuyaTest.find(body, activity.getString(R.string.ouya_light_detail)));
     }
 
     @Test
