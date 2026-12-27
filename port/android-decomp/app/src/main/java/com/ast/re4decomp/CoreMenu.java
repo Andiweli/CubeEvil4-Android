@@ -2443,7 +2443,7 @@ final class CoreMenu extends Dialog {
     return super.dispatchGenericMotionEvent(e);
   }
 
-  /** While waiting for a controller's key: an analog trigger past half way is L2 or R2. */
+  /** While waiting for a controller's key: an analog trigger past half way is L2 or R2; the D-pad stays fixed. */
   @Override public boolean onGenericMotionEvent(MotionEvent e) {
     if (captureAction >= 0 && mapKind == ActionMap.KIND_CONTROLLER && e.getAction() == MotionEvent.ACTION_MOVE
         && (e.getSource() & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK) {
@@ -2457,6 +2457,10 @@ final class CoreMenu extends Dialog {
       captureR = r;
       if (newL) captured(KeyEvent.KEYCODE_BUTTON_L2);
       else if (newR) captured(KeyEvent.KEYCODE_BUTTON_R2);
+      // (1.4.0) most pads (a PS5's, an Xbox pad) send the D-pad as the hat's axes, not as keys: until 1.3.9 the page did
+      // not react to it at all while waiting (a player's report, 26.12.2026); now the same words as for the keys
+      else if (Math.abs(e.getAxisValue(MotionEvent.AXIS_HAT_X)) > 0.5f
+          || Math.abs(e.getAxisValue(MotionEvent.AXIS_HAT_Y)) > 0.5f) showMapStatus(s(R.string.ingame_map_fixed_dpad));
       return true;
     }
     return super.onGenericMotionEvent(e);

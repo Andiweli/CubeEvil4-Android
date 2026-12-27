@@ -670,6 +670,17 @@ public class CoreMenuLayoutTest {
       menu.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_UNKNOWN));
       assertEquals(activity.getString(R.string.ingame_map_no_code), ((TextView) field(menu, "mapStatus")).getText().toString());
       assertEquals(ActionMap.MAP, (int) (Integer) field(menu, "captureAction"));
+      // (1.4.0) a D-pad that comes as the hat's axes (most pads): the same words as for its keys, still waiting; a stick
+      // or a resting hat says nothing
+      menu.onGenericMotionEvent(joystick(android.view.MotionEvent.AXIS_X, 1f));
+      assertEquals(activity.getString(R.string.ingame_map_no_code), ((TextView) field(menu, "mapStatus")).getText().toString());
+      for (int axis : new int[] {android.view.MotionEvent.AXIS_HAT_X, android.view.MotionEvent.AXIS_HAT_Y}) {
+        ((TextView) field(menu, "mapStatus")).setText("");
+        assertTrue(menu.onGenericMotionEvent(joystick(axis, -1f)));
+        assertEquals(activity.getString(R.string.ingame_map_fixed_dpad),
+            ((TextView) field(menu, "mapStatus")).getText().toString());
+        assertEquals(ActionMap.MAP, (int) (Integer) field(menu, "captureAction"));
+      }
       // the same button again: no change
       keys[ActionMap.MAP].performClick();
       assertEquals(-1, (int) (Integer) field(menu, "captureAction"));
@@ -682,6 +693,16 @@ public class CoreMenuLayoutTest {
       back.invoke(menu);
       assertEquals(3, (int) (Integer) field(menu, "page"));
     }
+  }
+
+  /** A controller's motion event with one axis moved. */
+  private static android.view.MotionEvent joystick(int axis, float value) {
+    android.view.MotionEvent.PointerProperties p = new android.view.MotionEvent.PointerProperties();
+    android.view.MotionEvent.PointerCoords c = new android.view.MotionEvent.PointerCoords();
+    c.setAxisValue(axis, value);
+    return android.view.MotionEvent.obtain(0, 0, android.view.MotionEvent.ACTION_MOVE, 1,
+        new android.view.MotionEvent.PointerProperties[] {p}, new android.view.MotionEvent.PointerCoords[] {c}, 0, 0, 1f, 1f,
+        1, 0, android.view.InputDevice.SOURCE_JOYSTICK, 0);
   }
 
   /** The body's row of a section heading (CoreMenu.Heading), -1 when there is none. */
