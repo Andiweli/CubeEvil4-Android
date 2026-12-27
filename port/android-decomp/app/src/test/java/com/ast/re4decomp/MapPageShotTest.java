@@ -4,7 +4,9 @@ import android.app.Activity;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.view.KeyEvent;
 import android.view.View;
+import android.widget.Button;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.lang.reflect.Field;
@@ -63,13 +65,15 @@ public class MapPageShotTest {
               .assign(ActionMap.FIRE, new int[] {105, 99}).assign(ActionMap.INVENTORY, new int[] {108}) : null;
           if (custom) {
             k = ActionMap.KIND_CONTROLLER;
-            // the status line as after a press on the D-pad while waiting for a key
-            Field status = CoreMenu.class.getDeclaredField("pendingStatus");
-            status.setAccessible(true);
-            status.set(menu, activity.getString(R.string.ingame_map_fixed_dpad));
           }
           kind.setInt(menu, k);
           show.invoke(menu, 7, false);  // (CoreMenu.CONTROLLER, private)
+          if (custom) {
+            // (1.3.10) "Next Weapon" waits for a key and the D-pad was pressed: the words on its button
+            Button next = ((Button[]) CoreMenuLayoutTest.field(menu, "bindingButtons"))[ActionMap.NEXT_WEAPON];
+            next.performClick();
+            menu.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT));
+          }
           for (int width : new int[] {960, 360}) {
             body.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));

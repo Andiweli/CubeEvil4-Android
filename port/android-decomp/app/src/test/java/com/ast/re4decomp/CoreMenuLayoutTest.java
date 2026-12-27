@@ -679,6 +679,8 @@ public class CoreMenuLayoutTest {
         assertTrue(menu.onGenericMotionEvent(joystick(axis, -1f)));
         assertEquals(activity.getString(R.string.ingame_map_fixed_dpad),
             ((TextView) field(menu, "mapStatus")).getText().toString());
+        assertEquals("the words on the waiting button too", activity.getString(R.string.ingame_map_press) + "\n"
+            + activity.getString(R.string.ingame_map_fixed_dpad), keys[ActionMap.MAP].getText().toString());
         assertEquals(ActionMap.MAP, (int) (Integer) field(menu, "captureAction"));
       }
       // the same button again: no change

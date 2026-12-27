@@ -2412,6 +2412,12 @@ final class CoreMenu extends Dialog {
   }
 
   private void showMapStatus(String text) {
+    // (1.3.10) on the waiting button too: the line stands below the last action, out of sight on most screens
+    if (captureAction >= 0 && bindingButtons != null && bindingButtons[captureAction] != null) {
+      bindingButtons[captureAction].setText((captureFirst != 0
+          ? getContext().getString(R.string.ingame_map_second, keyName(captureFirst))
+          : s(ActionMap.combination(captureAction) ? R.string.ingame_map_hold : R.string.ingame_map_press)) + "\n" + text);
+    }
     if (mapStatus == null) return;
     mapStatus.setText(text); mapStatus.setVisibility(View.VISIBLE);
   }

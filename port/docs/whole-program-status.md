@@ -1092,7 +1092,12 @@ mehr Punkte bringen keine weiteren Kappen. **Kern-Build nötig. Gemeinsamer Kern
 GitHub #592 (eigener Controller STK-7051 und PS5-Controller): „it won't recognize the d-pads at all in the control mapping“. Das
 Steuerkreuz ist absichtlich fest; den Hinweis „The D-pad stays fixed.“ gab es aber nur, wenn es als Tasten kommt. Die meisten
 Controller schicken es als Achsen (HAT), dann blieb die Seite stumm. Jetzt derselbe Hinweis auch dort (`CoreMenu`,
-Test in `CoreMenuLayoutTest`). Waffen wechseln mit dem Steuerkreuz: „Quick weapon switch“. Kein Kern-Build, nicht auf der OUYA.
+Test in `CoreMenuLayoutTest`). Die Hinweiszeile steht unter der letzten Aktion und ist auf den meisten Bildschirmen nicht zu
+sehen: der Hinweis steht darum zusätzlich auf dem Knopf, der auf eine Taste wartet (Bild vom Projektinhaber am 27.12.2026
+freigegeben). Waffen wechseln mit dem Steuerkreuz: „Quick weapon switch“. Kein Kern-Build, nicht auf der OUYA.
+
+Der Gyro des STK-7051 (Fehlerbericht gelesen, nubia NX709S, Android 13): Android meldet bei ihm im Switch- und im Xbox-Modus
+keinen Gyro („has no gyroscope“), die App bekommt ihn also nicht. Nicht behebbar.
 
 ## 1.3.9: doppelte Gegenstände, Tastenbelegung beim Klettern, Cheat „Drops stay“ (24.12.2026, Branch `grim-mist`)
 
