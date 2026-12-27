@@ -130,7 +130,16 @@ static void testLink()
     CHECK(h->id == kId && h->version == 3 && h->bssSize == 0x40 && h->prologSection == 1);
     CHECK(re4_rel_header_to_host(rel) == 0);  // idempotent
 
+    // a section of the REL's image in game memory (1.4.0, the shooting gallery's rounds)
+    putBe32(rel + 0x4C + 2 * 8, 0x101);  // section 2: at 0x100 (bit 0: code), 0x40 bytes
+    putBe32(rel + 0x4C + 2 * 8 + 4, 0x40);
+    unsigned sectionSize = 1;
+    CHECK(re4_module_section("re4test_rel", 2, &sectionSize) == 0 && sectionSize == 0);  // not linked yet
+
     CHECK(OSLink(rel, bss) == 1);
+    CHECK(re4_module_section("re4test_rel", 2, &sectionSize) == rel + 0x100 && sectionSize == 0x40);
+    CHECK(re4_module_section("re4test_rel", 1, &sectionSize) == 0 && sectionSize == 0);
+    CHECK(re4_module_section("re4test_rel", 4, &sectionSize) == 0);
     void* handle = re4_module_load("re4test_rel");
     CHECK(handle != 0);
     if (!handle) {
@@ -2391,6 +2400,65 @@ static void testQteAuto()
     report("qteauto", bad == 0 && logged);
 }
 
+// The shooting gallery's rounds from the disc's own st2_4.rel (1.4.0, runtime/gallery_script.cpp, patch 0288): a made-up
+// section with the eight tables at the retail discs' places
+extern "C" int re4_gallery_round(const void* data, unsigned size, int level, int state, int** table, int maxTable,
+                                 int* words, int maxWords);
+
+static void testGallery()
+{
+    bool ok = true;
+    static const unsigned kTable[8] = {0x04AC, 0x0A70, 0x12AC, 0x1968, 0x2208, 0x2B04, 0x36D8, 0x42E8};
+    static const int kRecords[8] = {26, 29, 31, 27, 28, 31, 48, 64};
+    static const int kEnd[8] = {4800, 6000, 7500, 7500, 7500, 8400, 7500, 7500};
+    static unsigned char data[0x4400];
+    memset(data, 0, sizeof(data));
+    unsigned at = 0;
+    for (int r = 0; r < 8; r++) {
+        for (int i = 0; i < kRecords[r]; i++) {
+            const int type = i == 1 ? 0xFE : i == 2 ? 5 : i == 3 ? 4 : 0;
+            const int rec[9] = {i * 60, type, -3000 + i, 300, -26000 - r, 0, 2, 240, 1};
+            const int n = type == 0xFE ? 2 : 9;
+            for (int k = 0; k < n; k++) {
+                // the last record's `begin` instructions (0, one word) fill the round up to its table
+                if (i == kRecords[r] - 1 && k == 6) {
+                    at = kTable[r] - 3 * 4;
+                }
+                putBe32(data + at, (unsigned) rec[k]);
+                at += 4;
+            }
+        }
+        CHECK(at == kTable[r]);
+        putBe32(data + at, (unsigned) kRecords[r]);
+        putBe32(data + at + 4, (unsigned) kEnd[r]);
+        at += 8 + 4 * (unsigned) kRecords[r];
+    }
+    int* table[66];
+    static int words[1024];
+    for (int r = 0; r < 8; r++) {
+        const int n = re4_gallery_round(data, sizeof(data), r / 2 + 1, r % 2 + 1, table, 66, words, 1024);
+        CHECK(n == kRecords[r]);
+        if (n != kRecords[r]) {
+            continue;
+        }
+        CHECK((int) (long) table[0] == kRecords[r] && (int) (long) table[1] == kEnd[r]);
+        CHECK(table[2][0] == 0 && table[2][2] == -3000 && table[2][4] == -26000 - r && table[2][8] == 1);
+        CHECK(table[3][0] == 60 && table[3][1] == 0xFE);
+        CHECK(table[4][1] == 6);  // the bonus target: 5 there, 6 in the port's code
+        CHECK(table[5][1] == 4);
+        CHECK(table[1 + n][0] == 60 * (n - 1));
+    }
+    // too little room, another section, one record damaged: nothing taken
+    CHECK(re4_gallery_round(data, sizeof(data), 4, 2, table, 65, words, 1024) == 0);
+    CHECK(re4_gallery_round(data, sizeof(data), 4, 2, table, 66, words, 100) == 0);
+    CHECK(re4_gallery_round(data, 0x1000, 4, 2, table, 66, words, 1024) == 0);
+    CHECK(re4_gallery_round(0, 0, 1, 1, table, 66, words, 1024) == 0);
+    putBe32(data + 5 * 4, 7);  // an instruction the targets do not know
+    CHECK(re4_gallery_round(data, sizeof(data), 1, 1, table, 66, words, 1024) == 0);
+    CHECK(re4_gallery_round(data, sizeof(data), 1, 2, table, 66, words, 1024) == 29);
+    report("gallery", ok);
+}
+
 // The cheat button "unlock the extra games" (runtime/cheats.cpp; game_probe.cpp re4probe_cheat_extras)
 static void testCheatExtras()
 {
@@ -3014,6 +3082,7 @@ int re4_runtime_tests()
     testQteTouch();
     testQteLevel();
     testQteAuto();
+    testGallery();
     testCheatExtras();
     testPotato();
     testHandcannon();

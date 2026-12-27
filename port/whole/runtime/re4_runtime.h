@@ -36,6 +36,8 @@ unsigned re4_module_unloads(void);
  * host byte order in place. 1 = converted, 0 = was host order, -1 = no REL. */
 int re4_rel_header_to_host(void* rel);
 const char* re4_module_name(unsigned id);
+/* a section of a linked module's REL in game memory (os_link.cpp): big-endian, not relocated; 0 when there is none */
+const void* re4_module_section(const char* name, int section, unsigned* size);
 /* Adds a module id outside the original table (tests). */
 void re4_module_register(unsigned id, const char* name);
 /* Finds an exported function of a loaded module. */
