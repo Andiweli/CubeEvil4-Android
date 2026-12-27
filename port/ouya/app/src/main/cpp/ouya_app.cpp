@@ -435,6 +435,7 @@ void Frame() {
 extern "C" JNIEXPORT jstring JNICALL Java_com_ast_cubeevil4_ouya_OuyaActivity_nativeStart(JNIEnv *env, jclass,
                                                                                           jstring dataDir,
                                                                                           jstring libraryDir,
+                                                                                          jstring coreProgram,
                                                                                           jint gameLanguage) {
   std::lock_guard<std::mutex> l(gLock);
   if (gStarted)
@@ -466,10 +467,14 @@ extern "C" JNIEXPORT jstring JNICALL Java_com_ast_cubeevil4_ouya_OuyaActivity_na
   setenv("RE4_LOG_FILE", (data + "/core.log").c_str(), 1);
   ReadSettings(data);
   // the core process: a program among the app's libraries (extracted at installation; the folder from
-  // Java, ApplicationInfo.nativeLibraryDir: Android 4.1's dladdr names a library without its folder)
+  // Java, ApplicationInfo.nativeLibraryDir: Android 4.1's dladdr names a library without its folder); where Android
+  // installed the app so that it cannot be run from there (an ASEC container, 27.12.2026), a runnable copy in the
+  // app's own folder (CoreProgram.java); its libraries still come from the library folder (LD_LIBRARY_PATH)
   re4ipc::Spawn spawn;
   spawn.libraryDir = Text(env, libraryDir);
-  spawn.program = spawn.libraryDir + "/libre4_coreproc.so";
+  spawn.program = Text(env, coreProgram);
+  if (spawn.program.empty())
+    spawn.program = spawn.libraryDir + "/libre4_coreproc.so";
   spawn.name = "com.ast.cubeevil4.ouya:core";
   spawn.helloSeconds = 60;
   re4ipc::configure(spawn);

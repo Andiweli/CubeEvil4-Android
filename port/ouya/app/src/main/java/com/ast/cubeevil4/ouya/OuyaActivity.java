@@ -48,7 +48,7 @@ public class OuyaActivity extends Activity implements OuyaMenu.Host, OuyaInstall
     }
 
     /** gameLanguage: the European discs' language (2 English .. 6 Italian, RE4_GAME_LANGUAGE), 0 none. */
-    static native String nativeStart(String dataDir, String libraryDir, int gameLanguage);
+    static native String nativeStart(String dataDir, String libraryDir, String coreProgram, int gameLanguage);
     static native void nativeSurfaceCreated();
     static native void nativeSurfaceChanged(int width, int height);
     static native void nativeFrame();
@@ -354,8 +354,11 @@ public class OuyaActivity extends Activity implements OuyaMenu.Host, OuyaInstall
         new Thread(new Runnable() {
             @Override
             public void run() {
-                // the core process lies among the app's libraries (Android 4.1's dladdr gives no folder)
-                final String problem = nativeStart(data.getPath(), getApplicationInfo().nativeLibraryDir, language);
+                // the core process lies among the app's libraries (Android 4.1's dladdr gives no folder); where
+                // Android installed the app so that it cannot be run from there, a copy of it (CoreProgram)
+                final String libraries = getApplicationInfo().nativeLibraryDir;
+                final String problem = nativeStart(data.getPath(), libraries,
+                        CoreProgram.place(OuyaActivity.this, libraries), language);
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
