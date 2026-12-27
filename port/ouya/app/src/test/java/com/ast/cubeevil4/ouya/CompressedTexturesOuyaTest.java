@@ -35,7 +35,7 @@ import org.robolectric.annotation.GraphicsMode;
 
 /**
  * Test version 1.3.9-OUYA-tex1 (the project owner, 27.12.2026, after the study
- * reports/spieldaten-konvertierung-2026-12-27.md), in 1.4.0-OUYA: "Compressed textures" in the Potato mode, beside
+ * reports/spieldaten-konvertierung-2026-12-27.md), in 1.3.10-OUYA: "Compressed textures" in the Potato mode, beside
  * "Detailed lighting" (the project owner, 27.12.2026: "die beiden buttons ... nebeneinander"), the two as wide as the
  * switches above them, off by default, without a star (on saves work), greyed out where the GPU has no S3TC
  * (OuyaMenu.Host.noCompressedTextures); the switch goes to the renderer through settingsChanged. Pictures for the

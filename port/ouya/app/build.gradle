@@ -14,7 +14,9 @@ android {
         minSdk 16
         targetSdk 16
         versionCode 19
-        versionName '1.4.0-OUYA'
+        // first called 1.4.0-OUYA (never published); 1.3.10-OUYA on the project owner's word (27.12.2026), versionCode
+        // 19 all the same
+        versionName '1.3.10-OUYA'
         ndk { abiFilters 'armeabi-v7a' }
         externalNativeBuild { cmake { arguments '-DRE4_OUYA_APP=ON', '-DANDROID_STL=c++_shared' } }
     }

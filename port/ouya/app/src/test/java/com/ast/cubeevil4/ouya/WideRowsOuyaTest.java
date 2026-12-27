@@ -28,7 +28,7 @@ import org.robolectric.annotation.GraphicsMode;
 
 /**
  * Rows of one button over the whole width (the project owner, 19.12.2026): CONTROLS "Reload without aiming" (Keyboard &
- * Mouse), as "Laser visibility" above it; PERFORMANCE "Detailed lighting" was one until 1.4.0-OUYA, now it is beside
+ * Mouse), as "Laser visibility" above it; PERFORMANCE "Detailed lighting" was one until 1.3.10-OUYA, now it is beside
  * "Compressed textures" (CompressedTexturesOuyaTest.besideDetailedLighting). Each
  * button alone in its row from the left edge of the buttons above to their right edge; the controller goes down onto
  * it from both buttons above and from it up into their row. Pictures for the project owner only with RE4_WIDE_SHOTS (a

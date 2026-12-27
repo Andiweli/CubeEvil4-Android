@@ -1648,14 +1648,18 @@ kein Patch (nur der Renderer der App).
 - **Nicht geprüft:** auf der OUYA (ob der Tegra 3 die DXT1-Texturen nimmt, Bild, Ladezeiten, Bildrate), mit
   US-, JP- und KR-Discs.
 
-### 1.4.0-OUYA (27.12.2026)
+### 1.3.10-OUYA (27.12.2026, zuerst 1.4.0-OUYA genannt)
 
 Auftrag über den Koordinator nach dem Wunsch des Projektinhabers 27.12.2026 („Prüfe auch für OUYA sobald hier der Fix
 von gestern erfolgreich getestet wurde, sollte der Textur-Fix in die normale OUYA Version übernommen werden“; „bitte auf
 der ouya version die beiden buttons "detailliertes licht" und "komprimierte texturen" nebeneinander“, nach dem Bild
 „Passt so“). Branch `ouya-140` von `ccc552e4` (1.3.9-OUYA, veröffentlicht am 24.12.2026; GitHub-Zweig
-`ouya-potatomode` steht noch auf 1.3.6-OUYA), Worktree `RE4-ouya140`, WSL `~/re4-ouya137`. versionName 1.4.0-OUYA,
-versionCode 19. Nur lokal; Push und Tags nur auf Wort des Projektinhabers. Bilder in `builds\update-1.4.0\ouya\`.
+`ouya-potatomode` steht noch auf 1.3.6-OUYA), Worktree `RE4-ouya140`, WSL `~/re4-ouya137`. versionName zuerst 1.4.0-OUYA, seit dem Wort des
+Projektinhabers (27.12.2026, „und mach bitte nicht 1.4.0 sondern 1.3.10 daraus“) 1.3.10-OUYA, versionCode 19 in beiden
+Fällen; Branch und Worktree behalten den Namen `ouya-140`. Die Update-Prüfung der App vergleicht Teil für Teil als
+Zahl (`OuyaUpdate.compare`), 1.3.10 gilt also als neuer als 1.3.9 (`UpdateVersionOuyaTest`). Nur lokal; Push und Tags
+nur auf Wort des Projektinhabers. Bilder in `builds\update-1.4.0\ouya\` (angelegt, als die Runde noch 1.4.0-OUYA
+hieß), Changelog in `builds\update-1.3.10\ouya\`.
 
 - **Schießbude, die Runden des fertigen Spiels** (GitHub #595, Patch 0288 aus `master` a5c67b1d/78f7e1d7, Kern-Build
   nötig): `runtime/gallery_script.cpp` und der Patch byte-gleich wie in `master`, `re4_module_section` in `os_link.cpp`
@@ -1689,8 +1693,8 @@ versionCode 19. Nur lokal; Push und Tags nur auf Wort des Projektinhabers. Bilde
   Disc (26, 29, 31, 27, 28, 31, 48, 64 Einträge), A2 mit EU-, JP- und KR-Discs gleich (28 Figuren, höchstens 8
   zugleich, höchstens 2 auf einem Platz; vorher bis zu 13 zugleich und 4 auf einem Platz), alle bis zum Ende ohne
   Fehler; Debug-Disc (`RE4-OUYA-Daten`): A1 von der Disc, für A2 „the prototype's“ mit den Figuren der ersten Runde, wie
-  in `master`. App: `testDebugUnitTest` 56 Tests, 0 Fehler, 10 übersprungen (neu `CoreProgramOuyaTest`,
-  `CompressedTexturesOuyaTest.besideDetailedLighting`; `WideRowsOuyaTest` ohne die Zeile „Detailed lighting“);
+  in `master`. App: `testDebugUnitTest` 58 Tests, 0 Fehler, 11 übersprungen (ohne die Bilder) (neu `CoreProgramOuyaTest`,
+  `CompressedTexturesOuyaTest.besideDetailedLighting`, `UpdateVersionOuyaTest`; `WideRowsOuyaTest` ohne die Zeile „Detailed lighting“);
   `lintDebug` 1 Fehler (`ExpiredTargetSdkVersion`) und 50 Warnungen wie bisher. Bilder der Zeile (de, en; aus, an,
   ausgegraut; ganze Seite) mit `RE4_TEXCOMP_SHOTS` in `builds\update-1.4.0\ouya\licht-texturen\`.
 - **Nicht geprüft:** die Schießbude auf der OUYA (Kappen ab der vierten, die Sonderkappe), die neue Zeile auf der OUYA.
