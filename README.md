@@ -1,6 +1,6 @@
 <img width="1000" height="333" alt="image" src="https://github.com/user-attachments/assets/2c2525e1-6404-46de-a68e-0976e47a53bf" />
 
-# CubeEvil4
+# CubeEvil4 – Resident Evil 4 Port for Android
 
 ![Release](https://img.shields.io/badge/Status-Release-2EA44F)
 ![Android 7.0+](https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white)
